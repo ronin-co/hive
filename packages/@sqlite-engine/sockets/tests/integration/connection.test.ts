@@ -1,0 +1,183 @@
+import { describe, expect, test } from 'bun:test';
+import {
+  WebSocketClient,
+  type WebSocketClientConnectionMetadata,
+  WebSocketServer,
+} from '@/index';
+import { serve, sleep } from 'bun';
+import getPort from 'get-port';
+import { ARTIFICAL_DELAY } from '~/tests/utils';
+
+interface ClientSampleMessage {
+  id: string;
+}
+
+interface ServerSampleMessage {
+  id: string;
+}
+
+describe('connection', () => {
+  test('connect to server', async () => {
+    const port = await getPort();
+
+    const wsServer = new WebSocketServer<ServerSampleMessage, ClientSampleMessage>();
+
+    const server = serve<WebSocketClientConnectionMetadata, Record<string, never>>({
+      port,
+      fetch: (req, server) => {
+        server.upgrade(req, {
+          data: {
+            id: crypto.randomUUID(),
+          },
+        });
+      },
+      websocket: {
+        sendPings: true,
+        open: wsServer.onOpen,
+        message: wsServer.onMessage,
+        close: wsServer.onClose,
+      },
+    });
+
+    const wsClient = new WebSocketClient({
+      url: `ws://localhost:${port}`,
+    });
+
+    const events = new Array<unknown>();
+    wsClient.on('internal:handshake', (event) => events.push(event));
+
+    // Test ------------------------------------------------------------------
+
+    // 1. Connect to the Server.
+    await wsClient.connect();
+
+    // Assert that a handshake has taken place.
+    expect(events.shift()).toEqual({
+      id: expect.any(String),
+      pingInterval: 5000,
+      pongThreshold: 1000,
+      serverName: expect.any(String),
+      ts: expect.any(Number),
+    });
+
+    // 2. Close the connection.
+    await wsClient.close();
+
+    // Assert that no other events have been emitted.
+    expect(events.length).toBe(0);
+
+    // 3. Connect to the Server again.
+    await wsClient.connect();
+
+    // Assert that a handshake has taken place.
+    expect(events.shift()).toEqual({
+      id: expect.any(String),
+      pingInterval: 5000,
+      pongThreshold: 1000,
+      serverName: expect.any(String),
+      ts: expect.any(Number),
+    });
+
+    // 4. Connect to the Server while already connected.
+    await wsClient.connect();
+
+    // Assert that no other events have been emitted.
+    expect(events.length).toBe(0);
+
+    server.stop(true);
+  });
+
+  test('automatic reconnection', async () => {
+    const port = await getPort();
+
+    const wsServer = new WebSocketServer<ServerSampleMessage, ClientSampleMessage>();
+
+    let server = serve<WebSocketClientConnectionMetadata, Record<string, never>>({
+      port,
+      fetch: (req, server) => {
+        server.upgrade(req, {
+          data: {
+            id: crypto.randomUUID(),
+          },
+        });
+      },
+      websocket: {
+        sendPings: true,
+        open: wsServer.onOpen,
+        message: wsServer.onMessage,
+        close: wsServer.onClose,
+      },
+    });
+
+    const wsClient = new WebSocketClient({
+      url: `ws://localhost:${port}`,
+    });
+
+    const connectionEvents = new Array<'open' | 'close'>();
+    wsClient.on('internal:open', () => connectionEvents.push('open'));
+    wsClient.on('internal:close', () => connectionEvents.push('close'));
+
+    const handshakeEvents = new Array<unknown>();
+    wsClient.on('internal:handshake', (event) => handshakeEvents.push(event));
+
+    // Test ------------------------------------------------------------------
+
+    // 1. Connect to the Server.
+    await wsClient.connect();
+
+    // Assert that the connection has been opened.
+    expect(connectionEvents.shift()).toBe('open');
+
+    // Assert that a handshake has taken place.
+    expect(handshakeEvents.shift()).toEqual({
+      id: expect.any(String),
+      pingInterval: 5000,
+      pongThreshold: 1000,
+      serverName: expect.any(String),
+      ts: expect.any(Number),
+    });
+
+    // 2. Stop the Server.
+    server.stop(true);
+
+    await sleep(ARTIFICAL_DELAY);
+
+    // Assert that the connection has been closed.
+    expect(connectionEvents.shift()).toBe('close');
+
+    // 3. Start the Server again.
+    server = serve<WebSocketClientConnectionMetadata, Record<string, never>>({
+      port,
+      fetch: (req, server) => {
+        server.upgrade(req, {
+          data: {
+            id: crypto.randomUUID(),
+          },
+        });
+      },
+      websocket: {
+        sendPings: true,
+        open: wsServer.onOpen,
+        message: wsServer.onMessage,
+        close: wsServer.onClose,
+      },
+    });
+
+    // Wait for the exponential backoff to take effect.
+    await sleep(100);
+
+    // Assert that the connection has been opened.
+    expect(connectionEvents.shift()).toBe('open');
+
+    // Assert that a handshake has taken place.
+    expect(handshakeEvents.shift()).toEqual({
+      id: expect.any(String),
+      pingInterval: 5000,
+      pongThreshold: 1000,
+      serverName: expect.any(String),
+      ts: expect.any(Number),
+    });
+
+    server.stop(true);
+  });
+});

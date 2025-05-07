@@ -1,0 +1,77 @@
+{
+  "name": "@sqlite-engine/sdk",
+  "version": "0.0.0",
+  "private": false,
+  "module": "src/index.ts",
+  "type": "module",
+  "scripts": {
+    "dev": "tsup --watch",
+    "build": "tsup",
+    "typecheck": "tsc --noEmit",
+    "test": "bun test"
+  },
+  "dependencies": {
+    "zod": "3.24.4"
+  },
+  "devDependencies": {
+    "@types/bun": "latest"
+  },
+  "peerDependencies": {
+    "typescript": "5.8.3"
+  },
+  "exports": {
+    "./package.json": "./package.json",
+    ".": {
+      "import": "./dist/index.js",
+      "types": "./dist/index.d.ts"
+    },
+    "./auth": {
+      "import": "./dist/lib/auth.js",
+      "types": "./dist/lib/auth.d.ts"
+    },
+    "./binding": {
+      "import": "./dist/lib/binding.js",
+      "types": "./dist/lib/binding.d.ts"
+    },
+    "./descriptor": {
+      "import": "./dist/lib/descriptor.js",
+      "types": "./dist/lib/descriptor.d.ts"
+    },
+    "./driver": {
+      "import": "./dist/lib/driver.js",
+      "types": "./dist/lib/driver.d.ts"
+    },
+    "./errors": {
+      "import": "./dist/lib/errors.js",
+      "types": "./dist/lib/errors.d.ts"
+    },
+    "./events": {
+      "import": "./dist/lib/events.js",
+      "types": "./dist/lib/events.d.ts"
+    },
+    "./logger": {
+      "import": "./dist/lib/logger.js",
+      "types": "./dist/lib/logger.d.ts"
+    },
+    "./operation": {
+      "import": "./dist/lib/operation.js",
+      "types": "./dist/lib/operation.d.ts"
+    },
+    "./query": {
+      "import": "./dist/lib/query.js",
+      "types": "./dist/lib/query.d.ts"
+    },
+    "./resource": {
+      "import": "./dist/lib/resource.js",
+      "types": "./dist/lib/resource.d.ts"
+    },
+    "./sqlite": {
+      "import": "./dist/lib/sqlite.js",
+      "types": "./dist/lib/sqlite.d.ts"
+    },
+    "./storage": {
+      "import": "./dist/lib/storage.js",
+      "types": "./dist/lib/storage.d.ts"
+    }
+  }
+}

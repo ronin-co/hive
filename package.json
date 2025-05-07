@@ -1,0 +1,31 @@
+{
+  "name": "sqlite-engine",
+  "type": "module",
+  "private": true,
+  "workspaces": ["packages/*", "packages/@sqlite-engine/*", "examples/*", "tests/*"],
+  "packageManager": "bun@1.2.12",
+  "scripts": {
+    "dev": "turbo dev --concurrency 24",
+    "build": "turbo build",
+    "lint": "biome lint . && biome check .",
+    "format": "biome lint --write . && biome format --write . && biome check --write .",
+    "typecheck": "turbo typecheck",
+    "test:unit": "turbo test",
+    "test:integration": "bun test tests/integration",
+    "test": "bun run test:unit && bun run test:integration",
+    "changeset": "changeset",
+    "version": "changeset version && biome lint --write . && biome format --write . && rm -f bun.lock && bun install --force",
+    "publish": "bun run scripts/publish.ts"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "1.9.4",
+    "@changesets/cli": "2.29.3",
+    "@types/bun": "latest",
+    "get-port": "7.1.0",
+    "tsup": "8.4.0",
+    "turbo": "2.5.3"
+  },
+  "peerDependencies": {
+    "typescript": "5.8.3"
+  }
+}

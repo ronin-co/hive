@@ -1,0 +1,105 @@
+{
+  "$schema": "https://mintlify.com/docs.json",
+  "theme": "mint",
+  "name": "sqlite-engine",
+  "colors": {
+    "primary": "#16A34A",
+    "light": "#07C983",
+    "dark": "#15803D"
+  },
+  "favicon": "/favicon.svg",
+  "navigation": {
+    "dropdowns": [
+      {
+        "dropdown": "Engine",
+        "description": "Main entrypoint",
+        "groups": [
+          {
+            "group": "Overview",
+            "pages": ["packages/sqlite-engine/docs/index"]
+          },
+          {
+            "group": "Packages",
+            "pages": ["packages/sqlite-engine/docs/index"]
+          }
+        ]
+      },
+      {
+        "dropdown": "Storage",
+        "description": "Read and persist state",
+        "groups": [
+          {
+            "group": "Packages",
+            "pages": [
+              "packages/@sqlite-engine/memory-storage/docs/index",
+              "packages/@sqlite-engine/disk-storage/docs/index",
+              "packages/@sqlite-engine/s3-storage/docs/index",
+              "packages/@sqlite-engine/remote-storage/docs/index"
+            ]
+          }
+        ]
+      },
+      {
+        "dropdown": "Drivers",
+        "description": "SQLite bindings",
+        "groups": [
+          {
+            "group": "Packages",
+            "pages": ["packages/@sqlite-engine/bun-driver/docs/index"]
+          }
+        ]
+      },
+      {
+        "dropdown": "Server",
+        "description": "Remote access",
+        "groups": [
+          {
+            "group": "Packages",
+            "pages": [
+              "packages/@sqlite-engine/api/docs/index",
+              "packages/@sqlite-engine/auth/docs/index",
+              "packages/@sqlite-engine/server/docs/index",
+              "packages/@sqlite-engine/sockets/docs/index"
+            ]
+          }
+        ]
+      },
+      {
+        "dropdown": "Snapshots",
+        "groups": [
+          {
+            "group": "Packages",
+            "pages": ["packages/@sqlite-engine/snapshots/docs/index"]
+          }
+        ]
+      },
+      {
+        "dropdown": "Logging",
+        "groups": [
+          {
+            "group": "Packages",
+            "pages": [
+              "packages/@sqlite-engine/console-logger/docs/index",
+              "packages/@sqlite-engine/loki-logger/docs/index",
+              "packages/@sqlite-engine/split-logger/docs/index"
+            ]
+          }
+        ]
+      },
+      {
+        "dropdown": "SDK",
+        "groups": [
+          {
+            "group": "Packages",
+            "pages": ["packages/@sqlite-engine/sdk/docs/index"]
+          }
+        ]
+      }
+    ]
+  },
+  "footer": {
+    "socials": {
+      "github": "https://github.com/ronin-co/engine"
+    }
+  }
+}

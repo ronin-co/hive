@@ -6,8 +6,10 @@
   "packageManager": "bun@1.2.12",
   "scripts": {
     "dev": "turbo dev --concurrency 24",
+    "dev:docs": "mint dev --no-open",
     "build": "turbo build",
     "lint": "biome lint . && biome check .",
+    "lint:docs": "mint broken-links",
     "format": "biome lint --write . && biome format --write . && biome check --write .",
     "typecheck": "turbo typecheck",
     "test:unit": "turbo test",
@@ -22,6 +24,7 @@
     "@changesets/cli": "2.29.3",
     "@types/bun": "latest",
     "get-port": "7.1.0",
+    "mint": "4.1.4",
     "tsup": "8.4.0",
     "turbo": "2.5.3"
   },

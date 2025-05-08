@@ -1,11 +1,11 @@
 export class BucketNotFoundError extends Error {
-  constructor(bucket: string) {
-    super(`Bucket \`${bucket}\` was not found`);
+  constructor(host: string) {
+    super(`Bucket \`${host}\` was not found`);
   }
 }
 
 export class BucketNotAccessibleError extends Error {
-  constructor(bucket: string) {
-    super(`Unable to access bucket \`${bucket}\``);
+  constructor(host: string) {
+    super(`Unable to access bucket \`${host}\``);
   }
 }

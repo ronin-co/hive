@@ -6,6 +6,7 @@
   "packageManager": "bun@1.2.12",
   "scripts": {
     "dev": "turbo dev --concurrency 24",
+    "dev:docs": "mint dev --no-open",
     "build": "turbo build",
     "lint": "biome lint . && biome check .",
     "lint:docs": "mint broken-links",

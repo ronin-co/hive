@@ -253,7 +253,6 @@ export class S3Storage extends Storage {
           trace_id: trace,
           ...operation.labels,
           s3_host: this.client.host,
-          s3_bucket: this.client.bucket,
         },
       },
     );
@@ -312,7 +311,6 @@ export class S3Storage extends Storage {
                 trace_id: trace,
                 ...operation.labels,
                 s3_host: this.client.host,
-                s3_bucket: this.client.bucket,
               },
             },
           );
@@ -337,7 +335,6 @@ export class S3Storage extends Storage {
           trace_id: trace,
           ...operation.labels,
           s3_host: this.client.host,
-          s3_bucket: this.client.bucket,
         },
       },
     );
@@ -367,7 +364,6 @@ export class S3Storage extends Storage {
           trace_id: trace,
           ...operation.labels,
           s3_host: this.client.host,
-          s3_bucket: this.client.bucket,
         },
       },
     );
@@ -403,7 +399,6 @@ export class S3Storage extends Storage {
           trace_id: trace,
           ...operation.labels,
           s3_host: this.client.host,
-          s3_bucket: this.client.bucket,
         },
       },
     );
@@ -490,7 +485,6 @@ export class S3Storage extends Storage {
           trace_id: trace,
           ...operation.labels,
           s3_host: this.client.host,
-          s3_bucket: this.client.bucket,
         },
       },
     );
@@ -671,7 +665,6 @@ export class S3Storage extends Storage {
           trace_id: trace,
           ...operation.labels,
           s3_host: this.client.host,
-          s3_bucket: this.client.bucket,
         },
       },
     );
@@ -722,7 +715,6 @@ export class S3Storage extends Storage {
           trace_id: trace,
           ...operation.labels,
           s3_host: this.client.host,
-          s3_bucket: this.client.bucket,
         },
       },
     );
@@ -801,7 +793,6 @@ export class S3Storage extends Storage {
           trace_id: trace,
           ...operation.labels,
           s3_host: this.client.host,
-          s3_bucket: this.client.bucket,
         },
       },
     );
@@ -844,7 +835,6 @@ export class S3Storage extends Storage {
           trace_id: trace,
           ...operation.labels,
           s3_host: this.client.host,
-          s3_bucket: this.client.bucket,
         },
       },
     );
@@ -888,7 +878,6 @@ export class S3Storage extends Storage {
           trace_id: trace,
           ...operation.labels,
           s3_host: this.client.host,
-          s3_bucket: this.client.bucket,
         },
       },
     );
@@ -927,7 +916,6 @@ export class S3Storage extends Storage {
           trace_id: trace,
           ...operation.labels,
           s3_host: this.client.host,
-          s3_bucket: this.client.bucket,
         },
       },
     );
@@ -972,7 +960,6 @@ export class S3Storage extends Storage {
           trace_id: trace,
           ...operation.labels,
           s3_host: this.client.host,
-          s3_bucket: this.client.bucket,
         },
       },
     );
@@ -1026,7 +1013,6 @@ export class S3Storage extends Storage {
                   trace_id: trace,
                   ...operation.labels,
                   s3_host: this.client.host,
-                  s3_bucket: this.client.bucket,
                 },
               },
             );
@@ -1057,7 +1043,6 @@ export class S3Storage extends Storage {
           trace_id: trace,
           ...operation.labels,
           s3_host: this.client.host,
-          s3_bucket: this.client.bucket,
         },
       },
     );
@@ -1099,7 +1084,6 @@ export class S3Storage extends Storage {
           trace_id: trace,
           ...operation.labels,
           s3_host: this.client.host,
-          s3_bucket: this.client.bucket,
         },
       },
     );
@@ -1146,7 +1130,6 @@ export class S3Storage extends Storage {
           trace_id: trace,
           ...operation.labels,
           s3_host: this.client.host,
-          s3_bucket: this.client.bucket,
         },
       },
     );
@@ -1189,7 +1172,6 @@ export class S3Storage extends Storage {
           trace_id: trace,
           ...operation.labels,
           s3_host: this.client.host,
-          s3_bucket: this.client.bucket,
         },
       },
     );
@@ -1246,7 +1228,6 @@ export class S3Storage extends Storage {
           trace_id: trace,
           ...operation.labels,
           s3_host: this.client.host,
-          s3_bucket: this.client.bucket,
         },
       },
     );
@@ -1293,7 +1274,6 @@ export class S3Storage extends Storage {
           trace_id: trace,
           ...operation.labels,
           s3_host: this.client.host,
-          s3_bucket: this.client.bucket,
         },
       },
     );
@@ -1346,7 +1326,6 @@ export class S3Storage extends Storage {
           trace_id: trace,
           ...operation.labels,
           s3_host: this.client.host,
-          s3_bucket: this.client.bucket,
         },
       },
     );

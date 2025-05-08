@@ -130,8 +130,9 @@ export class S3Client {
     const operation = new Operation({ trace });
 
     try {
+      const url = new URL(`/${this.bucket}`, this.host);
       await this.aws
-        .fetch(`${this.host}/${this.bucket}`, {
+        .fetch(url.href, {
           method: 'HEAD',
         })
         .then((res) => {
@@ -225,8 +226,10 @@ export class S3Client {
           params.delete('continuation-token');
         }
 
+        const url = new URL(`/${this.bucket}`, this.host);
+        url.search = params.toString();
         const res = await this.aws
-          .fetch(`${this.host}/${this.bucket}?${params.toString()}`)
+          .fetch(url.href)
           .then((res) => {
             if (res.status === 401) throw new BucketNotAccessibleError(this.bucket);
             if (res.status === 404) throw new BucketNotFoundError(this.bucket);
@@ -341,8 +344,9 @@ export class S3Client {
     const path = `${resource.path}/db.sqlite`;
 
     try {
+      const url = new URL(`/${this.bucket}/${path}`, this.host);
       const res = await this.aws
-        .fetch(`${this.host}/${this.bucket}/${path}`, {
+        .fetch(url.href, {
           method: 'HEAD',
         })
         .then((res) => {
@@ -421,8 +425,9 @@ export class S3Client {
     const path = `${resource.path}/db.sqlite`;
 
     try {
+      const url = new URL(`/${this.bucket}/${path}`, this.host);
       const res = await this.aws
-        .fetch(`${this.host}/${this.bucket}/${path}`, {
+        .fetch(url.href, {
           method: 'GET',
         })
         .then((res) => {
@@ -504,8 +509,9 @@ export class S3Client {
     const path = `${resource.path}/db.sqlite`;
 
     try {
+      const url = new URL(`/${this.bucket}/${path}`, this.host);
       await this.aws
-        .fetch(`${this.host}/${this.bucket}/${path}`, {
+        .fetch(url.href, {
           method: 'PUT',
           body: contents,
           headers: {
@@ -583,8 +589,9 @@ export class S3Client {
     const path = `${resource.path}/db.sqlite`;
 
     try {
+      const url = new URL(`/${this.bucket}/${path}`, this.host);
       await this.aws
-        .fetch(`${this.host}/${this.bucket}/${path}`, {
+        .fetch(url.href, {
           method: 'DELETE',
         })
         .then((res) => {

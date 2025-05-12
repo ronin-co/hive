@@ -73,7 +73,7 @@
       "version": "0.0.1",
       "dependencies": {
         "@sqlite-engine/sdk": "workspace:*",
-        "hono": "4.7.8",
+        "hono": "4.7.9",
         "zod": "3.24.4",
       },
       "devDependencies": {

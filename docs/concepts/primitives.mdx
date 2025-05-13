@@ -1,0 +1,38 @@
+---
+title: "Primitives"
+---
+
+## Resources
+
+Resources represent logical database entities such as persistent databases, point-in-time snapshots, or parallel branches. Each resource encapsulates its own metadata and state, allowing the Engine to manage them uniformly without exposing resource specific implementation details.
+
+## Storage
+
+Storage implementations handle serialization and persistence of resource state. Whether using in-memory storage for fast tests, local disk for development, S3 for bottomless storage, or replicating state from a remote instance, each backend manages its own format and protocols.
+
+When a Resource is created, accessed or interacted with, the Engine delegates these tasks to the configured Storage.
+
+## Transactions
+
+Transactions group related queries into atomic operations. They begin, apply changes, and either commit to make updates permanent or roll back to undo them. This mechanism ensures consistency, isolates intermediate states, and protects against partial updates, covering both storage operations and replication processes.
+
+## Operations
+
+Operations represent discrete tasks, such as creating or accessing a Resource, and can be logged for auditing or traced for performance analysis. 
+
+During Operation lifecycles, the Engine and its configured components emit Events, notifying listeners of Resource creation, transaction milestones, Storage reads and writes, and Operation stages. 
+
+For a full list of Events and their payload formats, see the [Events](/docs/concepts/events) page.
+
+## Errors
+
+The Engine centralizes error propagation and categorization by origin: 
+
+- Driver errors (e.g., `InvalidBinaryContentsError`)
+- Binding errors (e.g., `StatementPreparationError` or `StatementExecutionError`)
+- Storage errors (e.g., `ResourceNotFoundError`)
+- Transaction errors (e.g., `NetworkError`)
+
+Each error includes a standardized code and message and can be serialized to JSON for transport and logging. 
+
+Detailed definitions and examples can be found on the [Errors](/docs/concepts/error-handling) page.

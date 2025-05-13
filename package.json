@@ -6,7 +6,6 @@
   "packageManager": "bun@1.2.12",
   "scripts": {
     "dev": "turbo dev --concurrency 24",
-    "dev:docs": "mint dev --no-open",
     "build": "turbo build",
     "lint": "biome lint . && biome check .",
     "lint:docs": "mint broken-links",
@@ -17,7 +16,8 @@
     "test": "bun run test:unit && bun run test:integration",
     "changeset": "changeset",
     "version": "changeset version && biome lint --write . && biome format --write . && rm -f bun.lock && bun install --force",
-    "publish": "bun run scripts/publish.ts"
+    "publish": "bun run scripts/publish.ts",
+    "docs": "mint dev"
   },
   "devDependencies": {
     "@biomejs/biome": "1.9.4",
@@ -26,7 +26,8 @@
     "get-port": "7.1.0",
     "mint": "4.1.4",
     "tsup": "8.4.0",
-    "turbo": "2.5.3"
+    "turbo": "2.5.3",
+    "mintlify": "4.0.526"
   },
   "peerDependencies": {
     "typescript": "5.8.3"

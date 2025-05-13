@@ -1,13 +1,12 @@
 {
   "$schema": "https://mintlify.com/docs.json",
   "theme": "mint",
-  "name": "sqlite-engine",
+  "name": "engine",
   "colors": {
-    "primary": "#16A34A",
-    "light": "#07C983",
-    "dark": "#15803D"
+    "primary": "#27272a",
+    "light": "#fafafa",
+    "dark": "#09090b"
   },
-  "favicon": "/favicon.svg",
   "navigation": {
     "dropdowns": [
       {
@@ -15,8 +14,22 @@
         "description": "Main entrypoint",
         "groups": [
           {
-            "group": "Overview",
-            "pages": ["packages/sqlite-engine/docs/index"]
+            "group": "Get Started",
+            "pages": ["docs/introduction", "docs/quickstart", "docs/examples"]
+          },
+          {
+            "group": "Concepts",
+            "pages": [
+              "docs/concepts/resources",
+              "docs/concepts/storage",
+              "docs/concepts/drivers",
+              "docs/concepts/transactions",
+              "docs/concepts/operations",
+              "docs/concepts/events",
+              "docs/concepts/replication",
+              "docs/concepts/error-handling",
+              "docs/concepts/graceful-shutdown"
+            ]
           },
           {
             "group": "Packages",

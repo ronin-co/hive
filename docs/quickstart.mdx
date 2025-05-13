@@ -1,0 +1,118 @@
+---
+title: "Quickstart"
+---
+
+This guide shows how to create a basic implementation of the `sqlite-engine` library using the `@sqlite-engine/memory-storage` and `@sqlite-engine/bun-driver` packages and goes into more detail on how to create and manage databases.
+
+<Steps>
+  <Step title="Install Dependencies">
+    For simplicity, this guide will be based on an `Engine` instance that lives entirely in-memory.
+
+    ```bash
+    bun add sqlite-engine \
+      @sqlite-engine/bun-driver \
+      @sqlite-engine/memory-storage
+    ```
+  </Step>
+
+  <Step title="Create an Engine Instance">
+    After installing the desired components, we can configure our `Engine` instance and have it orchestrate the desired components for us.
+
+    ```ts
+    import { Engine } from 'sqlite-engine';
+    import { MemoryStorage } from '@sqlite-engine/memory-storage';
+    import { BunDriver } from '@sqlite-engine/bun-driver';
+
+    const engine = new Engine({
+      storage: new MemoryStorage({
+        driver: new BunDriver(),
+      }),
+    });
+    ```
+  </Step>
+
+  <Step title="Create a Database">
+    Once we configured our `Engine` instance, we can continue by creating a new Database Resource.
+    
+    Internally, a new Database Resource will be registered and its state and mutations will be persisted in the preivously configured Storage implementation.
+
+    ```ts
+    const db = await engine.create({ type: 'database', id: crypto.randomUUID() });
+    ```
+  </Step>
+
+  <Step title="Query a Database">
+    Now that we have a Database Resource, we can continue by querying it.
+
+    For this example, we will create a simple `users` table.
+
+    ```ts
+    await db.query({
+      statements: ['CREATE TABLE users (id TEXT, name TEXT);'],
+    });
+    ```
+
+    When inserting a row into the `users` table, we can use a parameterized statement to prevent SQL injection.
+
+    ```ts
+    await db.query({
+      statements: [{
+        statement: 'INSERT INTO users (id, name) VALUES (?, ?);',
+        params: [crypto.randomUUID(), 'John Doe'],  
+      }],
+    });
+    ```
+
+    We can also use named parameters to insert a new user into our table, which is especially useful when the statement is more complex.
+
+    ```ts
+    await db.query({
+      statements: [{
+        statement: 'INSERT INTO users (id, name) VALUES (:id, :name);',
+        params: { 
+          id: crypto.randomUUID(), 
+          name: 'Elaine Thorne'
+        },
+      }],
+    });
+    ```
+
+    Now, we can query the `users` table and read the rows that we inserted. We can optionally provide a generic type to the `query` method which will type the returned data accordingly.
+
+    ```ts
+    interface User {
+      id: string;
+      name: string;
+    }
+
+    const [{ rows: users }] = await db.query<[User]>({
+      statements: ['SELECT * FROM users;'],
+    });
+
+    // users: Array<User> = [
+    //   { id: '123e4567-e89b-12d3-a456-426614174000', name: 'John Doe' },
+    //   { id: '123e4567-e89b-12d3-a456-426614174001', name: 'Elaine Thorne' },
+    // ]
+    ```
+  </Step>
+
+  <Step title="Delete a Database">
+    Once our Database is no longer needed, we can delete it.
+
+    ```ts
+    await engine.delete({ type: 'database', id: db.id });
+    ```
+  </Step>
+</Steps>
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card icon="book-open" title="Persisting State" href="/docs/concepts/storage">
+    Learn how to persist data using different Storage adapters.
+  </Card>
+
+  <Card icon="folder-closed" title="Examples" href="/docs/examples">
+    Explore a variety of practical examples.
+  </Card>
+</CardGroup>

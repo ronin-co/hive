@@ -1,0 +1,20 @@
+---
+title: "Graceful Shutdown"
+---
+
+Since many components provided by the `sqlite-engine` library rely on background tasks for e.g. persisting state or replication, it is important to not blindly kill the process the `Engine` instance is running in.
+
+Instead, a `stop` method can be invoked to gracefully stop the `Engine` instance. Internally, all pending operations will be completed and the returned promise will resolve once the `Engine` instance is considered stopped.
+
+```ts
+await engine.stop();
+```
+
+We can also automatically invoke the `stop` method when the process receives a `SIGINT` signal to ensure that the process is not killed prematurely.
+
+```ts
+process.on('SIGINT', async () => {
+  await engine.stop();
+  process.exit(0);
+});
+```

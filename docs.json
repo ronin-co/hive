@@ -15,7 +15,7 @@
         "groups": [
           {
             "group": "Get Started",
-            "pages": ["docs/introduction", "docs/quickstart", "docs/examples"]
+            "pages": ["docs/index", "docs/quickstart", "docs/examples"]
           },
           {
             "group": "Concepts",

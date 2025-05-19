@@ -1,34 +1,21 @@
 import {
   type Binding,
-  Branch,
-  type BranchDescriptor,
-  type BranchFilter,
-  Database,
-  type DatabaseDescriptor,
-  type DatabaseFilter,
   type Driver,
   type EventEmitter,
   type EventMap,
   type Logger,
   Operation,
   type Query,
-  ResourceBranchEvent,
-  type ResourceDescriptor,
+  Resource,
   ResourceExistsError,
-  type ResourceFilter,
   ResourceGetContentsEvent,
   ResourceGetHashEvent,
   ResourceGetSizeEvent,
-  ResourceMergeEvent,
   ResourceNotFoundError,
   ResourceQueryEvent,
-  ResourceRestoreEvent,
   ResourceSetContentsEvent,
-  ResourceSnapshotEvent,
   type Row,
-  Snapshot,
-  type SnapshotDescriptor,
-  type SnapshotFilter,
+  Selector,
   type StatementResult,
   Storage,
   StorageCreateEvent,
@@ -40,7 +27,6 @@ import {
   StorageStartEvent,
   StorageStopEvent,
   type Trace,
-  getDescriptorFromIdentifier,
 } from '@sqlite-engine/sdk';
 
 export type MemoryStorageConfig = {
@@ -106,14 +92,13 @@ export class MemoryStorage extends Storage {
     });
 
     this.logger?.info(
-      `[${MemoryStorage.name}] [${operation.duration.toFixed(2)}ms] started \`MemoryStorage\` instance`,
+      `[${MemoryStorage.name}] [${operation.duration.toFixed(2)}ms] started ${MemoryStorage.name} instance`,
       {
         labels: {
           component_name: MemoryStorage.name,
         },
         metadata: {
           trace_id: trace,
-          ...operation.labels,
         },
       },
     );
@@ -140,19 +125,18 @@ export class MemoryStorage extends Storage {
     await Promise.all(
       this.storage
         .keys()
-        .map((identifier) => getDescriptorFromIdentifier(identifier))
-        .map((resource) => this.free(resource, opts)),
+        .map((key) => Selector.fromKey(key))
+        .map((selector) => this.free(selector, opts)),
     );
 
     this.logger?.info(
-      `[${MemoryStorage.name}] [${operation.duration.toFixed(2)}ms] stopped \`MemoryStorage\` instance`,
+      `[${MemoryStorage.name}] [${operation.duration.toFixed(2)}ms] stopped ${MemoryStorage.name} instance`,
       {
         labels: {
           component_name: MemoryStorage.name,
         },
         metadata: {
           trace_id: trace,
-          ...operation.labels,
         },
       },
     );
@@ -167,31 +151,13 @@ export class MemoryStorage extends Storage {
     return this;
   }
 
-  public create(
-    resource: DatabaseDescriptor,
-    contents: Uint8Array,
-    opts?: { trace?: Trace | null | undefined },
-  ): Promise<Database>;
-
-  public create(
-    resource: SnapshotDescriptor,
-    contents: Uint8Array,
-    opts?: { trace?: Trace | null | undefined },
-  ): Promise<Snapshot>;
-
-  public create(
-    resource: BranchDescriptor,
-    contents: Uint8Array,
-    opts?: { trace?: Trace | null | undefined },
-  ): Promise<Branch>;
-
   public async create(
-    resource: ResourceDescriptor,
-    contents: Uint8Array,
+    selector: Selector,
+    contents: Uint8Array | Selector,
     opts?: {
       trace?: Trace | null | undefined;
     },
-  ): Promise<Database | Snapshot | Branch> {
+  ): Promise<Resource> {
     const trace = opts?.trace ?? crypto.randomUUID();
     const operation = new Operation({
       type: StorageCreateEvent.type,
@@ -199,42 +165,35 @@ export class MemoryStorage extends Storage {
     });
 
     // Check if the Resource already exists.
-    if (this.storage.has(resource.identifier)) throw new ResourceExistsError(resource);
+    if (this.storage.has(selector.key)) throw new ResourceExistsError(selector);
+
+    const binaryContents =
+      contents instanceof Uint8Array
+        ? contents
+        : await this.getContents(contents, { trace });
 
     // Create a `Binding` instance for the Resource.
-    const binding = await this.driver.bind(resource, contents, {
+    const binding = await this.driver.bind(selector, binaryContents, {
       trace,
     });
 
     // Add the `Binding` instance to the storage.
-    this.storage.set(resource.identifier, binding);
+    this.storage.set(selector.key, binding);
 
-    const res =
-      resource.type === 'snapshot'
-        ? new Snapshot({
-            descriptor: resource,
-            storage: this,
-          })
-        : resource.type === 'branch'
-          ? new Branch({
-              descriptor: resource,
-              storage: this,
-            })
-          : new Database({
-              descriptor: resource,
-              storage: this,
-            });
+    const resource = new Resource({
+      selector,
+      storage: this,
+    });
 
     this.logger?.info(
-      `[${MemoryStorage.name}] [${operation.duration.toFixed(2)}ms] created ${resource.name}`,
+      `[${MemoryStorage.name}] [${operation.duration.toFixed(2)}ms] created ${selector.name}`,
       {
         labels: {
           component_name: MemoryStorage.name,
-          ...resource.labels,
+          resource_key: selector.key,
         },
         metadata: {
           trace_id: trace,
-          ...operation.labels,
         },
       },
     );
@@ -243,104 +202,35 @@ export class MemoryStorage extends Storage {
       StorageCreateEvent.type,
       new StorageCreateEvent({
         trace,
-        resource,
+        resource: selector,
       }),
     );
 
-    return res;
+    return resource;
   }
-
-  public list(
-    filter: DatabaseFilter,
-    opts?: { trace?: Trace | null | undefined },
-  ): Promise<Array<DatabaseDescriptor>>;
-
-  public list(
-    filter: SnapshotFilter,
-    opts?: { trace?: Trace | null | undefined },
-  ): Promise<Array<SnapshotDescriptor>>;
-
-  public list(
-    filter: BranchFilter,
-    opts?: { trace?: Trace | null | undefined },
-  ): Promise<Array<BranchDescriptor>>;
 
   // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: Negligible.
   // biome-ignore lint/suspicious/useAwait: Intentional.
-  public async list(
-    filter: ResourceFilter,
-    opts?: {
-      trace?: Trace | null | undefined;
-    },
-  ): Promise<
-    Array<DatabaseDescriptor> | Array<SnapshotDescriptor> | Array<BranchDescriptor>
-  > {
+  public async list(opts?: {
+    parent?: Selector | null | undefined;
+    trace?: Trace | null | undefined;
+  }): Promise<Array<Selector>> {
     const trace = opts?.trace ?? crypto.randomUUID();
-    const operation = new Operation({
-      type: StorageListEvent.type,
-      trace,
-    });
 
-    const results =
-      filter.type === 'snapshot'
-        ? new Array<SnapshotDescriptor>()
-        : filter.type === 'branch'
-          ? new Array<BranchDescriptor>()
-          : new Array<DatabaseDescriptor>();
+    const results = new Array<Selector>();
 
-    switch (filter.type) {
-      case 'snapshot': {
-        for (const identifier of this.storage.keys()) {
-          const resource = getDescriptorFromIdentifier(identifier);
+    for (const key of this.storage.keys()) {
+      const selector = Selector.fromKey(key);
+      if (opts?.parent?.key !== selector.parent?.key) continue;
 
-          if (resource.type === 'snapshot')
-            (results as Array<SnapshotDescriptor>).push(resource);
-        }
-
-        break;
-      }
-
-      case 'branch': {
-        for (const identifier of this.storage.keys()) {
-          const resource = getDescriptorFromIdentifier(identifier);
-
-          if (resource.type === 'branch')
-            (results as Array<BranchDescriptor>).push(resource);
-        }
-
-        break;
-      }
-
-      default: {
-        for (const identifier of this.storage.keys()) {
-          const resource = getDescriptorFromIdentifier(identifier);
-
-          if (resource.type === 'database')
-            (results as Array<DatabaseDescriptor>).push(resource);
-        }
-
-        break;
-      }
+      results.push(selector);
     }
-
-    this.logger?.info(
-      `[${MemoryStorage.name}] [${operation.duration.toFixed(2)}ms] listed ${results.length} resources`,
-      {
-        labels: {
-          component_name: MemoryStorage.name,
-        },
-        metadata: {
-          trace_id: trace,
-          ...operation.labels,
-        },
-      },
-    );
 
     this.events?.emit(
       StorageListEvent.type,
       new StorageListEvent({
         trace,
-        filter,
+        parent: opts?.parent ?? null,
         results: results.length,
       }),
     );
@@ -350,7 +240,7 @@ export class MemoryStorage extends Storage {
 
   // biome-ignore lint/suspicious/useAwait: Intentional.
   public async has(
-    resource: ResourceDescriptor,
+    selector: Selector,
     opts?: {
       trace?: Trace | null | undefined;
     },
@@ -361,18 +251,17 @@ export class MemoryStorage extends Storage {
       trace,
     });
 
-    const res = this.storage.has(resource.identifier);
+    const res = this.storage.has(selector.key);
 
     this.logger?.info(
-      `[${MemoryStorage.name}] [${operation.duration.toFixed(2)}ms] checked if ${resource.name} exists`,
+      `[${MemoryStorage.name}] [${operation.duration.toFixed(2)}ms] checked if ${selector.name} exists`,
       {
         labels: {
           component_name: MemoryStorage.name,
-          ...resource.labels,
+          resource_key: selector.key,
         },
         metadata: {
           trace_id: trace,
-          ...operation.labels,
         },
       },
     );
@@ -381,70 +270,43 @@ export class MemoryStorage extends Storage {
       StorageHasEvent.type,
       new StorageHasEvent({
         trace,
-        resource,
+        resource: selector,
       }),
     );
 
     return res;
   }
 
-  public get(
-    resource: DatabaseDescriptor,
-    opts?: { trace?: Trace | null | undefined },
-  ): Promise<Database>;
-
-  public get(
-    resource: SnapshotDescriptor,
-    opts?: { trace?: Trace | null | undefined },
-  ): Promise<Snapshot>;
-
-  public get(
-    resource: BranchDescriptor,
-    opts?: { trace?: Trace | null | undefined },
-  ): Promise<Branch>;
-
   // biome-ignore lint/suspicious/useAwait: Intentional.
   public async get(
-    resource: ResourceDescriptor,
+    selector: Selector,
     opts?: {
       trace?: Trace | null | undefined;
     },
-  ): Promise<Database | Snapshot | Branch> {
+  ): Promise<Resource> {
     const trace = opts?.trace ?? crypto.randomUUID();
     const operation = new Operation({
       type: StorageGetEvent.type,
       trace,
     });
 
-    const binding = this.storage.get(resource.identifier);
-    if (!binding) throw new ResourceNotFoundError(resource);
+    const binding = this.storage.get(selector.key);
+    if (!binding) throw new ResourceNotFoundError(selector);
 
-    const res =
-      resource.type === 'snapshot'
-        ? new Snapshot({
-            descriptor: resource,
-            storage: this,
-          })
-        : resource.type === 'branch'
-          ? new Branch({
-              descriptor: resource,
-              storage: this,
-            })
-          : new Database({
-              descriptor: resource,
-              storage: this,
-            });
+    const res = new Resource({
+      selector,
+      storage: this,
+    });
 
     this.logger?.info(
-      `[${MemoryStorage.name}] [${operation.duration.toFixed(2)}ms] retrieved ${resource.name}`,
+      `[${MemoryStorage.name}] [${operation.duration.toFixed(2)}ms] retrieved ${selector.name}`,
       {
         labels: {
           component_name: MemoryStorage.name,
-          ...resource.labels,
+          resource_key: selector.key,
         },
         metadata: {
           trace_id: trace,
-          ...operation.labels,
         },
       },
     );
@@ -453,7 +315,7 @@ export class MemoryStorage extends Storage {
       StorageGetEvent.type,
       new StorageGetEvent({
         trace,
-        resource,
+        resource: selector,
       }),
     );
 
@@ -461,7 +323,7 @@ export class MemoryStorage extends Storage {
   }
 
   public async getSize(
-    resource: ResourceDescriptor,
+    selector: Selector,
     opts?: { trace?: Trace | null | undefined },
   ): Promise<number> {
     const trace = opts?.trace ?? crypto.randomUUID();
@@ -470,21 +332,20 @@ export class MemoryStorage extends Storage {
       trace,
     });
 
-    const binding = this.storage.get(resource.identifier);
-    if (!binding) throw new ResourceNotFoundError(resource);
+    const binding = this.storage.get(selector.key);
+    if (!binding) throw new ResourceNotFoundError(selector);
 
     const res = await binding.getSize({ trace });
 
     this.logger?.info(
-      `[${MemoryStorage.name}] [${operation.duration.toFixed(2)}ms] retrieved size of ${resource.name}`,
+      `[${MemoryStorage.name}] [${operation.duration.toFixed(2)}ms] retrieved size of ${selector.name}`,
       {
         labels: {
           component_name: MemoryStorage.name,
-          ...resource.labels,
+          resource_key: selector.key,
         },
         metadata: {
           trace_id: trace,
-          ...operation.labels,
         },
       },
     );
@@ -493,7 +354,7 @@ export class MemoryStorage extends Storage {
       ResourceGetSizeEvent.type,
       new ResourceGetSizeEvent({
         trace,
-        resource,
+        resource: selector,
       }),
     );
 
@@ -501,7 +362,7 @@ export class MemoryStorage extends Storage {
   }
 
   public async getHash(
-    resource: ResourceDescriptor,
+    selector: Selector,
     opts?: { trace?: Trace | null | undefined },
   ): Promise<string> {
     const trace = opts?.trace ?? crypto.randomUUID();
@@ -510,21 +371,20 @@ export class MemoryStorage extends Storage {
       trace,
     });
 
-    const binding = this.storage.get(resource.identifier);
-    if (!binding) throw new ResourceNotFoundError(resource);
+    const binding = this.storage.get(selector.key);
+    if (!binding) throw new ResourceNotFoundError(selector);
 
     const res = await binding.getHash({ trace });
 
     this.logger?.info(
-      `[${MemoryStorage.name}] [${operation.duration.toFixed(2)}ms] retrieved hash of ${resource.name}`,
+      `[${MemoryStorage.name}] [${operation.duration.toFixed(2)}ms] retrieved hash of ${selector.name}`,
       {
         labels: {
           component_name: MemoryStorage.name,
-          ...resource.labels,
+          resource_key: selector.key,
         },
         metadata: {
           trace_id: trace,
-          ...operation.labels,
         },
       },
     );
@@ -533,7 +393,7 @@ export class MemoryStorage extends Storage {
       ResourceGetHashEvent.type,
       new ResourceGetHashEvent({
         trace,
-        resource,
+        resource: selector,
       }),
     );
 
@@ -541,7 +401,7 @@ export class MemoryStorage extends Storage {
   }
 
   public async getContents(
-    resource: ResourceDescriptor,
+    selector: Selector,
     opts?: { trace?: Trace | null | undefined },
   ): Promise<Uint8Array> {
     const trace = opts?.trace ?? crypto.randomUUID();
@@ -550,21 +410,20 @@ export class MemoryStorage extends Storage {
       trace,
     });
 
-    const binding = this.storage.get(resource.identifier);
-    if (!binding) throw new ResourceNotFoundError(resource);
+    const binding = this.storage.get(selector.key);
+    if (!binding) throw new ResourceNotFoundError(selector);
 
     const res = await binding.getContents({ trace });
 
     this.logger?.info(
-      `[${MemoryStorage.name}] [${operation.duration.toFixed(2)}ms] retrieved contents of ${resource.name}`,
+      `[${MemoryStorage.name}] [${operation.duration.toFixed(2)}ms] retrieved contents of ${selector.name}`,
       {
         labels: {
           component_name: MemoryStorage.name,
-          ...resource.labels,
+          resource_key: selector.key,
         },
         metadata: {
           trace_id: trace,
-          ...operation.labels,
         },
       },
     );
@@ -573,7 +432,7 @@ export class MemoryStorage extends Storage {
       ResourceGetContentsEvent.type,
       new ResourceGetContentsEvent({
         trace,
-        resource,
+        resource: selector,
       }),
     );
 
@@ -581,8 +440,8 @@ export class MemoryStorage extends Storage {
   }
 
   public async setContents(
-    resource: ResourceDescriptor,
-    contents: Uint8Array,
+    selector: Selector,
+    contents: Uint8Array | Selector,
     opts?: { trace?: Trace | null | undefined },
   ): Promise<void> {
     const trace = opts?.trace ?? crypto.randomUUID();
@@ -591,21 +450,25 @@ export class MemoryStorage extends Storage {
       trace,
     });
 
-    const binding = this.storage.get(resource.identifier);
-    if (!binding) throw new ResourceNotFoundError(resource);
+    const binding = this.storage.get(selector.key);
+    if (!binding) throw new ResourceNotFoundError(selector);
 
-    await binding.setContents(contents, { trace });
+    const binaryContents =
+      contents instanceof Uint8Array
+        ? contents
+        : await this.getContents(contents, { trace });
+
+    await binding.setContents(binaryContents, { trace });
 
     this.logger?.info(
-      `[${MemoryStorage.name}] [${operation.duration.toFixed(2)}ms] set contents of ${resource.name}`,
+      `[${MemoryStorage.name}] [${operation.duration.toFixed(2)}ms] updated contents of ${selector.name}`,
       {
         labels: {
           component_name: MemoryStorage.name,
-          ...resource.labels,
+          resource_key: selector.key,
         },
         metadata: {
           trace_id: trace,
-          ...operation.labels,
         },
       },
     );
@@ -614,13 +477,13 @@ export class MemoryStorage extends Storage {
       ResourceSetContentsEvent.type,
       new ResourceSetContentsEvent({
         trace,
-        resource,
+        resource: selector,
       }),
     );
   }
 
   public async query<T extends Array<Row>>(
-    resource: ResourceDescriptor,
+    selector: Selector,
     query: Query,
     opts?: { trace?: Trace | null | undefined },
   ): Promise<StatementResult<T>> {
@@ -630,23 +493,22 @@ export class MemoryStorage extends Storage {
       trace,
     });
 
-    const binding = this.storage.get(resource.identifier);
-    if (!binding) throw new ResourceNotFoundError(resource);
+    const binding = this.storage.get(selector.key);
+    if (!binding) throw new ResourceNotFoundError(selector);
 
     const result = await binding.query(query, {
       trace,
     });
 
     this.logger?.info(
-      `[${MemoryStorage.name}] [${operation.duration.toFixed(2)}ms] queried ${resource.name}`,
+      `[${MemoryStorage.name}] [${operation.duration.toFixed(2)}ms] queried ${selector.name}`,
       {
         labels: {
           component_name: MemoryStorage.name,
-          ...resource.labels,
+          resource_key: selector.key,
         },
         metadata: {
           trace_id: trace,
-          ...operation.labels,
         },
       },
     );
@@ -655,7 +517,7 @@ export class MemoryStorage extends Storage {
       ResourceQueryEvent.type,
       new ResourceQueryEvent({
         trace,
-        resource,
+        resource: selector,
         query,
       }),
     );
@@ -665,7 +527,7 @@ export class MemoryStorage extends Storage {
 
   // biome-ignore lint/suspicious/useAwait: Intentional.
   public async free(
-    resource: ResourceDescriptor,
+    selector: Selector,
     opts?: {
       trace?: Trace | null | undefined;
     },
@@ -681,15 +543,14 @@ export class MemoryStorage extends Storage {
     // to do anything here.
 
     this.logger?.info(
-      `[${MemoryStorage.name}] [${operation.duration.toFixed(2)}ms] freed ${resource.name}`,
+      `[${MemoryStorage.name}] [${operation.duration.toFixed(2)}ms] freed ${selector.name}`,
       {
         labels: {
           component_name: MemoryStorage.name,
-          ...resource.labels,
+          resource_key: selector.key,
         },
         metadata: {
           trace_id: trace,
-          ...operation.labels,
         },
       },
     );
@@ -698,13 +559,13 @@ export class MemoryStorage extends Storage {
       StorageFreeEvent.type,
       new StorageFreeEvent({
         trace,
-        resource,
+        resource: selector,
       }),
     );
   }
 
   public async delete(
-    resource: ResourceDescriptor,
+    selector: Selector,
     opts?: {
       trace?: Trace | null | undefined;
     },
@@ -715,27 +576,26 @@ export class MemoryStorage extends Storage {
       trace,
     });
 
-    const binding = this.storage.get(resource.identifier);
+    const binding = this.storage.get(selector.key);
 
     // Check if the Resource exists.
-    if (!binding) throw new ResourceNotFoundError(resource);
+    if (!binding) throw new ResourceNotFoundError(selector);
 
     // Close the `Binding` instance.
     await binding.close(opts);
 
     // Remove the `Binding` instance from the storage.
-    this.storage.delete(resource.identifier);
+    this.storage.delete(selector.key);
 
     this.logger?.info(
-      `[${MemoryStorage.name}] [${operation.duration.toFixed(2)}ms] deleted ${resource.name}`,
+      `[${MemoryStorage.name}] [${operation.duration.toFixed(2)}ms] deleted ${selector.name}`,
       {
         labels: {
           component_name: MemoryStorage.name,
-          ...resource.labels,
+          resource_key: selector.key,
         },
         metadata: {
           trace_id: trace,
-          ...operation.labels,
         },
       },
     );
@@ -744,207 +604,7 @@ export class MemoryStorage extends Storage {
       StorageDeleteEvent.type,
       new StorageDeleteEvent({
         trace,
-        resource,
-      }),
-    );
-  }
-
-  public async snapshot(
-    source: DatabaseDescriptor,
-    target: SnapshotDescriptor,
-    opts?: { trace?: Trace | null | undefined },
-  ): Promise<void> {
-    const trace = opts?.trace ?? crypto.randomUUID();
-    const operation = new Operation({
-      type: ResourceSnapshotEvent.type,
-      trace,
-    });
-
-    // Check if the source Resource exists.
-    const sourceBinding = this.storage.get(source.identifier);
-    if (!sourceBinding) throw new ResourceNotFoundError(source);
-
-    // Check if the target Resource exists.
-    if (this.storage.has(target.identifier)) throw new ResourceExistsError(target);
-
-    // Get the contents of the source Resource.
-    const sourceContents = await sourceBinding.getContents();
-
-    // Create a `Binding` instance for the target Resource.
-    const targetBinding = await this.driver.bind(target, sourceContents, {
-      trace,
-    });
-
-    this.storage.set(target.identifier, targetBinding);
-
-    this.logger?.info(
-      `[${MemoryStorage.name}] [${operation.duration.toFixed(2)}ms] created ${target.name}`,
-      {
-        labels: {
-          component_name: MemoryStorage.name,
-          ...target.labels,
-        },
-        metadata: {
-          trace_id: trace,
-          ...operation.labels,
-        },
-      },
-    );
-
-    this.events?.emit(
-      ResourceSnapshotEvent.type,
-      new ResourceSnapshotEvent({
-        trace,
-        database: source,
-        snapshot: target,
-      }),
-    );
-  }
-
-  public async restore(
-    source: SnapshotDescriptor,
-    target: DatabaseDescriptor,
-    opts?: { trace?: Trace | null | undefined },
-  ): Promise<void> {
-    const trace = opts?.trace ?? crypto.randomUUID();
-    const operation = new Operation({
-      type: ResourceRestoreEvent.type,
-      trace,
-    });
-
-    // Check if the source Resource exists.
-    const sourceBinding = this.storage.get(source.identifier);
-    if (!sourceBinding) throw new ResourceNotFoundError(source);
-
-    // Check if the target Resource exists.
-    const targetBinding = this.storage.get(target.identifier);
-    if (!targetBinding) throw new ResourceNotFoundError(target);
-
-    const sourceContents = await sourceBinding.getContents();
-    await targetBinding.setContents(sourceContents);
-
-    this.logger?.info(
-      `[${MemoryStorage.name}] [${operation.duration.toFixed(2)}ms] restored ${source.name}`,
-      {
-        labels: {
-          component_name: MemoryStorage.name,
-          ...source.labels,
-        },
-        metadata: {
-          trace_id: trace,
-          ...operation.labels,
-        },
-      },
-    );
-
-    this.events?.emit(
-      ResourceRestoreEvent.type,
-      new ResourceRestoreEvent({
-        trace,
-        database: target,
-        snapshot: source,
-      }),
-    );
-  }
-
-  public async branch(
-    source: DatabaseDescriptor,
-    target: BranchDescriptor,
-    opts?: { trace?: Trace | null | undefined },
-  ): Promise<void> {
-    const trace = opts?.trace ?? crypto.randomUUID();
-    const operation = new Operation({
-      type: ResourceBranchEvent.type,
-      trace,
-    });
-
-    // Check if the source Resource exists.
-    const sourceBinding = this.storage.get(source.identifier);
-    if (!sourceBinding) throw new ResourceNotFoundError(source);
-
-    // Check if the target Resource exists.
-    if (this.storage.has(target.identifier)) throw new ResourceExistsError(target);
-
-    // Get the contents of the source Resource.
-    const sourceContents = await sourceBinding.getContents();
-
-    // Create a `Binding` instance for the target Resource.
-    const targetBinding = await this.driver.bind(target, sourceContents, {
-      trace,
-    });
-
-    this.storage.set(target.identifier, targetBinding);
-
-    this.logger?.info(
-      `[${MemoryStorage.name}] [${operation.duration.toFixed(2)}ms] created ${target.name}`,
-      {
-        labels: {
-          component_name: MemoryStorage.name,
-          ...target.labels,
-        },
-        metadata: {
-          trace_id: trace,
-          ...operation.labels,
-        },
-      },
-    );
-
-    this.events?.emit(
-      ResourceBranchEvent.type,
-      new ResourceBranchEvent({
-        trace,
-        database: source,
-        branch: target,
-      }),
-    );
-  }
-
-  public async merge(
-    source: BranchDescriptor,
-    target: DatabaseDescriptor,
-    opts?: { trace?: Trace | null | undefined },
-  ): Promise<void> {
-    const trace = opts?.trace ?? crypto.randomUUID();
-    const operation = new Operation({
-      type: ResourceMergeEvent.type,
-      trace,
-    });
-
-    // Check if the source Resource exists.
-    const sourceBinding = this.storage.get(source.identifier);
-    if (!sourceBinding) throw new ResourceNotFoundError(source);
-
-    // Check if the target Resource exists.
-    const targetBinding = this.storage.get(target.identifier);
-    if (!targetBinding) throw new ResourceNotFoundError(target);
-
-    // Get the contents of the source Resource.
-    const sourceContents = await sourceBinding.getContents();
-    await targetBinding.setContents(sourceContents);
-
-    // Update the target Resource in the storage.
-    this.storage.set(target.identifier, targetBinding);
-
-    this.logger?.info(
-      `[${MemoryStorage.name}] [${operation.duration.toFixed(2)}ms] merged ${source.name}`,
-      {
-        labels: {
-          component_name: MemoryStorage.name,
-          ...source.labels,
-        },
-        metadata: {
-          trace_id: trace,
-          ...operation.labels,
-        },
-      },
-    );
-
-    this.events?.emit(
-      ResourceMergeEvent.type,
-      new ResourceMergeEvent({
-        trace,
-        database: target,
-        branch: source,
+        resource: selector,
       }),
     );
   }

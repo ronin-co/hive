@@ -1,10 +1,9 @@
-import type { ResourceDescriptor, SerializedResourceDescriptor } from '@/lib/descriptor';
 import {
   BaseEvent,
   type BaseEventConfig,
   type SerializedBaseEvent,
 } from '@/lib/events/lib/base';
-import type { ResourceFilter } from '@/lib/storage';
+import type { Selector, SerializedSelector } from '@/lib/selector';
 
 export class StorageStartEvent extends BaseEvent {
   public static readonly type = 'storage:start' as const;
@@ -40,9 +39,9 @@ export class StorageCreateEvent extends BaseEvent {
   public static readonly type = 'storage:create' as const;
   public readonly type = StorageCreateEvent.type;
 
-  public readonly resource: ResourceDescriptor;
+  public readonly resource: Selector;
 
-  constructor(config: BaseEventConfig & { resource: ResourceDescriptor }) {
+  constructor(config: BaseEventConfig & { resource: Selector }) {
     super(config);
 
     this.resource = config.resource;
@@ -58,22 +57,20 @@ export class StorageCreateEvent extends BaseEvent {
 
 export type SerializedStorageCreateEvent = SerializedBaseEvent & {
   type: typeof StorageCreateEvent.type;
-  resource: SerializedResourceDescriptor;
+  resource: SerializedSelector;
 };
 
 export class StorageListEvent extends BaseEvent {
   public static readonly type = 'storage:list' as const;
   public readonly type = StorageListEvent.type;
 
-  public readonly filter: ResourceFilter | null;
+  public readonly parent: Selector | null;
   public readonly results: number;
 
-  constructor(
-    config: BaseEventConfig & { filter: ResourceFilter | null; results: number },
-  ) {
+  constructor(config: BaseEventConfig & { parent: Selector | null; results: number }) {
     super(config);
 
-    this.filter = config.filter;
+    this.parent = config.parent;
     this.results = config.results;
   }
 
@@ -81,14 +78,14 @@ export class StorageListEvent extends BaseEvent {
     id: this.id,
     type: this.type,
     trace: this.trace,
-    filter: this.filter,
+    parent: this.parent,
     results: this.results,
   });
 }
 
 export type SerializedStorageListEvent = SerializedBaseEvent & {
   type: typeof StorageListEvent.type;
-  filter: ResourceFilter | null;
+  parent: SerializedSelector | null;
   results: number;
 };
 
@@ -96,9 +93,9 @@ export class StorageHasEvent extends BaseEvent {
   public static readonly type = 'storage:has' as const;
   public readonly type = StorageHasEvent.type;
 
-  public readonly resource: ResourceDescriptor;
+  public readonly resource: Selector;
 
-  constructor(config: BaseEventConfig & { resource: ResourceDescriptor }) {
+  constructor(config: BaseEventConfig & { resource: Selector }) {
     super(config);
 
     this.resource = config.resource;
@@ -114,16 +111,16 @@ export class StorageHasEvent extends BaseEvent {
 
 export type SerializedStorageHasEvent = SerializedBaseEvent & {
   type: typeof StorageHasEvent.type;
-  resource: SerializedResourceDescriptor;
+  resource: SerializedSelector;
 };
 
 export class StorageGetEvent extends BaseEvent {
   public static readonly type = 'storage:get' as const;
   public readonly type = StorageGetEvent.type;
 
-  public readonly resource: ResourceDescriptor;
+  public readonly resource: Selector;
 
-  constructor(config: BaseEventConfig & { resource: ResourceDescriptor }) {
+  constructor(config: BaseEventConfig & { resource: Selector }) {
     super(config);
 
     this.resource = config.resource;
@@ -139,16 +136,16 @@ export class StorageGetEvent extends BaseEvent {
 
 export type SerializedStorageGetEvent = SerializedBaseEvent & {
   type: typeof StorageGetEvent.type;
-  resource: SerializedResourceDescriptor;
+  resource: SerializedSelector;
 };
 
 export class StorageFreeEvent extends BaseEvent {
   public static readonly type = 'storage:free' as const;
   public readonly type = StorageFreeEvent.type;
 
-  public readonly resource: ResourceDescriptor;
+  public readonly resource: Selector;
 
-  constructor(config: BaseEventConfig & { resource: ResourceDescriptor }) {
+  constructor(config: BaseEventConfig & { resource: Selector }) {
     super(config);
 
     this.resource = config.resource;
@@ -164,16 +161,16 @@ export class StorageFreeEvent extends BaseEvent {
 
 export type SerializedStorageFreeEvent = SerializedBaseEvent & {
   type: typeof StorageFreeEvent.type;
-  resource: SerializedResourceDescriptor;
+  resource: SerializedSelector;
 };
 
 export class StorageDeleteEvent extends BaseEvent {
   public static readonly type = 'storage:delete' as const;
   public readonly type = StorageDeleteEvent.type;
 
-  public readonly resource: ResourceDescriptor;
+  public readonly resource: Selector;
 
-  constructor(config: BaseEventConfig & { resource: ResourceDescriptor }) {
+  constructor(config: BaseEventConfig & { resource: Selector }) {
     super(config);
 
     this.resource = config.resource;
@@ -189,7 +186,7 @@ export class StorageDeleteEvent extends BaseEvent {
 
 export type SerializedStorageDeleteEvent = SerializedBaseEvent & {
   type: typeof StorageDeleteEvent.type;
-  resource: SerializedResourceDescriptor;
+  resource: SerializedSelector;
 };
 
 export type StorageEvent =

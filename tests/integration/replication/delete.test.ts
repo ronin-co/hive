@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { ResourceNotFoundError, StorageDeleteEvent } from '@sqlite-engine/sdk';
+import { ResourceNotFoundError, Selector, StorageDeleteEvent } from '@sqlite-engine/sdk';
 import { sleep } from 'bun';
 import { ARTIFICAL_DELAY } from '../../utils/index.ts';
 import { prepare } from '../../utils/lib/stack.ts';
@@ -19,7 +19,7 @@ import { prepare } from '../../utils/lib/stack.ts';
  */
 
 describe('replication', () => {
-  describe('delete database', () => {
+  describe('delete resource', () => {
     test('on primary instance', async () => {
       const { primary, proxy, replica, destroy } = await prepare();
 
@@ -44,8 +44,13 @@ describe('replication', () => {
 
       // Test ------------------------------------------------------------------
 
-      // 1. Assert that deleting the Database resolves.
-      await primary.delete({ type: 'database', id: db.id });
+      const selector = new Selector({
+        type: 'database',
+        id: db.id,
+      });
+
+      // 1. Assert that deleting the Resource resolves.
+      await primary.delete(selector);
 
       await sleep(ARTIFICAL_DELAY);
 
@@ -56,23 +61,15 @@ describe('replication', () => {
       expect(events.replica.shift()).toBeInstanceOf(StorageDeleteEvent);
 
       // Assert that the Database is no longer available on any instance.
-      expect(primary.get({ type: 'database', id: db.id })).rejects.toThrow(
-        ResourceNotFoundError,
-      );
+      expect(primary.get(selector)).rejects.toThrow(ResourceNotFoundError);
 
-      expect(proxy.get({ type: 'database', id: db.id })).rejects.toThrow(
-        ResourceNotFoundError,
-      );
+      expect(proxy.get(selector)).rejects.toThrow(ResourceNotFoundError);
 
-      expect(replica.get({ type: 'database', id: db.id })).rejects.toThrow(
-        ResourceNotFoundError,
-      );
+      expect(replica.get(selector)).rejects.toThrow(ResourceNotFoundError);
 
-      // Assert that deleting a non-existent Database throws a
+      // Assert that deleting a non-existent Resource throws a
       // `ResourceNotFoundError`.
-      expect(primary.delete({ type: 'database', id: db.id })).rejects.toThrow(
-        ResourceNotFoundError,
-      );
+      expect(primary.delete(selector)).rejects.toThrow(ResourceNotFoundError);
 
       // Assert that no other events were emitted on any instance.
       expect(events.primary.length).toBe(0);
@@ -106,8 +103,13 @@ describe('replication', () => {
 
       // Test ------------------------------------------------------------------
 
-      // 1. Assert that deleting the Database resolves.
-      await proxy.delete({ type: 'database', id: db.id });
+      const selector = new Selector({
+        type: 'database',
+        id: db.id,
+      });
+
+      // 1. Assert that deleting the Resource resolves.
+      await proxy.delete(selector);
 
       await sleep(ARTIFICAL_DELAY);
 
@@ -118,23 +120,15 @@ describe('replication', () => {
       expect(events.replica.shift()).toBeInstanceOf(StorageDeleteEvent);
 
       // Assert that the Database is no longer available on any instance.
-      expect(primary.get({ type: 'database', id: db.id })).rejects.toThrow(
-        ResourceNotFoundError,
-      );
+      expect(primary.get(selector)).rejects.toThrow(ResourceNotFoundError);
 
-      expect(proxy.get({ type: 'database', id: db.id })).rejects.toThrow(
-        ResourceNotFoundError,
-      );
+      expect(proxy.get(selector)).rejects.toThrow(ResourceNotFoundError);
 
-      expect(replica.get({ type: 'database', id: db.id })).rejects.toThrow(
-        ResourceNotFoundError,
-      );
+      expect(replica.get(selector)).rejects.toThrow(ResourceNotFoundError);
 
-      // Assert that deleting a non-existent Database throws a
+      // Assert that deleting a non-existent Resource throws a
       // `ResourceNotFoundError`.
-      expect(proxy.delete({ type: 'database', id: db.id })).rejects.toThrow(
-        ResourceNotFoundError,
-      );
+      expect(proxy.delete(selector)).rejects.toThrow(ResourceNotFoundError);
 
       // Assert that no other events were emitted on any instance.
       expect(events.primary.length).toBe(0);
@@ -168,8 +162,13 @@ describe('replication', () => {
 
       // Test ------------------------------------------------------------------
 
-      // 1. Assert that deleting the Database resolves.
-      await replica.delete({ type: 'database', id: db.id });
+      const selector = new Selector({
+        type: 'database',
+        id: db.id,
+      });
+
+      // 1. Assert that deleting the Resource resolves.
+      await replica.delete(selector);
 
       await sleep(ARTIFICAL_DELAY);
 
@@ -180,23 +179,15 @@ describe('replication', () => {
       expect(events.replica.shift()).toBeInstanceOf(StorageDeleteEvent);
 
       // Assert that the Database is no longer available on any instance.
-      expect(primary.get({ type: 'database', id: db.id })).rejects.toThrow(
-        ResourceNotFoundError,
-      );
+      expect(primary.get(selector)).rejects.toThrow(ResourceNotFoundError);
 
-      expect(proxy.get({ type: 'database', id: db.id })).rejects.toThrow(
-        ResourceNotFoundError,
-      );
+      expect(proxy.get(selector)).rejects.toThrow(ResourceNotFoundError);
 
-      expect(replica.get({ type: 'database', id: db.id })).rejects.toThrow(
-        ResourceNotFoundError,
-      );
+      expect(replica.get(selector)).rejects.toThrow(ResourceNotFoundError);
 
-      // Assert that deleting a non-existent Database throws a
+      // Assert that deleting a non-existent Resource throws a
       // `ResourceNotFoundError`.
-      expect(replica.delete({ type: 'database', id: db.id })).rejects.toThrow(
-        ResourceNotFoundError,
-      );
+      expect(replica.delete(selector)).rejects.toThrow(ResourceNotFoundError);
 
       // Assert that no other events were emitted on any instance.
       expect(events.primary.length).toBe(0);

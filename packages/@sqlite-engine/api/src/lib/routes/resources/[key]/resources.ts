@@ -7,10 +7,7 @@ import { endTime, startTime } from 'hono/timing';
 export const ListChildResources = factory.createHandlers(
   resource(),
 
-  (c, next) =>
-    auth({
-      resource: c.get('resource')!,
-    })(c, next),
+  (c, next) => auth({ resource: c.get('resource')! })(c, next),
 
   (c) => {
     const selector = c.get('resource')!;

@@ -13,10 +13,7 @@ import { z } from 'zod';
 export const QueryResource = factory.createHandlers(
   resource(),
 
-  (c, next) =>
-    auth({
-      resource: c.get('resource')!,
-    })(c, next),
+  (c, next) => auth({ resource: c.get('resource')! })(c, next),
 
   async (c) => {
     const trace = c.get('trace');

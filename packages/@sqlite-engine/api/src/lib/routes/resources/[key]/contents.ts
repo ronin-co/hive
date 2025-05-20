@@ -14,10 +14,7 @@ import { z } from 'zod';
 export const GetResourceContents = factory.createHandlers(
   resource(),
 
-  (c, next) =>
-    auth({
-      resource: c.get('resource')!,
-    })(c, next),
+  (c, next) => auth({ resource: c.get('resource')! })(c, next),
 
   async (c) => {
     const trace = c.get('trace');
@@ -48,10 +45,7 @@ export const GetResourceContents = factory.createHandlers(
 export const SetResourceContents = factory.createHandlers(
   resource(),
 
-  (c, next) =>
-    auth({
-      resource: c.get('resource')!,
-    })(c, next),
+  (c, next) => auth({ resource: c.get('resource')! })(c, next),
 
   async (c) => {
     const trace = c.get('trace');

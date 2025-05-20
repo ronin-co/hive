@@ -7,10 +7,7 @@ import { endTime, startTime } from 'hono/timing';
 export const GetResourceDetails = factory.createHandlers(
   resource(),
 
-  (c, next) =>
-    auth({
-      resource: c.get('resource')!,
-    })(c, next),
+  (c, next) => auth({ resource: c.get('resource')! })(c, next),
 
   async (c) => {
     const trace = c.get('trace');
@@ -44,10 +41,7 @@ export const GetResourceDetails = factory.createHandlers(
 export const DeleteResource = factory.createHandlers(
   resource(),
 
-  (c, next) =>
-    auth({
-      resource: c.get('resource')!,
-    })(c, next),
+  (c, next) => auth({ resource: c.get('resource')! })(c, next),
 
   async (c) => {
     const trace = c.get('trace');

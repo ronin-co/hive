@@ -613,6 +613,8 @@ export class S3Client {
           if (res.status === 401 || res.status === 403)
             throw new ObjectNotAccessibleError(this.host, source.key);
 
+          if (res.status === 404) throw new ObjectNotFoundError(this.host, source.key);
+
           if (res.status >= 400)
             throw new Error(
               `Error copying object \`${source.bucket}/${source.key}\` to \`${target.bucket}/${target.key}\`. (${res.status} ${res.statusText})`,

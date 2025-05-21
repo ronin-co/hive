@@ -66,7 +66,7 @@ export class Resource {
     this.storage.getContents(this.selector, { trace: opts?.trace });
 
   public readonly setContents = async (
-    contents: Uint8Array,
+    contents: Uint8Array | Selector,
     opts?: {
       trace?: Trace | null | undefined;
     },

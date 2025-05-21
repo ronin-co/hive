@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { ResourceQueryEvent } from '@sqlite-engine/sdk';
+import { ResourceQueryEvent, Selector } from '@sqlite-engine/sdk';
 import { sleep } from 'bun';
 import { ARTIFICAL_DELAY } from '../../utils/index.ts';
 import { prepare } from '../../utils/lib/stack.ts';
@@ -19,7 +19,7 @@ import { prepare } from '../../utils/lib/stack.ts';
  */
 
 describe('replication', () => {
-  describe('query database', () => {
+  describe('query resource', () => {
     test('on primary instance (loaded)', async () => {
       const { primary, proxy, replica, destroy } = await prepare();
 
@@ -33,14 +33,14 @@ describe('replication', () => {
       proxy.events.on(ResourceQueryEvent.type, (event) => events.proxy.push(event));
       replica.events.on(ResourceQueryEvent.type, (event) => events.replica.push(event));
 
-      const id = crypto.randomUUID();
-
-      await primary.create({
+      const selector = new Selector({
         type: 'database',
-        id,
+        id: crypto.randomUUID(),
       });
 
-      const db = await primary.get({ type: 'database', id });
+      await primary.create(selector);
+
+      const db = await primary.get(selector);
 
       await primary.get({ type: 'database', id: db.id });
       await proxy.get({ type: 'database', id: db.id });
@@ -52,15 +52,15 @@ describe('replication', () => {
       await db.query({
         statements: [
           {
-            statement: 'CREATE TABLE IF NOT EXISTS samples (sample TEXT);',
+            sql: 'CREATE TABLE IF NOT EXISTS samples (sample TEXT);',
             params: [],
           },
           {
-            statement: 'INSERT INTO samples (sample) VALUES (?);',
+            sql: 'INSERT INTO samples (sample) VALUES (?);',
             params: [crypto.randomUUID()],
           },
           {
-            statement: 'SELECT * FROM samples;',
+            sql: 'SELECT * FROM samples;',
             params: [],
           },
         ],
@@ -74,10 +74,10 @@ describe('replication', () => {
       expect(events.proxy.shift()).toBeInstanceOf(ResourceQueryEvent);
       expect(events.replica.shift()).toBeInstanceOf(ResourceQueryEvent);
 
-      // Assert that the Database state is consistent on all instances.
-      const primaryHash = await primary.get(db.descriptor).then((db) => db.getHash());
-      const proxyHash = await proxy.get(db.descriptor).then((db) => db.getHash());
-      const replicaHash = await replica.get(db.descriptor).then((db) => db.getHash());
+      // Assert that the Resource state is consistent on all instances.
+      const primaryHash = await primary.get(selector).then((db) => db.getHash());
+      const proxyHash = await proxy.get(selector).then((db) => db.getHash());
+      const replicaHash = await replica.get(selector).then((db) => db.getHash());
 
       expect(primaryHash).toBe(proxyHash);
       expect(primaryHash).toBe(replicaHash);
@@ -103,14 +103,14 @@ describe('replication', () => {
       proxy.events.on(ResourceQueryEvent.type, (event) => events.proxy.push(event));
       replica.events.on(ResourceQueryEvent.type, (event) => events.replica.push(event));
 
-      const id = crypto.randomUUID();
-
-      await primary.create({
+      const selector = new Selector({
         type: 'database',
-        id,
+        id: crypto.randomUUID(),
       });
 
-      const db = await primary.get({ type: 'database', id });
+      await primary.create(selector);
+
+      const db = await primary.get(selector);
 
       // Test ------------------------------------------------------------------
 
@@ -118,15 +118,15 @@ describe('replication', () => {
       await db.query({
         statements: [
           {
-            statement: 'CREATE TABLE IF NOT EXISTS samples (sample TEXT);',
+            sql: 'CREATE TABLE IF NOT EXISTS samples (sample TEXT);',
             params: [],
           },
           {
-            statement: 'INSERT INTO samples (sample) VALUES (?);',
+            sql: 'INSERT INTO samples (sample) VALUES (?);',
             params: [crypto.randomUUID()],
           },
           {
-            statement: 'SELECT * FROM samples;',
+            sql: 'SELECT * FROM samples;',
             params: [],
           },
         ],
@@ -141,9 +141,9 @@ describe('replication', () => {
       expect(events.replica.shift()).toBeUndefined();
 
       // Assert that the Database state is consistent on all instances.
-      const primaryHash = await primary.get(db.descriptor).then((db) => db.getHash());
-      const proxyHash = await proxy.get(db.descriptor).then((db) => db.getHash());
-      const replicaHash = await replica.get(db.descriptor).then((db) => db.getHash());
+      const primaryHash = await primary.get(selector).then((db) => db.getHash());
+      const proxyHash = await proxy.get(selector).then((db) => db.getHash());
+      const replicaHash = await replica.get(selector).then((db) => db.getHash());
 
       expect(primaryHash).toBe(proxyHash);
       expect(primaryHash).toBe(replicaHash);
@@ -169,18 +169,18 @@ describe('replication', () => {
       proxy.events.on(ResourceQueryEvent.type, (event) => events.proxy.push(event));
       replica.events.on(ResourceQueryEvent.type, (event) => events.replica.push(event));
 
-      const id = crypto.randomUUID();
-
-      await primary.create({
+      const selector = new Selector({
         type: 'database',
-        id,
+        id: crypto.randomUUID(),
       });
 
-      const db = await proxy.get({ type: 'database', id });
+      await primary.create(selector);
 
-      await primary.get({ type: 'database', id: db.id });
-      await proxy.get({ type: 'database', id: db.id });
-      await replica.get({ type: 'database', id: db.id });
+      const db = await proxy.get(selector);
+
+      await primary.get(selector);
+      await proxy.get(selector);
+      await replica.get(selector);
 
       // Test ------------------------------------------------------------------
 
@@ -188,15 +188,15 @@ describe('replication', () => {
       await db.query({
         statements: [
           {
-            statement: 'CREATE TABLE IF NOT EXISTS samples (sample TEXT);',
+            sql: 'CREATE TABLE IF NOT EXISTS samples (sample TEXT);',
             params: [],
           },
           {
-            statement: 'INSERT INTO samples (sample) VALUES (?);',
+            sql: 'INSERT INTO samples (sample) VALUES (?);',
             params: [crypto.randomUUID()],
           },
           {
-            statement: 'SELECT * FROM samples;',
+            sql: 'SELECT * FROM samples;',
             params: [],
           },
         ],
@@ -211,9 +211,9 @@ describe('replication', () => {
       expect(events.replica.shift()).toBeInstanceOf(ResourceQueryEvent);
 
       // Assert that the Database state is consistent on all instances.
-      const primaryHash = await primary.get(db.descriptor).then((db) => db.getHash());
-      const proxyHash = await proxy.get(db.descriptor).then((db) => db.getHash());
-      const replicaHash = await replica.get(db.descriptor).then((db) => db.getHash());
+      const primaryHash = await primary.get(selector).then((db) => db.getHash());
+      const proxyHash = await proxy.get(selector).then((db) => db.getHash());
+      const replicaHash = await replica.get(selector).then((db) => db.getHash());
 
       expect(primaryHash).toBe(proxyHash);
       expect(primaryHash).toBe(replicaHash);
@@ -239,14 +239,14 @@ describe('replication', () => {
       proxy.events.on(ResourceQueryEvent.type, (event) => events.proxy.push(event));
       replica.events.on(ResourceQueryEvent.type, (event) => events.replica.push(event));
 
-      const id = crypto.randomUUID();
-
-      await primary.create({
+      const selector = new Selector({
         type: 'database',
-        id,
+        id: crypto.randomUUID(),
       });
 
-      const db = await proxy.get({ type: 'database', id });
+      await primary.create(selector);
+
+      const db = await proxy.get(selector);
 
       // Test ------------------------------------------------------------------
 
@@ -254,15 +254,15 @@ describe('replication', () => {
       await db.query({
         statements: [
           {
-            statement: 'CREATE TABLE IF NOT EXISTS samples (sample TEXT);',
+            sql: 'CREATE TABLE IF NOT EXISTS samples (sample TEXT);',
             params: [],
           },
           {
-            statement: 'INSERT INTO samples (sample) VALUES (?);',
+            sql: 'INSERT INTO samples (sample) VALUES (?);',
             params: [crypto.randomUUID()],
           },
           {
-            statement: 'SELECT * FROM samples;',
+            sql: 'SELECT * FROM samples;',
             params: [],
           },
         ],
@@ -277,9 +277,9 @@ describe('replication', () => {
       expect(events.replica.shift()).toBeUndefined();
 
       // Assert that the Database state is consistent on all instances.
-      const primaryHash = await primary.get(db.descriptor).then((db) => db.getHash());
-      const proxyHash = await proxy.get(db.descriptor).then((db) => db.getHash());
-      const replicaHash = await replica.get(db.descriptor).then((db) => db.getHash());
+      const primaryHash = await primary.get(selector).then((db) => db.getHash());
+      const proxyHash = await proxy.get(selector).then((db) => db.getHash());
+      const replicaHash = await replica.get(selector).then((db) => db.getHash());
 
       expect(primaryHash).toBe(proxyHash);
       expect(primaryHash).toBe(replicaHash);
@@ -305,18 +305,18 @@ describe('replication', () => {
       proxy.events.on(ResourceQueryEvent.type, (event) => events.proxy.push(event));
       replica.events.on(ResourceQueryEvent.type, (event) => events.replica.push(event));
 
-      const id = crypto.randomUUID();
-
-      await primary.create({
+      const selector = new Selector({
         type: 'database',
-        id,
+        id: crypto.randomUUID(),
       });
 
-      const db = await replica.get({ type: 'database', id });
+      await primary.create(selector);
 
-      await primary.get({ type: 'database', id: db.id });
-      await proxy.get({ type: 'database', id: db.id });
-      await replica.get({ type: 'database', id: db.id });
+      const db = await replica.get(selector);
+
+      await primary.get(selector);
+      await proxy.get(selector);
+      await replica.get(selector);
 
       // Test ------------------------------------------------------------------
 
@@ -324,15 +324,15 @@ describe('replication', () => {
       await db.query({
         statements: [
           {
-            statement: 'CREATE TABLE IF NOT EXISTS samples (sample TEXT);',
+            sql: 'CREATE TABLE IF NOT EXISTS samples (sample TEXT);',
             params: [],
           },
           {
-            statement: 'INSERT INTO samples (sample) VALUES (?);',
+            sql: 'INSERT INTO samples (sample) VALUES (?);',
             params: [crypto.randomUUID()],
           },
           {
-            statement: 'SELECT * FROM samples;',
+            sql: 'SELECT * FROM samples;',
             params: [],
           },
         ],
@@ -347,9 +347,9 @@ describe('replication', () => {
       expect(events.replica.shift()).toBeInstanceOf(ResourceQueryEvent);
 
       // Assert that the Database state is consistent on all instances.
-      const primaryHash = await primary.get(db.descriptor).then((db) => db.getHash());
-      const proxyHash = await proxy.get(db.descriptor).then((db) => db.getHash());
-      const replicaHash = await replica.get(db.descriptor).then((db) => db.getHash());
+      const primaryHash = await primary.get(selector).then((db) => db.getHash());
+      const proxyHash = await proxy.get(selector).then((db) => db.getHash());
+      const replicaHash = await replica.get(selector).then((db) => db.getHash());
 
       expect(proxyHash).toBe(primaryHash);
       expect(replicaHash).toBe(primaryHash);
@@ -375,14 +375,14 @@ describe('replication', () => {
       proxy.events.on(ResourceQueryEvent.type, (event) => events.proxy.push(event));
       replica.events.on(ResourceQueryEvent.type, (event) => events.replica.push(event));
 
-      const id = crypto.randomUUID();
-
-      await primary.create({
+      const selector = new Selector({
         type: 'database',
-        id,
+        id: crypto.randomUUID(),
       });
 
-      const db = await replica.get({ type: 'database', id });
+      await primary.create(selector);
+
+      const db = await replica.get(selector);
 
       // Test ------------------------------------------------------------------
 
@@ -390,15 +390,15 @@ describe('replication', () => {
       await db.query({
         statements: [
           {
-            statement: 'CREATE TABLE IF NOT EXISTS samples (sample TEXT);',
+            sql: 'CREATE TABLE IF NOT EXISTS samples (sample TEXT);',
             params: [],
           },
           {
-            statement: 'INSERT INTO samples (sample) VALUES (?);',
+            sql: 'INSERT INTO samples (sample) VALUES (?);',
             params: [crypto.randomUUID()],
           },
           {
-            statement: 'SELECT * FROM samples;',
+            sql: 'SELECT * FROM samples;',
             params: [],
           },
         ],
@@ -413,9 +413,9 @@ describe('replication', () => {
       expect(events.replica.shift()).toBeInstanceOf(ResourceQueryEvent);
 
       // Assert that the Database state is consistent on all instances.
-      const primaryHash = await primary.get(db.descriptor).then((db) => db.getHash());
-      const proxyHash = await proxy.get(db.descriptor).then((db) => db.getHash());
-      const replicaHash = await replica.get(db.descriptor).then((db) => db.getHash());
+      const primaryHash = await primary.get(selector).then((db) => db.getHash());
+      const proxyHash = await proxy.get(selector).then((db) => db.getHash());
+      const replicaHash = await replica.get(selector).then((db) => db.getHash());
 
       expect(proxyHash).toBe(primaryHash);
       expect(replicaHash).toBe(primaryHash);

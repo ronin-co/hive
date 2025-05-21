@@ -1,9 +1,9 @@
-import type { ResourceDescriptor } from '@/lib/descriptor';
+import type { Selector } from '@/lib/selector';
 
 export class ResourceNotFoundError extends Error {
   static override readonly name = 'ResourceNotFoundError';
 
-  constructor(resource?: ResourceDescriptor) {
+  constructor(resource?: Selector) {
     super(`${resource?.name ?? 'Resource'} was not found.`);
 
     this.name = 'ResourceNotFoundError';
@@ -13,7 +13,7 @@ export class ResourceNotFoundError extends Error {
 export class ResourceExistsError extends Error {
   static override readonly name = 'ResourceExistsError';
 
-  constructor(resource?: ResourceDescriptor) {
+  constructor(resource?: Selector) {
     super(`${resource?.name ?? 'Resource'} already exists.`);
 
     this.name = 'ResourceExistsError';

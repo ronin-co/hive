@@ -1,6 +1,6 @@
 import type { Validator } from '@/lib/auth/lib/validator';
-import type { ResourceDescriptor } from '@/lib/descriptor';
 import { InvalidCredentialsError, MissingCredentialsError } from '@/lib/errors';
+import type { Selector } from '@/lib/selector';
 
 export * from '@/lib/auth/lib/credentials';
 export * from '@/lib/auth/lib/validator';
@@ -9,8 +9,8 @@ export * from '@/lib/auth/lib/validator';
  * Validate the provided Credentials against the provided Validators.
  *
  * @param credentials Serialized Credentials to validate.
- * @param resource Descriptor of the Resource that access is being validated
- * for or `null` if root access is required.
+ * @param resource `Selector` object for the Resource that access is being
+ * validated for or `null` if root access is required.
  * @param validators List of `Validator` instances to use for validating the
  * provided Credentials.
  *
@@ -21,7 +21,7 @@ export * from '@/lib/auth/lib/validator';
  */
 export const validateAccess = async (
   credentials: string | null,
-  resource: ResourceDescriptor | null,
+  resource: Selector | null,
   validators: Array<Validator>,
 ): Promise<true> => {
   // If no `Validator`s are configured, proceed.

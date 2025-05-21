@@ -22,11 +22,11 @@
   },
   "devDependencies": {
     "@biomejs/biome": "1.9.4",
-    "@changesets/cli": "2.29.3",
+    "@changesets/cli": "2.29.4",
     "@types/bun": "latest",
     "get-port": "7.1.0",
     "mint": "4.1.4",
-    "tsup": "8.4.0",
+    "tsup": "8.5.0",
     "turbo": "2.5.3",
     "mintlify": "4.0.526"
   },

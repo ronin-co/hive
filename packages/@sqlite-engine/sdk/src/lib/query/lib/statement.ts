@@ -26,9 +26,7 @@ export const isWrite = (statements: Array<Statement>): boolean =>
   statements.some((stmt) =>
     typeof stmt === 'string'
       ? MODIFYING_KEYWORDS.some((keyword) => stmt.toUpperCase().includes(keyword))
-      : MODIFYING_KEYWORDS.some((keyword) =>
-          stmt.statement.toUpperCase().includes(keyword),
-        ),
+      : MODIFYING_KEYWORDS.some((keyword) => stmt.sql.toUpperCase().includes(keyword)),
   );
 
 /**
@@ -75,16 +73,37 @@ export type StatementParamNamed = z.output<typeof StatementParamNamedSchema>;
 export const StatementParamNamedSchema = z.record(StatementParamValueSchema);
 
 /**
- * Either a string or an object containing a `statement` and `params` property,
- * that will then be serialized as a prepared statement before being executed
- * on a database.
+ * Statements can be submitted either as a string or as an object containing
+ * both a `sql` and `params` property.
+ *
+ * @example
+ * ```ts
+ * // Simple statement.
+ * await database.query(['SELECT * FROM users;']);
+ * ```
+ *
+ * @example
+ * ```ts
+ * // Parameterized statement.
+ * await database.query([
+ *   { sql: 'SELECT * FROM users WHERE handle = ?;', params: ['juri'] },
+ * ]);
+ * ```
+ *
+ * @example
+ * ```ts
+ * // Named parameters.
+ * await database.query([
+ *   { sql: 'SELECT * FROM users WHERE handle = $handle;', params: { handle: 'juri' } },
+ * ]);
+ * ```
  */
 export type Statement = z.output<typeof StatementSchema>;
 
 export const StatementSchema = z.union([
   z.string(),
   z.object({
-    statement: z.string(),
+    sql: z.string(),
     params: z.union([StatementParamListSchema, StatementParamNamedSchema]),
   }),
 ]);

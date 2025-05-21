@@ -7,12 +7,21 @@ import { Engine } from 'sqlite-engine';
  * AWS S3:
  *
  * S3_HOST=https://my-bucket.s3.us-east-1.amazonaws.com
+ * S3_BUCKET=my-bucket
  * S3_ACCESS_KEY_ID=my-access-key-id
  * S3_SECRET_ACCESS_KEY=my-secret-access-key
  *
  * Google Cloud Storage:
  *
  * S3_HOST=https://storage.googleapis.com/my-bucket
+ * S3_BUCKET=my-bucket
+ * S3_ACCESS_KEY_ID=my-access-key-id
+ * S3_SECRET_ACCESS_KEY=my-secret-access-key
+ *
+ * Cloudflare R2:
+ *
+ * S3_HOST=https://<account-id>.r2.cloudflarestorage.com/my-bucket
+ * S3_BUCKET=my-bucket
  * S3_ACCESS_KEY_ID=my-access-key-id
  * S3_SECRET_ACCESS_KEY=my-secret-access-key
  */
@@ -31,8 +40,6 @@ const engine = await new Engine({
     },
   }),
 }).start();
-
-await engine.create({ type: 'database', id: crypto.randomUUID() });
 
 process.on('SIGINT', async () => {
   await engine.stop();

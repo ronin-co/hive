@@ -55,7 +55,7 @@ for (const workspace of workspaces) {
   }
 }
 
-// 4. Release all packages.
+// 3. Release all packages.
 await Promise.all(
   packages.map(async ({ dir, name, version, access }) => {
     const versions = await fetch(

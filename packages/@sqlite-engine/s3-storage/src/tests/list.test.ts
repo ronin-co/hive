@@ -1,9 +1,9 @@
-import { describe, test, expect } from 'bun:test';
+import { describe, expect, test } from 'bun:test';
 import { S3Storage } from '@/index';
 import { BunDriver } from '@sqlite-engine/bun-driver';
-import mock from 'fetch-mock';
-import { Selector, SQLITE_FIXTURE } from '@sqlite-engine/sdk';
+import { SQLITE_FIXTURE, Selector } from '@sqlite-engine/sdk';
 import { XMLBuilder } from 'fast-xml-parser';
+import mock from 'fetch-mock';
 
 const MOCK_S3_STORAGE = {
   host: 'https://s3.acme.co/state',

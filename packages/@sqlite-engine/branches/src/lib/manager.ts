@@ -1,11 +1,11 @@
 import { Operation, Selector } from '@sqlite-engine/sdk';
-import type {
-  EventEmitter,
-  EventMap,
-  Logger,
+import {
   Resource,
-  Storage,
-  Trace,
+  type EventEmitter,
+  type EventMap,
+  type Logger,
+  type Storage,
+  type Trace,
 } from '@sqlite-engine/sdk';
 
 export type BranchManagerConfig = {
@@ -95,8 +95,8 @@ export class BranchManager {
    * @returns Promise resolving when the Branch has been created.
    */
   public readonly create = async (
-    source: Selector,
-    target?: Selector | null | undefined,
+    source: Selector | Resource,
+    target?: Selector | Resource | null | undefined,
     opts?: {
       trace?: Trace | null | undefined;
     },
@@ -106,22 +106,25 @@ export class BranchManager {
       trace,
     });
 
+    const sourceSelector = source instanceof Resource ? source.selector : source;
+    const targetSelector = target instanceof Resource ? target.selector : target;
+
     const branch = new Selector(
-      target ?? {
+      targetSelector ?? {
         type: 'branch',
         id: `branch-${Date.now()}`,
-        parent: source,
+        parent: sourceSelector,
       },
     );
 
-    const res = await this.storage.create(branch, source, { trace });
+    const res = await this.storage.create(branch, sourceSelector, { trace });
 
     this.logger?.info(
-      `[${BranchManager.name}] [${operation.duration.toFixed(2)}ms] created branch of ${source.name}`,
+      `[${BranchManager.name}] [${operation.duration.toFixed(2)}ms] created branch of ${sourceSelector.name}`,
       {
         labels: {
           component_name: BranchManager.name,
-          source_resource_key: source.key,
+          source_resource_key: sourceSelector.key,
           target_resource_key: branch.key,
         },
         metadata: {
@@ -136,13 +139,13 @@ export class BranchManager {
   /**
    * List all Branches of a Resource.
    *
-   * @param selector Details about the Resource to list Branches of.
+   * @param parent Details about the Resource to list Branches of.
    * @param opts Options for listing Branches.
    *
    * @returns Promise resolving with an array of Branches.
    */
   public readonly list = async (
-    selector: Selector,
+    parent: Selector | Resource,
     opts?: {
       trace?: Trace | null | undefined;
     },
@@ -151,6 +154,8 @@ export class BranchManager {
     const operation = new Operation({
       trace,
     });
+
+    const selector = parent instanceof Resource ? parent.selector : parent;
 
     const res = await this.storage
       .list(selector)
@@ -182,8 +187,8 @@ export class BranchManager {
    * @returns Promise resolving when the Branch has been merged.
    */
   public readonly merge = async (
-    source: Selector,
-    target: Selector,
+    source: Selector | Resource,
+    target: Selector | Resource,
     opts?: {
       trace?: Trace | null | undefined;
     },
@@ -193,15 +198,18 @@ export class BranchManager {
       trace,
     });
 
-    await this.storage.setContents(target, source, { trace });
+    const sourceSelector = source instanceof Resource ? source.selector : source;
+    const targetSelector = target instanceof Resource ? target.selector : target;
+
+    await this.storage.setContents(targetSelector, sourceSelector, { trace });
 
     this.logger?.info(
-      `[${BranchManager.name}] [${operation.duration.toFixed(2)}ms] merged ${source.name} to ${target.name}`,
+      `[${BranchManager.name}] [${operation.duration.toFixed(2)}ms] merged ${sourceSelector.name} to ${targetSelector.name}`,
       {
         labels: {
           component_name: BranchManager.name,
-          source_resource_key: source.key,
-          target_resource_key: target.key,
+          source_resource_key: sourceSelector.key,
+          target_resource_key: targetSelector.key,
         },
         metadata: {
           trace_id: trace,
@@ -213,13 +221,13 @@ export class BranchManager {
   /**
    * Delete a Branch.
    *
-   * @param selector Details about the Branch to delete.
+   * @param resource Details about the Branch to delete.
    * @param opts Options for deleting the Branch.
    *
    * @returns Promise resolving when the Branch has been deleted.
    */
   public readonly delete = async (
-    selector: Selector,
+    resource: Selector | Resource,
     opts?: {
       trace?: Trace | null | undefined;
     },
@@ -228,6 +236,8 @@ export class BranchManager {
     const operation = new Operation({
       trace,
     });
+
+    const selector = resource instanceof Resource ? resource.selector : resource;
 
     await this.storage.delete(selector, { trace });
 

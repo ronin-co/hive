@@ -28,6 +28,7 @@ Learn how to configure loggers and use a `SplitLogger` to forward logs to multip
     import { SplitLogger } from '@sqlite-engine/split-logger';
     import { Engine } from 'sqlite-engine';
 
+
     const logger = new SplitLogger([
       new ConsoleLogger(),
       new LokiLogger({

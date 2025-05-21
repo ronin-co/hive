@@ -4,7 +4,7 @@ import {
   type EventMap,
   type Logger,
   Operation,
-  type Resource,
+  Resource,
   ResourceQueryEvent,
   Selector,
   type Storage,
@@ -443,8 +443,8 @@ export class SnapshotManager {
    * @returns Promise resolving when the Snapshot has been created.
    */
   public readonly create = async (
-    source: Selector,
-    target?: Selector,
+    source: Selector | Resource,
+    target?: Selector | Resource,
     opts?: {
       reason?: SnapshotCreationReason | null | undefined;
       trace?: Trace | null | undefined;
@@ -455,24 +455,28 @@ export class SnapshotManager {
       trace,
     });
 
+    const sourceSelector = source instanceof Resource ? source.selector : source;
+    const targetSelector = target instanceof Resource ? target.selector : target;
+
     const snapshot = new Selector(
-      target ?? {
+      targetSelector ?? {
         type: 'snapshot',
         id: `snapshot-${Date.now()}`,
-        parent: source,
+        parent: sourceSelector,
       },
     );
 
     // Create a new Snapshot Resource from the contents of the
     // provided Resource.
-    const res = await this.storage.create(snapshot, source, { trace });
+    const res = await this.storage.create(snapshot, sourceSelector, { trace });
 
     this.logger?.info(
-      `[${SnapshotManager.name}] [${operation.duration.toFixed(2)}ms] created snapshot of ${source.name}`,
+      `[${SnapshotManager.name}] [${operation.duration.toFixed(2)}ms] created snapshot of ${sourceSelector.name}`,
       {
         labels: {
           component_name: SnapshotManager.name,
-          resource_key: snapshot.key,
+          source_resource_key: sourceSelector.key,
+          target_resource_key: snapshot.key,
         },
         metadata: {
           trace_id: trace,
@@ -486,13 +490,13 @@ export class SnapshotManager {
   /**
    * List all Snapshots of a Resource.
    *
-   * @param selector Details about the Resource to list Snapshots of.
+   * @param parent Details about the Resource to list Snapshots of.
    * @param opts Options for listing Snapshots.
    *
    * @returns Promise resolving with an array of Snapshots.
    */
   public readonly list = async (
-    selector: Selector,
+    parent: Selector | Resource,
     opts?: {
       trace?: Trace | null | undefined;
     },
@@ -501,6 +505,8 @@ export class SnapshotManager {
     const operation = new Operation({
       trace,
     });
+
+    const selector = parent instanceof Resource ? parent.selector : parent;
 
     const res = await this.storage
       .list(selector)
@@ -532,8 +538,8 @@ export class SnapshotManager {
    * @returns Promise resolving when the Snapshot has been restored.
    */
   public readonly restore = async (
-    source: Selector,
-    target: Selector,
+    source: Selector | Resource,
+    target: Selector | Resource,
     opts?: {
       trace?: Trace | null | undefined;
     },
@@ -543,14 +549,18 @@ export class SnapshotManager {
       trace,
     });
 
-    await this.storage.setContents(target, source, { trace });
+    const sourceSelector = source instanceof Resource ? source.selector : source;
+    const targetSelector = target instanceof Resource ? target.selector : target;
+
+    await this.storage.setContents(targetSelector, sourceSelector, { trace });
 
     this.logger?.info(
-      `[${SnapshotManager.name}] [${operation.duration.toFixed(2)}ms] restored ${source.name} to ${target.name}`,
+      `[${SnapshotManager.name}] [${operation.duration.toFixed(2)}ms] restored ${sourceSelector.name} to ${targetSelector.name}`,
       {
         labels: {
           component_name: SnapshotManager.name,
-          resource_key: target.key,
+          source_resource_key: sourceSelector.key,
+          target_resource_key: targetSelector.key,
         },
         metadata: {
           trace_id: trace,
@@ -562,13 +572,13 @@ export class SnapshotManager {
   /**
    * Delete a Snapshot of a Resource.
    *
-   * @param selector Details about the Snapshot to delete.
+   * @param resource Details about the Snapshot to delete.
    * @param opts Options for deleting the Snapshot.
    *
    * @returns Promise resolving when the Snapshot has been deleted.
    */
   public readonly delete = async (
-    selector: Selector,
+    resource: Selector | Resource,
     opts?: {
       trace?: Trace | null | undefined;
     },
@@ -577,6 +587,8 @@ export class SnapshotManager {
     const operation = new Operation({
       trace,
     });
+
+    const selector = resource instanceof Resource ? resource.selector : resource;
 
     await this.storage.delete(selector, { trace });
 

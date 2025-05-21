@@ -37,7 +37,10 @@ This guide shows how to create a basic implementation of the `sqlite-engine` lib
     Internally, a new Database Resource will be registered and its state and mutations will be persisted in the preivously configured Storage implementation.
 
     ```ts
-    const db = await engine.create({ type: 'database', id: crypto.randomUUID() });
+    const db = await engine.create({ 
+      type: 'database', 
+      id: crypto.randomUUID(),
+    });
     ```
   </Step>
 
@@ -86,8 +89,8 @@ This guide shows how to create a basic implementation of the `sqlite-engine` lib
     const [{ rows: users }] = await db.query<[User]>(['SELECT * FROM users;']);
 
     // users: Array<User> = [
-    //   { id: '123e4567-e89b-12d3-a456-426614174000', name: 'John Doe' },
-    //   { id: '123e4567-e89b-12d3-a456-426614174001', name: 'Elaine Thorne' },
+    //   { id: '...', name: 'John Doe' },
+    //   { id: '...', name: 'Elaine Thorne' },
     // ]
     ```
   </Step>

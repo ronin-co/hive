@@ -30,13 +30,13 @@ const database = await engine.create({
 });
 
 // Create a Snapshot of a Database.
-const snapshot = await snapshots.create(database.selector);
+const snapshot = await snapshots.create(database);
 
 // List all Snapshots of a Database.
-await snapshots.list(database.selector);
+await snapshots.list(database);
 
 // Restore a Snapshot to a Database.
-await snapshots.restore(snapshot.selector, database.selector);
+await snapshots.restore(snapshot, database);
 
 // Delete a Snapshot.
-await snapshots.delete(snapshot.selector);
+await snapshots.delete(snapshot);

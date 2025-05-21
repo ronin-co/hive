@@ -20,13 +20,13 @@ const database = await engine.create({
 });
 
 // Create a new Branch of a Database.
-const branch = await branches.create(database.selector);
+const branch = await branches.create(database);
 
 // List all Branches of a Database.
-await branches.list(database.selector);
+await branches.list(database);
 
 // Merge a Branch into a Database.
-await branches.merge(branch.selector, database.selector);
+await branches.merge(branch, database);
 
 // Delete a Branch.
-await branches.delete(branch.selector);
+await branches.delete(branch);

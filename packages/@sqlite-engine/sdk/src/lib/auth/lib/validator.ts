@@ -1,5 +1,5 @@
 import type { Credentials } from '@/lib/auth/lib/credentials';
-import type { Selector } from '@/lib/selector';
+import type { ResourceDescriptor } from '@/lib/descriptor';
 
 type ValidatorConfig = {
   /**
@@ -23,8 +23,8 @@ export abstract class Validator {
    * `Credentials`.
    *
    * @param credentials The serialized or deserial ized `Credentials` to validate.
-   * @param resource `Selector` object for the Resource that access is being
-   * validated for or `null` if root access is required.
+   * @param resource Descriptor of the Resource that access is being validated
+   * for or `null` if root access is required.
    *
    * @returns Promise resolving if the provided `Credentials` are given access.
    *
@@ -33,6 +33,6 @@ export abstract class Validator {
    */
   public abstract validate: (
     credentials: string | Credentials,
-    resource: Selector | null,
+    resource: ResourceDescriptor | null,
   ) => Promise<void>;
 }

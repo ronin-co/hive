@@ -2,6 +2,14 @@ export * from '@/lib/index';
 
 import { Index } from '@/lib/index';
 import {
+  type Branch,
+  BranchDescriptor,
+  type BranchDescriptorInput,
+  type BranchFilter,
+  type Database,
+  DatabaseDescriptor,
+  type DatabaseDescriptorInput,
+  type DatabaseFilter,
   EngineStartEvent,
   EngineStopEvent,
   type ErrorEvent,
@@ -10,15 +18,16 @@ import {
   type Logger,
   Operation,
   type Resource,
+  type ResourceFilter,
   SQLITE_FIXTURE,
-  Selector,
-  type SelectorInput,
+  type Snapshot,
+  SnapshotDescriptor,
+  type SnapshotDescriptorInput,
+  type SnapshotFilter,
   type Storage,
   type Trace,
   serializeError,
 } from '@sqlite-engine/sdk';
-
-export { Selector, type SelectorInput } from '@sqlite-engine/sdk';
 
 export type EngineConfig = {
   /**
@@ -193,6 +202,7 @@ export class Engine {
             },
             metadata: {
               trace_id: trace,
+              ...operation.labels,
             },
           },
         );
@@ -216,6 +226,7 @@ export class Engine {
             },
             metadata: {
               trace_id: trace,
+              ...operation.labels,
               error: JSON.stringify(serializeError(error)),
             },
           },
@@ -273,6 +284,7 @@ export class Engine {
             },
             metadata: {
               trace_id: trace,
+              ...operation.labels,
             },
           },
         );
@@ -296,6 +308,7 @@ export class Engine {
             },
             metadata: {
               trace_id: trace,
+              ...operation.labels,
               error: JSON.stringify(serializeError(error)),
             },
           },
@@ -315,32 +328,66 @@ export class Engine {
   /**
    * List all Resources matching the provided filter.
    *
+   * @param filter Filter to apply to the listing operation.
    * @param opts Options for listing the Resources.
    *
    * @example ```
-   * // List all top-level Resources.
-   * const resources = await engine.list();
+   * // List all Databases.
+   * const databases = await engine.list({
+   *   type: 'database',
+   * });
    * ```
    *
    * @example ```
-   * // List all child Resources of a specific Resource.
-   * const children = await engine.list({
-   *   parent: {
-   *     type: 'database',
-   *     id: 'my-db',
+   * // List all Snapshots for a Database.
+   * const snapshots = await engine.list({
+   *   type: 'snapshot',
+   *   database: {
+   *     id: 'my-database',
    *   },
    * });
    * ```
    *
-   * @returns Promise resolving an Array of Selectors.
+   * @example ```
+   * // List all Branches for a Database.
+   * const branches = await engine.list({
+   *   type: 'branch',
+   *   database: {
+   *     id: 'my-database',
+   *   },
+   * });
+   * ```
+   *
+   * @returns Promise resolving to an array of resources matching the filter.
    */
-  public list(opts?: {
-    parent?: Selector | null | undefined;
-    trace?: Trace | null | undefined;
-  }): Promise<Array<Selector>> {
+  public list(
+    filter: DatabaseFilter,
+    opts?: { trace?: Trace | null | undefined },
+  ): Promise<Array<DatabaseDescriptor>>;
+
+  public list(
+    filter: SnapshotFilter,
+    opts?: { trace?: Trace | null | undefined },
+  ): Promise<Array<SnapshotDescriptor>>;
+
+  public list(
+    filter: BranchFilter,
+    opts?: { trace?: Trace | null | undefined },
+  ): Promise<Array<BranchDescriptor>>;
+
+  public list(
+    filter: ResourceFilter,
+    opts?: { trace?: Trace | null | undefined },
+  ): Promise<
+    Array<DatabaseDescriptor> | Array<SnapshotDescriptor> | Array<BranchDescriptor>
+  > {
     const trace = opts?.trace ?? crypto.randomUUID();
 
-    return this.storage.list({ parent: opts?.parent, trace });
+    return filter.type === 'snapshot'
+      ? this.storage.list(filter, { trace })
+      : filter.type === 'branch'
+        ? this.storage.list(filter, { trace })
+        : this.storage.list(filter, { trace });
   }
 
   /**
@@ -350,33 +397,82 @@ export class Engine {
    * @param opts Options for creating the Resource.
    *
    * @example ```
-   * // Create a new Resource.
-   * await engine.create({
+   * // Create a new Database.
+   * const database = await engine.create({
    *   type: 'database',
-   *   id: 'my-database', // Optional.
-   *   contents: new Uint8Array(), // Optional.
+   *   id: 'my-database',
+   * });
+   * ```
+   *
+   * @example ```
+   * // Create a new Snapshot for a Database.
+   * const snapshot = await engine.create({
+   *   type: 'snapshot',
+   *   id: 'my-snapshot',
+   *   database: {
+   *     id: 'my-database',
+   *   },
+   * });
+   * ```
+   *
+   * @example ```
+   * // Create a new Branch for a Database.
+   * const branch = await engine.create({
+   *   type: 'branch',
+   *   id: 'my-branch',
+   *   database: {
+   *     id: 'my-database',
+   *   },
    * });
    * ```
    *
    * @returns Promise resolving to the created Resource.
    */
   public create(
-    resource: Selector | SelectorInput,
+    resource: DatabaseDescriptorInput & { type: 'database' },
     opts?: {
-      contents?: Selector | SelectorInput | Uint8Array | null | undefined;
+      contents?: Uint8Array | null | undefined;
       trace?: Trace | null | undefined;
     },
-  ): Promise<Resource> {
+  ): Promise<Database>;
+
+  public create(
+    resource: SnapshotDescriptorInput & { type: 'snapshot' },
+    opts?: {
+      contents?: Uint8Array | null | undefined;
+      trace?: Trace | null | undefined;
+    },
+  ): Promise<Snapshot>;
+
+  public create(
+    resource: BranchDescriptorInput & { type: 'branch' },
+    opts?: {
+      contents?: Uint8Array | null | undefined;
+      trace?: Trace | null | undefined;
+    },
+  ): Promise<Branch>;
+
+  public create(
+    resource:
+      | (DatabaseDescriptorInput & { type: 'database' })
+      | (SnapshotDescriptorInput & { type: 'snapshot' })
+      | (BranchDescriptorInput & { type: 'branch' }),
+    opts?: {
+      contents?: Uint8Array | null | undefined;
+      trace?: Trace | null | undefined;
+    },
+  ): Promise<Database | Snapshot | Branch> {
     const trace = opts?.trace ?? crypto.randomUUID();
-    const contents = opts?.contents
-      ? opts.contents instanceof Selector || opts.contents instanceof Uint8Array
-        ? opts.contents
-        : new Selector(opts.contents)
-      : SQLITE_FIXTURE;
+    const contents = opts?.contents ?? SQLITE_FIXTURE;
 
-    const selector = resource instanceof Selector ? resource : new Selector(resource);
+    const descriptor =
+      resource.type === 'database'
+        ? new DatabaseDescriptor(resource)
+        : resource.type === 'snapshot'
+          ? new SnapshotDescriptor(resource)
+          : new BranchDescriptor(resource);
 
-    return this.storage.create(selector, contents, { trace });
+    return this.storage.create(descriptor as DatabaseDescriptor, contents, { trace });
   }
 
   /**
@@ -386,28 +482,57 @@ export class Engine {
    * @param opts Options for checking the Resource.
    *
    * @example ```
-   * // Check if a Resource exists.
+   * // Check if a Database exists.
    * const exists = await engine.has({
    *   type: 'database',
    *   id: 'my-database',
    * });
    * ```
    *
+   * @example ```
+   * // Check if a Snapshot exists.
+   * const exists = await engine.has({
+   *   type: 'snapshot',
+   *   id: 'my-snapshot',
+   *   database: {
+   *     id: 'my-database',
+   *   },
+   * });
+   *
+   * @example ```
+   * // Check if a Branch exists.
+   * const exists = await engine.has({
+   *   type: 'branch',
+   *   id: 'my-branch',
+   *   database: {
+   *     id: 'my-database',
+   *   },
+   * });
+   * ```
+   *
    * @returns Promise resolving a boolean indicating whether the Resource exists.
    */
   public has(
-    resource: Selector | SelectorInput,
+    resource:
+      | (DatabaseDescriptorInput & { type: 'database' })
+      | (SnapshotDescriptorInput & { type: 'snapshot' })
+      | (BranchDescriptorInput & { type: 'branch' }),
     opts?: { trace?: Trace | null | undefined },
   ): Promise<boolean> {
     const trace = opts?.trace ?? crypto.randomUUID();
 
-    const selector = resource instanceof Selector ? resource : new Selector(resource);
+    const descriptor =
+      resource.type === 'database'
+        ? new DatabaseDescriptor(resource)
+        : resource.type === 'snapshot'
+          ? new SnapshotDescriptor(resource)
+          : new BranchDescriptor(resource);
 
-    return this.storage.has(selector, { trace });
+    return this.storage.has(descriptor, { trace });
   }
 
   /**
-   * Get a Resource.
+   * Get an instance of a Resource.
    *
    * @param resource Details of the Resource to get.
    * @param opts Options for getting the Resource.
@@ -420,21 +545,65 @@ export class Engine {
    * });
    * ```
    *
+   * @example ```
+   * // Get a Snapshot.
+   * const snapshot = await engine.get({
+   *   type: 'snapshot',
+   *   id: 'my-snapshot',
+   *   database: {
+   *     id: 'my-database',
+   *   },
+   * });
+   *
+   * @example ```
+   * // Get a Branch.
+   * const branch = await engine.get({
+   *   type: 'branch',
+   *   id: 'my-branch',
+   *   database: {
+   *     id: 'my-database',
+   *   },
+   * });
+   * ```
+   *
    * @returns Promise resolving to the requested Resource.
    */
   public get(
-    resource: Selector | SelectorInput,
+    resource: DatabaseDescriptorInput & { type: 'database' },
+    opts?: { trace?: Trace | null | undefined },
+  ): Promise<Database>;
+
+  public get(
+    resource: SnapshotDescriptorInput & { type: 'snapshot' },
+    opts?: { trace?: Trace | null | undefined },
+  ): Promise<Snapshot>;
+
+  public get(
+    resource: BranchDescriptorInput & { type: 'branch' },
+    opts?: { trace?: Trace | null | undefined },
+  ): Promise<Branch>;
+
+  public get(
+    resource:
+      | (DatabaseDescriptorInput & { type: 'database' })
+      | (SnapshotDescriptorInput & { type: 'snapshot' })
+      | (BranchDescriptorInput & { type: 'branch' }),
     opts?: { trace?: Trace | null | undefined },
   ): Promise<Resource> {
     const trace = opts?.trace ?? crypto.randomUUID();
 
-    const selector = resource instanceof Selector ? resource : new Selector(resource);
+    const descriptor =
+      resource.type === 'database'
+        ? new DatabaseDescriptor(resource)
+        : resource.type === 'snapshot'
+          ? new SnapshotDescriptor(resource)
+          : new BranchDescriptor(resource);
 
-    return this.storage.get(selector, { trace });
+    return this.storage.get(descriptor as DatabaseDescriptor, { trace });
   }
 
   /**
-   * Free a Resource.
+   * Free all references to a Resource, allowing it to be garbage collected.
    *
    * @param resource Details of the Resource to free.
    * @param opts Options for freeing the Resource.
@@ -447,17 +616,47 @@ export class Engine {
    * });
    * ```
    *
+   * @example ```
+   * // Free a Snapshot.
+   * await engine.free({
+   *   type: 'snapshot',
+   *   id: 'my-snapshot',
+   *   database: {
+   *     id: 'my-database',
+   *   },
+   * });
+   * ```
+   *
+   * @example ```
+   * // Free a Branch.
+   * await engine.free({
+   *   type: 'branch',
+   *   id: 'my-branch',
+   *   database: {
+   *     id: 'my-database',
+   *   },
+   * });
+   * ```
+   *
    * @returns Promise resolving once the Resource has been freed.
    */
   public free(
-    resource: Selector | SelectorInput,
+    resource:
+      | (DatabaseDescriptorInput & { type: 'database' })
+      | (SnapshotDescriptorInput & { type: 'snapshot' })
+      | (BranchDescriptorInput & { type: 'branch' }),
     opts?: { trace?: Trace | null | undefined },
   ): Promise<void> {
     const trace = opts?.trace ?? crypto.randomUUID();
 
-    const selector = resource instanceof Selector ? resource : new Selector(resource);
+    const descriptor =
+      resource.type === 'database'
+        ? new DatabaseDescriptor(resource)
+        : resource.type === 'snapshot'
+          ? new SnapshotDescriptor(resource)
+          : new BranchDescriptor(resource);
 
-    return this.storage.free(selector, { trace });
+    return this.storage.free(descriptor, { trace });
   }
 
   /**
@@ -474,16 +673,90 @@ export class Engine {
    * });
    * ```
    *
+   * @example ```
+   * // Delete a Snapshot.
+   * await engine.delete({
+   *   type: 'snapshot',
+   *   id: 'my-snapshot',
+   *   database: {
+   *     id: 'my-database',
+   *   },
+   * });
+   * ```
+   *
+   * @example ```
+   * // Delete a Branch.
+   * await engine.delete({
+   *   type: 'branch',
+   *   id: 'my-branch',
+   *   database: {
+   *     id: 'my-database',
+   *   },
+   * });
+   * ```
+   *
    * @returns Promise resolving once the Resource has been deleted.
    */
   public delete(
-    resource: Selector | SelectorInput,
+    resource:
+      | (DatabaseDescriptorInput & { type: 'database' })
+      | (SnapshotDescriptorInput & { type: 'snapshot' })
+      | (BranchDescriptorInput & { type: 'branch' }),
     opts?: { trace?: Trace | null | undefined },
   ): Promise<void> {
     const trace = opts?.trace ?? crypto.randomUUID();
 
-    const selector = resource instanceof Selector ? resource : new Selector(resource);
+    const descriptor =
+      resource.type === 'database'
+        ? new DatabaseDescriptor(resource)
+        : resource.type === 'snapshot'
+          ? new SnapshotDescriptor(resource)
+          : new BranchDescriptor(resource);
 
-    return this.storage.delete(selector, { trace });
+    return this.storage.delete(descriptor, { trace });
+  }
+
+  public snapshot(
+    target: SnapshotDescriptorInput,
+    opts?: { trace?: Trace | null | undefined },
+  ): Promise<void> {
+    const trace = opts?.trace ?? crypto.randomUUID();
+
+    const descriptor = new SnapshotDescriptor(target);
+
+    return this.storage.snapshot(descriptor.database, descriptor, { trace });
+  }
+
+  public restore(
+    source: SnapshotDescriptorInput,
+    opts?: { trace?: Trace | null | undefined },
+  ): Promise<void> {
+    const trace = opts?.trace ?? crypto.randomUUID();
+
+    const descriptor = new SnapshotDescriptor(source);
+
+    return this.storage.restore(descriptor, descriptor.database, { trace });
+  }
+
+  public branch(
+    target: BranchDescriptorInput,
+    opts?: { trace?: Trace | null | undefined },
+  ): Promise<void> {
+    const trace = opts?.trace ?? crypto.randomUUID();
+
+    const descriptor = new BranchDescriptor(target);
+
+    return this.storage.branch(descriptor.database, descriptor, { trace });
+  }
+
+  public merge(
+    source: BranchDescriptorInput,
+    opts?: { trace?: Trace | null | undefined },
+  ): Promise<void> {
+    const trace = opts?.trace ?? crypto.randomUUID();
+
+    const descriptor = new BranchDescriptor(source);
+
+    return this.storage.merge(descriptor, descriptor.database, { trace });
   }
 }

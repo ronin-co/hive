@@ -1,6 +1,12 @@
 import { ObjectNotFoundError, S3Client, type S3ClientConfig } from '@/lib/client';
 import {
   type Binding,
+  Branch,
+  BranchDescriptor,
+  type BranchFilter,
+  Database,
+  DatabaseDescriptor,
+  type DatabaseFilter,
   type Driver,
   ErrorEvent,
   type EventEmitter,
@@ -8,17 +14,23 @@ import {
   type Logger,
   Operation,
   type Query,
-  RESOURCE_TYPES,
-  Resource,
+  ResourceBranchEvent,
+  type ResourceDescriptor,
   ResourceExistsError,
+  type ResourceFilter,
   ResourceGetContentsEvent,
   ResourceGetHashEvent,
   ResourceGetSizeEvent,
+  ResourceMergeEvent,
   ResourceNotFoundError,
   ResourceQueryEvent,
+  ResourceRestoreEvent,
   ResourceSetContentsEvent,
+  ResourceSnapshotEvent,
   type Row,
-  Selector,
+  Snapshot,
+  SnapshotDescriptor,
+  type SnapshotFilter,
   type StatementResult,
   Storage,
   StorageCreateEvent,
@@ -30,6 +42,7 @@ import {
   StorageStartEvent,
   StorageStopEvent,
   type Trace,
+  getDescriptorFromIdentifier,
   isWrite,
 } from '@sqlite-engine/sdk';
 
@@ -155,6 +168,11 @@ export class S3Storage extends Storage {
   constructor(config: S3StorageConfig) {
     super();
 
+    this.client = new S3Client({
+      logger: this.logger,
+      ...config.s3,
+    });
+
     this.driver = config.driver;
     this.logger = config.logger ?? null;
     this.events = config.events ?? null;
@@ -162,11 +180,6 @@ export class S3Storage extends Storage {
     this.maxUnsyncedDuration = config.maxUnsyncedDuration ?? 900_000;
     this.syncInterval = config.syncInterval ?? 5_000;
     this.onError = config.onError ?? null;
-
-    this.client = new S3Client({
-      logger: this.logger,
-      ...config.s3,
-    });
 
     this.bindings = new Map<string, Binding>();
 
@@ -184,160 +197,147 @@ export class S3Storage extends Storage {
   }
 
   /**
+   * Internal method to upload the binary contents of a Resource to S3.
+   *
+   * @param resource Resource to upload contents of.
+   * @param opts Options for uploading the Resource.
+   *
+   * @return Promise resolving when the Resource has been uploaded.
+   */
+  private async upload(
+    resource: ResourceDescriptor,
+    opts?: {
+      trace?: Trace | null | undefined;
+      force?: boolean | null | undefined;
+    },
+  ): Promise<void> {
+    const trace = opts?.trace ?? crypto.randomUUID();
+    const operation = new Operation({ trace });
+
+    // If the Resource does not have any pending modifications, skip the upload.
+    const state = this.modifications.get(resource.identifier)!;
+    if (!state) return;
+
+    const binding = this.bindings.get(resource.identifier);
+    if (!binding) return;
+
+    // Unless `force` is `true`, skip the upload if the number of modifications
+    // is less than the configured maximum number of unsynchronized modifications.
+    if (!opts?.force && state.modifications < this.maxUnsyncedModifications) return;
+
+    // Unless `force` is `true`, skip the upload if the Resource has not been
+    // modified for longer than the configured maximum duration between
+    // modifications and the last synchronization.
+    if (
+      !opts?.force &&
+      state.firstModification &&
+      state.firstModification + this.maxUnsyncedDuration > Date.now()
+    )
+      return;
+
+    const contents = await binding.getContents({ trace });
+
+    await this.client.putObject(resource, contents, { trace });
+
+    // Reset the modification state for the Resource.
+    this.modifications.delete(resource.identifier);
+
+    this.logger?.info(
+      `[${S3Storage.name}] [${operation.duration.toFixed(2)}ms] persisted contents of ${resource.name}`,
+      {
+        labels: {
+          component_name: S3Storage.name,
+          ...resource.labels,
+        },
+        metadata: {
+          trace_id: trace,
+          ...operation.labels,
+          s3_host: this.client.host,
+        },
+      },
+    );
+  }
+
+  /**
    * Internal method to synchronize all Bindings that have unsynchronized
    * modifications.
    *
    * @param opts Options for synchronizing the Bindings.
-   * @param opts.resource Whether to synchronize a specific Resource.
-   * @param opts.force Whether to force the synchronization of the Resource.
-   * @param opts.trace Trace to use for the synchronization operation.
    *
    * @return Promise resolving when all Bindings have been synchronized.
    */
-  // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: Negligible.
-  public async synchronize(opts?: {
-    resource?: Selector | null | undefined;
-    force?: boolean | null | undefined;
+  private async synchronize(opts?: {
     trace?: Trace | null | undefined;
+    force?: boolean | null | undefined;
   }): Promise<void> {
     const trace = opts?.trace ?? crypto.randomUUID();
     const operation = new Operation({ trace });
 
-    if (opts?.resource) {
-      const trace = opts?.trace ?? crypto.randomUUID();
-      const operation = new Operation({ trace });
+    const resources = new Array<ResourceDescriptor>();
 
-      const selector = opts.resource;
-
-      const binding = this.bindings.get(selector.key);
-      if (!binding) return;
-
-      if (!opts?.force) {
-        // If the Resource does not have any pending modifications, skip the upload.
-        const state = this.modifications.get(selector.key);
-        if (!state) return;
-
-        // Check if the maximum number of modifications has been reached.
-        const modificationsExceeded =
-          state.modifications >= this.maxUnsyncedModifications;
-
-        // Check if the maximum duration since the first modification has been exceeded.
-        const durationExceeded =
-          state.firstModification &&
-          Date.now() - state.firstModification >= this.maxUnsyncedDuration;
-
-        if (!(modificationsExceeded || durationExceeded)) return;
+    for (const [resource, state] of this.modifications.entries()) {
+      // If `force` is `true`, always include the Resource.
+      if (opts?.force) {
+        resources.push(getDescriptorFromIdentifier(resource));
+        continue;
       }
 
-      const key = `${selector.path}/db.sqlite`;
-      const contents = await binding.getContents({ trace });
+      // Only include the Resource if it has modifications to synchronize.
+      if (!state.modifications) continue;
 
-      await this.client.putObject({ key }, contents, { trace });
+      // Only include the Resource if it is due for synchronization.
+      if (
+        state.firstModification &&
+        state.firstModification + this.maxUnsyncedDuration > Date.now()
+      )
+        continue;
 
-      // Reset the modification state for the Resource.
-      this.modifications.delete(selector.key);
-
-      this.logger?.info(
-        `[${S3Storage.name}] [${operation.duration.toFixed(2)}ms] persisted contents of ${selector.name}`,
-        {
-          labels: {
-            component_name: S3Storage.name,
-            resource_key: selector.key,
-          },
-          metadata: {
-            trace_id: trace,
-            s3_host: this.client.host,
-            s3_bucket: this.client.bucket,
-            s3_object: key,
-          },
-        },
-      );
-    } else {
-      const resources = new Array<Selector>();
-
-      for (const [key, state] of this.modifications.entries()) {
-        // If `force` is `true`, always include the Resource.
-        if (opts?.force) {
-          resources.push(Selector.fromKey(key));
-          continue;
-        }
-
-        // Only include the Resource if it has modifications to synchronize.
-        if (!state.modifications) continue;
-
-        // Only include the Resource if it is due for synchronization.
-        if (
-          state.firstModification &&
-          state.firstModification + this.maxUnsyncedDuration > Date.now()
-        )
-          continue;
-
-        resources.push(Selector.fromKey(key));
-      }
-
-      await Promise.all(
-        resources.map((selector) =>
-          this.synchronize({ resource: selector, force: opts?.force, trace }).catch(
-            (err) => {
-              const error = err instanceof Error ? err : new Error(String(err));
-
-              this.logger?.error(
-                `[${S3Storage.name}] [${operation.duration.toFixed(2)}ms] error during synchronization of ${selector.name}: ${error.message}`,
-                {
-                  labels: {
-                    component_name: S3Storage.name,
-                    resource_key: selector.key,
-                  },
-                  metadata: {
-                    trace_id: trace,
-                    s3_host: this.client.host,
-                    s3_bucket: this.client.bucket,
-                    s3_object: `${selector.path}/db.sqlite`,
-                  },
-                },
-              );
-
-              this.onError?.(
-                new ErrorEvent({
-                  trace,
-                  error,
-                }),
-              );
-            },
-          ),
-        ),
-      );
-
-      if (resources.length > 0) {
-        this.logger?.info(
-          `[${S3Storage.name}] [${operation.duration.toFixed(2)}ms] synchronized ${resources.length} resources`,
-          {
-            labels: {
-              component_name: S3Storage.name,
-            },
-            metadata: {
-              trace_id: trace,
-              s3_host: this.client.host,
-              s3_bucket: this.client.bucket,
-            },
-          },
-        );
-      } else {
-        this.logger?.debug(
-          `[${S3Storage.name}] [${operation.duration.toFixed(2)}ms] no resources to synchronize`,
-          {
-            labels: {
-              component_name: S3Storage.name,
-            },
-            metadata: {
-              trace_id: trace,
-              s3_host: this.client.host,
-              s3_bucket: this.client.bucket,
-            },
-          },
-        );
-      }
+      resources.push(getDescriptorFromIdentifier(resource));
     }
+
+    await Promise.all(
+      resources.map((resource) =>
+        this.upload(resource, { trace }).catch((err) => {
+          const error = err instanceof Error ? err : new Error(String(err));
+
+          this.logger?.error(
+            `[${S3Storage.name}] [${operation.duration.toFixed(2)}ms] error during synchronization of ${resource.name}: ${error.message}`,
+            {
+              labels: {
+                component_name: S3Storage.name,
+                ...resource.labels,
+              },
+              metadata: {
+                trace_id: trace,
+                ...operation.labels,
+                s3_host: this.client.host,
+              },
+            },
+          );
+
+          this.onError?.(
+            new ErrorEvent({
+              trace,
+              error,
+            }),
+          );
+        }),
+      ),
+    );
+
+    this.logger?.info(
+      `[${S3Storage.name}] [${operation.duration.toFixed(2)}ms] synchronized ${resources.length} resources with s3`,
+      {
+        labels: {
+          component_name: S3Storage.name,
+        },
+        metadata: {
+          trace_id: trace,
+          ...operation.labels,
+          s3_host: this.client.host,
+        },
+      },
+    );
   }
 
   public async start(opts?: {
@@ -355,13 +355,14 @@ export class S3Storage extends Storage {
     });
 
     this.logger?.info(
-      `[${S3Storage.name}] [${operation.duration.toFixed(2)}ms] started ${S3Storage.name} instance`,
+      `[${S3Storage.name}] [${operation.duration.toFixed(2)}ms] started \`S3Storage\` instance`,
       {
         labels: {
           component_name: S3Storage.name,
         },
         metadata: {
           trace_id: trace,
+          ...operation.labels,
           s3_host: this.client.host,
         },
       },
@@ -380,25 +381,23 @@ export class S3Storage extends Storage {
     const trace = opts?.trace ?? crypto.randomUUID();
     const operation = new Operation({ trace });
 
-    // Synchronize all Resources that have unsynchronized modifications.
+    // Free all currently open Bindings, causing them to be persisted to S3
+    // before their resources are being freed.
     await Promise.all(
-      Array.from(this.modifications.keys()).map((key) => {
-        const selector = Selector.fromKey(key);
-
-        return this.synchronize({ resource: selector, force: true, trace }).then(() =>
-          this.free(selector, { trace }),
-        );
-      }),
+      Array.from(this.bindings.entries()).map(([resource]) =>
+        this.free(getDescriptorFromIdentifier(resource), { trace }),
+      ),
     );
 
     this.logger?.info(
-      `[${S3Storage.name}] [${operation.duration.toFixed(2)}ms] stopped ${S3Storage.name} instance`,
+      `[${S3Storage.name}] [${operation.duration.toFixed(2)}ms] stopped \`S3Storage\` instance`,
       {
         labels: {
           component_name: S3Storage.name,
         },
         metadata: {
           trace_id: trace,
+          ...operation.labels,
           s3_host: this.client.host,
         },
       },
@@ -410,71 +409,82 @@ export class S3Storage extends Storage {
     return this;
   }
 
-  public async create(
-    selector: Selector,
-    contents: Uint8Array | Selector,
+  public create(
+    resource: DatabaseDescriptor,
+    contents: Uint8Array,
     opts?: {
       trace?: Trace | null | undefined;
       emit?: boolean | null | undefined;
     },
-  ): Promise<Resource> {
+  ): Promise<Database>;
+
+  public create(
+    resource: SnapshotDescriptor,
+    contents: Uint8Array,
+    opts?: {
+      trace?: Trace | null | undefined;
+      emit?: boolean | null | undefined;
+    },
+  ): Promise<Snapshot>;
+
+  public create(
+    resource: BranchDescriptor,
+    contents: Uint8Array,
+    opts?: {
+      trace?: Trace | null | undefined;
+      emit?: boolean | null | undefined;
+    },
+  ): Promise<Branch>;
+
+  public async create(
+    resource: ResourceDescriptor,
+    contents: Uint8Array,
+    opts?: {
+      trace?: Trace | null | undefined;
+      emit?: boolean | null | undefined;
+    },
+  ): Promise<Database | Snapshot | Branch> {
     const trace = opts?.trace ?? crypto.randomUUID();
     const operation = new Operation({ trace });
 
     // Check if the Resource already exists.
-    if (await this.has(selector, { trace, emit: false }))
-      throw new ResourceExistsError(selector);
+    if (await this.has(resource, { trace, emit: false }))
+      throw new ResourceExistsError(resource);
 
-    // If the contents are provided directly, we create a new `Binding` instance
-    // from them and then synchronize the contents to S3 in the background.
-    // If a reference to another Resource is provided as the source of the
-    // contents, we copy the contents of the Resource on S3 and then `get` it
-    // to make it available on the local instance.
-    if (contents instanceof Uint8Array) {
-      // Create a new `Binding` instance with the provided contents.
-      const binding = await this.driver.bind(selector, contents, { trace });
-      this.bindings.set(selector.key, binding);
+    // Create a new `Binding` instance for the Resource.
+    const binding = await this.driver.bind(resource, contents, { trace });
+    this.bindings.set(resource.identifier, binding);
 
-      // Synchronize the contents of the `Binding` instance to S3.
-      await this.synchronize({ resource: selector, force: true, trace });
-    } else if (this.bindings.has(contents.key)) {
-      // If the Resource is currently open and has unsynchronized modifications,
-      // upload its most up to date contents to S3.
-      const binding = this.bindings.get(contents.key)!;
-      const binary = await binding.getContents({ trace });
+    // Upload the contents of the `Binding` instance to S3.
+    await this.upload(resource, { trace });
 
-      await this.client.putObject({ key: `${selector.path}/db.sqlite` }, binary, {
-        trace,
-      });
-    } else {
-      // Copy the contents of the source Resource on S3 to the target Resource.
-      await this.client.copyObject(
-        { key: `${contents.path}/db.sqlite` },
-        { key: `${selector.path}/db.sqlite` },
-        { trace },
-      );
-
-      // Load the Resource making it available to query.
-      await this.get(selector, { trace, emit: false });
-    }
-
-    const res = new Resource({
-      selector,
-      storage: this,
-    });
+    const res =
+      resource.type === 'snapshot'
+        ? new Snapshot({
+            descriptor: resource,
+            storage: this,
+          })
+        : resource.type === 'branch'
+          ? new Branch({
+              descriptor: resource,
+              storage: this,
+            })
+          : new Database({
+              descriptor: resource,
+              storage: this,
+            });
 
     this.logger?.info(
-      `[${S3Storage.name}] [${operation.duration.toFixed(2)}ms] created ${selector.name}`,
+      `[${S3Storage.name}] [${operation.duration.toFixed(2)}ms] created ${resource.name}`,
       {
         labels: {
           component_name: S3Storage.name,
-          resource_key: selector.key,
+          ...resource.labels,
         },
         metadata: {
           trace_id: trace,
+          ...operation.labels,
           s3_host: this.client.host,
-          s3_bucket: this.client.bucket,
-          s3_object: `${selector.path}/db.sqlite`,
         },
       },
     );
@@ -483,7 +493,7 @@ export class S3Storage extends Storage {
       this.events?.emit(
         StorageCreateEvent.type,
         new StorageCreateEvent({
-          resource: selector,
+          resource,
           trace,
         }),
       );
@@ -491,58 +501,169 @@ export class S3Storage extends Storage {
     return res;
   }
 
-  public async list(opts?: {
-    parent?: Selector | null | undefined;
-    trace?: Trace | null | undefined;
-    emit?: boolean | null | undefined;
-  }): Promise<Array<Selector>> {
+  public list(
+    filter: DatabaseFilter,
+    opts?: {
+      trace?: Trace | null | undefined;
+      emit?: boolean | null | undefined;
+    },
+  ): Promise<Array<DatabaseDescriptor>>;
+
+  public list(
+    filter: SnapshotFilter,
+    opts?: {
+      trace?: Trace | null | undefined;
+      emit?: boolean | null | undefined;
+    },
+  ): Promise<Array<SnapshotDescriptor>>;
+
+  public list(
+    filter: BranchFilter,
+    opts?: {
+      trace?: Trace | null | undefined;
+      emit?: boolean | null | undefined;
+    },
+  ): Promise<Array<BranchDescriptor>>;
+
+  // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: Negligible.
+  public async list(
+    filter: ResourceFilter,
+    opts?: {
+      trace?: Trace | null | undefined;
+      emit?: boolean | null | undefined;
+    },
+  ): Promise<
+    Array<DatabaseDescriptor> | Array<SnapshotDescriptor> | Array<BranchDescriptor>
+  > {
     const trace = opts?.trace ?? crypto.randomUUID();
     const operation = new Operation({ trace });
 
-    const parent = opts?.parent ?? null;
+    const results = new Set<string>();
 
-    const resources: Array<Selector> = [];
+    switch (filter.type) {
+      case 'snapshot': {
+        const paths = await this.client
+          .listObjects(
+            `databases/${encodeURIComponent(filter.database.id)}/snapshots/`,
+            '/',
+            opts,
+          )
+          .then((paths) =>
+            // Remove trailing slashes.
+            paths.map((path) => (path.endsWith('/') ? path.slice(0, -1) : path)),
+          );
 
-    await Promise.all(
-      RESOURCE_TYPES.map(async ({ path: segment, name: type }) => {
-        const prefix = parent ? `${parent.path}/${segment}/` : `${segment}/`;
-        const paths = await this.client.listObjects(prefix, '/', { trace });
+        for (const path of paths) {
+          try {
+            const resource = SnapshotDescriptor.fromPath(path);
+            results.add(resource.identifier);
+          } catch (err) {
+            // Errors are captured and handled via the background error handler
+            // in order not to block the operation.
+            const error = new Error(
+              `Error deserializing \`SnapshotDescriptor\` from path \`${path}\`: ${err instanceof Error ? err.message : String(err)}`,
+            );
 
-        await Promise.all(
-          paths.map(async (path) => {
-            const parts = (path.endsWith('/') ? path.slice(0, -1) : path).split('/');
-            if (parts.length === 0) return;
+            this.onError?.(
+              new ErrorEvent({
+                trace,
+                error,
+              }),
+            );
+          }
+        }
 
-            const id = parts.at(-1) ? decodeURIComponent(parts.at(-1)!) : null;
-            if (!id) return;
+        break;
+      }
 
-            const exists = await this.client
-              .headObject({ key: `${prefix}${id}/db.sqlite` }, { trace })
-              .then(() => true)
-              .catch((err) => {
-                if (err instanceof ObjectNotFoundError) return false;
-                throw err;
-              });
+      case 'branch': {
+        const paths = await this.client
+          .listObjects(
+            `databases/${encodeURIComponent(filter.database.id)}/branches/`,
+            '/',
+            opts,
+          )
+          .then((paths) =>
+            // Remove trailing slashes.
+            paths.map((path) => (path.endsWith('/') ? path.slice(0, -1) : path)),
+          );
 
-            if (!exists) return;
+        for (const path of paths) {
+          try {
+            const resource = BranchDescriptor.fromPath(path);
+            results.add(resource.identifier);
+          } catch (err) {
+            // Errors are captured and handled via the background error handler
+            // in order not to block the operation.
+            const error = new Error(
+              `Error deserializing \`BranchDescriptor\` from path \`${path}\`: ${err instanceof Error ? err.message : String(err)}`,
+            );
 
-            resources.push(new Selector({ type, id, parent }));
-          }),
-        );
-      }),
-    );
+            this.onError?.(
+              new ErrorEvent({
+                trace,
+                error,
+              }),
+            );
+          }
+        }
 
-    // Deduplicate Resources by their unique key.
-    const unique = Array.from(new Map(resources.map((s) => [s.key, s])).values());
+        break;
+      }
+
+      default: {
+        const paths = await this.client
+          .listObjects('databases/', '/', { trace })
+          .then((paths) =>
+            // Remove trailing slashes.
+            paths.map((path) => (path.endsWith('/') ? path.slice(0, -1) : path)),
+          );
+
+        for (const path of paths) {
+          try {
+            const resource = DatabaseDescriptor.fromPath(path);
+            results.add(resource.identifier);
+          } catch (err) {
+            // Errors are captured and handled via the background error handler
+            // in order not to block the operation.
+            const error = new Error(
+              `Error deserializing \`DatabaseDescriptor\` from path \`${path}\`: ${err instanceof Error ? err.message : String(err)}`,
+            );
+
+            this.onError?.(
+              new ErrorEvent({
+                trace,
+                error,
+              }),
+            );
+          }
+        }
+      }
+    }
+
+    // Deserialize the deduplicated identifiers into `Resource` instances.
+    const res =
+      filter.type === 'snapshot'
+        ? (Array.from(results)
+            .map(getDescriptorFromIdentifier)
+            .filter(({ type }) => type === 'snapshot') as Array<SnapshotDescriptor>)
+        : filter.type === 'branch'
+          ? (Array.from(results)
+              .map(getDescriptorFromIdentifier)
+              .filter(({ type }) => type === 'branch') as Array<BranchDescriptor>)
+          : (Array.from(results)
+              .map(getDescriptorFromIdentifier)
+              .filter(({ type }) => type === 'database') as Array<DatabaseDescriptor>);
 
     this.logger?.info(
-      `[${S3Storage.name}] [${operation.duration.toFixed(2)}ms] listed ${unique.length} resources`,
+      `[${S3Storage.name}] [${operation.duration.toFixed(2)}ms] listed ${res.length} resources`,
       {
         labels: {
           component_name: S3Storage.name,
         },
         metadata: {
           trace_id: trace,
+          ...operation.labels,
           s3_host: this.client.host,
         },
       },
@@ -552,17 +673,17 @@ export class S3Storage extends Storage {
       this.events?.emit(
         StorageListEvent.type,
         new StorageListEvent({
+          filter,
+          results: res.length,
           trace,
-          parent: opts?.parent ?? null,
-          results: unique.length,
         }),
       );
 
-    return unique;
+    return res;
   }
 
   public async has(
-    selector: Selector,
+    resource: ResourceDescriptor,
     opts?: {
       trace?: Trace | null | undefined;
       emit?: boolean | null | undefined;
@@ -572,16 +693,11 @@ export class S3Storage extends Storage {
     const operation = new Operation({ trace });
 
     // Check if a Binding is currently open for the Resource.
-    if (this.bindings.has(selector.key)) return true;
+    if (this.bindings.has(resource.identifier)) return true;
 
     // Check if the Resource exists in the S3 bucket.
     const exists = await this.client
-      .headObject(
-        {
-          key: `${selector.path}/db.sqlite`,
-        },
-        { trace },
-      )
+      .headObject(resource, { trace })
       .then(() => true)
       .catch((err) => {
         if (err instanceof ObjectNotFoundError) return false;
@@ -589,14 +705,15 @@ export class S3Storage extends Storage {
       });
 
     this.logger?.info(
-      `[${S3Storage.name}] [${operation.duration.toFixed(2)}ms] checked if ${selector.name} exists`,
+      `[${S3Storage.name}] [${operation.duration.toFixed(2)}ms] checked if ${resource.name} exists`,
       {
         labels: {
           component_name: S3Storage.name,
-          resource_key: selector.key,
+          ...resource.labels,
         },
         metadata: {
           trace_id: trace,
+          ...operation.labels,
           s3_host: this.client.host,
         },
       },
@@ -606,7 +723,7 @@ export class S3Storage extends Storage {
       this.events?.emit(
         StorageHasEvent.type,
         new StorageHasEvent({
-          resource: selector,
+          resource,
           trace,
         }),
       );
@@ -614,44 +731,67 @@ export class S3Storage extends Storage {
     return exists;
   }
 
+  public get(
+    resource: DatabaseDescriptor,
+    opts?: { trace?: Trace | null | undefined },
+  ): Promise<Database>;
+
+  public get(
+    resource: SnapshotDescriptor,
+    opts?: { trace?: Trace | null | undefined },
+  ): Promise<Snapshot>;
+
+  public get(
+    resource: BranchDescriptor,
+    opts?: { trace?: Trace | null | undefined },
+  ): Promise<Branch>;
+
   public async get(
-    selector: Selector,
+    resource: ResourceDescriptor,
     opts?: {
       trace?: Trace | null | undefined;
-      emit?: boolean | null | undefined;
     },
-  ): Promise<Resource> {
+  ): Promise<Database | Snapshot | Branch> {
     const trace = opts?.trace ?? crypto.randomUUID();
     const operation = new Operation({ trace });
 
-    if (!this.bindings.has(selector.key)) {
-      const contents = await this.client
-        .getObject({ key: `${selector.path}/db.sqlite` }, { trace })
-        .catch((err) => {
-          if (err instanceof ObjectNotFoundError)
-            throw new ResourceNotFoundError(selector);
-          throw err;
-        });
+    if (!this.bindings.has(resource.identifier)) {
+      const contents = await this.client.getObject(resource, { trace }).catch((err) => {
+        if (err instanceof ObjectNotFoundError) throw new ResourceNotFoundError(resource);
+        throw err;
+      });
 
-      const binding = await this.driver.bind(selector, contents, { trace });
+      const binding = await this.driver.bind(resource, contents, { trace });
 
-      this.bindings.set(selector.key, binding);
+      this.bindings.set(resource.identifier, binding);
     }
 
-    const res = new Resource({
-      selector,
-      storage: this,
-    });
+    const res =
+      resource.type === 'snapshot'
+        ? new Snapshot({
+            descriptor: resource,
+            storage: this,
+          })
+        : resource.type === 'branch'
+          ? new Branch({
+              descriptor: resource,
+              storage: this,
+            })
+          : new Database({
+              descriptor: resource,
+              storage: this,
+            });
 
     this.logger?.info(
-      `[${S3Storage.name}] [${operation.duration.toFixed(2)}ms] retrieved ${selector.name}`,
+      `[${S3Storage.name}] [${operation.duration.toFixed(2)}ms] retrieved ${resource.name}`,
       {
         labels: {
           component_name: S3Storage.name,
-          resource_key: selector.key,
+          ...resource.labels,
         },
         metadata: {
           trace_id: trace,
+          ...operation.labels,
           s3_host: this.client.host,
         },
       },
@@ -660,7 +800,7 @@ export class S3Storage extends Storage {
     this.events?.emit(
       StorageGetEvent.type,
       new StorageGetEvent({
-        resource: selector,
+        resource,
         trace,
       }),
     );
@@ -669,7 +809,7 @@ export class S3Storage extends Storage {
   }
 
   public async getSize(
-    selector: Selector,
+    resource: ResourceDescriptor,
     opts?: {
       trace?: Trace | null | undefined;
       emit?: boolean | null | undefined;
@@ -678,27 +818,22 @@ export class S3Storage extends Storage {
     const trace = opts?.trace ?? crypto.randomUUID();
     const operation = new Operation({ trace });
 
-    const size = this.bindings.has(selector.key)
-      ? await this.bindings.get(selector.key)!.getSize({ trace })
+    const size = this.bindings.has(resource.identifier)
+      ? await this.bindings.get(resource.identifier)!.getSize({ trace })
       : await this.client
-          .headObject({ key: `${selector.path}/db.sqlite` }, { trace })
-          .then((head) => Number(head['content-length']))
-          .catch((err) => {
-            if (err instanceof ObjectNotFoundError)
-              throw new ResourceNotFoundError(selector);
-
-            throw err;
-          });
+          .headObject(resource, { trace })
+          .then((head) => Number(head['content-length']));
 
     this.logger?.info(
-      `[${S3Storage.name}] [${operation.duration.toFixed(2)}ms] retrieved size of ${selector.name}`,
+      `[${S3Storage.name}] [${operation.duration.toFixed(2)}ms] retrieved size of ${resource.name}`,
       {
         labels: {
           component_name: S3Storage.name,
-          resource_key: selector.key,
+          ...resource.labels,
         },
         metadata: {
           trace_id: trace,
+          ...operation.labels,
           s3_host: this.client.host,
         },
       },
@@ -708,7 +843,7 @@ export class S3Storage extends Storage {
       this.events?.emit(
         ResourceGetSizeEvent.type,
         new ResourceGetSizeEvent({
-          resource: selector,
+          resource,
           trace,
         }),
       );
@@ -717,7 +852,7 @@ export class S3Storage extends Storage {
   }
 
   public async getHash(
-    selector: Selector,
+    resource: ResourceDescriptor,
     opts?: {
       trace?: Trace | null | undefined;
       emit?: boolean | null | undefined;
@@ -726,28 +861,22 @@ export class S3Storage extends Storage {
     const trace = opts?.trace ?? crypto.randomUUID();
     const operation = new Operation({ trace });
 
-    const hash = this.bindings.has(selector.key)
-      ? await this.bindings.get(selector.key)!.getHash({ trace })
+    const hash = this.bindings.has(resource.identifier)
+      ? await this.bindings.get(resource.identifier)!.getHash({ trace })
       : await this.client
-          .headObject({ key: `${selector.path}/db.sqlite` }, { trace })
-          .then((head) => head.etag.replace(/"/g, ''))
-          .then((hash) => `md5:${hash}`)
-          .catch((err) => {
-            if (err instanceof ObjectNotFoundError)
-              throw new ResourceNotFoundError(selector);
-
-            throw err;
-          });
+          .headObject(resource, { trace })
+          .then((head) => head.etag.replace(/"/g, ''));
 
     this.logger?.info(
-      `[${S3Storage.name}] [${operation.duration.toFixed(2)}ms] retrieved hash of ${selector.name}`,
+      `[${S3Storage.name}] [${operation.duration.toFixed(2)}ms] retrieved hash of ${resource.name}`,
       {
         labels: {
           component_name: S3Storage.name,
-          resource_key: selector.key,
+          ...resource.labels,
         },
         metadata: {
           trace_id: trace,
+          ...operation.labels,
           s3_host: this.client.host,
         },
       },
@@ -756,14 +885,14 @@ export class S3Storage extends Storage {
     if (opts?.emit !== false)
       this.events?.emit(
         ResourceGetHashEvent.type,
-        new ResourceGetHashEvent({ resource: selector, trace }),
+        new ResourceGetHashEvent({ resource, trace }),
       );
 
     return hash;
   }
 
   public async getContents(
-    selector: Selector,
+    resource: ResourceDescriptor,
     opts?: {
       trace?: Trace | null | undefined;
       emit?: boolean | null | undefined;
@@ -772,26 +901,20 @@ export class S3Storage extends Storage {
     const trace = opts?.trace ?? crypto.randomUUID();
     const operation = new Operation({ trace });
 
-    const contents = this.bindings.has(selector.key)
-      ? await this.bindings.get(selector.key)!.getContents({ trace })
-      : await this.client
-          .getObject({ key: `${selector.path}/db.sqlite` }, { trace })
-          .catch((err) => {
-            if (err instanceof ObjectNotFoundError)
-              throw new ResourceNotFoundError(selector);
-
-            throw err;
-          });
+    const contents = this.bindings.has(resource.identifier)
+      ? await this.bindings.get(resource.identifier)!.getContents({ trace })
+      : await this.client.getObject(resource, { trace });
 
     this.logger?.info(
-      `[${S3Storage.name}] [${operation.duration.toFixed(2)}ms] retrieved contents of ${selector.name}`,
+      `[${S3Storage.name}] [${operation.duration.toFixed(2)}ms] retrieved contents of ${resource.name}`,
       {
         labels: {
           component_name: S3Storage.name,
-          resource_key: selector.key,
+          ...resource.labels,
         },
         metadata: {
           trace_id: trace,
+          ...operation.labels,
           s3_host: this.client.host,
         },
       },
@@ -800,15 +923,15 @@ export class S3Storage extends Storage {
     if (opts?.emit !== false)
       this.events?.emit(
         ResourceGetContentsEvent.type,
-        new ResourceGetContentsEvent({ resource: selector, trace }),
+        new ResourceGetContentsEvent({ resource, trace }),
       );
 
     return contents;
   }
 
   public async setContents(
-    selector: Selector,
-    contents: Uint8Array | Selector,
+    resource: ResourceDescriptor,
+    contents: Uint8Array,
     opts?: {
       trace?: Trace | null | undefined;
       emit?: boolean | null | undefined;
@@ -817,76 +940,25 @@ export class S3Storage extends Storage {
     const trace = opts?.trace ?? crypto.randomUUID();
     const operation = new Operation({ trace });
 
-    // If a Binding is currently open for the Resource, retrieve it.
-    const binding = this.bindings.get(selector.key);
+    const binding = this.bindings.get(resource.identifier);
 
-    // If the contents are provided directly, we update the contents of the
-    // Binding if it is currently open. Otherwise, we upload the contents to S3.
-    // If a reference to another Resource is provided as the source of the
-    // contents, we replace the contents of the target Resource with the
-    // contents of the source Resource on S3. If a Binding is currently open
-    // for the target Resource, we close it and then re-retrieve it with the
-    // updated contents.
-    if (contents instanceof Uint8Array) {
-      // If a Binding is currently open for the Resource, update its contents
-      // and synchronize them with S3.
-      if (binding) {
-        await binding.setContents(contents, { trace });
-        await this.synchronize({ resource: selector, force: true, trace });
-      } else {
-        // Otherwise, upload the contents to S3 directly.
-        await this.client.putObject({ key: `${selector.path}/db.sqlite` }, contents, {
-          trace,
-        });
-      }
+    if (binding) {
+      await binding.setContents(contents, { trace });
+      await this.upload(resource, { trace });
     } else {
-      const reference = this.bindings.get(contents.key);
-
-      // If the Resource to get the contents from is currently open, use its contents directly.
-      if (reference) {
-        const contents = await reference.getContents({ trace });
-
-        if (binding) {
-          await binding.setContents(contents, { trace });
-          await this.synchronize({ resource: selector, force: true, trace });
-        } else {
-          await this.client.putObject({ key: `${selector.path}/db.sqlite` }, contents, {
-            trace,
-          });
-        }
-      } else {
-        // Copy the contents of the reference Resource on S3 to the target Resource.
-        await this.client
-          .copyObject(
-            { key: `${contents.path}/db.sqlite` },
-            { key: `${selector.path}/db.sqlite` },
-            { trace },
-          )
-          .catch((err) => {
-            if (err instanceof ObjectNotFoundError)
-              throw new ResourceNotFoundError(contents);
-
-            throw err;
-          });
-
-        // If the Resource that had its contents updated is currently open,
-        // close it and then re-retrieve it with the updated contents.
-        if (binding) {
-          await this.free(selector, { trace });
-          await this.get(selector, { trace, emit: false });
-        }
-      }
+      await this.client.putObject(resource, contents, { trace });
     }
 
     this.logger?.info(
-      `[${S3Storage.name}] [${operation.duration.toFixed(2)}ms] updated contents of ${selector.name}`,
+      `[${S3Storage.name}] [${operation.duration.toFixed(2)}ms] set contents of ${resource.name}`,
       {
         labels: {
           component_name: S3Storage.name,
-          resource_key: selector.key,
+          ...resource.labels,
         },
         metadata: {
           trace_id: trace,
+          ...operation.labels,
           s3_host: this.client.host,
         },
       },
@@ -895,12 +967,12 @@ export class S3Storage extends Storage {
     if (opts?.emit !== false)
       this.events?.emit(
         ResourceSetContentsEvent.type,
-        new ResourceSetContentsEvent({ resource: selector, trace }),
+        new ResourceSetContentsEvent({ resource, trace }),
       );
   }
 
   public async query<T extends Array<Row>>(
-    selector: Selector,
+    resource: ResourceDescriptor,
     query: Query,
     opts?: {
       trace?: Trace | null | undefined;
@@ -911,62 +983,65 @@ export class S3Storage extends Storage {
     const operation = new Operation({ trace });
 
     // If no Binding is currently open for the Resource, open one.
-    if (!this.bindings.has(selector.key)) await this.get(selector, { trace });
+    if (!this.bindings.has(resource.identifier))
+      await this.get(resource as DatabaseDescriptor, { trace });
 
-    const binding = this.bindings.get(selector.key)!;
+    const binding = this.bindings.get(resource.identifier)!;
 
     const res = await binding.query(query, { trace });
 
     // If the query modified the Resource, increment its modification state.
     if (isWrite(query.statements)) {
-      const modifications = this.modifications.get(selector.key);
-      if (modifications) {
-        modifications.modifications++;
+      if (this.modifications.has(resource.identifier)) {
+        const modifications = this.modifications.get(resource.identifier)!
+          .modifications++;
+
+        // If the threshold of unsynchronized modifications is reached,
+        // synchronize the Binding.
+        if (modifications >= this.maxUnsyncedModifications)
+          this.upload(resource, { trace }).catch((err) => {
+            const error = err instanceof Error ? err : new Error(String(err));
+
+            this.logger?.error(
+              `[${S3Storage.name}] [${operation.duration.toFixed(2)}ms] error during synchronization of ${resource.name}`,
+              {
+                labels: {
+                  component_name: S3Storage.name,
+                  ...resource.labels,
+                },
+                metadata: {
+                  trace_id: trace,
+                  ...operation.labels,
+                  s3_host: this.client.host,
+                },
+              },
+            );
+
+            this.onError?.(
+              new ErrorEvent({
+                trace,
+                error,
+              }),
+            );
+          });
       } else {
-        this.modifications.set(selector.key, {
+        this.modifications.set(resource.identifier, {
           modifications: 1,
           firstModification: Date.now(),
         });
       }
     }
 
-    // Trigger synchronization of the Resource to S3. Synchronization will
-    // automatically be skipped if the Resource has not been modified since
-    // the last synchronization.
-    this.synchronize({ resource: selector, trace }).catch((err) => {
-      const error = err instanceof Error ? err : new Error(String(err));
-
-      this.logger?.error(
-        `[${S3Storage.name}] [${operation.duration.toFixed(2)}ms] error during synchronization of ${selector.name}`,
-        {
-          labels: {
-            component_name: S3Storage.name,
-            resource_key: selector.key,
-          },
-          metadata: {
-            trace_id: trace,
-            s3_host: this.client.host,
-          },
-        },
-      );
-
-      this.onError?.(
-        new ErrorEvent({
-          trace,
-          error,
-        }),
-      );
-    });
-
     this.logger?.info(
-      `[${S3Storage.name}] [${operation.duration.toFixed(2)}ms] queried ${selector.name}`,
+      `[${S3Storage.name}] [${operation.duration.toFixed(2)}ms] queried ${resource.name}`,
       {
         labels: {
           component_name: S3Storage.name,
-          resource_key: selector.key,
+          ...resource.labels,
         },
         metadata: {
           trace_id: trace,
+          ...operation.labels,
           s3_host: this.client.host,
         },
       },
@@ -975,14 +1050,14 @@ export class S3Storage extends Storage {
     if (opts?.emit !== false)
       this.events?.emit(
         ResourceQueryEvent.type,
-        new ResourceQueryEvent({ resource: selector, query, trace }),
+        new ResourceQueryEvent({ resource, query, trace }),
       );
 
     return res as StatementResult<T>;
   }
 
   public async free(
-    selector: Selector,
+    resource: ResourceDescriptor,
     opts?: {
       trace?: Trace | null | undefined;
     },
@@ -990,26 +1065,24 @@ export class S3Storage extends Storage {
     const trace = opts?.trace ?? crypto.randomUUID();
     const operation = new Operation({ trace });
 
-    const binding = this.bindings.get(selector.key);
+    const binding = this.bindings.get(resource.identifier);
     if (!binding) return;
-
-    if (this.modifications.has(selector.key))
-      await this.synchronize({ resource: selector, force: true, trace });
 
     await binding.close({ trace });
 
-    this.bindings.delete(selector.key);
-    this.modifications.delete(selector.key);
+    this.bindings.delete(resource.identifier);
+    this.modifications.delete(resource.identifier);
 
     this.logger?.info(
-      `[${S3Storage.name}] [${operation.duration.toFixed(2)}ms] freed ${selector.name}`,
+      `[${S3Storage.name}] [${operation.duration.toFixed(2)}ms] freed ${resource.name}`,
       {
         labels: {
           component_name: S3Storage.name,
-          resource_key: selector.key,
+          ...resource.labels,
         },
         metadata: {
           trace_id: trace,
+          ...operation.labels,
           s3_host: this.client.host,
         },
       },
@@ -1018,7 +1091,7 @@ export class S3Storage extends Storage {
     this.events?.emit(
       StorageFreeEvent.type,
       new StorageFreeEvent({
-        resource: selector,
+        resource,
         trace,
       }),
     );
@@ -1027,7 +1100,7 @@ export class S3Storage extends Storage {
   }
 
   public async delete(
-    selector: Selector,
+    resource: ResourceDescriptor,
     opts?: {
       trace?: Trace | null | undefined;
       emit?: boolean | null | undefined;
@@ -1037,28 +1110,25 @@ export class S3Storage extends Storage {
     const operation = new Operation({ trace });
 
     // If the Binding is currently open, close it.
-    const binding = this.bindings.get(selector.key);
+    const binding = this.bindings.get(resource.identifier);
     if (binding) await binding.close({ trace });
 
-    // If the Resource is not open, check if it exists.
-    if (!(await this.has(selector, { trace, emit: false })))
-      throw new ResourceNotFoundError(selector);
-
     // Delete the Resource from S3.
-    await this.client.deleteObject({ key: `${selector.path}/db.sqlite` }, { trace });
+    await this.client.deleteObject(resource, { trace });
 
-    this.bindings.delete(selector.key);
-    this.modifications.delete(selector.key);
+    this.bindings.delete(resource.identifier);
+    this.modifications.delete(resource.identifier);
 
     this.logger?.info(
-      `[${S3Storage.name}] [${operation.duration.toFixed(2)}ms] deleted ${selector.name}`,
+      `[${S3Storage.name}] [${operation.duration.toFixed(2)}ms] deleted ${resource.name}`,
       {
         labels: {
           component_name: S3Storage.name,
-          resource_key: selector.key,
+          ...resource.labels,
         },
         metadata: {
           trace_id: trace,
+          ...operation.labels,
           s3_host: this.client.host,
         },
       },
@@ -1067,7 +1137,203 @@ export class S3Storage extends Storage {
     if (opts?.emit !== false)
       this.events?.emit(
         StorageDeleteEvent.type,
-        new StorageDeleteEvent({ resource: selector, trace }),
+        new StorageDeleteEvent({ resource, trace }),
+      );
+  }
+
+  public async snapshot(
+    source: DatabaseDescriptor,
+    target: SnapshotDescriptor,
+    opts?: {
+      trace?: Trace | null | undefined;
+      emit?: boolean | null | undefined;
+    },
+  ): Promise<void> {
+    const trace = opts?.trace ?? crypto.randomUUID();
+    const operation = new Operation({ trace });
+
+    const contents = this.bindings.has(source.identifier)
+      ? await this.bindings.get(source.identifier)!.getContents({ trace })
+      : await this.client.getObject(source, { trace }).catch((err) => {
+          if (err instanceof ObjectNotFoundError) throw new ResourceNotFoundError(source);
+          throw err;
+        });
+
+    await this.client.putObject(target, contents, { trace });
+
+    this.logger?.info(
+      `[${S3Storage.name}] [${operation.duration.toFixed(2)}ms] created ${target.name}`,
+      {
+        labels: {
+          component_name: S3Storage.name,
+          ...target.labels,
+        },
+        metadata: {
+          trace_id: trace,
+          ...operation.labels,
+          s3_host: this.client.host,
+        },
+      },
+    );
+
+    if (opts?.emit !== false)
+      this.events?.emit(
+        ResourceSnapshotEvent.type,
+        new ResourceSnapshotEvent({
+          database: source,
+          snapshot: target,
+          trace,
+        }),
+      );
+  }
+
+  public async restore(
+    source: SnapshotDescriptor,
+    target: DatabaseDescriptor,
+    opts?: {
+      trace?: Trace | null | undefined;
+      emit?: boolean | null | undefined;
+    },
+  ): Promise<void> {
+    const trace = opts?.trace ?? crypto.randomUUID();
+    const operation = new Operation({ trace });
+
+    const contents = this.bindings.has(target.identifier)
+      ? await this.bindings.get(target.identifier)!.getContents({ trace })
+      : await this.client.getObject(source, { trace }).catch((err) => {
+          if (err instanceof ObjectNotFoundError) throw new ResourceNotFoundError(source);
+          throw err;
+        });
+
+    const binding = this.bindings.get(target.identifier);
+
+    // If a `Binding` instance for the target Resource is currently open,
+    // update the binary contents through the `Binding` instance. Otherwise,
+    // upload them directly to S3.
+    if (binding) {
+      await binding.setContents(contents, { trace });
+      await this.upload(target, { trace });
+    } else {
+      await this.client.putObject(target, contents, { trace });
+    }
+
+    this.logger?.info(
+      `[${S3Storage.name}] [${operation.duration.toFixed(2)}ms] restored ${target.name}`,
+      {
+        labels: {
+          component_name: S3Storage.name,
+          ...target.labels,
+        },
+        metadata: {
+          trace_id: trace,
+          ...operation.labels,
+          s3_host: this.client.host,
+        },
+      },
+    );
+
+    if (opts?.emit !== false)
+      this.events?.emit(
+        ResourceRestoreEvent.type,
+        new ResourceRestoreEvent({
+          database: target,
+          snapshot: source,
+          trace,
+        }),
+      );
+  }
+
+  public async branch(
+    source: DatabaseDescriptor,
+    target: BranchDescriptor,
+    opts?: {
+      trace?: Trace | null | undefined;
+      emit?: boolean | null | undefined;
+    },
+  ): Promise<void> {
+    const trace = opts?.trace ?? crypto.randomUUID();
+    const operation = new Operation({ trace });
+
+    const contents = this.bindings.has(source.identifier)
+      ? await this.bindings.get(source.identifier)!.getContents({ trace })
+      : await this.client.getObject(source, { trace }).catch((err) => {
+          if (err instanceof ObjectNotFoundError) throw new ResourceNotFoundError(source);
+          throw err;
+        });
+
+    await this.client.putObject(target, contents, { trace });
+
+    this.logger?.info(
+      `[${S3Storage.name}] [${operation.duration.toFixed(2)}ms] created ${target.name}`,
+      {
+        labels: {
+          component_name: S3Storage.name,
+          ...target.labels,
+        },
+        metadata: {
+          trace_id: trace,
+          ...operation.labels,
+          s3_host: this.client.host,
+        },
+      },
+    );
+
+    if (opts?.emit !== false)
+      this.events?.emit(
+        ResourceBranchEvent.type,
+        new ResourceBranchEvent({ database: source, branch: target, trace }),
+      );
+  }
+
+  public async merge(
+    source: BranchDescriptor,
+    target: DatabaseDescriptor,
+    opts?: {
+      trace?: Trace | null | undefined;
+      emit?: boolean | null | undefined;
+    },
+  ): Promise<void> {
+    const trace = opts?.trace ?? crypto.randomUUID();
+    const operation = new Operation({ trace });
+
+    const contents = this.bindings.has(source.identifier)
+      ? await this.bindings.get(source.identifier)!.getContents({ trace })
+      : await this.client.getObject(source, { trace }).catch((err) => {
+          if (err instanceof ObjectNotFoundError) throw new ResourceNotFoundError(source);
+          throw err;
+        });
+
+    const binding = this.bindings.get(target.identifier);
+
+    // If a `Binding` instance for the target Resource is currently open,
+    // update the binary contents through the `Binding` instance. Otherwise,
+    // upload them directly to S3.
+    if (binding) {
+      await binding.setContents(contents, { trace });
+      await this.upload(target, { trace });
+    } else {
+      await this.client.putObject(target, contents, { trace });
+    }
+
+    this.logger?.info(
+      `[${S3Storage.name}] [${operation.duration.toFixed(2)}ms] merged ${target.name}`,
+      {
+        labels: {
+          component_name: S3Storage.name,
+          ...target.labels,
+        },
+        metadata: {
+          trace_id: trace,
+          ...operation.labels,
+          s3_host: this.client.host,
+        },
+      },
+    );
+
+    if (opts?.emit !== false)
+      this.events?.emit(
+        ResourceMergeEvent.type,
+        new ResourceMergeEvent({ database: target, branch: source, trace }),
       );
   }
 }

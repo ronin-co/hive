@@ -1,7 +1,13 @@
 import { apiClient, convertResponse } from '@sqlite-engine/api';
 import {
   type Binding,
+  Branch,
+  BranchDescriptor,
+  type BranchFilter,
   type Credentials,
+  Database,
+  DatabaseDescriptor,
+  type DatabaseFilter,
   type Driver,
   ErrorEvent,
   type EventEmitter,
@@ -10,21 +16,32 @@ import {
   NetworkError,
   Operation,
   type Query,
-  Resource,
+  ResourceBranchEvent,
+  type ResourceDescriptor,
+  type ResourceFilter,
   ResourceGetContentsEvent,
   ResourceGetHashEvent,
   ResourceGetSizeEvent,
+  ResourceMergeEvent,
   ResourceNotFoundError,
   ResourceQueryEvent,
+  ResourceRestoreEvent,
   ResourceSetContentsEvent,
   ResourceSetMetadataEvent,
+  ResourceSnapshotEvent,
   type Row,
-  Selector,
+  type SerializedBranchDescriptor,
+  type SerializedDatabaseDescriptor,
+  type SerializedResourceMergeEvent,
   type SerializedResourceQueryEvent,
+  type SerializedResourceRestoreEvent,
   type SerializedResourceSetContentsEvent,
   type SerializedResourceSetMetadataEvent,
-  type SerializedSelector,
+  type SerializedSnapshotDescriptor,
   type SerializedStorageDeleteEvent,
+  Snapshot,
+  SnapshotDescriptor,
+  type SnapshotFilter,
   type StatementResult,
   Storage,
   StorageCreateEvent,
@@ -36,6 +53,7 @@ import {
   StorageStartEvent,
   StorageStopEvent,
   type Trace,
+  getDescriptorFromIdentifier,
   isWrite,
   serializeError,
 } from '@sqlite-engine/sdk';
@@ -190,6 +208,8 @@ export class RemoteStorage extends Storage {
     | SerializedResourceQueryEvent
     | SerializedResourceSetContentsEvent
     | SerializedResourceSetMetadataEvent
+    | SerializedResourceRestoreEvent
+    | SerializedResourceMergeEvent
   > | null = null;
 
   /**
@@ -222,6 +242,8 @@ export class RemoteStorage extends Storage {
         | SerializedResourceQueryEvent
         | SerializedResourceSetContentsEvent
         | SerializedResourceSetMetadataEvent
+        | SerializedResourceRestoreEvent
+        | SerializedResourceMergeEvent
       >({
         logger: this.logger,
         url: `${this.remote.host}/ws`,
@@ -238,8 +260,7 @@ export class RemoteStorage extends Storage {
    * Handles the closing of the connection to the remote `Engine` instance.
    */
   private handleClose() {
-    const trace = crypto.randomUUID();
-    const operation = new Operation({ trace });
+    const operation = new Operation();
 
     this.logger?.warn(
       `[${RemoteStorage.name}] connection to remote lost, freeing ${this.bindings.size} dependent resources`,
@@ -257,21 +278,21 @@ export class RemoteStorage extends Storage {
     // Free all replicated Resources, causing them to be checked for
     // updates from the remote `Engine` instance when the connection is
     // re-established.
-    for (const key of this.bindings.keys()) {
-      const selector = Selector.fromKey(key);
+    for (const identifier of this.bindings.keys()) {
+      const resource = getDescriptorFromIdentifier(identifier);
 
-      this.free(selector).catch((err) => {
+      this.free(resource).catch((err) => {
         const error = err instanceof Error ? err : new Error(String(err));
 
         this.logger?.error(
-          `[${RemoteStorage.name}] error freeing ${selector.name}: ${error.message}`,
+          `[${RemoteStorage.name}] error freeing ${resource.name}: ${error.message}`,
           {
             labels: {
               component_name: RemoteStorage.name,
-              resource_key: selector.key,
+              ...resource.labels,
             },
             metadata: {
-              trace_id: trace,
+              ...operation.labels,
               error: JSON.stringify(serializeError(error)),
             },
           },
@@ -293,51 +314,70 @@ export class RemoteStorage extends Storage {
    * @param channel Channel the message was received on.
    * @param payload Payload of the message.
    */
+  // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: Negligible.
   private async handleMessage(
     channel: string | null,
     payload:
       | SerializedStorageDeleteEvent
       | SerializedResourceQueryEvent
       | SerializedResourceSetContentsEvent
-      | SerializedResourceSetMetadataEvent,
+      | SerializedResourceSetMetadataEvent
+      | SerializedResourceRestoreEvent
+      | SerializedResourceMergeEvent,
   ) {
     const trace = payload.trace ?? crypto.randomUUID();
+    const operation = new Operation({ trace });
 
     switch (payload.type) {
       case StorageDeleteEvent.type: {
-        const selector = new Selector(payload.resource);
+        const resource =
+          payload.resource.type === 'snapshot'
+            ? new SnapshotDescriptor({
+                id: payload.resource.id,
+                database: payload.resource.database,
+              })
+            : payload.resource.type === 'branch'
+              ? new BranchDescriptor({
+                  id: payload.resource.id,
+                  database: payload.resource.database,
+                })
+              : new DatabaseDescriptor({
+                  id: payload.resource.id,
+                });
 
         const event = new StorageDeleteEvent({
           id: payload.id,
           trace,
-          resource: selector,
+          resource,
         });
 
         this.logger?.info(
-          `[${RemoteStorage.name}] ${selector.name} was deleted, purging locally replicated state`,
+          `[${RemoteStorage.name}] ${event.resource.name} was deleted, purging locally replicated state`,
           {
             labels: {
               component_name: RemoteStorage.name,
-              resource_key: selector.key,
+              ...event.resource.labels,
             },
             metadata: {
               trace_id: trace,
+              ...operation.labels,
             },
           },
         );
 
-        await this.free(selector, { trace }).catch((err) => {
+        await this.free(event.resource, { trace }).catch((err) => {
           const error = err instanceof Error ? err : new Error(String(err));
 
           this.logger?.error(
-            `[${RemoteStorage.name}] error freeing ${selector.name}: ${error.message}`,
+            `[${RemoteStorage.name}] error freeing ${event.resource.name}: ${error.message}`,
             {
               labels: {
                 component_name: RemoteStorage.name,
-                resource_key: selector.key,
+                ...event.resource.labels,
               },
               metadata: {
                 trace_id: trace,
+                ...operation.labels,
                 error: JSON.stringify(serializeError(error)),
               },
             },
@@ -358,17 +398,30 @@ export class RemoteStorage extends Storage {
       }
 
       case ResourceQueryEvent.type: {
-        const selector = new Selector(payload.resource);
+        const resource =
+          payload.resource.type === 'snapshot'
+            ? new SnapshotDescriptor({
+                id: payload.resource.id,
+                database: payload.resource.database,
+              })
+            : payload.resource.type === 'branch'
+              ? new BranchDescriptor({
+                  id: payload.resource.id,
+                  database: payload.resource.database,
+                })
+              : new DatabaseDescriptor({
+                  id: payload.resource.id,
+                });
 
         const event = new ResourceQueryEvent({
           id: payload.id,
           trace,
-          resource: selector,
+          resource,
           query: payload.query,
         });
 
         // Return if the Resource is not replicated.
-        const binding = this.bindings.get(selector.key);
+        const binding = this.bindings.get(event.resource.identifier);
         if (!binding) return;
 
         // Check if a pending Operation is awaiting the received confirmation.
@@ -383,14 +436,15 @@ export class RemoteStorage extends Storage {
             const error = err instanceof Error ? err : new Error(String(err));
 
             this.logger?.error(
-              `[${RemoteStorage.name}] applying query to ${selector.name}: ${error.message}`,
+              `[${RemoteStorage.name}] applying query to ${event.resource.name}: ${error.message}`,
               {
                 labels: {
                   component_name: RemoteStorage.name,
-                  resource_key: selector.key,
+                  ...event.resource.labels,
                 },
                 metadata: {
                   trace_id: trace,
+                  ...operation.labels,
                   error: JSON.stringify(serializeError(error)),
                 },
               },
@@ -410,39 +464,54 @@ export class RemoteStorage extends Storage {
       }
 
       case ResourceSetContentsEvent.type: {
-        const selector = new Selector(payload.resource);
+        const resource =
+          payload.resource.type === 'snapshot'
+            ? new SnapshotDescriptor({
+                id: payload.resource.id,
+                database: payload.resource.database,
+              })
+            : payload.resource.type === 'branch'
+              ? new BranchDescriptor({
+                  id: payload.resource.id,
+                  database: payload.resource.database,
+                })
+              : new DatabaseDescriptor({
+                  id: payload.resource.id,
+                });
 
         const event = new ResourceSetContentsEvent({
           id: payload.id,
           trace,
-          resource: selector,
+          resource,
         });
 
         this.logger?.info(
-          `[${RemoteStorage.name}] contents of ${selector.name} updated, purging locally cached state`,
+          `[${RemoteStorage.name}] contents of ${event.resource.name} updated, purging locally cached state`,
           {
             labels: {
               component_name: RemoteStorage.name,
-              resource_key: selector.key,
+              ...event.resource.labels,
             },
             metadata: {
               trace_id: trace,
+              ...operation.labels,
             },
           },
         );
 
-        await this.free(selector, { trace }).catch((err) => {
+        await this.free(event.resource, { trace }).catch((err) => {
           const error = err instanceof Error ? err : new Error(String(err));
 
           this.logger?.error(
-            `[${RemoteStorage.name}] error freeing ${selector.name}: ${error.message}`,
+            `[${RemoteStorage.name}] error freeing ${event.resource.name}: ${error.message}`,
             {
               labels: {
                 component_name: RemoteStorage.name,
-                resource_key: selector.key,
+                ...event.resource.labels,
               },
               metadata: {
                 trace_id: trace,
+                ...operation.labels,
                 error: JSON.stringify(serializeError(error)),
               },
             },
@@ -456,14 +525,139 @@ export class RemoteStorage extends Storage {
       }
 
       case ResourceSetMetadataEvent.type: {
-        const selector = new Selector(payload.resource);
+        const resource =
+          payload.resource.type === 'snapshot'
+            ? new SnapshotDescriptor({
+                id: payload.resource.id,
+                database: payload.resource.database,
+              })
+            : payload.resource.type === 'branch'
+              ? new BranchDescriptor({
+                  id: payload.resource.id,
+                  database: payload.resource.database,
+                })
+              : new DatabaseDescriptor({
+                  id: payload.resource.id,
+                });
 
         // TODO (@juriadams): Implement together with full metadata support.
 
         const event = new ResourceSetMetadataEvent({
           id: payload.id,
           trace,
-          resource: selector,
+          resource,
+        });
+
+        // Propagate the event through the configured `EventEmitter` instance.
+        this.events?.emit(event.type, event);
+
+        break;
+      }
+
+      case ResourceRestoreEvent.type: {
+        const database = new DatabaseDescriptor({
+          id: payload.database.id,
+        });
+
+        const snapshot = new SnapshotDescriptor({
+          id: payload.snapshot.id,
+          database,
+        });
+
+        const event = new ResourceRestoreEvent({
+          id: payload.id,
+          database,
+          snapshot,
+          trace,
+        });
+
+        this.logger?.info(
+          `[${RemoteStorage.name}] restored ${event.snapshot.name}, purging locally cached state`,
+          {
+            labels: {
+              component_name: RemoteStorage.name,
+              ...event.snapshot.labels,
+            },
+            metadata: {
+              trace_id: trace,
+              ...operation.labels,
+            },
+          },
+        );
+
+        await this.free(event.database, { trace }).catch((err) => {
+          const error = err instanceof Error ? err : new Error(String(err));
+
+          this.logger?.error(
+            `[${RemoteStorage.name}] error freeing ${event.database.name}: ${error.message}`,
+            {
+              labels: {
+                component_name: RemoteStorage.name,
+                ...event.snapshot.labels,
+              },
+              metadata: {
+                trace_id: trace,
+                ...operation.labels,
+                error: JSON.stringify(serializeError(error)),
+              },
+            },
+          );
+        });
+
+        // Propagate the event through the configured `EventEmitter` instance.
+        this.events?.emit(event.type, event);
+
+        break;
+      }
+
+      case ResourceMergeEvent.type: {
+        const database = new DatabaseDescriptor({
+          id: payload.database.id,
+        });
+
+        const branch = new BranchDescriptor({
+          id: payload.branch.id,
+          database,
+        });
+
+        const event = new ResourceMergeEvent({
+          id: payload.id,
+          database,
+          branch,
+          trace,
+        });
+
+        this.logger?.info(
+          `[${RemoteStorage.name}] merged ${event.branch.name}, purging locally cached state`,
+          {
+            labels: {
+              component_name: RemoteStorage.name,
+              ...event.branch.labels,
+            },
+            metadata: {
+              trace_id: trace,
+              ...operation.labels,
+            },
+          },
+        );
+
+        await this.free(event.database, { trace }).catch((err) => {
+          const error = err instanceof Error ? err : new Error(String(err));
+
+          this.logger?.error(
+            `[${RemoteStorage.name}] error freeing ${event.database.name}: ${error.message}`,
+            {
+              labels: {
+                component_name: RemoteStorage.name,
+                ...event.branch.labels,
+              },
+              metadata: {
+                trace_id: trace,
+                ...operation.labels,
+                error: JSON.stringify(serializeError(error)),
+              },
+            },
+          );
         });
 
         // Propagate the event through the configured `EventEmitter` instance.
@@ -481,6 +675,7 @@ export class RemoteStorage extends Storage {
             },
             metadata: {
               trace_id: trace,
+              ...operation.labels,
               channel_name: channel,
               payload_contents: JSON.stringify(payload),
             },
@@ -517,6 +712,7 @@ export class RemoteStorage extends Storage {
               },
               metadata: {
                 trace_id: trace,
+                ...operation.labels,
               },
             },
           );
@@ -542,6 +738,7 @@ export class RemoteStorage extends Storage {
               },
               metadata: {
                 trace_id: trace,
+                ...operation.labels,
                 error: JSON.stringify(serializeError(error)),
               },
             },
@@ -585,6 +782,7 @@ export class RemoteStorage extends Storage {
               },
               metadata: {
                 trace_id: trace,
+                ...operation.labels,
               },
             },
           );
@@ -610,6 +808,7 @@ export class RemoteStorage extends Storage {
               },
               metadata: {
                 trace_id: trace,
+                ...operation.labels,
                 error: JSON.stringify(serializeError(error)),
               },
             },
@@ -623,14 +822,42 @@ export class RemoteStorage extends Storage {
     return this.stopping;
   }
 
-  public async create(
-    selector: Selector,
-    contents: Uint8Array | Selector,
+  public create(
+    resource: DatabaseDescriptor,
+    contents: Uint8Array,
     opts?: {
       trace?: Trace | null | undefined;
       emit?: boolean | null | undefined;
     },
-  ): Promise<Resource> {
+  ): Promise<Database>;
+
+  public create(
+    resource: SnapshotDescriptor,
+    contents: Uint8Array,
+    opts?: {
+      trace?: Trace | null | undefined;
+      emit?: boolean | null | undefined;
+    },
+  ): Promise<Snapshot>;
+
+  public create(
+    resource: BranchDescriptor,
+    contents: Uint8Array,
+    opts?: {
+      trace?: Trace | null | undefined;
+      emit?: boolean | null | undefined;
+    },
+  ): Promise<Branch>;
+
+  // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: Negligible.
+  public async create(
+    resource: ResourceDescriptor,
+    contents: Uint8Array,
+    opts?: {
+      trace?: Trace | null | undefined;
+      emit?: boolean | null | undefined;
+    },
+  ): Promise<Database | Snapshot | Branch> {
     const trace = opts?.trace ?? crypto.randomUUID();
     const operation = new Operation({ trace });
 
@@ -642,39 +869,85 @@ export class RemoteStorage extends Storage {
     };
 
     const form = new FormData();
-    form.append('resource', JSON.stringify(selector.toJSON()));
+    form.append('id', resource.id);
+    if (contents) form.append('contents', new Blob([contents]));
 
-    if (contents)
-      form.append(
-        'contents',
-        contents instanceof Uint8Array
-          ? new File([contents], selector.id)
-          : JSON.stringify(contents.toJSON()),
-      );
+    resource instanceof SnapshotDescriptor
+      ? await this.api.databases[':database'].snapshots
+          .$put(
+            {
+              param: {
+                database: resource.database.id,
+              },
+              form: {
+                id: resource.id,
+                contents: contents ? new File([contents], resource.id) : undefined,
+              },
+            },
+            {
+              headers,
+            },
+          )
+          .then(convertResponse)
+      : resource instanceof BranchDescriptor
+        ? await this.api.databases[':database'].branches
+            .$put(
+              {
+                param: {
+                  database: resource.database.id,
+                },
+                form: {
+                  id: resource.id,
+                  contents: contents ? new File([contents], resource.id) : undefined,
+                },
+              },
+              {
+                headers,
+              },
+            )
+            .then(convertResponse)
+        : await this.api.databases
+            .$put(
+              {
+                form: {
+                  id: resource.id,
+                  contents: contents ? new File([contents], resource.id) : undefined,
+                },
+              },
+              {
+                headers,
+              },
+            )
+            .then(convertResponse);
 
-    await this.api.resources
-      .$put(
-        {},
-        {
-          headers,
-          init: {
-            body: form,
-          },
-        },
-      )
-      .then((res) => convertResponse(res));
+    await this.get(resource as DatabaseDescriptor, { trace, emit: false });
 
-    const resource = await this.get(selector, { trace, emit: false });
+    const res =
+      resource instanceof SnapshotDescriptor
+        ? new Snapshot({
+            descriptor: resource,
+            storage: this,
+          })
+        : resource instanceof BranchDescriptor
+          ? new Branch({
+              descriptor: resource,
+              storage: this,
+            })
+          : new Database({
+              descriptor: resource,
+              storage: this,
+            });
 
     this.logger?.info(
-      `[${RemoteStorage.name}] [${operation.duration.toFixed(2)}ms] created ${selector.name}`,
+      `[${RemoteStorage.name}] [${operation.duration.toFixed(2)}ms] created ${resource.name}`,
       {
         labels: {
           component_name: RemoteStorage.name,
-          resource_key: selector.key,
+          ...resource.labels,
         },
         metadata: {
           trace_id: trace,
+          ...operation.labels,
         },
       },
     );
@@ -683,19 +956,47 @@ export class RemoteStorage extends Storage {
       this.events?.emit(
         StorageCreateEvent.type,
         new StorageCreateEvent({
-          resource: selector,
+          resource,
           trace,
         }),
       );
 
-    return resource;
+    return res;
   }
 
-  public async list(opts?: {
-    parent?: Selector | null | undefined;
-    trace?: Trace | null | undefined;
-    emit?: boolean | null | undefined;
-  }): Promise<Array<Selector>> {
+  public list(
+    filter: DatabaseFilter,
+    opts?: {
+      trace?: Trace | null | undefined;
+      emit?: boolean | null | undefined;
+    },
+  ): Promise<Array<DatabaseDescriptor>>;
+
+  public list(
+    filter: SnapshotFilter,
+    opts?: {
+      trace?: Trace | null | undefined;
+      emit?: boolean | null | undefined;
+    },
+  ): Promise<Array<SnapshotDescriptor>>;
+
+  public list(
+    filter: BranchFilter,
+    opts?: {
+      trace?: Trace | null | undefined;
+      emit?: boolean | null | undefined;
+    },
+  ): Promise<Array<BranchDescriptor>>;
+
+  public async list(
+    filter: ResourceFilter,
+    opts?: {
+      trace?: Trace | null | undefined;
+      emit?: boolean | null | undefined;
+    },
+  ): Promise<
+    Array<DatabaseDescriptor> | Array<SnapshotDescriptor> | Array<BranchDescriptor>
+  > {
     const trace = opts?.trace ?? crypto.randomUUID();
     const operation = new Operation({ trace });
 
@@ -706,19 +1007,68 @@ export class RemoteStorage extends Storage {
         : {}),
     };
 
-    const res = await (opts?.parent
-      ? this.api.resources[':key{.*?}'].resources.$get(
-          {
-            param: {
-              key: opts?.parent?.key,
+    let res:
+      | Array<DatabaseDescriptor>
+      | Array<SnapshotDescriptor>
+      | Array<BranchDescriptor>;
+
+    switch (filter?.type) {
+      case 'snapshot': {
+        res = (await this.api.databases[':database'].snapshots
+          .$get(
+            {
+              param: {
+                database: filter.database.id,
+              },
             },
-          },
-          { headers },
-        )
-      : this.api.resources.$get({}, { headers })
-    )
-      .then((res) => convertResponse<{ resources: Array<SerializedSelector> }>(res))
-      .then(({ resources }) => resources.map((resource) => new Selector(resource)));
+            {
+              headers,
+            },
+          )
+          .then(convertResponse<Array<SerializedSnapshotDescriptor>>)
+          .then((descriptors) =>
+            descriptors.map((descriptor) => new SnapshotDescriptor(descriptor)),
+          )) as Array<SnapshotDescriptor>;
+
+        break;
+      }
+
+      case 'branch': {
+        res = (await this.api.databases[':database'].branches
+          .$get(
+            {
+              param: {
+                database: filter.database.id,
+              },
+            },
+            {
+              headers,
+            },
+          )
+          .then(convertResponse<Array<SerializedBranchDescriptor>>)
+          .then((descriptors) =>
+            descriptors.map((descriptor) => new BranchDescriptor(descriptor)),
+          )) as Array<BranchDescriptor>;
+
+        break;
+      }
+
+      default: {
+        res = (await this.api.databases
+          .$get(
+            {},
+            {
+              headers,
+            },
+          )
+          .then(convertResponse<Array<SerializedDatabaseDescriptor>>)
+          .then((descriptors) =>
+            descriptors.map((descriptor) => new DatabaseDescriptor(descriptor)),
+          )) as Array<DatabaseDescriptor>;
+
+        break;
+      }
+    }
 
     this.logger?.info(
       `[${RemoteStorage.name}] [${operation.duration.toFixed(2)}ms] listed ${res.length} resources`,
@@ -727,7 +1077,7 @@ export class RemoteStorage extends Storage {
           component_name: RemoteStorage.name,
         },
         metadata: {
-          trace_id: trace,
+          ...operation.labels,
         },
       },
     );
@@ -737,7 +1087,7 @@ export class RemoteStorage extends Storage {
         StorageListEvent.type,
         new StorageListEvent({
           trace,
-          parent: opts?.parent ?? null,
+          filter,
           results: res.length,
         }),
       );
@@ -746,7 +1096,7 @@ export class RemoteStorage extends Storage {
   }
 
   public async has(
-    selector: Selector,
+    resource: ResourceDescriptor,
     opts?: {
       trace?: Trace | null | undefined;
       emit?: boolean | null | undefined;
@@ -756,7 +1106,7 @@ export class RemoteStorage extends Storage {
     const operation = new Operation({ trace });
 
     // Check if a Binding is currently open for the Resource.
-    if (this.bindings.has(selector.key)) return true;
+    if (this.bindings.has(resource.identifier)) return true;
 
     const credentials = (await this.remote.auth?.credentials.serialize()) ?? null;
 
@@ -765,33 +1115,92 @@ export class RemoteStorage extends Storage {
       ...(credentials ? { Authorization: `Bearer ${credentials}` } : {}),
     };
 
-    const exists = await this.api.resources[':key{.*?}']
-      .$get(
-        {
-          param: {
-            key: selector.key,
+    let exists: boolean;
+
+    switch (resource.type) {
+      case 'snapshot': {
+        const descriptor = resource as SnapshotDescriptor;
+
+        const res = await this.api.databases[':database'].snapshots[':snapshot'].$get(
+          {
+            param: {
+              database: descriptor.database.id,
+              snapshot: descriptor.id,
+            },
           },
-        },
-        {
-          headers,
-        },
-      )
-      .then((res) => convertResponse(res))
-      .then(() => true)
-      .catch((err) => {
-        if (err instanceof ResourceNotFoundError) return false;
-        throw err;
-      });
+          {
+            headers,
+          },
+        );
+
+        exists = await convertResponse<boolean>(res)
+          .then(() => true)
+          .catch((err) => {
+            if (err instanceof ResourceNotFoundError) return false;
+            throw err;
+          });
+
+        break;
+      }
+
+      case 'branch': {
+        const descriptor = resource as BranchDescriptor;
+
+        const res = await this.api.databases[':database'].branches[':branch'].$get(
+          {
+            param: {
+              database: descriptor.database.id,
+              branch: descriptor.id,
+            },
+          },
+          {
+            headers,
+          },
+        );
+
+        exists = await convertResponse<boolean>(res)
+          .then(() => true)
+          .catch((err) => {
+            if (err instanceof ResourceNotFoundError) return false;
+            throw err;
+          });
+
+        break;
+      }
+
+      default: {
+        const descriptor = resource as DatabaseDescriptor;
+
+        const res = await this.api.databases[':database'].$get(
+          {
+            param: {
+              database: descriptor.id,
+            },
+          },
+          {
+            headers,
+          },
+        );
+
+        exists = await convertResponse<boolean>(res)
+          .then(() => true)
+          .catch((err) => {
+            if (err instanceof ResourceNotFoundError) return false;
+            throw err;
+          });
+      }
+    }
 
     this.logger?.info(
-      `[${RemoteStorage.name}] [${operation.duration.toFixed(2)}ms] checked if ${selector.name} exists: ${exists}`,
+      `[${RemoteStorage.name}] [${operation.duration.toFixed(2)}ms] checked if ${resource.name} exists: ${exists}`,
       {
         labels: {
           component_name: RemoteStorage.name,
-          resource_key: selector.key,
+          ...resource.labels,
         },
         metadata: {
           trace_id: trace,
+          ...operation.labels,
         },
       },
     );
@@ -800,7 +1209,7 @@ export class RemoteStorage extends Storage {
       this.events?.emit(
         StorageHasEvent.type,
         new StorageHasEvent({
-          resource: selector,
+          resource,
           trace,
         }),
       );
@@ -808,63 +1217,106 @@ export class RemoteStorage extends Storage {
     return exists;
   }
 
-  public async get(
-    selector: Selector,
+  public get(
+    resource: DatabaseDescriptor,
     opts?: {
       trace?: Trace | null | undefined;
       emit?: boolean | null | undefined;
     },
-  ): Promise<Resource> {
+  ): Promise<Database>;
+
+  public get(
+    resource: SnapshotDescriptor,
+    opts?: {
+      trace?: Trace | null | undefined;
+      emit?: boolean | null | undefined;
+    },
+  ): Promise<Snapshot>;
+
+  public get(
+    resource: BranchDescriptor,
+    opts?: {
+      trace?: Trace | null | undefined;
+      emit?: boolean | null | undefined;
+    },
+  ): Promise<Branch>;
+
+  // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: Negligible.
+  public async get(
+    resource: ResourceDescriptor,
+    opts?: {
+      trace?: Trace | null | undefined;
+      emit?: boolean | null | undefined;
+    },
+  ): Promise<Database | Snapshot | Branch> {
     const trace = opts?.trace ?? crypto.randomUUID();
     const operation = new Operation({ trace });
 
-    let resource: Resource | null = null;
+    let res: Database | Snapshot | Branch | null = null;
 
     // Check if a `Binding` instance is already loaded.
-    if (this.bindings.has(selector.key))
-      resource = new Resource({
-        selector,
-        storage: this,
-      });
+    if (this.bindings.has(resource.identifier)) {
+      res =
+        resource.type === 'snapshot'
+          ? new Snapshot({
+              descriptor: resource,
+              storage: this,
+            })
+          : resource.type === 'branch'
+            ? new Branch({
+                descriptor: resource,
+                storage: this,
+              })
+            : new Database({
+                descriptor: resource,
+                storage: this,
+              });
+    }
 
-    if (!resource) {
+    if (!res) {
       if (this.state) {
         // Join the Channel for the Resource.
-        await this.ws?.join(selector.key);
+        await this.ws?.join(resource.identifier);
 
         // TODO (@juriadams): Buffer received events in-memory and apply them on
         // the `Binding` instance once it has been created.
 
-        const contents = await this.getContents(selector, { trace, emit: false }).catch(
-          async (err) => {
-            await this.ws?.leave(selector.key);
+        const contents = await this.getContents(resource, { trace, emit: false });
 
-            throw err;
-          },
-        );
-
-        const binding = await this.state.driver.bind(selector, contents, { trace });
-        this.bindings.set(selector.key, binding);
+        const binding = await this.state.driver.bind(resource, contents, { trace });
+        this.bindings.set(resource.identifier, binding);
       } else {
-        const exists = await this.has(selector, { trace, emit: false });
-        if (!exists) throw new ResourceNotFoundError(selector);
+        const exists = await this.has(resource, { trace, emit: false });
+        if (!exists) throw new ResourceNotFoundError(resource);
       }
 
-      resource = new Resource({
-        selector,
-        storage: this,
-      });
+      res =
+        resource.type === 'snapshot'
+          ? new Snapshot({
+              descriptor: resource,
+              storage: this,
+            })
+          : resource.type === 'branch'
+            ? new Branch({
+                descriptor: resource,
+                storage: this,
+              })
+            : new Database({
+                descriptor: resource,
+                storage: this,
+              });
     }
 
     this.logger?.info(
-      `[${RemoteStorage.name}] [${operation.duration.toFixed(2)}ms] retrieved ${selector.name}`,
+      `[${RemoteStorage.name}] [${operation.duration.toFixed(2)}ms] retrieved ${resource.name}`,
       {
         labels: {
           component_name: RemoteStorage.name,
-          resource_key: selector.key,
+          ...resource.labels,
         },
         metadata: {
           trace_id: trace,
+          ...operation.labels,
         },
       },
     );
@@ -873,15 +1325,15 @@ export class RemoteStorage extends Storage {
       this.events?.emit(
         StorageGetEvent.type,
         new StorageGetEvent({
-          resource: selector,
+          resource,
         }),
       );
 
-    return resource;
+    return res;
   }
 
   public async getSize(
-    selector: Selector,
+    resource: ResourceDescriptor,
     opts?: {
       trace?: Trace | null | undefined;
       emit?: boolean | null | undefined;
@@ -892,7 +1344,7 @@ export class RemoteStorage extends Storage {
 
     let size: number;
 
-    const binding = this.bindings.get(selector.key);
+    const binding = this.bindings.get(resource.identifier);
 
     if (binding) {
       size = await binding.getSize({ trace });
@@ -904,30 +1356,78 @@ export class RemoteStorage extends Storage {
           : {}),
       };
 
-      size = await this.api.resources[':key{.*?}'].size
-        .$get(
-          {
-            param: {
-              key: selector.key,
-            },
-          },
-          {
-            headers,
-          },
-        )
-        .then((res) => convertResponse<{ size: number }>(res))
-        .then(({ size }) => size);
+      switch (resource.type) {
+        case 'snapshot': {
+          const descriptor = resource as SnapshotDescriptor;
+
+          size = await this.api.databases[':database'].snapshots[':snapshot'].size
+            .$get(
+              {
+                param: {
+                  database: descriptor.database.id,
+                  snapshot: descriptor.id,
+                },
+              },
+              {
+                headers,
+              },
+            )
+            .then(convertResponse<number>);
+
+          break;
+        }
+
+        case 'branch': {
+          const descriptor = resource as BranchDescriptor;
+
+          size = await this.api.databases[':database'].branches[':branch'].size
+            .$get(
+              {
+                param: {
+                  database: descriptor.database.id,
+                  branch: descriptor.id,
+                },
+              },
+              {
+                headers,
+              },
+            )
+            .then(convertResponse<number>);
+
+          break;
+        }
+
+        default: {
+          const descriptor = resource as DatabaseDescriptor;
+
+          size = await this.api.databases[':database'].size
+            .$get(
+              {
+                param: {
+                  database: descriptor.id,
+                },
+              },
+              {
+                headers,
+              },
+            )
+            .then(convertResponse<number>);
+
+          break;
+        }
+      }
     }
 
     this.logger?.info(
-      `[${RemoteStorage.name}] [${operation.duration.toFixed(2)}ms] retrieved size of ${selector.name} (${size} bytes)`,
+      `[${RemoteStorage.name}] [${operation.duration.toFixed(2)}ms] retrieved size of ${resource.name} (${size} bytes)`,
       {
         labels: {
           component_name: RemoteStorage.name,
-          resource_key: selector.key,
+          ...resource.labels,
         },
         metadata: {
           trace_id: trace,
+          ...operation.labels,
         },
       },
     );
@@ -936,7 +1436,7 @@ export class RemoteStorage extends Storage {
       this.events?.emit(
         ResourceGetSizeEvent.type,
         new ResourceGetSizeEvent({
-          resource: selector,
+          resource,
           trace,
         }),
       );
@@ -945,7 +1445,7 @@ export class RemoteStorage extends Storage {
   }
 
   public async getHash(
-    selector: Selector,
+    resource: ResourceDescriptor,
     opts?: {
       trace?: Trace | null | undefined;
       emit?: boolean | null | undefined;
@@ -956,7 +1456,7 @@ export class RemoteStorage extends Storage {
 
     let hash: string;
 
-    const binding = this.bindings.get(selector.key);
+    const binding = this.bindings.get(resource.identifier);
 
     if (binding) {
       hash = await binding.getHash({ trace });
@@ -970,30 +1470,78 @@ export class RemoteStorage extends Storage {
           : {}),
       };
 
-      hash = await this.api.resources[':key{.*?}'].hash
-        .$get(
-          {
-            param: {
-              key: selector.key,
-            },
-          },
-          {
-            headers,
-          },
-        )
-        .then((res) => convertResponse<{ hash: string }>(res))
-        .then(({ hash }) => hash);
+      switch (resource.type) {
+        case 'snapshot': {
+          const descriptor = resource as SnapshotDescriptor;
+
+          hash = await this.api.databases[':database'].snapshots[':snapshot'].hash
+            .$get(
+              {
+                param: {
+                  database: descriptor.database.id,
+                  snapshot: descriptor.id,
+                },
+              },
+              {
+                headers,
+              },
+            )
+            .then(convertResponse<string>);
+
+          break;
+        }
+
+        case 'branch': {
+          const descriptor = resource as BranchDescriptor;
+
+          hash = await this.api.databases[':database'].branches[':branch'].hash
+            .$get(
+              {
+                param: {
+                  database: descriptor.database.id,
+                  branch: descriptor.id,
+                },
+              },
+              {
+                headers,
+              },
+            )
+            .then(convertResponse<string>);
+
+          break;
+        }
+
+        default: {
+          const descriptor = resource as DatabaseDescriptor;
+
+          hash = await this.api.databases[':database'].hash
+            .$get(
+              {
+                param: {
+                  database: descriptor.id,
+                },
+              },
+              {
+                headers,
+              },
+            )
+            .then(convertResponse<string>);
+
+          break;
+        }
+      }
     }
 
     this.logger?.info(
-      `[${RemoteStorage.name}] [${operation.duration.toFixed(2)}ms] retrieved hash of ${selector.name} (${hash})`,
+      `[${RemoteStorage.name}] [${operation.duration.toFixed(2)}ms] retrieved hash of ${resource.name} (${hash})`,
       {
         labels: {
           component_name: RemoteStorage.name,
-          resource_key: selector.key,
+          ...resource.labels,
         },
         metadata: {
           trace_id: trace,
+          ...operation.labels,
         },
       },
     );
@@ -1002,7 +1550,7 @@ export class RemoteStorage extends Storage {
       this.events?.emit(
         ResourceGetHashEvent.type,
         new ResourceGetHashEvent({
-          resource: selector,
+          resource,
           trace,
         }),
       );
@@ -1011,7 +1559,7 @@ export class RemoteStorage extends Storage {
   }
 
   public async getContents(
-    selector: Selector,
+    resource: ResourceDescriptor,
     opts?: {
       trace?: Trace | null | undefined;
       emit?: boolean | null | undefined;
@@ -1020,7 +1568,7 @@ export class RemoteStorage extends Storage {
     const trace = opts?.trace ?? crypto.randomUUID();
     const operation = new Operation({ trace });
 
-    const binding = this.bindings.get(selector.key);
+    const binding = this.bindings.get(resource.identifier);
 
     let contents: Uint8Array;
 
@@ -1036,29 +1584,78 @@ export class RemoteStorage extends Storage {
           : {}),
       };
 
-      contents = await this.api.resources[':key{.*?}'].contents
-        .$get(
-          {
-            param: {
-              key: selector.key,
-            },
-          },
-          {
-            headers,
-          },
-        )
-        .then((res) => convertResponse(res, { binary: true }));
+      switch (resource.type) {
+        case 'snapshot': {
+          const descriptor = resource as SnapshotDescriptor;
+
+          contents = await this.api.databases[':database'].snapshots[':snapshot'].contents
+            .$get(
+              {
+                param: {
+                  database: descriptor.database.id,
+                  snapshot: descriptor.id,
+                },
+              },
+              {
+                headers,
+              },
+            )
+            .then((res) => convertResponse(res, { binary: true }));
+
+          break;
+        }
+
+        case 'branch': {
+          const descriptor = resource as BranchDescriptor;
+
+          contents = await this.api.databases[':database'].branches[':branch'].contents
+            .$get(
+              {
+                param: {
+                  database: descriptor.database.id,
+                  branch: descriptor.id,
+                },
+              },
+              {
+                headers,
+              },
+            )
+            .then((res) => convertResponse(res, { binary: true }));
+
+          break;
+        }
+
+        default: {
+          const descriptor = resource as DatabaseDescriptor;
+
+          contents = await this.api.databases[':database'].contents
+            .$get(
+              {
+                param: {
+                  database: descriptor.id,
+                },
+              },
+              {
+                headers,
+              },
+            )
+            .then((res) => convertResponse(res, { binary: true }));
+
+          break;
+        }
+      }
     }
 
     this.logger?.info(
-      `[${RemoteStorage.name}] [${operation.duration.toFixed(2)}ms] retrieved contents of ${selector.name} (${contents.length} bytes)`,
+      `[${RemoteStorage.name}] [${operation.duration.toFixed(2)}ms] retrieved contents of ${resource.name} (${contents.length} bytes)`,
       {
         labels: {
           component_name: RemoteStorage.name,
-          resource_key: selector.key,
+          ...resource.labels,
         },
         metadata: {
           trace_id: trace,
+          ...operation.labels,
         },
       },
     );
@@ -1066,15 +1663,15 @@ export class RemoteStorage extends Storage {
     if (opts?.emit !== false)
       this.events?.emit(
         ResourceGetContentsEvent.type,
-        new ResourceGetContentsEvent({ resource: selector, trace }),
+        new ResourceGetContentsEvent({ resource, trace }),
       );
 
     return contents;
   }
 
   public async setContents(
-    selector: Selector,
-    contents: Uint8Array | Selector,
+    resource: ResourceDescriptor,
+    contents: Uint8Array,
     opts?: {
       trace?: Trace | null | undefined;
       emit?: boolean | null | undefined;
@@ -1090,37 +1687,86 @@ export class RemoteStorage extends Storage {
         : {}),
     };
 
-    const form = new FormData();
-    form.append(
-      'contents',
-      contents instanceof Uint8Array
-        ? new File([contents], selector.key)
-        : JSON.stringify(contents.toJSON()),
-    );
+    switch (resource.type) {
+      case 'snapshot': {
+        const descriptor = resource as SnapshotDescriptor;
 
-    await this.api.resources[':key{.*?}'].contents.$put(
-      {
-        param: {
-          key: selector.key,
-        },
-      },
-      {
-        headers,
-        init: {
-          body: form,
-        },
-      },
-    );
+        await this.api.databases[':database'].snapshots[':snapshot'].contents
+          .$put(
+            {
+              param: {
+                database: descriptor.database.id,
+                snapshot: descriptor.id,
+              },
+            },
+            {
+              headers,
+              init: {
+                body: contents,
+              },
+            },
+          )
+          .then(convertResponse);
+
+        break;
+      }
+
+      case 'branch': {
+        const descriptor = resource as BranchDescriptor;
+
+        await this.api.databases[':database'].branches[':branch'].contents
+          .$put(
+            {
+              param: {
+                database: descriptor.database.id,
+                branch: descriptor.id,
+              },
+            },
+            {
+              headers,
+              init: {
+                body: contents,
+              },
+            },
+          )
+          .then(convertResponse);
+
+        break;
+      }
+
+      default: {
+        const descriptor = resource as DatabaseDescriptor;
+
+        await this.api.databases[':database'].contents
+          .$put(
+            {
+              param: {
+                database: descriptor.id,
+              },
+            },
+            {
+              headers,
+              init: {
+                body: contents,
+              },
+            },
+          )
+          .then(convertResponse);
+
+        break;
+      }
+    }
 
     this.logger?.info(
-      `[${RemoteStorage.name}] [${operation.duration.toFixed(2)}ms] updated contents of ${selector.name}`,
+      `[${RemoteStorage.name}] [${operation.duration.toFixed(2)}ms] set contents of ${resource.name} (${contents.length} bytes)`,
       {
         labels: {
           component_name: RemoteStorage.name,
-          resource_key: selector.key,
+          ...resource.labels,
         },
         metadata: {
           trace_id: trace,
+          ...operation.labels,
         },
       },
     );
@@ -1128,12 +1774,12 @@ export class RemoteStorage extends Storage {
     if (opts?.emit !== false)
       this.events?.emit(
         ResourceSetContentsEvent.type,
-        new ResourceSetContentsEvent({ resource: selector, trace }),
+        new ResourceSetContentsEvent({ resource, trace }),
       );
   }
 
   public async query<T extends Array<Row>>(
-    selector: Selector,
+    resource: ResourceDescriptor,
     query: Query,
     opts?: {
       trace?: Trace | null | undefined;
@@ -1143,12 +1789,13 @@ export class RemoteStorage extends Storage {
     const trace = opts?.trace ?? crypto.randomUUID();
     const operation = new Operation({ trace });
 
-    const binding = this.bindings.get(selector.key);
+    const binding = this.bindings.get(resource.identifier);
     if (binding && !isWrite(query.statements)) return binding.query(query, opts);
 
     // If running in stateful mode and no Binding is open for the Resource,
     // open one first.
-    if (!binding && this.state) await this.get(selector, { trace, emit: false });
+    if (!binding && this.state)
+      await this.get(resource as DatabaseDescriptor, { trace, emit: false });
 
     const headers = {
       'X-Trace-Id': trace,
@@ -1157,25 +1804,56 @@ export class RemoteStorage extends Storage {
         : {}),
     };
 
-    const form = new FormData();
-    form.append('query', JSON.stringify(query));
-
     const [res] = await Promise.all([
-      this.api.resources[':key{.*?}'].query
-        .$post(
-          {
-            param: {
-              key: selector.key,
-            },
-          },
-          {
-            headers,
-            init: {
-              body: form,
-            },
-          },
-        )
-        .then((res) => convertResponse<StatementResult<T>>(res)),
+      resource instanceof SnapshotDescriptor
+        ? this.api.databases[':database'].snapshots[':snapshot'].query
+            .$post(
+              {
+                param: {
+                  database: resource.database.id,
+                  snapshot: resource.id,
+                },
+                json: {
+                  query,
+                },
+              },
+              {
+                headers,
+              },
+            )
+            .then((res) => convertResponse<StatementResult<T>>(res))
+        : resource instanceof BranchDescriptor
+          ? this.api.databases[':database'].branches[':branch'].query
+              .$post(
+                {
+                  param: {
+                    database: resource.database.id,
+                    branch: resource.id,
+                  },
+                  json: {
+                    query,
+                  },
+                },
+                {
+                  headers,
+                },
+              )
+              .then((res) => convertResponse<StatementResult<T>>(res))
+          : this.api.databases[':database'].query
+              .$post(
+                {
+                  param: {
+                    database: resource.id,
+                  },
+                  json: {
+                    query,
+                  },
+                },
+                {
+                  headers,
+                },
+              )
+              .then((res) => convertResponse<StatementResult<T>>(res)),
 
       // If the `RemoteBinding` instance is stateful, wait for the
       // `resource:query` operation to be received from the remote instance,
@@ -1194,7 +1872,7 @@ export class RemoteStorage extends Storage {
                 {
                   labels: {
                     component_name: RemoteStorage.name,
-                    resource_key: selector.key,
+                    ...resource.labels,
                   },
                   metadata: {
                     trace_id: trace,
@@ -1211,15 +1889,15 @@ export class RemoteStorage extends Storage {
 
               // Free the Resource on this instance, causing its contents to be
               // revalidated the next time it is accessed.
-              this.free(selector, opts).catch((err) => {
+              this.free(resource, opts).catch((err) => {
                 const error = err instanceof Error ? err : new Error(String(err));
 
                 this.logger?.error(
-                  `[${RemoteStorage.name}] error freeing ${selector.name}: ${error.message}`,
+                  `[${RemoteStorage.name}] error freeing ${resource.name}: ${error.message}`,
                   {
                     labels: {
                       component_name: RemoteStorage.name,
-                      resource_key: selector.key,
+                      ...resource.labels,
                     },
                     metadata: {
                       operation_id: operation.id,
@@ -1262,7 +1940,7 @@ export class RemoteStorage extends Storage {
   }
 
   public async free(
-    selector: Selector,
+    resource: ResourceDescriptor,
     opts?: {
       trace?: Trace | null | undefined;
       emit?: boolean | null | undefined;
@@ -1272,25 +1950,27 @@ export class RemoteStorage extends Storage {
     const operation = new Operation({ trace });
 
     // If a Binding is currently open for the Resource, close it.
-    const binding = this.bindings.get(selector.key);
+    const binding = this.bindings.get(resource.identifier);
     if (binding) {
       await binding.close({ trace });
-      this.bindings.delete(selector.key);
+      this.bindings.delete(resource.identifier);
     }
 
     // If the `WebSocketClient` is connected and a `Subscription` exists
     // for the Resource, unsubscribe from the WebSocket channel.
-    if (this.ws?.channels.has(selector.key)) await this.ws.leave(selector.key);
+    if (this.ws?.channels.has(resource.identifier))
+      await this.ws.leave(resource.identifier);
 
     this.logger?.info(
-      `[${RemoteStorage.name}] [${operation.duration.toFixed(2)}ms] freed ${selector.name}`,
+      `[${RemoteStorage.name}] [${operation.duration.toFixed(2)}ms] freed ${resource.name}`,
       {
         labels: {
           component_name: RemoteStorage.name,
-          resource_key: selector.key,
+          ...resource.labels,
         },
         metadata: {
           trace_id: trace,
+          ...operation.labels,
         },
       },
     );
@@ -1299,14 +1979,14 @@ export class RemoteStorage extends Storage {
       this.events?.emit(
         StorageFreeEvent.type,
         new StorageFreeEvent({
-          resource: selector,
+          resource,
           trace,
         }),
       );
   }
 
   public async delete(
-    selector: Selector,
+    resource: ResourceDescriptor,
     opts?: {
       trace?: Trace | null | undefined;
       emit?: boolean | null | undefined;
@@ -1316,15 +1996,16 @@ export class RemoteStorage extends Storage {
     const operation = new Operation({ trace });
 
     // If a Binding is currently open for the Resource, close it.
-    const binding = this.bindings.get(selector.key);
+    const binding = this.bindings.get(resource.identifier);
     if (binding) {
       await binding.close({ trace });
-      this.bindings.delete(selector.key);
+      this.bindings.delete(resource.identifier);
     }
 
     // If the `WebSocketClient` is connected and a `Subscription` exists
     // for the Resource, unsubscribe from the WebSocket channel.
-    if (this.ws?.channels.has(selector.key)) await this.ws.leave(selector.key);
+    if (this.ws?.channels.has(resource.identifier))
+      await this.ws.leave(resource.identifier);
 
     const headers = {
       'X-Trace-Id': trace,
@@ -1333,28 +2014,57 @@ export class RemoteStorage extends Storage {
         : {}),
     };
 
-    await this.api.resources[':key{.*?}']
-      .$delete(
-        {
-          param: {
-            key: selector.key,
-          },
-        },
-        {
-          headers,
-        },
-      )
-      .then((res) => convertResponse(res));
+    resource instanceof SnapshotDescriptor
+      ? await this.api.databases[':database'].snapshots[':snapshot']
+          .$delete(
+            {
+              param: {
+                database: resource.database.id,
+                snapshot: resource.id,
+              },
+            },
+            {
+              headers,
+            },
+          )
+          .then(convertResponse)
+      : resource instanceof BranchDescriptor
+        ? await this.api.databases[':database'].branches[':branch']
+            .$delete(
+              {
+                param: {
+                  database: resource.database.id,
+                  branch: resource.id,
+                },
+              },
+              {
+                headers,
+              },
+            )
+            .then(convertResponse)
+        : await this.api.databases[':database']
+            .$delete(
+              {
+                param: {
+                  database: resource.id,
+                },
+              },
+              {
+                headers,
+              },
+            )
+            .then(convertResponse);
 
     this.logger?.info(
-      `[${RemoteStorage.name}] [${operation.duration.toFixed(2)}ms] deleted ${selector.name}`,
+      `[${RemoteStorage.name}] [${operation.duration.toFixed(2)}ms] deleted ${resource.name}`,
       {
         labels: {
           component_name: RemoteStorage.name,
-          resource_key: selector.key,
+          ...resource.labels,
         },
         metadata: {
           trace_id: trace,
+          ...operation.labels,
         },
       },
     );
@@ -1362,7 +2072,239 @@ export class RemoteStorage extends Storage {
     if (opts?.emit !== false)
       this.events?.emit(
         StorageDeleteEvent.type,
-        new StorageDeleteEvent({ resource: selector, trace }),
+        new StorageDeleteEvent({ resource, trace }),
+      );
+  }
+
+  public async snapshot(
+    source: DatabaseDescriptor,
+    target: SnapshotDescriptor,
+    opts?: {
+      trace?: Trace | null | undefined;
+      emit?: boolean | null | undefined;
+    },
+  ): Promise<void> {
+    const trace = opts?.trace ?? crypto.randomUUID();
+    const operation = new Operation({ trace });
+
+    const headers = {
+      'X-Trace-Id': trace,
+      ...(this.remote.auth
+        ? { Authorization: `Bearer ${await this.remote.auth.credentials.serialize()}` }
+        : {}),
+    };
+
+    await this.api.databases[':database'].snapshot
+      .$post(
+        {
+          param: {
+            database: source.id,
+          },
+          json: {
+            id: target.id,
+          },
+        },
+        {
+          headers,
+        },
+      )
+      .then(convertResponse);
+
+    this.logger?.info(
+      `[${RemoteStorage.name}] [${operation.duration.toFixed(2)}ms] created ${target.name}`,
+      {
+        labels: {
+          component_name: RemoteStorage.name,
+          ...target.labels,
+        },
+        metadata: {
+          trace_id: trace,
+          ...operation.labels,
+        },
+      },
+    );
+
+    if (opts?.emit !== false)
+      this.events?.emit(
+        ResourceSnapshotEvent.type,
+        new ResourceSnapshotEvent({
+          database: source,
+          snapshot: target,
+          trace,
+        }),
+      );
+  }
+
+  public async restore(
+    source: SnapshotDescriptor,
+    target: DatabaseDescriptor,
+    opts?: {
+      trace?: Trace | null | undefined;
+      emit?: boolean | null | undefined;
+    },
+  ): Promise<void> {
+    const trace = opts?.trace ?? crypto.randomUUID();
+    const operation = new Operation({ trace });
+
+    const headers = {
+      'X-Trace-Id': trace,
+      ...(this.remote.auth
+        ? { Authorization: `Bearer ${await this.remote.auth.credentials.serialize()}` }
+        : {}),
+    };
+
+    await this.api.databases[':database'].snapshots[':snapshot'].restore
+      .$post(
+        {
+          param: {
+            database: target.id,
+            snapshot: source.id,
+          },
+        },
+        {
+          headers,
+        },
+      )
+      .then(convertResponse);
+
+    this.logger?.info(
+      `[${RemoteStorage.name}] [${operation.duration.toFixed(2)}ms] restored ${source.name}`,
+      {
+        labels: {
+          component_name: RemoteStorage.name,
+          ...source.labels,
+        },
+        metadata: {
+          trace_id: trace,
+          ...operation.labels,
+        },
+      },
+    );
+
+    if (opts?.emit !== false)
+      this.events?.emit(
+        ResourceRestoreEvent.type,
+        new ResourceRestoreEvent({
+          snapshot: source,
+          database: target,
+          trace,
+        }),
+      );
+  }
+
+  public async branch(
+    source: DatabaseDescriptor,
+    target: BranchDescriptor,
+    opts?: {
+      trace?: Trace | null | undefined;
+      emit?: boolean | null | undefined;
+    },
+  ): Promise<void> {
+    const trace = opts?.trace ?? crypto.randomUUID();
+    const operation = new Operation({ trace });
+
+    const headers = {
+      'X-Trace-Id': trace,
+      ...(this.remote.auth
+        ? { Authorization: `Bearer ${await this.remote.auth.credentials.serialize()}` }
+        : {}),
+    };
+
+    await this.api.databases[':database'].branch
+      .$post(
+        {
+          param: {
+            database: source.id,
+          },
+          json: {
+            id: target.id,
+          },
+        },
+        {
+          headers,
+        },
+      )
+      .then(convertResponse);
+
+    this.logger?.info(
+      `[${RemoteStorage.name}] [${operation.duration.toFixed(2)}ms] created ${target.name}`,
+      {
+        labels: {
+          component_name: RemoteStorage.name,
+          ...target.labels,
+        },
+        metadata: {
+          trace_id: trace,
+          ...operation.labels,
+        },
+      },
+    );
+
+    if (opts?.emit !== false)
+      this.events?.emit(
+        ResourceBranchEvent.type,
+        new ResourceBranchEvent({
+          database: source,
+          branch: target,
+          trace,
+        }),
+      );
+  }
+
+  public async merge(
+    source: BranchDescriptor,
+    target: DatabaseDescriptor,
+    opts?: {
+      trace?: Trace | null | undefined;
+      emit?: boolean | null | undefined;
+    },
+  ): Promise<void> {
+    const trace = opts?.trace ?? crypto.randomUUID();
+    const operation = new Operation({ trace });
+
+    const headers = {
+      'X-Trace-Id': trace,
+      ...(this.remote.auth
+        ? { Authorization: `Bearer ${await this.remote.auth.credentials.serialize()}` }
+        : {}),
+    };
+
+    await this.api.databases[':database'].branches[':branch'].merge
+      .$post(
+        {
+          param: {
+            database: target.id,
+            branch: source.id,
+          },
+        },
+        {
+          headers,
+        },
+      )
+      .then(convertResponse);
+
+    this.logger?.info(
+      `[${RemoteStorage.name}] [${operation.duration.toFixed(2)}ms] merged ${source.name}`,
+      {
+        labels: {
+          component_name: RemoteStorage.name,
+          ...source.labels,
+        },
+        metadata: {
+          trace_id: trace,
+          ...operation.labels,
+        },
+      },
+    );
+
+    if (opts?.emit !== false)
+      this.events?.emit(
+        ResourceMergeEvent.type,
+        new ResourceMergeEvent({
+          branch: source,
+          database: target,
+          trace,
+        }),
       );
   }
 }

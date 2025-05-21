@@ -21,6 +21,7 @@ export const logging = () =>
         },
         metadata: {
           trace_id: trace,
+          ...operation.labels,
         },
       },
     );

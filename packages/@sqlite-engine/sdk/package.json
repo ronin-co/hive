@@ -26,52 +26,52 @@
       "types": "./dist/index.d.ts"
     },
     "./auth": {
-      "import": "./dist/auth.js",
-      "types": "./dist/auth.d.ts"
-    },
-    "./errors": {
-      "import": "./dist/errors.js",
-      "types": "./dist/errors.d.ts"
-    },
-    "./events": {
-      "import": "./dist/events.js",
-      "types": "./dist/events.d.ts"
-    },
-    "./query": {
-      "import": "./dist/query.js",
-      "types": "./dist/query.d.ts"
+      "import": "./dist/lib/auth.js",
+      "types": "./dist/lib/auth.d.ts"
     },
     "./binding": {
-      "import": "./dist/binding.js",
-      "types": "./dist/binding.d.ts"
+      "import": "./dist/lib/binding.js",
+      "types": "./dist/lib/binding.d.ts"
+    },
+    "./descriptor": {
+      "import": "./dist/lib/descriptor.js",
+      "types": "./dist/lib/descriptor.d.ts"
     },
     "./driver": {
-      "import": "./dist/driver.js",
-      "types": "./dist/driver.d.ts"
+      "import": "./dist/lib/driver.js",
+      "types": "./dist/lib/driver.d.ts"
+    },
+    "./errors": {
+      "import": "./dist/lib/errors.js",
+      "types": "./dist/lib/errors.d.ts"
+    },
+    "./events": {
+      "import": "./dist/lib/events.js",
+      "types": "./dist/lib/events.d.ts"
     },
     "./logger": {
-      "import": "./dist/logger.js",
-      "types": "./dist/logger.d.ts"
+      "import": "./dist/lib/logger.js",
+      "types": "./dist/lib/logger.d.ts"
     },
     "./operation": {
-      "import": "./dist/operation.js",
-      "types": "./dist/operation.d.ts"
+      "import": "./dist/lib/operation.js",
+      "types": "./dist/lib/operation.d.ts"
+    },
+    "./query": {
+      "import": "./dist/lib/query.js",
+      "types": "./dist/lib/query.d.ts"
     },
     "./resource": {
-      "import": "./dist/resource.js",
-      "types": "./dist/resource.d.ts"
-    },
-    "./selector": {
-      "import": "./dist/selector.js",
-      "types": "./dist/selector.d.ts"
+      "import": "./dist/lib/resource.js",
+      "types": "./dist/lib/resource.d.ts"
     },
     "./sqlite": {
-      "import": "./dist/sqlite.js",
-      "types": "./dist/sqlite.d.ts"
+      "import": "./dist/lib/sqlite.js",
+      "types": "./dist/lib/sqlite.d.ts"
     },
     "./storage": {
-      "import": "./dist/storage.js",
-      "types": "./dist/storage.d.ts"
+      "import": "./dist/lib/storage.js",
+      "types": "./dist/lib/storage.d.ts"
     }
   }
 }

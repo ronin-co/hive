@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'bun:test';
-import { Engine } from '@/index';
 import { BunDriver } from '@sqlite-engine/bun-driver';
 import { MemoryStorage } from '@sqlite-engine/memory-storage';
 import { EngineStartEvent } from '@sqlite-engine/sdk';
+import { Engine } from 'sqlite-engine';
 import { MockStorage } from '~/tests/utils';
 
 describe('engine.start()', () => {

@@ -1,12 +1,11 @@
 import { factory } from '@/lib/factory';
-import { type Selector, validateAccess } from '@sqlite-engine/sdk';
+import { type ResourceDescriptor, validateAccess } from '@sqlite-engine/sdk';
 
 interface AuthMiddlewareConfig {
   /**
-   * `Selector` object for the Resource that is being accessed or `null` if
-   * root-level access is required.
+   * Descriptor of the Resource that access is being validated for.
    */
-  resource: Selector | null;
+  resource: ResourceDescriptor | null;
 }
 
 /**

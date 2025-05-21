@@ -1,8 +1,17 @@
 import {
+  type Branch,
+  type BranchDescriptor,
+  type BranchFilter,
+  type Database,
+  type DatabaseDescriptor,
+  type DatabaseFilter,
   type Query,
-  type Resource,
+  type ResourceDescriptor,
+  type ResourceFilter,
   type Row,
-  type Selector,
+  type Snapshot,
+  type SnapshotDescriptor,
+  type SnapshotFilter,
   type StatementResult,
   Storage,
   type Trace,
@@ -36,6 +45,10 @@ export class MockStorage extends Storage {
     query: new Array<Parameters<Storage['query']>>(),
     free: new Array<Parameters<Storage['free']>>(),
     delete: new Array<Parameters<Storage['delete']>>(),
+    snapshot: new Array<Parameters<Storage['snapshot']>>(),
+    restore: new Array<Parameters<Storage['restore']>>(),
+    branch: new Array<Parameters<Storage['branch']>>(),
+    merge: new Array<Parameters<Storage['merge']>>(),
   };
 
   public get totalInvocations() {
@@ -63,27 +76,62 @@ export class MockStorage extends Storage {
     return this.storage.stop(opts).then(() => this);
   }
 
-  public override create(
-    resource: Selector,
-    contents: Uint8Array | Selector,
+  public create(
+    resource: DatabaseDescriptor,
+    contents: Uint8Array,
     opts?: { trace?: Trace | null | undefined },
-  ): Promise<Resource> {
+  ): Promise<Database>;
+
+  public create(
+    resource: SnapshotDescriptor,
+    contents: Uint8Array,
+    opts?: { trace?: Trace | null | undefined },
+  ): Promise<Snapshot>;
+
+  public create(
+    resource: BranchDescriptor,
+    contents: Uint8Array,
+    opts?: { trace?: Trace | null | undefined },
+  ): Promise<Branch>;
+
+  public override create(
+    resource: ResourceDescriptor,
+    contents: Uint8Array,
+    opts?: { trace?: Trace | null | undefined },
+  ): Promise<Database | Snapshot | Branch> {
     this.invocations.create.push([resource, contents, opts]);
 
-    return this.storage.create(resource, contents, opts);
+    return this.storage.create(resource as DatabaseDescriptor, contents, opts);
   }
 
-  public override list(opts?: {
-    parent?: Selector | null | undefined;
-    trace?: Trace | null | undefined;
-  }): Promise<Array<Selector>> {
-    this.invocations.list.push([opts]);
+  public override list(
+    filter: DatabaseFilter,
+    opts?: { trace?: Trace | null | undefined },
+  ): Promise<Array<DatabaseDescriptor>>;
 
-    return this.storage.list(opts);
+  public override list(
+    filter: SnapshotFilter,
+    opts?: { trace?: Trace | null | undefined },
+  ): Promise<Array<SnapshotDescriptor>>;
+
+  public override list(
+    filter: BranchFilter,
+    opts?: { trace?: Trace | null | undefined },
+  ): Promise<Array<BranchDescriptor>>;
+
+  public override list(
+    filter: ResourceFilter,
+    opts?: { trace?: Trace | null | undefined },
+  ): Promise<
+    Array<DatabaseDescriptor> | Array<SnapshotDescriptor> | Array<BranchDescriptor>
+  > {
+    this.invocations.list.push([filter, opts]);
+
+    return this.storage.list(filter as DatabaseFilter, opts);
   }
 
   public override has(
-    resource: Selector,
+    resource: ResourceDescriptor,
     opts?: { trace?: Trace | null | undefined },
   ): Promise<boolean> {
     this.invocations.has.push([resource, opts]);
@@ -91,17 +139,32 @@ export class MockStorage extends Storage {
     return this.storage.has(resource, opts);
   }
 
-  public override get(
-    resource: Selector,
+  public get(
+    resource: DatabaseDescriptor,
     opts?: { trace?: Trace | null | undefined },
-  ): Promise<Resource> {
+  ): Promise<Database>;
+
+  public get(
+    resource: SnapshotDescriptor,
+    opts?: { trace?: Trace | null | undefined },
+  ): Promise<Snapshot>;
+
+  public get(
+    resource: BranchDescriptor,
+    opts?: { trace?: Trace | null | undefined },
+  ): Promise<Branch>;
+
+  public override get(
+    resource: ResourceDescriptor,
+    opts?: { trace?: Trace | null | undefined },
+  ): Promise<Database | Snapshot | Branch> {
     this.invocations.get.push([resource, opts]);
 
-    return this.storage.get(resource, opts);
+    return this.storage.get(resource as DatabaseDescriptor, opts);
   }
 
   public override getSize(
-    resource: Selector,
+    resource: ResourceDescriptor,
     opts?: { trace?: Trace | null | undefined },
   ): Promise<number> {
     this.invocations.getSize.push([resource, opts]);
@@ -110,7 +173,7 @@ export class MockStorage extends Storage {
   }
 
   public override getHash(
-    resource: Selector,
+    resource: ResourceDescriptor,
     opts?: { trace?: Trace | null | undefined },
   ): Promise<string> {
     this.invocations.getHash.push([resource, opts]);
@@ -119,7 +182,7 @@ export class MockStorage extends Storage {
   }
 
   public override getContents(
-    resource: Selector,
+    resource: ResourceDescriptor,
     opts?: { trace?: Trace | null | undefined },
   ): Promise<Uint8Array> {
     this.invocations.getContents.push([resource, opts]);
@@ -128,7 +191,7 @@ export class MockStorage extends Storage {
   }
 
   public override setContents(
-    resource: Selector,
+    resource: ResourceDescriptor,
     contents: Uint8Array,
     opts?: { trace?: Trace | null | undefined },
   ): Promise<void> {
@@ -138,7 +201,7 @@ export class MockStorage extends Storage {
   }
 
   public override query<T extends Array<Row>>(
-    resource: Selector,
+    resource: ResourceDescriptor,
     query: Query,
     opts?: { trace?: Trace | null | undefined },
   ): Promise<StatementResult<T>> {
@@ -148,7 +211,7 @@ export class MockStorage extends Storage {
   }
 
   public override free(
-    resource: Selector,
+    resource: ResourceDescriptor,
     opts?: { trace?: Trace | null | undefined },
   ): Promise<void> {
     this.invocations.free.push([resource, opts]);
@@ -157,11 +220,51 @@ export class MockStorage extends Storage {
   }
 
   public override delete(
-    resource: Selector,
+    resource: ResourceDescriptor,
     opts?: { trace?: Trace | null | undefined },
   ): Promise<void> {
     this.invocations.delete.push([resource, opts]);
 
     return this.storage.delete(resource, opts);
+  }
+
+  public override snapshot(
+    source: DatabaseDescriptor,
+    target: SnapshotDescriptor,
+    opts?: { trace?: Trace | null | undefined },
+  ): Promise<void> {
+    this.invocations.snapshot.push([source, target, opts]);
+
+    return this.storage.snapshot(source, target, opts);
+  }
+
+  public override restore(
+    source: SnapshotDescriptor,
+    target: DatabaseDescriptor,
+    opts?: { trace?: Trace | null | undefined },
+  ): Promise<void> {
+    this.invocations.restore.push([source, target, opts]);
+
+    return this.storage.restore(source, target, opts);
+  }
+
+  public override branch(
+    source: DatabaseDescriptor,
+    target: BranchDescriptor,
+    opts?: { trace?: Trace | null | undefined },
+  ): Promise<void> {
+    this.invocations.branch.push([source, target, opts]);
+
+    return this.storage.branch(source, target, opts);
+  }
+
+  public override merge(
+    source: BranchDescriptor,
+    target: DatabaseDescriptor,
+    opts?: { trace?: Trace | null | undefined },
+  ): Promise<void> {
+    this.invocations.merge.push([source, target, opts]);
+
+    return this.storage.merge(source, target, opts);
   }
 }

@@ -3,8 +3,8 @@ import { Channel } from '@/lib/server/lib/channel';
 import { Client } from '@/lib/server/lib/client';
 import {
   type Logger,
-  Selector,
   type Validator,
+  getDescriptorFromIdentifier,
   serializeError,
   validateAccess,
 } from '@sqlite-engine/sdk';
@@ -216,7 +216,7 @@ export class WebSocketServer<TPayloadSend = unknown, TPayloadReceive = unknown> 
       try {
         await validateAccess(
           msg.credentials,
-          msg.channel ? Selector.fromKey(msg.channel) : null,
+          msg.channel ? getDescriptorFromIdentifier(msg.channel) : null,
           this.validators,
         );
       } catch (err) {

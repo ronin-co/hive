@@ -1,12 +1,12 @@
 import {
+  DatabaseDescriptor,
   ErrorEvent,
   type EventEmitter,
   type EventMap,
   type Logger,
   Operation,
-  type Resource,
   ResourceQueryEvent,
-  Selector,
+  SnapshotDescriptor,
   type Storage,
   StorageDeleteEvent,
   type Trace,
@@ -47,7 +47,7 @@ export type SnapshotManagerConfig = {
    *
    * @default null
    */
-  logger?: Logger | null | undefined;
+  logger: Logger | null | undefined;
 
   /**
    * Schedule in cron format at which Snapshots will be created.
@@ -138,20 +138,21 @@ export class SnapshotManager {
   /**
    * Internal method to create a Snapshot of a Resource.
    *
-   * @param selector Details about the Resource to snapshot.
+   * @param resource Details about the Resource to snapshot.
    * @param opts Options for the operation.
    *
    * @returns Promise resolving when the Snapshot has been created.
    */
   private readonly snapshot = (
-    selector: Selector,
+    resource: DatabaseDescriptor,
     opts?: {
       reason?: string | null | undefined;
       trace?: Trace | null | undefined;
     },
   ): Promise<void> => {
     // Check if a Snapshot is already being created of the Database.
-    if (this.pending.has(selector.key)) return this.pending.get(selector.key)!;
+    if (this.pending.has(resource.identifier))
+      return this.pending.get(resource.identifier)!;
 
     // biome-ignore lint/suspicious/noAsyncPromiseExecutor: Convenience, all handled.
     const pending = new Promise<void>(async (resolve, reject) => {
@@ -164,50 +165,53 @@ export class SnapshotManager {
         const reason = opts?.reason ?? 'manual creation';
 
         this.logger?.info(
-          `[${SnapshotManager.name}] creating snapshot of ${selector.name} (${reason})`,
+          `[${SnapshotManager.name}] creating snapshot of ${resource.name} (${reason})`,
           {
             labels: {
               component_name: SnapshotManager.name,
-              resource_key: selector.key,
             },
             metadata: {
               trace_id: trace,
+              ...operation.labels,
+              ...resource.labels,
             },
           },
         );
 
-        const snapshot = new Selector({
-          type: 'snapshot',
+        const descriptor = new SnapshotDescriptor({
           id: `snapshot-${Date.now()}`,
-          parent: selector,
+          database: {
+            id: resource.id,
+          },
         });
 
-        await this.storage.create(snapshot, selector, { trace });
+        await this.storage.snapshot(descriptor.database, descriptor, { trace });
 
         this.logger?.info(
-          `[${SnapshotManager.name}] [${operation.duration.toFixed(2)}ms] created snapshot of ${selector.name} (${reason})`,
+          `[${SnapshotManager.name}] [${operation.duration.toFixed(2)}ms] created snapshot of ${resource.name} (${reason})`,
           {
             labels: {
               component_name: SnapshotManager.name,
-              resource_key: snapshot.key,
             },
             metadata: {
               trace_id: trace,
+              ...operation.labels,
+              ...resource.labels,
             },
           },
         );
 
-        this.modifications.delete(selector.key);
+        this.modifications.delete(resource.identifier);
 
         resolve();
       } catch (error) {
         reject(error);
       } finally {
-        this.pending.delete(selector.key);
+        this.pending.delete(resource.identifier);
       }
     });
 
-    this.pending.set(selector.key, pending);
+    this.pending.set(resource.identifier, pending);
 
     return pending;
   };
@@ -221,14 +225,13 @@ export class SnapshotManager {
     if (event.resource.type !== 'database') return;
 
     // Do not create Snapshots of the internal Index Database.
-    if (event.resource.key === new Selector({ type: 'database', id: '.index' }).key)
-      return;
+    if (event.resource.identifier === '.index') return;
 
     // Increment the modifications count for the Database.
     if (isWrite(event.query.statements))
       this.modifications.set(
-        event.resource.key,
-        (this.modifications.get(event.resource.key) ?? 0) + 1,
+        event.resource.identifier,
+        (this.modifications.get(event.resource.identifier) ?? 0) + 1,
       );
   };
 
@@ -241,7 +244,128 @@ export class SnapshotManager {
     if (event.resource.type !== 'database') return;
 
     // Remove the modifications count for the deleted Database.
-    this.modifications.delete(event.resource.key);
+    this.modifications.delete(event.resource.identifier);
+  };
+
+  /**
+   * Schedule the creation of Snapshots of all Resources that were modified
+   * since their last Snapshot was created.
+   *
+   * If the creation of a Snapshot fails, errors are handled individually
+   * and other Snapshot creations will continue to be attempted, though the
+   * Promise will reject.
+   *
+   * If a Snapshot is already being created of a Resource, the ongoing
+   * operation will be awaited instead.
+   *
+   * @example ```
+   * // Schedule the creation of Snapshots of all modified Resources.
+   * await snapshotManager.schedule();
+   * ```
+   *
+   * @param opts Options for creating Snapshots.
+   *
+   * @returns Promise resolving when all scheduled Snapshots have been created.
+   *
+   * @throws `Error` if the creation of one or more Snapshots fails.
+   */
+  public readonly schedule = async (opts?: {
+    reason?: SnapshotCreationReason | null | undefined;
+    trace?: Trace | null | undefined;
+  }): Promise<void> => {
+    const trace = opts?.trace ?? crypto.randomUUID();
+    const operation = new Operation({
+      trace,
+    });
+
+    const reason: SnapshotCreationReason = opts?.reason ?? 'MANUAL';
+
+    this.logger?.info(
+      `[${SnapshotManager.name}] creating snapshots of ${this.modifications.size} resources (${reason})`,
+      {
+        labels: {
+          component_name: SnapshotManager.name,
+        },
+        metadata: {
+          trace_id: trace,
+          ...operation.labels,
+        },
+      },
+    );
+
+    const created = new Set<DatabaseDescriptor>();
+    const failed = new Set<DatabaseDescriptor>();
+
+    await Promise.all(
+      Array.from(this.modifications.keys())
+        .map((identifier) => DatabaseDescriptor.fromIdentifier(identifier))
+        .map((resource) =>
+          this.snapshot(resource, {
+            reason,
+            trace,
+          })
+            .then(() => {
+              created.add(resource);
+            })
+            .catch((err) => {
+              const error = err instanceof Error ? err : new Error(String(err));
+
+              this.logger?.error(
+                `[${SnapshotManager.name}] failed to create snapshot of ${resource.name}: ${error.message}`,
+                {
+                  labels: {
+                    component_name: SnapshotManager.name,
+                    ...resource.labels,
+                  },
+                  metadata: {
+                    trace_id: trace,
+                    ...operation.labels,
+                  },
+                },
+              );
+
+              this.onError?.(
+                new ErrorEvent({
+                  error,
+                  trace,
+                }),
+              );
+
+              failed.add(resource);
+            }),
+        ),
+    );
+
+    if (created.size > 0)
+      this.logger?.info(
+        `[${SnapshotManager.name}] [${operation.duration.toFixed(2)}ms] created snapshots of ${created.size} resources (${reason})`,
+        {
+          labels: {
+            component_name: SnapshotManager.name,
+          },
+          metadata: {
+            trace_id: trace,
+            ...operation.labels,
+          },
+        },
+      );
+
+    if (failed.size > 0) {
+      this.logger?.warn(
+        `[${SnapshotManager.name}] [${operation.duration.toFixed(2)}ms] failed to create snapshots of ${failed.size} resources`,
+        {
+          labels: {
+            component_name: SnapshotManager.name,
+          },
+          metadata: {
+            trace_id: trace,
+            ...operation.labels,
+          },
+        },
+      );
+
+      throw new Error(`Failed to create snapshots of ${failed.size} resources.`);
+    }
   };
 
   /**
@@ -301,209 +425,5 @@ export class SnapshotManager {
     if (this.timer) Scheduler.clearTimeoutOrInterval(this.timer);
 
     return Promise.resolve(this);
-  };
-
-  /**
-   * Schedule the creation of Snapshots of all Resources that were modified
-   * since their last Snapshot was created.
-   *
-   * If the creation of a Snapshot fails, errors are handled individually
-   * and other Snapshot creations will continue to be attempted, though the
-   * Promise will reject.
-   *
-   * If a Snapshot is already being created of a Resource, the ongoing
-   * operation will be awaited instead.
-   *
-   * @example ```
-   * // Schedule the creation of Snapshots of all modified Resources.
-   * await snapshotManager.schedule();
-   * ```
-   *
-   * @param opts Options for creating Snapshots.
-   *
-   * @returns Promise resolving when all scheduled Snapshots have been created.
-   *
-   * @throws `Error` if the creation of one or more Snapshots fails.
-   */
-  public readonly schedule = async (opts?: {
-    reason?: SnapshotCreationReason | null | undefined;
-    trace?: Trace | null | undefined;
-  }): Promise<void> => {
-    const trace = opts?.trace ?? crypto.randomUUID();
-    const operation = new Operation({
-      trace,
-    });
-
-    const reason: SnapshotCreationReason = opts?.reason ?? 'MANUAL';
-
-    this.logger?.info(
-      `[${SnapshotManager.name}] creating snapshots of ${this.modifications.size} resources (${reason})`,
-      {
-        labels: {
-          component_name: SnapshotManager.name,
-        },
-        metadata: {
-          trace_id: trace,
-        },
-      },
-    );
-
-    const created = new Set<Selector>();
-    const failed = new Set<Selector>();
-
-    await Promise.all(
-      Array.from(this.modifications.keys())
-        .map((key) => Selector.fromKey(key))
-        .map((selector) =>
-          this.snapshot(selector, {
-            reason,
-            trace,
-          })
-            .then(() => {
-              created.add(selector);
-            })
-            .catch((err) => {
-              const error = err instanceof Error ? err : new Error(String(err));
-
-              this.logger?.error(
-                `[${SnapshotManager.name}] failed to create snapshot of ${selector.name}: ${error.message}`,
-                {
-                  labels: {
-                    component_name: SnapshotManager.name,
-                    resource_key: selector.key,
-                  },
-                  metadata: {
-                    trace_id: trace,
-                  },
-                },
-              );
-
-              this.onError?.(
-                new ErrorEvent({
-                  error,
-                  trace,
-                }),
-              );
-
-              failed.add(selector);
-            }),
-        ),
-    );
-
-    if (created.size > 0)
-      this.logger?.info(
-        `[${SnapshotManager.name}] [${operation.duration.toFixed(2)}ms] created snapshots of ${created.size} resources (${reason})`,
-        {
-          labels: {
-            component_name: SnapshotManager.name,
-          },
-          metadata: {
-            trace_id: trace,
-          },
-        },
-      );
-
-    if (failed.size > 0) {
-      this.logger?.warn(
-        `[${SnapshotManager.name}] [${operation.duration.toFixed(2)}ms] failed to create snapshots of ${failed.size} resources`,
-        {
-          labels: {
-            component_name: SnapshotManager.name,
-          },
-          metadata: {
-            trace_id: trace,
-          },
-        },
-      );
-
-      throw new Error(`Failed to create snapshots of ${failed.size} resources.`);
-    }
-  };
-
-  /**
-   * Create a new Snapshot of a Resource.
-   *
-   * @param source Details about the Resource to create a Snapshot of.
-   * @param target Details about the Snapshot to create.
-   * @param opts Options for creating the Snapshot.
-   *
-   * @returns Promise resolving when the Snapshot has been created.
-   */
-  public readonly create = async (
-    source: Selector,
-    target?: Selector,
-    opts?: {
-      reason?: SnapshotCreationReason | null | undefined;
-      trace?: Trace | null | undefined;
-    },
-  ): Promise<Resource> => {
-    const trace = opts?.trace ?? crypto.randomUUID();
-    const operation = new Operation({
-      trace,
-    });
-
-    const snapshot = new Selector(
-      target ?? {
-        type: 'snapshot',
-        id: `snapshot-${Date.now()}`,
-        parent: source,
-      },
-    );
-
-    // Create a new Snapshot Resource from the contents of the
-    // provided Resource.
-    const res = await this.storage.create(snapshot, source, { trace });
-
-    this.logger?.info(
-      `[${SnapshotManager.name}] [${operation.duration.toFixed(2)}ms] created snapshot of ${source.name}`,
-      {
-        labels: {
-          component_name: SnapshotManager.name,
-          resource_key: snapshot.key,
-        },
-        metadata: {
-          trace_id: trace,
-        },
-      },
-    );
-
-    return res;
-  };
-
-  /**
-   * Restore a Snapshot of a Resource.
-   *
-   * @param source Details about the Snapshot to restore.
-   * @param target Details about the Resource to restore the Snapshot to.
-   * @param opts Options for restoring the Snapshot.
-   *
-   * @returns Promise resolving when the Snapshot has been restored.
-   */
-  public readonly restore = async (
-    source: Selector,
-    target: Selector,
-    opts?: {
-      trace?: Trace | null | undefined;
-    },
-  ): Promise<void> => {
-    const trace = opts?.trace ?? crypto.randomUUID();
-    const operation = new Operation({
-      trace,
-    });
-
-    await this.storage.setContents(target, source, { trace });
-
-    this.logger?.info(
-      `[${SnapshotManager.name}] [${operation.duration.toFixed(2)}ms] restored ${source.name} to ${target.name}`,
-      {
-        labels: {
-          component_name: SnapshotManager.name,
-          resource_key: target.key,
-        },
-        metadata: {
-          trace_id: trace,
-        },
-      },
-    );
   };
 }

@@ -1,18 +1,44 @@
 import { factory } from '@/lib/factory';
 import { ErrorHandler, NotFoundHandler, logging, tracing } from '@/lib/middleware';
-import { GetInstanceDetails } from '@/lib/routes';
-import { GetHealth } from '@/lib/routes/health';
-import { CreateResource, ListResources } from '@/lib/routes/resources';
-import { DeleteResource, GetResourceDetails } from '@/lib/routes/resources/[key]';
 import {
-  GetResourceContents,
-  SetResourceContents,
-} from '@/lib/routes/resources/[key]/contents';
-import { FreeResource } from '@/lib/routes/resources/[key]/free';
-import { GetResourceHash } from '@/lib/routes/resources/[key]/hash';
-import { QueryResource } from '@/lib/routes/resources/[key]/query';
-import { ListChildResources } from '@/lib/routes/resources/[key]/resources';
-import { GetResourceSize } from '@/lib/routes/resources/[key]/size';
+  BranchDatabaseHandler,
+  CreateBranchHandler,
+  CreateDatabaseHandler,
+  CreateSnapshotHandler,
+  DeleteBranchHandler,
+  DeleteDatabaseHandler,
+  DeleteSnapshotHandler,
+  FreeBranchHandler,
+  FreeDatabaseHandler,
+  FreeSnapshotHandler,
+  GetBranchContentsHandler,
+  GetBranchDetailsHandler,
+  GetBranchHashHandler,
+  GetBranchSizeHandler,
+  GetDatabaseContentsHandler,
+  GetDatabaseDetailsHandler,
+  GetDatabaseHashHandler,
+  GetDatabaseSizeHandler,
+  GetSnapshotContentsHandler,
+  GetSnapshotDetailsHandler,
+  GetSnapshotHashHandler,
+  GetSnapshotSizeHandler,
+  IndexHandler,
+  ListBranchesHandler,
+  ListDatabasesHandler,
+  ListSnapshotsHandler,
+  MergeBranchHandler,
+  QueryBranchHandler,
+  QueryDatabaseHandler,
+  QuerySnapshotHandler,
+  RestoreSnapshotHandler,
+  SetBranchContentsHandler,
+  SetDatabaseContentsHandler,
+  SetSnapshotContentsHandler,
+  SnapshotDatabaseHandler,
+} from '@/lib/routes';
+import { CacheHandler } from '@/lib/routes/cache';
+import { HealthHandler } from '@/lib/routes/health';
 import { timing } from 'hono/timing';
 
 export * from '@/lib/client';
@@ -28,20 +54,46 @@ export const api = factory
   .use(tracing())
   .use(logging())
 
-  .get('/', ...GetInstanceDetails)
-  .get('/health', ...GetHealth)
+  .get('/', ...IndexHandler)
+  .get('/health', ...HealthHandler)
+  .get('/cache', ...CacheHandler)
 
-  .get('/resources', ...ListResources)
-  .put('/resources', ...CreateResource)
-  .get('/resources/:key{.*?}/resources', ...ListChildResources)
-  .get('/resources/:key{.*?}/size', ...GetResourceSize)
-  .get('/resources/:key{.*?}/hash', ...GetResourceHash)
-  .get('/resources/:key{.*?}/contents', ...GetResourceContents)
-  .put('/resources/:key{.*?}/contents', ...SetResourceContents)
-  .post('/resources/:key{.*?}/query', ...QueryResource)
-  .post('/resources/:key{.*?}/free', ...FreeResource)
-  .get('/resources/:key{.*?}', ...GetResourceDetails)
-  .delete('/resources/:key{.*?}', ...DeleteResource)
+  .put('/databases', ...CreateDatabaseHandler)
+  .get('/databases', ...ListDatabasesHandler)
+  .get('/databases/:database', ...GetDatabaseDetailsHandler)
+  .get('/databases/:database/size', ...GetDatabaseSizeHandler)
+  .get('/databases/:database/hash', ...GetDatabaseHashHandler)
+  .get('/databases/:database/contents', ...GetDatabaseContentsHandler)
+  .put('/databases/:database/contents', ...SetDatabaseContentsHandler)
+  .post('/databases/:database/query', ...QueryDatabaseHandler)
+  .post('/databases/:database/free', ...FreeDatabaseHandler)
+  .delete('/databases/:database', ...DeleteDatabaseHandler)
+  .post('/databases/:database/snapshot', ...SnapshotDatabaseHandler)
+  .post('/databases/:database/branch', ...BranchDatabaseHandler)
+
+  .put('/databases/:database/snapshots', ...CreateSnapshotHandler)
+  .get('/databases/:database/snapshots', ...ListSnapshotsHandler)
+  .get('/databases/:database/snapshots/:snapshot', ...GetSnapshotDetailsHandler)
+  .get('/databases/:database/snapshots/:snapshot/size', ...GetSnapshotSizeHandler)
+  .get('/databases/:database/snapshots/:snapshot/hash', ...GetSnapshotHashHandler)
+  .get('/databases/:database/snapshots/:snapshot/contents', ...GetSnapshotContentsHandler)
+  .put('/databases/:database/snapshots/:snapshot/contents', ...SetSnapshotContentsHandler)
+  .post('/databases/:database/snapshots/:snapshot/query', ...QuerySnapshotHandler)
+  .post('/databases/:database/snapshots/:snapshot/free', ...FreeSnapshotHandler)
+  .delete('/databases/:database/snapshots/:snapshot', ...DeleteSnapshotHandler)
+  .post('/databases/:database/snapshots/:snapshot/restore', ...RestoreSnapshotHandler)
+
+  .put('/databases/:database/branches', ...CreateBranchHandler)
+  .get('/databases/:database/branches', ...ListBranchesHandler)
+  .get('/databases/:database/branches/:branch', ...GetBranchDetailsHandler)
+  .get('/databases/:database/branches/:branch/size', ...GetBranchSizeHandler)
+  .get('/databases/:database/branches/:branch/hash', ...GetBranchHashHandler)
+  .get('/databases/:database/branches/:branch/contents', ...GetBranchContentsHandler)
+  .put('/databases/:database/branches/:branch/contents', ...SetBranchContentsHandler)
+  .post('/databases/:database/branches/:branch/query', ...QueryBranchHandler)
+  .post('/databases/:database/branches/:branch/free', ...FreeBranchHandler)
+  .delete('/databases/:database/branches/:branch', ...DeleteBranchHandler)
+  .post('/databases/:database/branches/:branch/merge', ...MergeBranchHandler)
 
   .notFound(NotFoundHandler)
   .onError(ErrorHandler);

@@ -180,7 +180,7 @@ export class Server {
     // For `resource:query` events, only forward modifications.
     if (event.type === 'resource:query' && !isWrite(event.query.statements)) return;
 
-    this.wsServer.channels.get(event.resource.key)?.send(event.serialize());
+    this.wsServer.channels.get(event.resource.identifier)?.send(event.serialize());
   };
 
   /**

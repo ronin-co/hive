@@ -1,7 +1,7 @@
 import {
   Credentials,
   InvalidCredentialsError,
-  type Selector,
+  type ResourceDescriptor,
   type Validator,
 } from '@sqlite-engine/sdk';
 
@@ -22,7 +22,7 @@ export class StaticValidator implements Validator {
 
   public readonly validate = async (
     credentials: string | Credentials,
-    _resource: Selector | null,
+    _resource: ResourceDescriptor | null,
   ): Promise<void> => {
     const serialized =
       credentials instanceof Credentials ? await credentials.serialize() : credentials;

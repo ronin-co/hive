@@ -1,7 +1,7 @@
 import { BunDriver } from '@sqlite-engine/bun-driver';
 import { MemoryStorage } from '@sqlite-engine/memory-storage';
 import { SnapshotManager } from '@sqlite-engine/snapshots';
-import { Engine, Selector } from 'sqlite-engine';
+import { Engine } from 'sqlite-engine';
 
 const engine = new Engine({
   storage: new MemoryStorage({
@@ -14,7 +14,9 @@ const snapshots = new SnapshotManager({
   events: engine.events,
 
   // Automatically create new Snapshots every hour.
-  schedule: '0 * * * *',
+  creation: {
+    schedule: '0 * * * *',
+  },
 
   // Automatically delete Snapshots older than 30 days.
   retention: {
@@ -22,21 +24,19 @@ const snapshots = new SnapshotManager({
   },
 });
 
-// 1. Create a new Database.
-const db = new Selector({
+const database = await engine.create({
   type: 'database',
   id: 'my-database',
 });
 
-await engine.create(db);
+// Create a Snapshot of a Database.
+const snapshot = await snapshots.create(database.selector);
 
-// 2. Manually create a Snapshot of the Database.
-const snapshot = await snapshots.create(db);
+// List all Snapshots of a Database.
+await snapshots.list(database.selector);
 
-// 3. List the Snapshot.
-await engine.list({
-  parent: db,
-});
+// Restore a Snapshot to a Database.
+await snapshots.restore(snapshot.selector, database.selector);
 
-// 4. Delete the Snapshot.
-await engine.delete(snapshot);
+// Delete a Snapshot.
+await snapshots.delete(snapshot.selector);

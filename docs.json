@@ -10,8 +10,8 @@
   "navigation": {
     "dropdowns": [
       {
-        "dropdown": "Engine",
-        "description": "Main entrypoint",
+        "dropdown": "Overview",
+        "icon": "house",
         "groups": [
           {
             "group": "Get Started",
@@ -38,73 +38,33 @@
         ]
       },
       {
-        "dropdown": "Storage",
-        "description": "Read and persist state",
+        "dropdown": "Examples",
+        "icon": "folder-closed",
         "groups": [
           {
-            "group": "Packages",
+            "group": "Features",
+            "pages": ["docs/examples/snapshots", "docs/examples/branches"]
+          },
+          {
+            "group": "Storage",
             "pages": [
-              "packages/@sqlite-engine/memory-storage/docs/index",
-              "packages/@sqlite-engine/disk-storage/docs/index",
-              "packages/@sqlite-engine/s3-storage/docs/index",
-              "packages/@sqlite-engine/remote-storage/docs/index"
+              "docs/examples/memory-storage",
+              "docs/examples/disk-storage",
+              "docs/examples/s3-storage"
             ]
-          }
-        ]
-      },
-      {
-        "dropdown": "Drivers",
-        "description": "SQLite bindings",
-        "groups": [
+          },
           {
-            "group": "Packages",
-            "pages": ["packages/@sqlite-engine/bun-driver/docs/index"]
-          }
-        ]
-      },
-      {
-        "dropdown": "Server",
-        "description": "Remote access",
-        "groups": [
-          {
-            "group": "Packages",
+            "group": "Remote Access",
             "pages": [
-              "packages/@sqlite-engine/api/docs/index",
-              "packages/@sqlite-engine/auth/docs/index",
-              "packages/@sqlite-engine/server/docs/index",
-              "packages/@sqlite-engine/sockets/docs/index"
+              "docs/examples/api",
+              "docs/examples/server-client",
+              "docs/examples/replication",
+              "docs/examples/auth"
             ]
-          }
-        ]
-      },
-      {
-        "dropdown": "Snapshots",
-        "groups": [
+          },
           {
-            "group": "Packages",
-            "pages": ["packages/@sqlite-engine/snapshots/docs/index"]
-          }
-        ]
-      },
-      {
-        "dropdown": "Logging",
-        "groups": [
-          {
-            "group": "Packages",
-            "pages": [
-              "packages/@sqlite-engine/console-logger/docs/index",
-              "packages/@sqlite-engine/loki-logger/docs/index",
-              "packages/@sqlite-engine/split-logger/docs/index"
-            ]
-          }
-        ]
-      },
-      {
-        "dropdown": "SDK",
-        "groups": [
-          {
-            "group": "Packages",
-            "pages": ["packages/@sqlite-engine/sdk/docs/index"]
+            "group": "Utility",
+            "pages": ["docs/examples/logging", "docs/examples/sentry"]
           }
         ]
       }

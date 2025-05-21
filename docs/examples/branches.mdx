@@ -1,0 +1,82 @@
+---
+title: "Branches"
+description: "Create and manage Branches."
+---
+
+Learn how to create and merge Branches of Resources.
+
+<Steps>
+  <Step title="Install Dependencies">
+    Feel free to replace `@sqlite-engine/memory-storage` and `@sqlite-engine/bun-driver` with a [Storage](/docs/concepts/storage) implementation and [Driver](/docs/concepts/drivers) of choice.
+
+    ```bash
+    bun add sqlite-engine \
+      @sqlite-engine/bun-driver \
+      @sqlite-engine/memory-storage \
+      @sqlite-engine/branches
+    ```
+  </Step>
+
+  <Step title="Set up Example">
+    This example uses a simple in-memory Storage to manage state and sets up a new `BranchManager` instance to create and merge Branches.
+
+    ```ts {3,12-15}
+    import { BunDriver } from '@sqlite-engine/bun-driver';
+    import { MemoryStorage } from '@sqlite-engine/memory-storage';
+    import { BranchManager } from '@sqlite-engine/branches';
+    import { Engine } from 'sqlite-engine';
+
+    const engine = new Engine({
+      storage: new MemoryStorage({
+        driver: new BunDriver(),
+      }),
+    });
+
+    const branches = new BranchManager({
+      storage: engine.storage,
+      events: engine.events,
+    });
+    ```
+  </Step>
+
+  <Step title="Create a Branch">
+    Branches are created by specifying a `Selector` pointing to the `Resource` to branch.
+
+    ```ts {7}
+    const database = await engine.create({
+      type: 'database',
+      id: 'my-database',
+    });
+
+    // Create a new Branch of a Database.
+    const branch = await branches.create(database.selector);
+    ```
+  </Step>
+
+  <Step title="List Branches">
+    Branches can be listed by specifying a `Selector` pointing to the `Resource` to list Branches of.
+
+    ```ts {2}
+    // List all Branches of a Database.
+    await branches.list(database.selector);
+    ```
+  </Step>
+
+  <Step title="Merge a Branch">
+    Branches can be merged by specifying a `Selector` pointing to the `Resource` to merge the Branch into.
+
+    ```ts {2}
+    // Merge a Branch into a Database.
+    await branches.merge(branch.selector, database.selector);
+    ```
+  </Step>
+
+  <Step title="Delete a Branch">
+    Branches can be deleted by specifying a `Selector` pointing to the `Branch` to delete.
+
+    ```ts {2}
+    // Delete a Branch.
+    await branches.delete(branch.selector);
+    ```
+  </Step>
+</Steps>

@@ -1,0 +1,83 @@
+---
+title: "Logging"
+description: "Forward logs to multiple destinations."
+---
+
+Learn how to configure loggers and use a `SplitLogger` to forward logs to multiple destinations.
+
+<Steps>
+  <Step title="Install Dependencies">
+    Feel free to replace `@sqlite-engine/memory-storage` and `@sqlite-engine/bun-driver` with a [Storage](/docs/concepts/storage) implementation and [Driver](/docs/concepts/drivers) of choice.
+
+    ```bash
+    bun add sqlite-engine \
+      @sqlite-engine/bun-driver \
+      @sqlite-engine/memory-storage \
+      @sqlite-engine/split-logger \
+      @sqlite-engine/console-logger \
+      @sqlite-engine/loki-logger
+    ```
+  </Step>
+
+  <Step title="Set up Example">
+    This example uses a simple in-memory Storage to manage state and sets up a new `Engine` instance with a `SplitLogger` that forwards logs to both a `ConsoleLogger` and a `LokiLogger`.
+
+    ```ts
+    import { ConsoleLogger } from '@sqlite-engine/console-logger';
+    import { LokiLogger } from '@sqlite-engine/loki-logger';
+    import { SplitLogger } from '@sqlite-engine/split-logger';
+    import { Engine } from 'sqlite-engine';
+
+    const logger = new SplitLogger([
+      new ConsoleLogger(),
+      new LokiLogger({
+        host: 'https://loki.acme.co',
+      }),
+    ]);
+
+    new Engine({
+      logger,
+      storage: new MemoryStorage({
+        driver: new BunDriver(),
+      }),
+    });
+    ```
+  </Step>
+
+  <Step title="Generate Logs">
+    To generate some logs, we can create a new Resource and perform some actions on it.
+
+    ```ts
+    const db = await engine.create({
+      type: 'database',
+      id: 'my-database',
+    });
+
+    await db.query({
+      statements: ['SELECT 1;'],
+    });
+
+    await db.getHash();
+    ```
+
+    Similar logs should now be visible in the console and be pushed to the configured Loki instance.
+
+    ```
+    [engine] [0.13ms] instance started {
+      trace_id: "cc35d5de-678b-4af9-846e-03d36413420d",
+    }
+    [memory-storage] [0.01ms] started memory-storage instance {
+      trace_id: "cc35d5de-678b-4af9-846e-03d36413420d",
+    }
+    [memory-storage] [0.39ms] created database `my-database` {
+      trace_id: "f110b8d3-cedf-48af-bbdd-3c1598b61f8e",
+    }
+    [memory-storage] [0.22ms] queried database `my-database` {
+      trace_id: "1974a41d-ffaa-498b-8949-edd8d61be2a4",
+    }
+    [memory-storage] [0.89ms] retrieved hash of database `my-database` {
+      trace_id: "489a65c4-e98a-4398-a009-76bcf105aed0",
+    }
+    ```
+  </Step>
+</Steps>

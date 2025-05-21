@@ -19,6 +19,25 @@
     "examples/api": {
       "name": "@examples/api",
       "dependencies": {
+        "@sqlite-engine/api": "workspace:*",
+        "@sqlite-engine/bun-driver": "workspace:*",
+        "@sqlite-engine/memory-storage": "workspace:*",
+        "@sqlite-engine/sdk": "workspace:*",
+        "@sqlite-engine/server": "workspace:*",
+      },
+      "devDependencies": {
+        "@types/bun": "latest",
+      },
+      "peerDependencies": {
+        "typescript": "^5",
+      },
+    },
+    "examples/branches": {
+      "name": "@examples/branches",
+      "dependencies": {
+        "@sqlite-engine/branches": "workspace:*",
+        "@sqlite-engine/bun-driver": "workspace:*",
+        "@sqlite-engine/memory-storage": "workspace:*",
         "@sqlite-engine/sdk": "workspace:*",
       },
       "devDependencies": {
@@ -70,7 +89,10 @@
     "examples/snapshots": {
       "name": "@examples/snapshots",
       "dependencies": {
+        "@sqlite-engine/bun-driver": "workspace:*",
+        "@sqlite-engine/memory-storage": "workspace:*",
         "@sqlite-engine/sdk": "workspace:*",
+        "@sqlite-engine/snapshots": "workspace:*",
       },
       "devDependencies": {
         "@types/bun": "latest",
@@ -98,6 +120,19 @@
     },
     "packages/@sqlite-engine/auth": {
       "name": "@sqlite-engine/auth",
+      "version": "0.0.1",
+      "dependencies": {
+        "@sqlite-engine/sdk": "workspace:*",
+      },
+      "devDependencies": {
+        "@types/bun": "latest",
+      },
+      "peerDependencies": {
+        "typescript": "5.8.3",
+      },
+    },
+    "packages/@sqlite-engine/branches": {
+      "name": "@sqlite-engine/branches",
       "version": "0.0.1",
       "dependencies": {
         "@sqlite-engine/sdk": "workspace:*",
@@ -404,6 +439,8 @@
 
     "@examples/api": ["@examples/api@workspace:examples/api"],
 
+    "@examples/branches": ["@examples/branches@workspace:examples/branches"],
+
     "@examples/logging": ["@examples/logging@workspace:examples/logging"],
 
     "@examples/replication": ["@examples/replication@workspace:examples/replication"],
@@ -591,6 +628,8 @@
     "@sqlite-engine/api": ["@sqlite-engine/api@workspace:packages/@sqlite-engine/api"],
 
     "@sqlite-engine/auth": ["@sqlite-engine/auth@workspace:packages/@sqlite-engine/auth"],
+
+    "@sqlite-engine/branches": ["@sqlite-engine/branches@workspace:packages/@sqlite-engine/branches"],
 
     "@sqlite-engine/bun-driver": ["@sqlite-engine/bun-driver@workspace:packages/@sqlite-engine/bun-driver"],
 

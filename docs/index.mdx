@@ -2,7 +2,19 @@
 title: "Introduction"
 ---
 
-The `sqlite-engine` library, while not affiliated with SQLite itself, offers a modular toolkit for managing and replicating SQLite databases at scale. It contains components for different storage backends, runtime environments, and replication strategies as well as a set of core primitives allowing for expansion via custom components.
+The `sqlite-engine` library offers a modular toolkit for managing and replicating SQLite databases at scale.
+
+- **Engine** – A single interface for managing state both locally and remotely.
+- **Resource Index** – Accelerate Resource lookups from slow third party storage.
+- **Storage Adapters** – Out of the box support for in-memory, file system and S3 storage.
+- **Drivers** – Interface with SQLite directly from different JavaScript runtimes.
+- **Snapshots** – Periodically snapshot Databases and restore them instantly.
+- **Branches** – Easily create and merge Branches for development and testing.
+- **API, Server & Client** – Serve a lightweight restful API for remote access, control local and remote instances through the same `Engine` interface.
+- **Authentication & Authorization** – Authenticate requests and granularly authorize access to specific Resources.
+- **Realtime Communication** – Efficiently handle the replication of multiple Resources through a single multiplexed WebSocket connection.
+- **Tracing & Metrics** – Easily trace requests across instances and collect various performance metrics.
+- **Event System** – Strongly-typed lifecycle and mutation events allowing to react to changes to Resources and their state.
 
 ## Get Started
 

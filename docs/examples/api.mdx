@@ -1,0 +1,68 @@
+---
+title: "API"
+description: "Serve a lightweight restful API."
+---
+
+Learn how to serve a lightweight restful API using the `@sqlite-engine/server` package.
+
+<Steps>
+  <Step title="Install Dependencies">
+    Feel free to replace `@sqlite-engine/memory-storage` and `@sqlite-engine/bun-driver` with a [Storage](/docs/concepts/storage) implementation and [Driver](/docs/concepts/drivers) of choice.
+
+    ```bash
+    bun add sqlite-engine \
+      @sqlite-engine/bun-driver \
+      @sqlite-engine/memory-storage \
+      @sqlite-engine/server
+    ```
+  </Step>
+
+  <Step title="Set up Example">
+    This example uses a simple in-memory Storage to manage state and a `Server` instance to serve the API over the network.
+
+    ```ts {3,12-17}
+    import { BunDriver } from '@sqlite-engine/bun-driver';
+    import { MemoryStorage } from '@sqlite-engine/memory-storage';
+    import { Server } from '@sqlite-engine/server';
+    import { Engine } from 'sqlite-engine';
+
+    const engine = new Engine({
+      storage: new MemoryStorage({
+        driver: new BunDriver(),
+      }),
+    });
+
+    const server = new Server({
+      storage: engine.storage,
+      port: 3000,
+    });
+
+    server.start();
+    ```
+  </Step>
+
+  <Step title="Invoke the API">
+    The API is now accessible at `http://localhost:3000`.
+
+    ```ts
+    // List all top-level Resources.
+    const res = await fetch('http://localhost:3000/resources')
+      .then((res) => res.json())
+      .then((res) => res.data);
+    ```
+
+    Alternatively, you can use the strongly typed `apiClient` to invoke the API.
+
+    ```ts
+    import { apiClient } from '@sqlite-engine/api';
+
+    const client = apiClient('http://localhost:3000');
+
+    // List all top-level Resources.
+    await client.resources
+      .$get()
+      .then((res) => res.json())
+      .then((res) => res.data);
+    ```
+  </Step>
+</Steps>

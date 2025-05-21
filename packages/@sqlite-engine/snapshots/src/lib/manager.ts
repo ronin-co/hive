@@ -17,6 +17,18 @@ import { TimerBasedCronScheduler as Scheduler } from 'cron-schedule/schedulers/t
 
 export type SnapshotCreationReason = 'MANUAL' | 'SCHEDULED' | null;
 
+export type CreationPolicy = {
+  /**
+   * Schedule in cron format at which Snapshots will be created.
+   *
+   * Only Resources which had changes since their last Snapshot will be
+   * snapshotted again.
+   *
+   * By default, a new Snapshot will be created every hour.
+   */
+  schedule?: string | null | undefined;
+};
+
 export type RetentionPolicy =
   | {
       /**
@@ -50,14 +62,13 @@ export type SnapshotManagerConfig = {
   logger?: Logger | null | undefined;
 
   /**
-   * Schedule in cron format at which Snapshots will be created.
+   * Creation policy configuration for Snapshots.
    *
-   * Only Resources which had changes since their last Snapshot will be
-   * snapshotted again.
+   * If provided, Snapshots will be created at the specified schedule.
    *
-   * By default, a new Snapshot will be created every hour.
+   * @default null
    */
-  schedule?: string | null | undefined;
+  creation?: CreationPolicy | null | undefined;
 
   /**
    * Retention policy configuration for Snapshots.
@@ -132,7 +143,9 @@ export class SnapshotManager {
     this.modifications = new Map<string, number>();
     this.pending = new Map<string, Promise<void>>();
 
-    this.cron = config.schedule ? parseCronExpression(config.schedule) : null;
+    this.cron = config.creation?.schedule
+      ? parseCronExpression(config.creation.schedule)
+      : null;
   }
 
   /**
@@ -272,7 +285,7 @@ export class SnapshotManager {
       );
     }
 
-    return Promise.resolve(this);
+    return this;
   };
 
   /**
@@ -300,7 +313,7 @@ export class SnapshotManager {
 
     if (this.timer) Scheduler.clearTimeoutOrInterval(this.timer);
 
-    return Promise.resolve(this);
+    return this;
   };
 
   /**
@@ -471,6 +484,45 @@ export class SnapshotManager {
   };
 
   /**
+   * List all Snapshots of a Resource.
+   *
+   * @param selector Details about the Resource to list Snapshots of.
+   * @param opts Options for listing Snapshots.
+   *
+   * @returns Promise resolving with an array of Snapshots.
+   */
+  public readonly list = async (
+    selector: Selector,
+    opts?: {
+      trace?: Trace | null | undefined;
+    },
+  ): Promise<Array<Selector>> => {
+    const trace = opts?.trace ?? crypto.randomUUID();
+    const operation = new Operation({
+      trace,
+    });
+
+    const res = await this.storage
+      .list(selector)
+      .then((res) => res.filter(({ type }) => type === 'snapshot'));
+
+    this.logger?.info(
+      `[${SnapshotManager.name}] [${operation.duration.toFixed(2)}ms] listed ${res.length} snapshots of ${selector.name}`,
+      {
+        labels: {
+          component_name: SnapshotManager.name,
+          resource_key: selector.key,
+        },
+        metadata: {
+          trace_id: trace,
+        },
+      },
+    );
+
+    return res;
+  };
+
+  /**
    * Restore a Snapshot of a Resource.
    *
    * @param source Details about the Snapshot to restore.
@@ -499,6 +551,41 @@ export class SnapshotManager {
         labels: {
           component_name: SnapshotManager.name,
           resource_key: target.key,
+        },
+        metadata: {
+          trace_id: trace,
+        },
+      },
+    );
+  };
+
+  /**
+   * Delete a Snapshot of a Resource.
+   *
+   * @param selector Details about the Snapshot to delete.
+   * @param opts Options for deleting the Snapshot.
+   *
+   * @returns Promise resolving when the Snapshot has been deleted.
+   */
+  public readonly delete = async (
+    selector: Selector,
+    opts?: {
+      trace?: Trace | null | undefined;
+    },
+  ): Promise<void> => {
+    const trace = opts?.trace ?? crypto.randomUUID();
+    const operation = new Operation({
+      trace,
+    });
+
+    await this.storage.delete(selector, { trace });
+
+    this.logger?.info(
+      `[${SnapshotManager.name}] [${operation.duration.toFixed(2)}ms] deleted snapshot of ${selector.name}`,
+      {
+        labels: {
+          component_name: SnapshotManager.name,
+          resource_key: selector.key,
         },
         metadata: {
           trace_id: trace,

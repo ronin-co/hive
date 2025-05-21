@@ -9,7 +9,11 @@
     "test": "bun test"
   },
   "dependencies": {
-    "@sqlite-engine/sdk": "workspace:*"
+    "@sqlite-engine/sdk": "workspace:*",
+    "@sqlite-engine/server": "workspace:*",
+    "@sqlite-engine/memory-storage": "workspace:*",
+    "@sqlite-engine/bun-driver": "workspace:*",
+    "@sqlite-engine/api": "workspace:*"
   },
   "devDependencies": {
     "@types/bun": "latest"

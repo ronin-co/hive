@@ -130,6 +130,7 @@ export class S3Client {
     });
 
     this.host = config.host;
+    this.bucket = config.bucket;
 
     this.logger = config.logger ?? null;
   }

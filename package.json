@@ -22,7 +22,7 @@
     "@changesets/cli": "2.29.3",
     "@types/bun": "latest",
     "get-port": "7.1.0",
-    "tsup": "8.4.0",
+    "tsup": "8.5.0",
     "turbo": "2.5.3"
   },
   "peerDependencies": {

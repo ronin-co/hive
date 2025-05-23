@@ -3,3 +3,88 @@ title: "Disk Storage"
 description: "Persist state on the file system."
 ---
 
+Learn how to use the `DiskStorage` class to manage Resource state on the file system.
+
+<Steps>
+  <Step title="Install Dependencies">
+    The `DiskStorage` class is exported by the `@sqlite-engine/disk-storage` package and requires a [Driver](/docs/concepts/drivers) to function since it has to manage state locally.
+
+    ```bash {3}
+    bun add sqlite-engine \
+      @sqlite-engine/bun-driver \
+      @sqlite-engine/disk-storage
+    ```
+
+    <Tip>
+      `@sqlite-engine/bun-driver` can be replaced with any other [Driver](/docs/concepts/drivers) implementation.
+    </Tip>
+  </Step>
+
+  <Step title="Minimal Configuration">
+    The most minimal configuration requires a [Driver](/docs/concepts/drivers) and a directory path.
+
+    The directory path can either be a relative path or an absolute path and will be used to store the state of the managed Resources.
+
+    ```ts
+    import { BunDriver } from '@sqlite-engine/bun-driver';
+    import { DiskStorage } from '@sqlite-engine/disk-storage';
+    import { Engine } from 'sqlite-engine';
+
+    const engine = new Engine({
+      storage: new DiskStorage({
+        driver: new BunDriver(),
+        dir: './state',
+      }),
+    });
+    ```
+  </Step>
+
+  <Step title="Advanced Configuration">
+    A [Logger](/docs/concepts/logging) can be passed to the `DiskStorage` instance to collect internal logs.
+
+    ```ts {6,12}
+    import { BunDriver } from '@sqlite-engine/bun-driver';
+    import { DiskStorage } from '@sqlite-engine/disk-storage';
+    import { ConsoleLogger } from '@sqlite-engine/console-logger';
+    import { Engine } from 'sqlite-engine';
+
+    const logger = new ConsoleLogger();
+
+    const engine = new Engine({
+      storage: new DiskStorage({
+        driver: new BunDriver(),
+        dir: './state',
+        logger,
+      }),
+    });
+    ```
+
+    Additionally, if another component needs to be notified of events emitted by the `Storage` instance, you can forward the `Engine`s internal `events` property to the `DiskStorage` instance.
+
+    ```ts {10,14,20}
+    import { BunDriver } from '@sqlite-engine/bun-driver';
+    import { ConsoleLogger } from '@sqlite-engine/console-logger';
+    import { DiskStorage } from '@sqlite-engine/disk-storage';
+    import { Server } from '@sqlite-engine/server';
+    import { Engine } from 'sqlite-engine';
+
+    const logger = new ConsoleLogger();
+
+    const engine = new Engine({
+      storage: ({ events }) => new DiskStorage({
+        driver: new BunDriver(),
+        dir: './state',
+        logger,
+        events,
+      }),
+    });
+
+    const server = new Server({
+      storage: engine.storage,
+      events: engine.events,
+    });
+
+    server.start();
+    ```
+  </Step>
+</Steps>

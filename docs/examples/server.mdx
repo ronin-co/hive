@@ -1,26 +1,46 @@
 ---
-title: "API"
-description: "Serve a lightweight restful API."
+title: "Server"
+description: "Make an instance, its Resources and its Events accessible over the network."
 ---
 
 Learn how to serve a lightweight restful API using the `@sqlite-engine/server` package.
 
 <Steps>
   <Step title="Install Dependencies">
-    Feel free to replace `@sqlite-engine/memory-storage` and `@sqlite-engine/bun-driver` with a [Storage](/docs/concepts/storage) implementation and [Driver](/docs/concepts/drivers) of choice.
+    The primary component we will be using in this example is the `Server` class, exported by the `@sqlite-engine/server` package.
 
-    ```bash
+    ```bash {4}
     bun add sqlite-engine \
       @sqlite-engine/bun-driver \
       @sqlite-engine/memory-storage \
       @sqlite-engine/server
     ```
+
+    <Tip>
+      `@sqlite-engine/memory-storage` and `@sqlite-engine/bun-driver` can be replaced with any other [Storage](/docs/concepts/storage) and [Driver](/docs/concepts/drivers) implementation.
+    </Tip>
   </Step>
 
-  <Step title="Set up Example">
-    This example uses a simple in-memory Storage to manage state and a `Server` instance to serve the API over the network.
+  <Step title="Set up Engine">
+    This example uses a simple in-memory Storage to manage state.
 
-    ```ts {3,12-17}
+    ```ts
+    import { BunDriver } from '@sqlite-engine/bun-driver';
+    import { MemoryStorage } from '@sqlite-engine/memory-storage';
+    import { Engine } from 'sqlite-engine';
+
+    const engine = new Engine({
+      storage: new MemoryStorage({
+        driver: new BunDriver(),
+      }),
+    });
+    ```
+  </Step>
+
+  <Step title="Set up Engine">
+    This example uses a simple in-memory Storage to manage state.
+
+    ```ts
     import { BunDriver } from '@sqlite-engine/bun-driver';
     import { MemoryStorage } from '@sqlite-engine/memory-storage';
     import { Server } from '@sqlite-engine/server';

@@ -7,6 +7,7 @@ import {
   Resource,
   ResourceQueryEvent,
   Selector,
+  type SelectorInput,
   type Storage,
   StorageDeleteEvent,
   type Trace,
@@ -443,8 +444,8 @@ export class SnapshotManager {
    * @returns Promise resolving when the Snapshot has been created.
    */
   public readonly create = async (
-    source: Selector | Resource,
-    target?: Selector | Resource,
+    source: Selector | SelectorInput | Resource,
+    target?: Selector | SelectorInput | Resource,
     opts?: {
       reason?: SnapshotCreationReason | null | undefined;
       trace?: Trace | null | undefined;
@@ -455,8 +456,20 @@ export class SnapshotManager {
       trace,
     });
 
-    const sourceSelector = source instanceof Resource ? source.selector : source;
-    const targetSelector = target instanceof Resource ? target.selector : target;
+    const sourceSelector =
+      source instanceof Resource
+        ? source.selector
+        : source instanceof Selector
+          ? source
+          : new Selector(source);
+
+    const targetSelector = target
+      ? target instanceof Resource
+        ? target.selector
+        : target instanceof Selector
+          ? target
+          : new Selector(target)
+      : null;
 
     const snapshot = new Selector(
       targetSelector ?? {
@@ -496,7 +509,7 @@ export class SnapshotManager {
    * @returns Promise resolving with an array of Snapshots.
    */
   public readonly list = async (
-    parent: Selector | Resource,
+    parent: Selector | SelectorInput | Resource,
     opts?: {
       trace?: Trace | null | undefined;
     },
@@ -506,7 +519,12 @@ export class SnapshotManager {
       trace,
     });
 
-    const selector = parent instanceof Resource ? parent.selector : parent;
+    const selector =
+      parent instanceof Resource
+        ? parent.selector
+        : parent instanceof Selector
+          ? parent
+          : new Selector(parent);
 
     const res = await this.storage
       .list(selector)
@@ -538,8 +556,8 @@ export class SnapshotManager {
    * @returns Promise resolving when the Snapshot has been restored.
    */
   public readonly restore = async (
-    source: Selector | Resource,
-    target: Selector | Resource,
+    source: Selector | SelectorInput | Resource,
+    target: Selector | SelectorInput | Resource,
     opts?: {
       trace?: Trace | null | undefined;
     },
@@ -549,8 +567,19 @@ export class SnapshotManager {
       trace,
     });
 
-    const sourceSelector = source instanceof Resource ? source.selector : source;
-    const targetSelector = target instanceof Resource ? target.selector : target;
+    const sourceSelector =
+      source instanceof Resource
+        ? source.selector
+        : source instanceof Selector
+          ? source
+          : new Selector(source);
+
+    const targetSelector =
+      target instanceof Resource
+        ? target.selector
+        : target instanceof Selector
+          ? target
+          : new Selector(target);
 
     await this.storage.setContents(targetSelector, sourceSelector, { trace });
 
@@ -578,7 +607,7 @@ export class SnapshotManager {
    * @returns Promise resolving when the Snapshot has been deleted.
    */
   public readonly delete = async (
-    resource: Selector | Resource,
+    resource: Selector | SelectorInput | Resource,
     opts?: {
       trace?: Trace | null | undefined;
     },
@@ -588,7 +617,12 @@ export class SnapshotManager {
       trace,
     });
 
-    const selector = resource instanceof Resource ? resource.selector : resource;
+    const selector =
+      resource instanceof Resource
+        ? resource.selector
+        : resource instanceof Selector
+          ? resource
+          : new Selector(resource);
 
     await this.storage.delete(selector, { trace });
 

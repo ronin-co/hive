@@ -1,9 +1,9 @@
-import { Operation, Selector } from '@sqlite-engine/sdk';
+import { Operation, Selector, type SelectorInput } from '@sqlite-engine/sdk';
 import {
-  Resource,
   type EventEmitter,
   type EventMap,
   type Logger,
+  Resource,
   type Storage,
   type Trace,
 } from '@sqlite-engine/sdk';
@@ -95,8 +95,8 @@ export class BranchManager {
    * @returns Promise resolving when the Branch has been created.
    */
   public readonly create = async (
-    source: Selector | Resource,
-    target?: Selector | Resource | null | undefined,
+    source: Selector | SelectorInput | Resource,
+    target?: Selector | SelectorInput | Resource | null | undefined,
     opts?: {
       trace?: Trace | null | undefined;
     },
@@ -106,8 +106,20 @@ export class BranchManager {
       trace,
     });
 
-    const sourceSelector = source instanceof Resource ? source.selector : source;
-    const targetSelector = target instanceof Resource ? target.selector : target;
+    const sourceSelector =
+      source instanceof Resource
+        ? source.selector
+        : source instanceof Selector
+          ? source
+          : new Selector(source);
+
+    const targetSelector = target
+      ? target instanceof Resource
+        ? target.selector
+        : target instanceof Selector
+          ? target
+          : new Selector(target)
+      : null;
 
     const branch = new Selector(
       targetSelector ?? {
@@ -145,7 +157,7 @@ export class BranchManager {
    * @returns Promise resolving with an array of Branches.
    */
   public readonly list = async (
-    parent: Selector | Resource,
+    parent: Selector | SelectorInput | Resource,
     opts?: {
       trace?: Trace | null | undefined;
     },
@@ -155,7 +167,12 @@ export class BranchManager {
       trace,
     });
 
-    const selector = parent instanceof Resource ? parent.selector : parent;
+    const selector =
+      parent instanceof Resource
+        ? parent.selector
+        : parent instanceof Selector
+          ? parent
+          : new Selector(parent);
 
     const res = await this.storage
       .list(selector)
@@ -187,8 +204,8 @@ export class BranchManager {
    * @returns Promise resolving when the Branch has been merged.
    */
   public readonly merge = async (
-    source: Selector | Resource,
-    target: Selector | Resource,
+    source: Selector | SelectorInput | Resource,
+    target: Selector | SelectorInput | Resource,
     opts?: {
       trace?: Trace | null | undefined;
     },
@@ -198,8 +215,19 @@ export class BranchManager {
       trace,
     });
 
-    const sourceSelector = source instanceof Resource ? source.selector : source;
-    const targetSelector = target instanceof Resource ? target.selector : target;
+    const sourceSelector =
+      source instanceof Resource
+        ? source.selector
+        : source instanceof Selector
+          ? source
+          : new Selector(source);
+
+    const targetSelector =
+      target instanceof Resource
+        ? target.selector
+        : target instanceof Selector
+          ? target
+          : new Selector(target);
 
     await this.storage.setContents(targetSelector, sourceSelector, { trace });
 
@@ -227,7 +255,7 @@ export class BranchManager {
    * @returns Promise resolving when the Branch has been deleted.
    */
   public readonly delete = async (
-    resource: Selector | Resource,
+    resource: Selector | SelectorInput | Resource,
     opts?: {
       trace?: Trace | null | undefined;
     },
@@ -237,7 +265,12 @@ export class BranchManager {
       trace,
     });
 
-    const selector = resource instanceof Resource ? resource.selector : resource;
+    const selector =
+      resource instanceof Resource
+        ? resource.selector
+        : resource instanceof Selector
+          ? resource
+          : new Selector(resource);
 
     await this.storage.delete(selector, { trace });
 

@@ -1,5 +1,171 @@
 ---
 title: "S3 Storage"
-description: "Efficiently persist state inside of S3."
+description: "Efficiently persist and synchronize state with S3 compatible storage."
 ---
 
+Learn how to use the `S3Storage` class to manage Resource state on S3 compatible storage.
+
+<Steps>
+  <Step title="Install Dependencies">
+    The `S3Storage` class is exported by the `@sqlite-engine/s3-storage` package and requires a [Driver](/docs/concepts/drivers) to function since it has to manage state locally.
+
+    ```bash {3}
+    bun add sqlite-engine \
+      @sqlite-engine/bun-driver \
+      @sqlite-engine/s3-storage
+    ```
+
+    <Tip>
+      `@sqlite-engine/bun-driver` can be replaced with any other [Driver](/docs/concepts/drivers) implementation.
+    </Tip>
+  </Step>
+
+  <Step title="Minimal Configuration">
+    The most minimal configuration requires a [Driver](/docs/concepts/drivers) and an object containing the S3 configuration.
+
+    A combination of both a `host` and a `bucket` name is required to enable copy operations, since these require the name of the bucket to be known.
+    
+    As different S3 providers have different ways of constructing the host URL, we can unfortunately not easily parse the bucket name from the host.
+
+    <Warning>
+      It is important to properly shut down the `S3Storage` instance when the application exits as otherwise, state might be lost.
+    </Warning>
+
+    ```ts {17-20}
+    import { BunDriver } from '@sqlite-engine/bun-driver';
+    import { S3Storage } from '@sqlite-engine/s3-storage';
+    import { Engine } from 'sqlite-engine';
+
+    const engine = new Engine({
+      storage: new S3Storage({
+        driver: new BunDriver(),
+        s3: {
+          host: process.env.S3_HOST!,
+          bucket: process.env.S3_BUCKET!,
+          accessKeyId: process.env.S3_ACCESS_KEY_ID!,
+          secretAccessKey: process.env.S3_SECRET_ACCESS_KEY!,
+        },
+      }),
+    });
+
+    process.on('SIGINT', async () => {
+      await engine.stop();
+      process.exit(0);
+    });
+    ```
+  </Step>
+
+  <Step title="Advanced Configuration">
+    A [Logger](/docs/concepts/logging) can be passed to the `S3Storage` instance to collect internal logs.
+
+    ```ts {6,11}
+    import { BunDriver } from '@sqlite-engine/bun-driver';
+    import { S3Storage } from '@sqlite-engine/s3-storage';
+    import { ConsoleLogger } from '@sqlite-engine/console-logger';
+    import { Engine } from 'sqlite-engine';
+
+    const logger = new ConsoleLogger();
+
+    const engine = new Engine({
+      storage: new S3Storage({
+        driver: new BunDriver(),
+        logger,
+        s3: {
+          host: process.env.S3_HOST!,
+          bucket: process.env.S3_BUCKET!,
+          accessKeyId: process.env.S3_ACCESS_KEY_ID!,
+          secretAccessKey: process.env.S3_SECRET_ACCESS_KEY!,
+        },
+      }),
+    });
+
+    process.on('SIGINT', async () => {
+      await engine.stop();
+      process.exit(0);
+    });
+    ```
+
+
+    It is also possible to configure the maximum duration of how long a modification can be pending before it is automatically synchronized to S3.
+
+    Additionally, it is possible to configure a maximum total of unsynced modifications that can be pending before synchronization is triggered. This is useful to safely synchronize bursts like mass insertions.
+
+    ```ts {20-21,23-24}
+    import { BunDriver } from '@sqlite-engine/bun-driver';
+    import { ConsoleLogger } from '@sqlite-engine/console-logger';
+    import { S3Storage } from '@sqlite-engine/s3-storage';
+    import { Server } from '@sqlite-engine/server';
+    import { Engine } from 'sqlite-engine';
+
+    const logger = new ConsoleLogger();
+
+    const engine = new Engine({
+      storage: new S3Storage({
+        driver: new BunDriver(),
+        logger,
+        s3: {
+          host: process.env.S3_HOST!,
+          bucket: process.env.S3_BUCKET!,
+          accessKeyId: process.env.S3_ACCESS_KEY_ID!,
+          secretAccessKey: process.env.S3_SECRET_ACCESS_KEY!,
+        },
+
+        // Synchronize pending modifications to S3 every 15 minutes.
+        maxUnsyncedDuration: 15 * 60 * 1000,
+
+        // Safely synchronize bursts every 100 modifications.
+        maxUnsyncedModifications: 100,
+      }),
+    });
+
+    process.on('SIGINT', async () => {
+      await engine.stop();
+      process.exit(0);
+    });
+    ```
+    Additionally, if another component needs to be notified of events emitted by the `Storage` instance, you can forward the `Engine`s internal `events` property to the `S3Storage` instance.
+
+    ```ts {10,13,31}
+    import { BunDriver } from '@sqlite-engine/bun-driver';
+    import { ConsoleLogger } from '@sqlite-engine/console-logger';
+    import { S3Storage } from '@sqlite-engine/s3-storage';
+    import { Server } from '@sqlite-engine/server';
+    import { Engine } from 'sqlite-engine';
+
+    const logger = new ConsoleLogger();
+
+    const engine = new Engine({
+      storage: ({ events }) => new S3Storage({
+        driver: new BunDriver(),
+        logger,
+        events,
+        s3: {
+          host: process.env.S3_HOST!,
+          bucket: process.env.S3_BUCKET!,
+          accessKeyId: process.env.S3_ACCESS_KEY_ID!,
+          secretAccessKey: process.env.S3_SECRET_ACCESS_KEY!,
+        },
+
+        // Synchronize pending modifications to S3 every 15 minutes.
+        maxUnsyncedDuration: 15 * 60 * 1000,
+
+        // Safely synchronize bursts every 100 modifications.
+        maxUnsyncedModifications: 100,
+      }),
+    });
+
+    const server = new Server({
+      storage: engine.storage,
+      events: engine.events,
+    });
+
+    server.start();
+
+    process.on('SIGINT', async () => {
+      await engine.stop();
+      server.stop();
+      process.exit(0);
+    });
+    ```
+  </Step>
+</Steps>

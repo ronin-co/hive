@@ -3,22 +3,42 @@ title: "Snapshots"
 description: "Create and manage Snapshots."
 ---
 
-Learn how to create and retire Snapshots of Resources both manually and automatically.
+Learn how to create and manage Snapshots of Resources.
 
 <Steps>
   <Step title="Install Dependencies">
-    Feel free to replace `@sqlite-engine/memory-storage` and `@sqlite-engine/bun-driver` with a [Storage](/docs/concepts/storage) implementation and [Driver](/docs/concepts/drivers) of choice.
+    While Snapshots can be created manually through the `Engine.create` method, the `@sqlite-engine/snapshots` package provides a convenient way to create and manage Snapshots.
 
-    ```bash
+    ```bash {4}
     bun add sqlite-engine \
       @sqlite-engine/bun-driver \
       @sqlite-engine/memory-storage \
       @sqlite-engine/snapshots
     ```
+
+      <Tip>
+      `@sqlite-engine/memory-storage` and `@sqlite-engine/bun-driver` can be replaced with any other [Storage](/docs/concepts/storage) and [Driver](/docs/concepts/drivers) implementation.
+    </Tip>
   </Step>
 
-  <Step title="Set up Example">
-    This example uses a simple in-memory Storage to manage state and sets up a new `SnapshotManager` instance to handle the automatic creation of Snapshots.
+  <Step title="Set up Engine">
+    This example uses a simple in-memory Storage to manage state.
+
+    ```ts
+    import { BunDriver } from '@sqlite-engine/bun-driver';
+    import { MemoryStorage } from '@sqlite-engine/memory-storage';
+    import { Engine } from 'sqlite-engine';
+
+    const engine = new Engine({
+      storage: new MemoryStorage({
+        driver: new BunDriver(),
+      }),
+    });
+    ```
+  </Step>
+
+  <Step title="Create a new Snapshot Manager">
+    The `SnapshotManager` class facilitates multiple methods to create and manage Snapshots conveniently. It also offers various configuration options to automatically create and retire Snapshots.
 
     ```ts {3,12-15}
     import { BunDriver } from '@sqlite-engine/bun-driver';
@@ -39,55 +59,25 @@ Learn how to create and retire Snapshots of Resources both manually and automati
     ```
   </Step>
 
-  <Step title="Manually create Snapshots">
-    Snapshots are created by specifying a `Selector` pointing to the Resource to snapshot.
-
-    ```ts {7}
-    const database = await engine.create({
-      type: 'database',
-      id: 'my-database',
-    });
-
-    // Create a new Snapshot of a Database.
-    const snapshot = await snapshots.create(database);
-    ```
-  </Step>
-
-  <Step title="List Snapshots">
-    Snapshots can be listed by specifying a `Selector` pointing to the `Resource` to list Snapshots of.
-
-    ```ts {2}
-    // List all Snapshots of a Database.
-    await snapshots.list(database);
-    ```
-  </Step>
-
-  <Step title="Restore a Snapshot">
-    Snapshots can be restored by specifying a `Selector` pointing to the `Snapshot` to restore and a `Selector` pointing to the `Resource` to restore the Snapshot to.
-
-    ```ts {2}
-    // Restore a Snapshot to a Database.
-    await snapshots.restore(snapshot, database);
-    ```
-  </Step>
-
-  <Step title="Manually delete Snapshots">
-    Snapshots can be deleted by specifying a `Selector` pointing to the `Snapshot` to delete.
-
-    ```ts {2}
-    // Delete a Snapshot.
-    await snapshots.delete(snapshot);
-    ```
-  </Step>
-
-  <Step title="Automatically create Snapshots">
-    The `SnapshotManager` can be configured to automatically create Snapshots of Resources based on a given schedule.
+  <Step title="Create and Retire Snapshots Automatically">
+    The `SnapshotManager` can be configured to automatically create Snapshots based on a given schedule.
 
     <Tip>
-      To save on storage space, the `SnapshotManager` will only snapshot Resources that have been modified since their last snapshot.
+      To save on storage space, the `SnapshotManager` will only create Snapshots of Resources that have been modified since their last Snapshot was taken.
     </Tip>
 
-    ```ts {6-8}
+    ```ts {17-19}
+    import { BunDriver } from '@sqlite-engine/bun-driver';
+    import { MemoryStorage } from '@sqlite-engine/memory-storage';
+    import { SnapshotManager } from '@sqlite-engine/snapshots';
+    import { Engine } from 'sqlite-engine';
+
+    const engine = new Engine({
+      storage: new MemoryStorage({
+        driver: new BunDriver(),
+      }),
+    });
+
     const snapshots = new SnapshotManager({
       storage: engine.storage,
       events: engine.events,
@@ -98,21 +88,137 @@ Learn how to create and retire Snapshots of Resources both manually and automati
       },
     });
     ```
-  </Step> 
 
-  <Step title="Automatically delete Snapshots">
-    Additionally, the `SnapshotManager` can be configured to automatically delete old Snapshots based on a given retention policy.
+    Since keeping Snapshots indefinitely is not practical, the `SnapshotManager` can also be configured to automatically retire old Snapshots based on a given retention policy.
 
-    ```ts {6-8}
+    ```ts {22-24}
+    import { BunDriver } from '@sqlite-engine/bun-driver';
+    import { MemoryStorage } from '@sqlite-engine/memory-storage';
+    import { SnapshotManager } from '@sqlite-engine/snapshots';
+    import { Engine } from 'sqlite-engine';
+
+    const engine = new Engine({
+      storage: new MemoryStorage({
+        driver: new BunDriver(),
+      }),
+    });
+
     const snapshots = new SnapshotManager({
       storage: engine.storage,
       events: engine.events,
+
+      // Automatically create new Snapshots every hour.
+      creation: {
+        schedule: '0 * * * *',
+      },
 
       // Automatically delete Snapshots older than 30 days.
       retention: {
         maxAge: 1_000 * 60 * 60 * 24 * 30,
       },
     });
+    ```
+  </Step>
+
+  <Step title="Create and Manage Snapshots Manually">
+    Snapshots can be created by passing either a `Resource` or a `Selector` instance pointing to the Resource to snapshot.
+
+    ```ts {13}
+    // From `Resource`:
+    const database = await engine.create({
+      type: 'database',
+      id: 'my-database',
+    });
+
+    // From `Selector`:
+    const database = new Selector({
+      type: 'database',
+      id: 'my-database',
+    });
+
+    const snapshot = await snapshots.create(database);
+    ```
+
+    To list all Snapshots of a Resource, pass a `Selector` pointing to the `Resource` to list Snapshots of.
+
+    ```ts {13}
+    // From `Resource`:
+    const database = await engine.get({
+      type: 'database',
+      id: 'my-database',
+    });
+
+    // From `Selector`:
+    const database = new Selector({
+      type: 'database',
+      id: 'my-database',
+    });
+
+    console.log(await snapshots.list(database));
+    ```
+
+    To merge a Snapshot back into a Database, replacing the contents of the Database with the contents of its Snapshot, pass a `Resource` or `Selector` pointing to the `Snapshot` to merge and a `Resource` or `Selector` pointing to the `Database` to merge the Snapshot into.
+
+    ```ts {33}
+    // Source: from `Resource`:
+    const snapshot = await snapshots.get({
+      type: 'snapshot',
+      id: 'my-snapshot',
+      parent: {
+        type: 'database',
+        id: 'my-database',
+      },
+    });
+
+    // Source: from `Selector`:
+    const snapshot = new Selector({
+      type: 'snapshot',
+      id: 'my-snapshot',
+      parent: {
+        type: 'database',
+        id: 'my-database',
+      },
+    });
+
+    // Target: from `Resource`:
+    const database = await engine.get({
+      type: 'database',
+      id: 'my-database',
+    });
+
+    // Target: from `Selector`:
+    const database = new Selector({
+      type: 'database',
+      id: 'my-database',
+    });
+
+    await snapshots.merge(snapshot, database);
+    ```
+
+    Once a Snapshot is no longer needed, it can be deleted by passing a `Resource` or `Selector` pointing to the `Snapshot` to delete.
+
+    ```ts {21}
+    // From `Resource`:
+    const snapshot = await engine.get({
+      type: 'snapshot',
+      id: 'my-snapshot',
+      parent: {
+        type: 'database',
+        id: 'my-database',
+      },
+    });
+
+    // From `Selector`:
+    const snapshot = new Selector({
+      type: 'snapshot',
+      id: 'my-snapshot',
+      parent: {
+        type: 'database',
+        id: 'my-database',
+      },
+    });
+
+    await snapshots.delete(snapshot);
     ```
   </Step>
 </Steps>

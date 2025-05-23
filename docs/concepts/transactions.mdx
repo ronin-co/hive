@@ -2,12 +2,4 @@
 title: "Transactions"
 ---
 
-Transactions group related queries into atomic operations. They begin, apply changes, and either commit to make updates permanent or roll back to undo them. This mechanism ensures consistency, isolates intermediate states, and protects against partial updates, covering both storage operations and replication processes.
-
-## Operations
-
-Operations represent discrete tasks, such as creating or accessing a Resource, and can be logged for auditing or traced for performance analysis. 
-
-During Operation lifecycles, the Engine and its configured components emit Events, notifying listeners of Resource creation, transaction milestones, Storage reads and writes, and Operation stages. 
-
-For a full list of Events and their payload formats, see the [Events](/docs/concepts/events) page.
+Transactions group multiple queries into atomic operations. They begin, apply changes, and either commit to make updates permanent or roll back to undo them. This mechanism ensures consistency, isolates intermediate states, and protects against partial updates, covering both storage operations and replication processes.

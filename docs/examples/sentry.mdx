@@ -3,3 +3,95 @@ title: "Sentry"
 description: "Report runtime errors to Sentry."
 ---
 
+Learn how to report unexpected runtime errors to Sentry.
+
+<Steps>
+  <Step title="Install Dependencies">
+    This example uses the `@sentry/browser` package to forward errors to Sentry since it is the most lightweight and compatible package.
+
+    ```bash {5}
+    bun add sqlite-engine \
+      @sqlite-engine/bun-driver \
+      @sqlite-engine/s3-storage \
+      @sqlite-engine/server \
+      @sentry/browser
+    ```
+
+    <Tip>
+      `@sqlite-engine/s3-storage` and `@sqlite-engine/bun-driver` can be replaced with any other [Storage](/docs/concepts/storage) and [Driver](/docs/concepts/drivers) implementation.
+    </Tip>
+  </Step>
+
+  <Step title="Set up Engine">
+    This example uses S3 to persist state and sets up a new `Server` instance to make the instance accessible over the network.
+
+    ```ts
+    import { BunDriver } from '@sqlite-engine/bun-driver';
+    import { S3Storage } from '@sqlite-engine/s3-storage';
+    import { Server } from '@sqlite-engine/server';
+    import { Engine } from 'sqlite-engine';
+
+    const engine = new Engine({
+      storage: new S3Storage({
+        driver: new BunDriver(),
+        s3: {
+          host: process.env.S3_HOST!,
+          bucket: process.env.S3_BUCKET!,
+          accessKeyId: process.env.S3_ACCESS_KEY_ID!,
+          secretAccessKey: process.env.S3_SECRET_ACCESS_KEY!,
+        },
+      }),
+    });
+
+    const server = new Server({
+      storage: engine.storage,
+      port: 3000,
+    });
+
+    server.start();
+    ```
+  </Step>
+
+  <Step title="Configure Sentry">
+    All that is left to do is to initialize Sentry, create a simple error handler and pass it to all components that we want to track errors of.
+
+    Now, if e.g. synchronization with S3 fails because of an network error, the error will be reported to Sentry, before another attempt is made.
+
+    ```ts {1,4,8-10,12,15,17,31}
+    import { init } from '@sentry/browser';
+    import { BunDriver } from '@sqlite-engine/bun-driver';
+    import { S3Storage } from '@sqlite-engine/s3-storage';
+    import type { ErrorEvent } from '@sqlite-engine/sdk';
+    import { Server } from '@sqlite-engine/server';
+    import { Engine } from 'sqlite-engine';
+
+    const sentry = init({
+      dsn: process.env.SENTRY_DSN,
+    });
+
+    const onError = ({ error }: ErrorEvent) => sentry?.captureException(error);
+
+    const engine = new Engine({
+      onError,
+      storage: new S3Storage({
+        onError,
+        driver: new BunDriver(),
+        s3: {
+          host: process.env.S3_HOST!,
+          bucket: process.env.S3_BUCKET!,
+          accessKeyId: process.env.S3_ACCESS_KEY_ID!,
+          secretAccessKey: process.env.S3_SECRET_ACCESS_KEY!,
+        },
+      }),
+    });
+
+    const server = new Server({
+      storage: engine.storage,
+      port: 3000,
+      onError,
+    });
+
+    server.start();
+    ```
+  </Step>
+</Steps>

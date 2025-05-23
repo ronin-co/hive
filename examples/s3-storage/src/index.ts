@@ -29,21 +29,25 @@ import { Engine } from 'sqlite-engine';
 const logger = new ConsoleLogger();
 
 const engine = await new Engine({
-  logger,
   storage: new S3Storage({
-    logger,
     driver: new BunDriver(),
+    logger,
     s3: {
       host: process.env.S3_HOST!,
       bucket: process.env.S3_BUCKET!,
       accessKeyId: process.env.S3_ACCESS_KEY_ID!,
       secretAccessKey: process.env.S3_SECRET_ACCESS_KEY!,
     },
+
+    // Synchronize pending modifications to S3 every 15 minutes.
+    maxUnsyncedDuration: 15 * 60 * 1000,
+
+    // Safely synchronize bursts every 100 modifications.
+    maxUnsyncedModifications: 100,
   }),
 }).start();
 
 process.on('SIGINT', async () => {
   await engine.stop();
-
   process.exit(0);
 });

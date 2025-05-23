@@ -42,7 +42,7 @@
         "icon": "folder-closed",
         "groups": [
           {
-            "group": "Features",
+            "group": "Resources",
             "pages": ["docs/examples/snapshots", "docs/examples/branches"]
           },
           {
@@ -50,17 +50,13 @@
             "pages": [
               "docs/examples/memory-storage",
               "docs/examples/disk-storage",
-              "docs/examples/s3-storage"
+              "docs/examples/s3-storage",
+              "docs/examples/remote-storage"
             ]
           },
           {
             "group": "Remote Access",
-            "pages": [
-              "docs/examples/api",
-              "docs/examples/server-client",
-              "docs/examples/replication",
-              "docs/examples/auth"
-            ]
+            "pages": ["docs/examples/server", "docs/examples/auth"]
           },
           {
             "group": "Utility",

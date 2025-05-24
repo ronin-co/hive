@@ -8,9 +8,9 @@
     "dark": "#09090b"
   },
   "navigation": {
-    "dropdowns": [
+    "anchors": [
       {
-        "dropdown": "Overview",
+        "anchor": "Overview",
         "icon": "house",
         "groups": [
           {
@@ -38,7 +38,7 @@
         ]
       },
       {
-        "dropdown": "Examples",
+        "anchor": "Examples",
         "icon": "folder-closed",
         "groups": [
           {

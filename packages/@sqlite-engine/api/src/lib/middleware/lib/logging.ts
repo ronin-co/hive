@@ -14,7 +14,7 @@ export const logging = () =>
     await next();
 
     c.env.logger?.info(
-      `[server] [${operation.duration.toFixed(2)}ms] ${c.req.method} ${c.req.path}`,
+      `[server/api] [${operation.duration.toFixed(2)}ms] ${c.req.method} ${c.req.path}`,
       {
         labels: {
           component_name: 'server',

@@ -1,7 +1,6 @@
 import { factory } from '@/lib/factory';
 import { ErrorHandler, NotFoundHandler, logging, tracing } from '@/lib/middleware';
 import { GetInstanceDetails } from '@/lib/routes';
-import { GetHealth } from '@/lib/routes/health';
 import { CreateResource, ListResources } from '@/lib/routes/resources';
 import { DeleteResource, GetResourceDetails } from '@/lib/routes/resources/[key]';
 import {
@@ -29,7 +28,6 @@ export const api = factory
   .use(logging())
 
   .get('/', ...GetInstanceDetails)
-  .get('/health', ...GetHealth)
 
   .get('/resources', ...ListResources)
   .put('/resources', ...CreateResource)

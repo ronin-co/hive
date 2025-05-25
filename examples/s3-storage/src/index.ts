@@ -1,6 +1,7 @@
 import { BunDriver } from '@sqlite-engine/bun-driver';
 import { ConsoleLogger } from '@sqlite-engine/console-logger';
 import { S3Storage } from '@sqlite-engine/s3-storage';
+import { Server } from '@sqlite-engine/server';
 import { Engine } from 'sqlite-engine';
 
 /**
@@ -42,8 +43,15 @@ const engine = await new Engine({
   }),
 }).start();
 
+const server = new Server({
+  storage: engine.storage,
+});
+
+server.start();
+
 process.on('SIGINT', async () => {
   await engine.stop();
+  server.stop();
 
   process.exit(0);
 });

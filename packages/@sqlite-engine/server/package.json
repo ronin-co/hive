@@ -13,10 +13,12 @@
   "dependencies": {
     "@sqlite-engine/sdk": "workspace:*",
     "@sqlite-engine/api": "workspace:*",
+    "@sqlite-engine/ui": "workspace:*",
     "@sqlite-engine/sockets": "workspace:*"
   },
   "devDependencies": {
-    "@types/bun": "latest"
+    "@types/bun": "latest",
+    "hono": "4.7.10"
   },
   "peerDependencies": {
     "typescript": "5.8.3"

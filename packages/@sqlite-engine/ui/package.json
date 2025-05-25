@@ -1,0 +1,46 @@
+{
+  "name": "@sqlite-engine/ui",
+  "version": "0.0.1",
+  "private": false,
+  "module": "src/index.ts",
+  "type": "module",
+  "scripts": {
+    "dev": "tsup --watch",
+    "build": "tsup",
+    "typecheck": "tsc --noEmit",
+    "test": "bun test"
+  },
+  "dependencies": {
+    "@sqlite-engine/sdk": "workspace:*",
+    "hono": "4.7.10",
+    "zod": "3.24.4"
+  },
+  "devDependencies": {
+    "@hono/zod-validator": "0.5.0",
+    "@types/bun": "latest",
+    "clsx": "2.1.1",
+    "zed": "0.1.0"
+  },
+  "peerDependencies": {
+    "typescript": "5.8.3"
+  },
+  "exports": {
+    "./package.json": "./package.json",
+    ".": {
+      "import": "./dist/index.js",
+      "types": "./dist/index.d.ts"
+    },
+    "./middleware": {
+      "import": "./dist/middleware.js",
+      "types": "./dist/middleware.d.ts"
+    },
+    "./factory": {
+      "import": "./dist/factory.js",
+      "types": "./dist/factory.d.ts"
+    },
+    "./selector": {
+      "import": "./dist/selector.js",
+      "types": "./dist/selector.d.ts"
+    }
+  }
+}

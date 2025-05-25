@@ -1,0 +1,56 @@
+import type { Bindings, Variables } from '@/lib/factory';
+import { ENGINE_ERRORS, ErrorEvent, serializeError } from '@sqlite-engine/sdk';
+import type { Context } from 'hono';
+import type { HTTPResponseError } from 'hono/types';
+
+export const ErrorHandler = (
+  err: Error | HTTPResponseError,
+  c: Context<{ Bindings: Bindings; Variables: Variables }>,
+) => {
+  console.error(err);
+
+  if (ENGINE_ERRORS.values().some((error) => err instanceof error)) {
+    const status = 'status' in err ? (err.status as number) : 400;
+    const statusText = 'statusText' in err ? (err.statusText as string) : 'Bad Request';
+
+    const res = {
+      data: null,
+      error: serializeError(err),
+    };
+
+    return c.json(res, {
+      status: status as 400 | 404 | 500,
+      statusText,
+    });
+  }
+
+  c.env.logger?.error(`[api] error processing request: ${err.message}`, {
+    labels: {
+      component_name: 'api',
+    },
+    metadata: {
+      trace_id: c.get('trace'),
+      error: JSON.stringify(serializeError(err)),
+    },
+  });
+
+  c.env.onError?.(
+    new ErrorEvent({
+      trace: c.get('trace'),
+      error: err,
+    }),
+  );
+
+  const res = {
+    data: null,
+    error: {
+      name: 'UnexpectedException',
+      message: 'An unexpected exception occurred.',
+    },
+  };
+
+  return c.json(res, {
+    status: 500,
+    statusText: 'Internal Server Error',
+  });
+};

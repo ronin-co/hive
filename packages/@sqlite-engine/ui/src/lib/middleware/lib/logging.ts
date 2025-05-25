@@ -1,0 +1,27 @@
+import { factory } from '@/lib/factory';
+import { Operation } from '@sqlite-engine/sdk';
+
+/**
+ * Middleware used to log basic information about a request.
+ */
+export const logging = () =>
+  factory.createMiddleware(async (c, next) => {
+    const trace = c.get('trace');
+    const operation = new Operation({
+      trace,
+    });
+
+    await next();
+
+    c.env.logger?.info(
+      `[server/ui] [${operation.duration.toFixed(2)}ms] ${c.req.method} ${c.req.path}`,
+      {
+        labels: {
+          component_name: 'server',
+        },
+        metadata: {
+          trace_id: trace,
+        },
+      },
+    );
+  });

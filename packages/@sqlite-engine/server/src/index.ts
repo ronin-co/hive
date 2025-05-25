@@ -22,7 +22,9 @@ import {
   type WebSocketClientConnectionMetadata,
   WebSocketServer,
 } from '@sqlite-engine/sockets';
+import { ui } from '@sqlite-engine/ui';
 import { type WebSocketHandler, serve } from 'bun';
+import { Hono } from 'hono';
 
 export type AuthConfig = {
   /**
@@ -148,6 +150,11 @@ export class Server {
   > | null = null;
 
   /**
+   * Internal `Hono` instance.
+   */
+  private hono: Hono;
+
+  /**
    * Internal `WebSocketServer` instance.
    */
   private wsServer: WebSocketServer<
@@ -166,6 +173,13 @@ export class Server {
     this.port = config.port ?? 3000;
     this.name = config.name ?? `srv-${crypto.randomUUID().split('-')[0]}`;
     this.onError = config.onError ?? null;
+
+    this.hono = new Hono();
+
+    this.hono.get('/health', (c) => c.json({ data: null, error: null }));
+
+    this.hono.route('/api', api);
+    this.hono.route('/', ui);
   }
 
   private readonly forwardEvent = (
@@ -248,7 +262,7 @@ export class Server {
               );
         }
 
-        return api.fetch(req, {
+        return this.hono.fetch(req, {
           logger: this.logger,
           storage: this.storage,
           validators: this.auth?.validators ?? [],

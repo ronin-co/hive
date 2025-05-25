@@ -1,0 +1,101 @@
+import { Button } from '@/lib/ui/button';
+import type { Selector } from '@sqlite-engine/sdk';
+import clsx from 'clsx';
+import type { FC } from 'hono/jsx';
+
+export const Table: FC<{
+  resources: Array<Selector>;
+}> = ({ resources }) => (
+  <div class='relative'>
+    <table class='min-w-full border-separate border-spacing-0'>
+      <thead>
+        <tr>
+          <th
+            scope='col'
+            class='sticky top-0 z-10 border-gray-200 border-b-2 bg-white py-2 pr-3 pl-2 text-left font-medium text-gray-900 text-sm'>
+            ID
+          </th>
+
+          <th
+            scope='col'
+            class='sticky top-0 z-10 border-gray-200 border-b-2 bg-white py-2 pr-3 pl-2 text-left font-medium text-gray-900 text-sm'>
+            Type
+          </th>
+
+          <th
+            scope='col'
+            class='sticky top-0 z-10 border-gray-200 border-b-2 bg-white py-2 pr-3 pl-2 text-left font-medium text-gray-900 text-sm'>
+            Parent
+          </th>
+
+          <th
+            scope='col'
+            class='sticky top-0 z-10 border-gray-200 border-b-2 bg-white'
+          />
+        </tr>
+      </thead>
+
+      <tbody>
+        {resources.map(({ key, id, type, parent }, index) => (
+          <tr
+            key={key}
+            class='hover:bg-gray-50'>
+            <td
+              class={clsx('px-2 py-2 font-medium text-gray-900 text-sm', {
+                'border-gray-200 border-b': index !== resources.length - 1,
+              })}>
+              <a href={`/resources/${key}`}>{id}</a>
+            </td>
+
+            <td
+              class={clsx('px-2 py-2 text-gray-500 text-sm', {
+                'border-gray-200 border-b': index !== resources.length - 1,
+              })}>
+              {type.replace(type.charAt(0), type.charAt(0).toUpperCase())}
+            </td>
+
+            <td
+              class={clsx('px-2 py-2 text-gray-500 text-sm', {
+                'border-gray-200 border-b': index !== resources.length - 1,
+              })}>
+              {parent ? (
+                <a href={`/resources/${parent.key}`}>{parent.id}</a>
+              ) : (
+                <span class='text-gray-500'>None</span>
+              )}
+            </td>
+
+            <td
+              class={clsx(
+                'flex flex-row justify-end gap-2 px-2 py-2 text-gray-500 text-sm',
+                {
+                  'border-gray-200 border-b': index !== resources.length - 1,
+                },
+              )}>
+              <Button
+                href='/resources/create'
+                icon={
+                  <svg
+                    aria-hidden='true'
+                    xmlns='http://www.w3.org/2000/svg'
+                    width='16'
+                    height='16'
+                    viewBox='0 0 24 24'
+                    fill='none'>
+                    <path
+                      d='M14 2.5V4.80003C14 5.92013 14 6.48019 14.218 6.90801C14.4097 7.28433 14.7157 7.5903 15.092 7.78204C15.5198 8.00003 16.0799 8.00003 17.2 8.00003H19.5M12 11V17M12 17L14.5 14.5M12 17L9.5 14.5M20 10.3137V14C20 16.8003 20 18.2004 19.455 19.27C18.9757 20.2108 18.2108 20.9757 17.27 21.455C16.2004 22 14.8003 22 12 22V22C9.19974 22 7.79961 22 6.73005 21.455C5.78924 20.9757 5.02433 20.2108 4.54497 19.27C4 18.2004 4 16.8003 4 14V9.77817C4 7.18697 4 5.89136 4.46859 4.88663C4.96536 3.82147 5.82147 2.96536 6.88663 2.46859C7.89136 2 9.18697 2 11.7782 2V2C12.9105 2 13.4766 2 14.0113 2.11855C14.5806 2.24479 15.1235 2.46965 15.6153 2.78296C16.0772 3.07721 16.4775 3.47753 17.2782 4.27817L17.6569 4.65685C18.5216 5.52161 18.954 5.95399 19.2632 6.45858C19.5373 6.90594 19.7394 7.39366 19.8618 7.90384C20 8.47928 20 9.09076 20 10.3137Z'
+                      stroke='currentColor'
+                      stroke-width='2'
+                      stroke-linecap='round'
+                      stroke-linejoin='round'
+                    />
+                  </svg>
+                }
+              />
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+);

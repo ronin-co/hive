@@ -16,15 +16,29 @@ export const BreadcrumbItem: FC<Breadcrumb> = ({ label, href }) => {
 };
 
 export const Breadcrumbs: FC<{ breadcrumbs: Array<Breadcrumb> }> = ({ breadcrumbs }) => {
+  const crumbs: Array<Breadcrumb | null> =
+    breadcrumbs.length > 3
+      ? [breadcrumbs[0]!, null, breadcrumbs.at(-2)!, breadcrumbs.at(-1)!]
+      : breadcrumbs;
+
   return (
     <div class='flex flex-row gap-3'>
-      {breadcrumbs.map(({ label, href }, index) => (
+      {crumbs.map((crumb, index) => (
         <>
-          <BreadcrumbItem
-            key={href}
-            label={label}
-            href={href}
-          />
+          {crumb ? (
+            <BreadcrumbItem
+              key={crumb.href}
+              label={crumb.label}
+              href={crumb.href}
+            />
+          ) : (
+            <span
+              // biome-ignore lint/suspicious/noArrayIndexKey: Required here.
+              key={index}
+              class='text-gray-300 text-sm'>
+              ...
+            </span>
+          )}
 
           {index !== breadcrumbs.length - 1 && (
             <span class='select-none text-gray-300 text-sm'>/</span>

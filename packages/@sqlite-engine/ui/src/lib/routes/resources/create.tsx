@@ -19,7 +19,7 @@ export const CreateResource = factory.createHandlers(
         />
 
         <Body>
-          <p class='text-gray-400'>Create a new Resource.</p>
+          <p class='text-gray-400 text-sm'>Create a new Resource.</p>
         </Body>
       </Layout>,
     );

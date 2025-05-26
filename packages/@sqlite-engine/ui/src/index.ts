@@ -3,7 +3,7 @@ import { ErrorHandler, NotFoundHandler, logging, tracing } from '@/lib/middlewar
 import { GetInstanceDetails } from '@/lib/routes';
 import { ListResources } from '@/lib/routes/resources';
 import { GetResourceDetails } from '@/lib/routes/resources/[key]';
-import { GetResourceContents } from '@/lib/routes/resources/[key]/contents';
+import { GetResourceSchema } from '~/src/lib/routes/resources/[key]/schema';
 import { CreateResource } from '@/lib/routes/resources/create';
 import { GetStorageDetails } from '@/lib/routes/storage';
 import { timing } from 'hono/timing';
@@ -25,7 +25,7 @@ export const ui = factory
 
   .get('/resources', ...ListResources)
   .get('/resources/create', ...CreateResource)
-  .get('/resources/:key{.*?}/contents', ...GetResourceContents)
+  .get('/resources/:key{.*?}/schema', ...GetResourceSchema)
   .get('/resources/:key{.*?}', ...GetResourceDetails)
 
   // .get('/resources', ...ListResources)

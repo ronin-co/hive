@@ -18,6 +18,7 @@ import {
   Operation,
   type Query,
   Resource,
+  RESOURCE_TYPES,
   ResourceExistsError,
   ResourceGetContentsEvent,
   ResourceGetHashEvent,
@@ -281,6 +282,8 @@ export class DiskStorage extends Storage {
       trace,
     });
 
+    const parent = opts?.parent ?? null;
+
     const results = new Array<Selector>();
 
     // Utility to scan a directory and return all listed
@@ -292,10 +295,19 @@ export class DiskStorage extends Storage {
     const path = opts?.parent ? resolve(this.dir, opts.parent.path) : this.dir;
     if (!(await exists(path))) return results;
 
-    const paths = await scan(path);
-    for (const path of paths) {
-      if (!(await exists(resolve(path, 'db.sqlite')))) continue;
-      results.push(new Selector({ type: 'database', id: path, parent: opts?.parent }));
+    for (const { path: segment, name: type } of RESOURCE_TYPES) {
+      const prefix = parent ? `${parent.path}/${segment}/` : `${segment}/`;
+
+      // If the directory does not exist, return immediately.
+      if (!(await exists(resolve(this.dir, prefix)))) continue;
+
+      const resources = await scan(resolve(this.dir, prefix));
+
+      for (const resource of resources) {
+        if (!(await exists(resolve(this.dir, prefix, resource, 'db.sqlite')))) continue;
+
+        results.push(new Selector({ type, id: resource, parent: opts?.parent }));
+      }
     }
 
     this.logger?.info(

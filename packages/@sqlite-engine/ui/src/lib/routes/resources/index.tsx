@@ -70,9 +70,7 @@ export const ListResources = factory.createHandlers(
 
         <Body>
           {resources.length === 0 ? (
-            <div class='flex flex-col gap-4'>
-              <p class='text-gray-400 text-sm'>No resources found.</p>
-            </div>
+            <p class='text-gray-400 text-sm'>No Resources found.</p>
           ) : (
             <Table resources={resources} />
           )}

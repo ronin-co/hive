@@ -2,6 +2,7 @@ import { Button } from '@/lib/ui/button';
 import type { Selector } from '@sqlite-engine/sdk';
 import clsx from 'clsx';
 import type { FC } from 'hono/jsx';
+import { Link } from '@/lib/ui/link';
 
 export const Table: FC<{
   resources: Array<Selector>;
@@ -44,30 +45,30 @@ export const Table: FC<{
               class={clsx('px-2 py-2 font-medium text-gray-900 text-sm', {
                 'border-gray-200 border-b': index !== resources.length - 1,
               })}>
-              <a href={`/resources/${key}`}>{id}</a>
+              <Link href={`/resources/${key}`}>{id}</Link>
             </td>
 
             <td
-              class={clsx('px-2 py-2 text-gray-500 text-sm', {
+              class={clsx('px-2 py-2 text-gray-400 text-sm', {
                 'border-gray-200 border-b': index !== resources.length - 1,
               })}>
               {type.replace(type.charAt(0), type.charAt(0).toUpperCase())}
             </td>
 
             <td
-              class={clsx('px-2 py-2 text-gray-500 text-sm', {
+              class={clsx('px-2 py-2 text-gray-400 text-sm', {
                 'border-gray-200 border-b': index !== resources.length - 1,
               })}>
               {parent ? (
-                <a href={`/resources/${parent.key}`}>{parent.id}</a>
+                <Link href={`/resources/${parent.key}`}>{parent.id}</Link>
               ) : (
-                <span class='text-gray-500'>None</span>
+                <span class='text-gray-400'>None</span>
               )}
             </td>
 
             <td
               class={clsx(
-                'flex flex-row justify-end gap-2 px-2 py-2 text-gray-500 text-sm',
+                'flex flex-row justify-end gap-2 px-2 py-2 text-gray-400 text-sm',
                 {
                   'border-gray-200 border-b': index !== resources.length - 1,
                 },

@@ -1,6 +1,7 @@
 import { BunDriver } from '@sqlite-engine/bun-driver';
 import { ConsoleLogger } from '@sqlite-engine/console-logger';
-import { S3Storage } from '@sqlite-engine/s3-storage';
+// import { S3Storage } from '@sqlite-engine/s3-storage';
+import { DiskStorage } from '@sqlite-engine/disk-storage';
 import { Server } from '@sqlite-engine/server';
 import { Engine } from 'sqlite-engine';
 
@@ -31,21 +32,53 @@ const logger = new ConsoleLogger();
 
 const engine = await new Engine({
   logger,
-  storage: new S3Storage({
+  // storage: new S3Storage({
+  //   logger,
+  //   driver: new BunDriver(),
+  //   s3: {
+  //     host: process.env.S3_HOST!,
+  //     bucket: process.env.S3_BUCKET!,
+  //     accessKeyId: process.env.S3_ACCESS_KEY_ID!,
+  //     secretAccessKey: process.env.S3_SECRET_ACCESS_KEY!,
+  //   },
+  // }),
+  storage: new DiskStorage({
     logger,
     driver: new BunDriver(),
-    s3: {
-      host: process.env.S3_HOST!,
-      bucket: process.env.S3_BUCKET!,
-      accessKeyId: process.env.S3_ACCESS_KEY_ID!,
-      secretAccessKey: process.env.S3_SECRET_ACCESS_KEY!,
-    },
+    dir: '.state',
   }),
 }).start();
 
 const server = new Server({
   storage: engine.storage,
 });
+
+// for (let i = 0; i < 100; i++) {
+//   const db = new Selector({
+//     type: 'database',
+//     id: crypto.randomUUID(),
+//   });
+
+//   await engine.create(db);
+
+//   for (let j = 0; j < 10; j++) {
+//     engine.create(
+//       new Selector({
+//         type: 'snapshot',
+//         id: crypto.randomUUID(),
+//         parent: db,
+//       }),
+//     );
+
+//     engine.create(
+//       new Selector({
+//         type: 'branch',
+//         id: crypto.randomUUID(),
+//         parent: db,
+//       }),
+//     );
+//   }
+// }
 
 server.start();
 

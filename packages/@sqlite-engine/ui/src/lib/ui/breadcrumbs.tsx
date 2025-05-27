@@ -5,15 +5,13 @@ export interface Breadcrumb {
   href: string;
 }
 
-export const BreadcrumbItem: FC<Breadcrumb> = ({ label, href }) => {
-  return (
-    <a
-      class='text-gray-900 text-sm'
-      href={href}>
-      {label}
-    </a>
-  );
-};
+export const BreadcrumbItem: FC<Breadcrumb> = ({ label, href }) => (
+  <a
+    class='-mx-2 rounded-md px-2 py-1 text-neutral-900 text-sm transition-colors duration-300 hover:bg-neutral-200/50 hover:duration-0 dark:text-neutral-100 dark:hover:bg-neutral-800'
+    href={href}>
+    {label}
+  </a>
+);
 
 export const Breadcrumbs: FC<{ breadcrumbs: Array<Breadcrumb> }> = ({ breadcrumbs }) => {
   const crumbs: Array<Breadcrumb | null> =
@@ -22,7 +20,7 @@ export const Breadcrumbs: FC<{ breadcrumbs: Array<Breadcrumb> }> = ({ breadcrumb
       : breadcrumbs;
 
   return (
-    <div class='flex flex-row gap-3'>
+    <div class='flex flex-row items-center gap-3'>
       {crumbs.map((crumb, index) => (
         <>
           {crumb ? (
@@ -35,13 +33,15 @@ export const Breadcrumbs: FC<{ breadcrumbs: Array<Breadcrumb> }> = ({ breadcrumb
             <span
               // biome-ignore lint/suspicious/noArrayIndexKey: Required here.
               key={index}
-              class='text-gray-300 text-sm'>
+              class='text-neutral-400 text-sm dark:text-neutral-500'>
               ...
             </span>
           )}
 
           {index !== breadcrumbs.length - 1 && (
-            <span class='select-none text-gray-300 text-sm'>/</span>
+            <span class='select-none text-neutral-300 text-sm dark:text-neutral-500'>
+              /
+            </span>
           )}
         </>
       ))}

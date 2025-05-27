@@ -1,9 +1,13 @@
+import { formatBytes } from '@/lib/bytes';
 import { factory } from '@/lib/factory';
 import { auth } from '@/lib/middleware';
 import { Body } from '@/lib/ui/body';
 import { Button } from '@/lib/ui/button';
 import { Header } from '@/lib/ui/header';
 import { Layout } from '@/lib/ui/layout';
+import { Paragraph } from '@/lib/ui/paragraph';
+import { Section } from '@/lib/ui/section';
+import { type Stat, Stats } from '@/lib/ui/stats';
 import { Table } from '@/lib/ui/table';
 
 export const ListResources = factory.createHandlers(
@@ -14,6 +18,21 @@ export const ListResources = factory.createHandlers(
       parent: null,
       trace: c.get('trace'),
     });
+
+    const stats: Array<Stat> = [
+      {
+        name: 'Total',
+        value: resources.length,
+      },
+      {
+        name: 'Total State Size',
+        value: formatBytes(resources.length * 8192),
+      },
+      {
+        name: 'Total Metadata Size',
+        value: formatBytes(resources.length * 8),
+      },
+    ];
 
     return c.html(
       <Layout url={new URL(c.req.url)}>
@@ -69,11 +88,17 @@ export const ListResources = factory.createHandlers(
         />
 
         <Body>
-          {resources.length === 0 ? (
-            <p class='text-gray-400 text-sm'>No Resources found.</p>
-          ) : (
-            <Table resources={resources} />
-          )}
+          <Section title='Resources'>
+            <Stats stats={stats} />
+          </Section>
+
+          <Section>
+            {resources.length === 0 ? (
+              <Paragraph>No Resources found.</Paragraph>
+            ) : (
+              <Table resources={resources} />
+            )}
+          </Section>
         </Body>
       </Layout>,
     );

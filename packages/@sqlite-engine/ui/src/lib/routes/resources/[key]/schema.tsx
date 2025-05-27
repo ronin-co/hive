@@ -2,10 +2,11 @@ import { factory } from '@/lib/factory';
 import { auth } from '@/lib/middleware';
 import { resource } from '@/lib/middleware/lib/resource';
 import { Body } from '@/lib/ui/body';
+import type { Breadcrumb } from '@/lib/ui/breadcrumbs';
 import { Header } from '@/lib/ui/header';
 import { Layout } from '@/lib/ui/layout';
+import { Section } from '@/lib/ui/section';
 import type { Selector } from '@sqlite-engine/sdk';
-import type { Breadcrumb } from '@/lib/ui/breadcrumbs';
 
 export const GetResourceSchema = factory.createHandlers(
   resource(),
@@ -81,7 +82,7 @@ export const GetResourceSchema = factory.createHandlers(
         />
 
         <Body>
-          <p class='text-gray-400'>Resource</p>
+          <Section title='Database Schema' />
         </Body>
       </Layout>,
     );

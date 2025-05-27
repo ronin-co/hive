@@ -1,5 +1,7 @@
 import type { FC, PropsWithChildren } from 'hono/jsx';
 
-export const Body: FC<PropsWithChildren> = ({ children }) => {
-  return <div class='my-4 flex-1 overflow-y-auto px-6'>{children}</div>;
-};
+export const Body: FC<PropsWithChildren> = ({ children }) => (
+  <div class='mt-8 flex flex-1 flex-col items-center justify-start overflow-y-auto px-6 pb-36'>
+    <div class='flex w-full max-w-[80rem] flex-col gap-8'>{children}</div>
+  </div>
+);

@@ -1,8 +1,8 @@
 import { Button } from '@/lib/ui/button';
+import { Link } from '@/lib/ui/link';
 import type { Selector } from '@sqlite-engine/sdk';
 import clsx from 'clsx';
 import type { FC } from 'hono/jsx';
-import { Link } from '@/lib/ui/link';
 
 export const Table: FC<{
   resources: Array<Selector>;
@@ -13,25 +13,25 @@ export const Table: FC<{
         <tr>
           <th
             scope='col'
-            class='sticky top-0 z-10 border-gray-200 border-b-2 bg-white py-2 pr-3 pl-2 text-left font-medium text-gray-900 text-sm'>
+            class='sticky top-0 z-10 border-neutral-200 border-b-2 bg-white py-2 pr-3 pl-2 text-left font-medium text-neutral-900 text-sm dark:border-neutral-800 dark:bg-black dark:text-neutral-100'>
             ID
           </th>
 
           <th
             scope='col'
-            class='sticky top-0 z-10 border-gray-200 border-b-2 bg-white py-2 pr-3 pl-2 text-left font-medium text-gray-900 text-sm'>
+            class='sticky top-0 z-10 border-neutral-200 border-b-2 bg-white py-2 pr-3 pl-2 text-left font-medium text-neutral-900 text-sm dark:border-neutral-800 dark:bg-black dark:text-neutral-100'>
             Type
           </th>
 
           <th
             scope='col'
-            class='sticky top-0 z-10 border-gray-200 border-b-2 bg-white py-2 pr-3 pl-2 text-left font-medium text-gray-900 text-sm'>
+            class='sticky top-0 z-10 border-neutral-200 border-b-2 bg-white py-2 pr-3 pl-2 text-left font-medium text-neutral-900 text-sm dark:border-neutral-800 dark:bg-black dark:text-neutral-100'>
             Parent
           </th>
 
           <th
             scope='col'
-            class='sticky top-0 z-10 border-gray-200 border-b-2 bg-white'
+            class='sticky top-0 z-10 border-neutral-200 border-b-2 bg-white dark:border-neutral-800 dark:bg-black'
           />
         </tr>
       </thead>
@@ -40,41 +40,48 @@ export const Table: FC<{
         {resources.map(({ key, id, type, parent }, index) => (
           <tr
             key={key}
-            class='hover:bg-gray-50'>
+            class='transition-colors transition-colors duration-300 hover:bg-neutral-50 hover:duration-0 dark:hover:bg-neutral-900'>
             <td
-              class={clsx('px-2 py-2 font-medium text-gray-900 text-sm', {
-                'border-gray-200 border-b': index !== resources.length - 1,
-              })}>
+              class={clsx(
+                'px-2 py-2 font-medium text-neutral-900 text-sm dark:text-neutral-100',
+                {
+                  'border-neutral-200 border-b dark:border-neutral-800':
+                    index !== resources.length - 1,
+                },
+              )}>
               <Link href={`/resources/${key}`}>{id}</Link>
             </td>
 
             <td
-              class={clsx('px-2 py-2 text-gray-400 text-sm', {
-                'border-gray-200 border-b': index !== resources.length - 1,
+              class={clsx('px-2 py-2 text-neutral-400 text-sm dark:text-neutral-500', {
+                'border-neutral-200 border-b dark:border-neutral-800':
+                  index !== resources.length - 1,
               })}>
               {type.replace(type.charAt(0), type.charAt(0).toUpperCase())}
             </td>
 
             <td
-              class={clsx('px-2 py-2 text-gray-400 text-sm', {
-                'border-gray-200 border-b': index !== resources.length - 1,
+              class={clsx('px-2 py-2 text-neutral-400 text-sm dark:text-neutral-500', {
+                'border-neutral-200 border-b dark:border-neutral-800':
+                  index !== resources.length - 1,
               })}>
               {parent ? (
                 <Link href={`/resources/${parent.key}`}>{parent.id}</Link>
               ) : (
-                <span class='text-gray-400'>None</span>
+                'None'
               )}
             </td>
 
             <td
               class={clsx(
-                'flex flex-row justify-end gap-2 px-2 py-2 text-gray-400 text-sm',
+                'flex flex-row items-center justify-end gap-2 px-2 py-2 text-neutral-400 text-sm dark:text-neutral-500',
                 {
-                  'border-gray-200 border-b': index !== resources.length - 1,
+                  'border-neutral-200 border-b dark:border-neutral-800':
+                    index !== resources.length - 1,
                 },
               )}>
               <Button
-                href='/resources/create'
+                href={`/resources/${key}`}
                 icon={
                   <svg
                     aria-hidden='true'
@@ -82,13 +89,19 @@ export const Table: FC<{
                     width='16'
                     height='16'
                     viewBox='0 0 24 24'
+                    class='py-px'
                     fill='none'>
                     <path
-                      d='M14 2.5V4.80003C14 5.92013 14 6.48019 14.218 6.90801C14.4097 7.28433 14.7157 7.5903 15.092 7.78204C15.5198 8.00003 16.0799 8.00003 17.2 8.00003H19.5M12 11V17M12 17L14.5 14.5M12 17L9.5 14.5M20 10.3137V14C20 16.8003 20 18.2004 19.455 19.27C18.9757 20.2108 18.2108 20.9757 17.27 21.455C16.2004 22 14.8003 22 12 22V22C9.19974 22 7.79961 22 6.73005 21.455C5.78924 20.9757 5.02433 20.2108 4.54497 19.27C4 18.2004 4 16.8003 4 14V9.77817C4 7.18697 4 5.89136 4.46859 4.88663C4.96536 3.82147 5.82147 2.96536 6.88663 2.46859C7.89136 2 9.18697 2 11.7782 2V2C12.9105 2 13.4766 2 14.0113 2.11855C14.5806 2.24479 15.1235 2.46965 15.6153 2.78296C16.0772 3.07721 16.4775 3.47753 17.2782 4.27817L17.6569 4.65685C18.5216 5.52161 18.954 5.95399 19.2632 6.45858C19.5373 6.90594 19.7394 7.39366 19.8618 7.90384C20 8.47928 20 9.09076 20 10.3137Z'
-                      stroke='currentColor'
-                      stroke-width='2'
-                      stroke-linecap='round'
-                      stroke-linejoin='round'
+                      d='M11.5 7C12.875 7 14 5.875 14 4.5C14 3.125 12.875 2 11.5 2C10.125 2 9 3.125 9 4.5C9 5.875 10.125 7 11.5 7Z'
+                      fill='currentColor'
+                    />
+                    <path
+                      d='M11.5 9.5C10.125 9.5 9 10.625 9 12C9 13.375 10.125 14.5 11.5 14.5C12.875 14.5 14 13.375 14 12C14 10.625 12.875 9.5 11.5 9.5Z'
+                      fill='currentColor'
+                    />
+                    <path
+                      d='M9 19.5C9 18.125 10.125 17 11.5 17C12.875 17 14 18.125 14 19.5C14 20.875 12.875 22 11.5 22C10.125 22 9 20.875 9 19.5Z'
+                      fill='currentColor'
                     />
                   </svg>
                 }

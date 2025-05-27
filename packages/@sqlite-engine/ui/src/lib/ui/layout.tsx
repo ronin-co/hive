@@ -2,7 +2,9 @@ import { Sidebar } from '@/lib/ui/sidebar';
 import type { FC, PropsWithChildren } from 'hono/jsx';
 
 export const Layout: FC<PropsWithChildren<{ url: URL }>> = ({ children, url }) => (
-  <html lang='en'>
+  <html
+    lang='en'
+    class='bg-white dark:bg-black'>
     {/* biome-ignore lint/nursery/noHeadElement: Required. */}
     <head>
       <meta charset='UTF-8' />

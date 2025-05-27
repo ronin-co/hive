@@ -30,6 +30,27 @@ const ITEMS: Array<SidebarItem> = [
     ),
   },
   {
+    label: 'Server',
+    href: '/server',
+    icon: (
+      <svg
+        aria-hidden='true'
+        xmlns='http://www.w3.org/2000/svg'
+        width='16'
+        height='16'
+        viewBox='0 0 24 24'
+        fill='none'>
+        <path
+          d='M6 8L2 12L6 16M18 8L22 12L18 16M14 3L10 21'
+          stroke='currentColor'
+          stroke-width='2'
+          stroke-linecap='round'
+          stroke-linejoin='round'
+        />
+      </svg>
+    ),
+  },
+  {
     label: 'Storage',
     href: '/storage',
     icon: (
@@ -79,38 +100,39 @@ export const SidebarItem: FC<SidebarItem & { active: boolean }> = ({
   active,
 }) => (
   <a
-    class={clsx('flex flex-row items-center gap-2 rounded-md px-3 py-1.5 text-sm', {
-      'text-gray-800 hover:bg-gray-200 hover:text-gray-900': !active,
-      'bg-white text-gray-900 shadow-xs': active,
-    })}
+    class={clsx(
+      'flex flex-row items-center gap-2 rounded-lg border px-3 py-1.5 text-sm transition duration-300 hover:duration-0',
+      {
+        'border-transparent hover:bg-neutral-200 hover:text-neutral-900 dark:text-neutral-500 dark:hover:bg-neutral-800 dark:hover:text-neutral-100':
+          !active,
+        'border-neutral-200 bg-white text-neutral-900 shadow-xs dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-100 dark:shadow-xs':
+          active,
+      },
+    )}
     href={href}>
     {icon}
     {label}
   </a>
 );
 
-export const Sidebar: FC<{ url: URL }> = ({ url }) => {
-  return (
-    <div class='flex h-full flex-col gap-4 border-gray-200 border-r bg-gray-100 p-4'>
-      <a
-        class='font-medium text-xl'
-        href='/'>
-        sqlite-engine
-      </a>
+export const Sidebar: FC<{ url: URL }> = ({ url }) => (
+  <div class='flex h-full flex-col gap-4 border-neutral-200 border-r bg-neutral-100 p-4 dark:border-neutral-800 dark:bg-neutral-900'>
+    <a
+      class='px-2 font-medium text-neutral-900 text-xl dark:text-neutral-100'
+      href='/'>
+      sqlite-engine
+    </a>
 
-      <div class='flex flex-col gap-1.5'>
-        {ITEMS.map((item) => (
-          <SidebarItem
-            key={item.href}
-            active={
-              item.href === '/'
-                ? url.pathname === '/'
-                : url.pathname.startsWith(item.href)
-            }
-            {...item}
-          />
-        ))}
-      </div>
+    <div class='flex flex-col gap-1'>
+      {ITEMS.map((item) => (
+        <SidebarItem
+          key={item.href}
+          active={
+            item.href === '/' ? url.pathname === '/' : url.pathname.startsWith(item.href)
+          }
+          {...item}
+        />
+      ))}
     </div>
-  );
-};
+  </div>
+);

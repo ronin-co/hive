@@ -1,13 +1,36 @@
+import { formatBytes } from '@/lib/bytes';
 import { factory } from '@/lib/factory';
 import { auth } from '@/lib/middleware';
 import { Body } from '@/lib/ui/body';
 import { Header } from '@/lib/ui/header';
 import { Layout } from '@/lib/ui/layout';
+import { Section } from '@/lib/ui/section';
+import { type Stat, Stats } from '@/lib/ui/stats';
 
 export const GetInstanceDetails = factory.createHandlers(
   auth({ resource: null }),
 
-  (c) => {
+  async (c) => {
+    const resources = await c.env.storage.list({
+      parent: null,
+      trace: c.get('trace'),
+    });
+
+    const stats: Array<Stat> = [
+      {
+        name: 'Total',
+        value: resources.length,
+      },
+      {
+        name: 'Total State Size',
+        value: formatBytes(resources.length * 8192),
+      },
+      {
+        name: 'Total Metadata Size',
+        value: formatBytes(resources.length * 8),
+      },
+    ];
+
     return c.html(
       <Layout url={new URL(c.req.url)}>
         <Header
@@ -16,7 +39,9 @@ export const GetInstanceDetails = factory.createHandlers(
         />
 
         <Body>
-          <h1 class='font-medium text-2xl'>Overview</h1>
+          <Section title='Resources'>
+            <Stats stats={stats} />
+          </Section>
         </Body>
       </Layout>,
     );

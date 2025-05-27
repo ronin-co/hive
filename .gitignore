@@ -20,5 +20,8 @@ dist
 *.tsbuildinfo
 .cache
 
+# temporary state
+.state
+
 # Finder (MacOS) folder config
 .DS_Store

@@ -3,6 +3,7 @@ import { auth } from '@/lib/middleware';
 import { Body } from '@/lib/ui/body';
 import { Header } from '@/lib/ui/header';
 import { Layout } from '@/lib/ui/layout';
+import { Section } from '@/lib/ui/section';
 
 export const GetStorageDetails = factory.createHandlers(
   auth({ resource: null }),
@@ -16,7 +17,7 @@ export const GetStorageDetails = factory.createHandlers(
         />
 
         <Body>
-          <h1 class='font-medium text-2xl'>Storage</h1>
+          <Section title='Storage' />
         </Body>
       </Layout>,
     );

@@ -213,7 +213,7 @@ export class RemoteStorage extends Storage {
     this.state = config.state ?? null;
     this.onError = config.onError ?? null;
 
-    this.api = apiClient(this.remote.host);
+    this.api = apiClient(`${this.remote.host}/api`);
 
     if (this.state) {
       this.ws = new WebSocketClient<

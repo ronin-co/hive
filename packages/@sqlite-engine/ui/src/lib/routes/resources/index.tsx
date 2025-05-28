@@ -4,11 +4,13 @@ import { auth } from '@/lib/middleware';
 import { Body } from '@/lib/ui/body';
 import { Button } from '@/lib/ui/button';
 import { Header } from '@/lib/ui/header';
+import { DownloadIcon, FilterIcon, PlusIcon, SchemaIcon } from '@/lib/ui/icon';
 import { Layout } from '@/lib/ui/layout';
+import { Link } from '@/lib/ui/link';
+import { Cell, List, Row } from '@/lib/ui/list';
 import { Paragraph } from '@/lib/ui/paragraph';
 import { Section } from '@/lib/ui/section';
 import { type Stat, Stats } from '@/lib/ui/stats';
-import { Table } from '@/lib/ui/table';
 
 export const ListResources = factory.createHandlers(
   auth({ resource: null }),
@@ -32,6 +34,10 @@ export const ListResources = factory.createHandlers(
         name: 'Total Metadata Size',
         value: formatBytes(resources.length * 8),
       },
+      {
+        name: 'Total Metadata Size',
+        value: formatBytes(resources.length * 8),
+      },
     ];
 
     return c.html(
@@ -43,44 +49,13 @@ export const ListResources = factory.createHandlers(
             <div class='flex flex-row gap-2'>
               <Button
                 href='/resources/create'
-                icon={
-                  <svg
-                    aria-hidden='true'
-                    xmlns='http://www.w3.org/2000/svg'
-                    width='16'
-                    height='16'
-                    viewBox='0 0 24 24'
-                    fill='none'>
-                    <path
-                      d='M3 6H21M6 12H18M10 18H14'
-                      stroke='currentColor'
-                      stroke-width='2'
-                      stroke-linecap='round'
-                    />
-                  </svg>
-                }>
+                icon={<FilterIcon />}>
                 Filter
               </Button>
 
               <Button
                 href='/resources/create'
-                icon={
-                  <svg
-                    aria-hidden='true'
-                    xmlns='http://www.w3.org/2000/svg'
-                    width='16'
-                    height='16'
-                    viewBox='0 0 24 24'
-                    fill='none'>
-                    <path
-                      d='M5 12H12M19 12H12M12 12V5M12 12V19'
-                      stroke='currentColor'
-                      stroke-width='2'
-                      stroke-linecap='round'
-                      stroke-linejoin='round'
-                    />
-                  </svg>
-                }>
+                icon={<PlusIcon />}>
                 New
               </Button>
             </div>
@@ -96,7 +71,48 @@ export const ListResources = factory.createHandlers(
             {resources.length === 0 ? (
               <Paragraph>No Resources found.</Paragraph>
             ) : (
-              <Table resources={resources} />
+              <List header={['ID', 'Type', 'Parent', 'Size', null]}>
+                {resources.map((resource) => (
+                  <Row key={resource.key}>
+                    <Cell compact={true}>
+                      <Link href={`/resources/${resource.key}`}>{resource.id}</Link>
+                    </Cell>
+
+                    <Cell compact={true}>
+                      {resource.type.replace(
+                        resource.type.charAt(0),
+                        resource.type.charAt(0).toUpperCase(),
+                      )}
+                    </Cell>
+
+                    <Cell compact={true}>
+                      {resource.parent ? (
+                        <Link href={`/resources/${resource.parent.key}`}>
+                          {resource.parent.id}
+                        </Link>
+                      ) : (
+                        'None'
+                      )}
+                    </Cell>
+
+                    <Cell compact={true}>{formatBytes(8192)}</Cell>
+
+                    <Cell
+                      compact={true}
+                      class='flex flex-row justify-end gap-2'>
+                      <Button
+                        href={`/resources/${resource.key}/schema`}
+                        icon={<SchemaIcon />}
+                      />
+
+                      <Button
+                        href={`/resources/${resource.key}`}
+                        icon={<DownloadIcon />}
+                      />
+                    </Cell>
+                  </Row>
+                ))}
+              </List>
             )}
           </Section>
         </Body>

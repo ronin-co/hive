@@ -26,6 +26,10 @@ export const GetInstanceDetails = factory.createHandlers(
         value: formatBytes(resources.length * 8192),
       },
       {
+        name: 'Total Log Size',
+        value: formatBytes(resources.length * 8),
+      },
+      {
         name: 'Total Metadata Size',
         value: formatBytes(resources.length * 8),
       },

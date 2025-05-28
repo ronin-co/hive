@@ -11,7 +11,7 @@ export interface Stat {
 export const Stats: FC<{
   stats: Array<Stat>;
 }> = ({ stats }) => (
-  <dl class='grid max-w-3xl grid-cols-1 gap-px sm:grid-cols-2 lg:grid-cols-3'>
+  <dl class='grid max-w-5xl grid-cols-1 gap-px sm:grid-cols-2 lg:grid-cols-4'>
     {stats.map((stat, index) => (
       <div
         key={stat.name}
@@ -23,7 +23,7 @@ export const Stats: FC<{
             'pr-0 pl-4': index === stats.length - 1,
           },
         )}>
-        <dt class='text-neutral-400 text-sm/6 dark:text-neutral-500'>{stat.name}</dt>
+        <dt class='text-neutral-500 text-sm/6 dark:text-neutral-500'>{stat.name}</dt>
 
         <dd class='w-full flex-none font-medium text-3xl/10 text-neutral-900 tracking-tight dark:text-neutral-100'>
           {stat.value}

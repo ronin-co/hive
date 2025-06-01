@@ -23,7 +23,7 @@
     "@types/bun": "latest",
     "get-port": "7.1.0",
     "tsup": "8.5.0",
-    "turbo": "2.5.3"
+    "turbo": "2.5.4"
   },
   "peerDependencies": {
     "typescript": "5.8.3"

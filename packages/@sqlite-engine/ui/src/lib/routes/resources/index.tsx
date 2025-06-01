@@ -12,7 +12,7 @@ import { Paragraph } from '@/lib/ui/paragraph';
 import { Section } from '@/lib/ui/section';
 import { type Stat, Stats } from '@/lib/ui/stats';
 
-export const ListResources = factory.createHandlers(
+export const ResourceList = factory.createHandlers(
   auth({ resource: null }),
 
   async (c) => {

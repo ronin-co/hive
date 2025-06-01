@@ -24,7 +24,7 @@ export const Header: FC<{
         <Breadcrumbs breadcrumbs={breadcrumbs} />
 
         {menu && (
-          <div class='mt-3 flex flex-row gap-4'>
+          <div class='mt-3 flex flex-row gap-5'>
             {menu.map((item) => (
               <a
                 key={item.href}

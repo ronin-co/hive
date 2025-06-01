@@ -1,4 +1,4 @@
-import { DatabaseIcon, HomeIcon, ServerIcon, StorageIcon } from '@/lib/ui/icon';
+import { AuthIcon, DatabaseIcon, HomeIcon } from '@/lib/ui/icon';
 import clsx from 'clsx';
 import type { Child, FC } from 'hono/jsx';
 
@@ -6,43 +6,21 @@ interface SidebarItem {
   children: Child;
   href: string;
   icon: Child;
+  active: boolean;
 }
-
-const ITEMS: Array<SidebarItem> = [
-  {
-    children: 'Overview',
-    href: '/',
-    icon: <HomeIcon />,
-  },
-  {
-    children: 'Server',
-    href: '/server',
-    icon: <ServerIcon />,
-  },
-  {
-    children: 'Storage',
-    href: '/storage',
-    icon: <StorageIcon />,
-  },
-  {
-    children: 'Resources',
-    href: '/resources',
-    icon: <DatabaseIcon />,
-  },
-];
 
 export const SidebarItem: FC<{
   children?: Child;
   href: string;
   icon?: Child;
-  active?: boolean;
-}> = ({ children, href, icon, active = false }) => (
+  active: boolean;
+}> = ({ children, href, icon, active }) => (
   <a
     href={href}
     class={clsx(
       'inline-block rounded-[8px] p-px transition duration-300 hover:duration-0',
       {
-        'bg-gradient-to-b from-neutral-100 to-neutral-300 hover:brightness-90 active:brightness-80 dark:from-neutral-600 dark:from-neutral-900 dark:to-neutral-900 dark:to-neutral-900 dark:text-neutral-100':
+        'bg-gradient-to-b from-neutral-200 to-neutral-300 hover:brightness-95 active:brightness-90 dark:from-neutral-600 dark:from-neutral-900 dark:to-neutral-900 dark:to-neutral-900 dark:text-neutral-100 dark:active:brightness-80 dark:hover:brightness-160':
           active,
         'bg-transparent text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900 hover:brightness-95 active:brightness-90 dark:hover:bg-neutral-800 dark:hover:text-neutral-100':
           !active,
@@ -50,7 +28,7 @@ export const SidebarItem: FC<{
     )}>
     <span
       class={clsx('block rounded-[7px] p-px', {
-        'bg-gradient-to-b from-neutral-50 to-neutral-100 shadow shadow-black/40 dark:from-neutral-600 dark:to-neutral-800':
+        'bg-gradient-to-b from-neutral-50 to-neutral-100 shadow shadow-neutral-900/10 dark:from-neutral-600 dark:to-neutral-800':
           active,
         'bg-transparent': !active,
       })}>
@@ -69,24 +47,68 @@ export const SidebarItem: FC<{
   </a>
 );
 
-export const Sidebar: FC<{ url: URL }> = ({ url }) => (
-  <div class='flex h-full flex-col gap-4 border-neutral-200 border-r bg-neutral-100 p-4 dark:border-neutral-800 dark:bg-neutral-900'>
-    <a
-      class='px-2 font-medium text-neutral-900 text-xl dark:text-neutral-100'
-      href='/'>
-      sqlite-engine
-    </a>
+export const Sidebar: FC<{ url: URL }> = ({ url }) => {
+  const active = (href: string) =>
+    href === '/' ? url.pathname === '/' : url.pathname.startsWith(href);
 
-    <div class='flex flex-col gap-1'>
-      {ITEMS.map(({ href, icon, children }) => (
-        <SidebarItem
-          key={href}
-          href={href}
-          icon={icon}
-          active={href === '/' ? url.pathname === '/' : url.pathname.startsWith(href)}>
-          {children}
-        </SidebarItem>
-      ))}
+  const ITEMS: Array<SidebarItem> = [
+    {
+      children: 'Overview',
+      href: '/',
+      active: active('/'),
+      icon: <HomeIcon fill={active('/')} />,
+    },
+    {
+      children: 'Resources',
+      href: '/resources',
+      active: active('/resources'),
+      icon: <DatabaseIcon fill={active('/resources')} />,
+    },
+    // {
+    //   children: 'Storage',
+    //   href: '/storage',
+    //   active: active('/storage'),
+    //   icon: <StorageIcon fill={active('/storage')} />,
+    // },
+    {
+      children: 'Auth',
+      href: '/auth',
+      active: active('/auth'),
+      icon: <AuthIcon fill={active('/auth')} />,
+    },
+    // {
+    //   children: 'Server',
+    //   href: '/server',
+    //   active: active('/server'),
+    //   icon: <ServerIcon fill={active('/server')} />,
+    // },
+  ];
+
+  return (
+    <div class='flex h-full flex-col border-neutral-200 border-r bg-neutral-100 dark:border-neutral-800 dark:bg-neutral-900'>
+      <div class='border-neutral-200 border-b p-4 dark:border-neutral-800'>
+        <a
+          class='ml-2 font-medium text-neutral-900 text-xl dark:text-neutral-100'
+          href='/'>
+          Hive
+        </a>
+      </div>
+
+      <div class='flex h-full flex-col gap-4 p-4'>
+        <div class='flex flex-col gap-1'>
+          {ITEMS.map(({ href, icon, children }) => (
+            <SidebarItem
+              key={href}
+              href={href}
+              icon={icon}
+              active={
+                href === '/' ? url.pathname === '/' : url.pathname.startsWith(href)
+              }>
+              {children}
+            </SidebarItem>
+          ))}
+        </div>
+      </div>
     </div>
-  </div>
-);
+  );
+};

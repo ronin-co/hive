@@ -3,27 +3,29 @@ import { factory } from '@/lib/factory';
 import { auth } from '@/lib/middleware';
 import { resource } from '@/lib/middleware/lib/resource';
 import { Body } from '@/lib/ui/body';
+import { Bold } from '@/lib/ui/bold';
 import type { Breadcrumb } from '@/lib/ui/breadcrumbs';
 import { Button } from '@/lib/ui/button';
 import { Header } from '@/lib/ui/header';
-import { Layout } from '@/lib/ui/layout';
-import { Link } from '@/lib/ui/link';
-import { Paragraph } from '@/lib/ui/paragraph';
-import { Section } from '@/lib/ui/section';
-import type { Selector } from '@sqlite-engine/sdk';
-import { Bold } from '~/src/lib/ui/bold';
 import {
+  ConsoleIcon,
   DatabaseIcon,
   DownloadIcon,
   EditIcon,
+  HistoryIcon,
   JsonIcon,
   OverviewIcon,
   ReplaceIcon,
   SchemaIcon,
-} from '~/src/lib/ui/icon';
-import { Cell, List, Row } from '~/src/lib/ui/list';
+} from '@/lib/ui/icon';
+import { Layout } from '@/lib/ui/layout';
+import { Link } from '@/lib/ui/link';
+import { Cell, List, Row } from '@/lib/ui/list';
+import { Paragraph } from '@/lib/ui/paragraph';
+import { Section } from '@/lib/ui/section';
+import type { Selector } from '@sqlite-engine/sdk';
 
-export const GetResourceDetails = factory.createHandlers(
+export const ResourceDetails = factory.createHandlers(
   resource(),
 
   (c, next) => auth({ resource: c.get('resource')! })(c, next),
@@ -60,9 +62,19 @@ export const GetResourceDetails = factory.createHandlers(
               icon: <OverviewIcon />,
             },
             {
+              label: 'Log',
+              href: `/resources/${resource.key}/log`,
+              icon: <HistoryIcon />,
+            },
+            {
               label: 'Schema',
               href: `/resources/${resource.key}/schema`,
               icon: <SchemaIcon />,
+            },
+            {
+              label: 'Console',
+              href: `/resources/${resource.key}/console`,
+              icon: <ConsoleIcon />,
             },
           ]}
         />
@@ -132,14 +144,8 @@ export const GetResourceDetails = factory.createHandlers(
 
                             <Bold>metadata.json</Bold>
 
-                            <div class='relative'>
-                              <span class='shrink-0 text-neutral-500 text-xs opacity-100 transition duration-300 group-hover:select-none group-hover:opacity-0 dark:text-neutral-500'>
-                                {formatBytes(size)}
-                              </span>
-
-                              <span class='absolute top-0 left-0 shrink-0 text-neutral-500 text-xs opacity-0 transition duration-300 group-hover:opacity-100 dark:text-neutral-500'>
-                                {hash}
-                              </span>
+                            <div class='relative text-neutral-500 text-xs dark:text-neutral-500'>
+                              {formatBytes(size)}
                             </div>
                           </span>
                         </Cell>

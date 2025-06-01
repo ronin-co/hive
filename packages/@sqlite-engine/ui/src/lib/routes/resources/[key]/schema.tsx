@@ -4,12 +4,12 @@ import { resource } from '@/lib/middleware/lib/resource';
 import { Body } from '@/lib/ui/body';
 import type { Breadcrumb } from '@/lib/ui/breadcrumbs';
 import { Header } from '@/lib/ui/header';
+import { ConsoleIcon, HistoryIcon, OverviewIcon, SchemaIcon } from '@/lib/ui/icon';
 import { Layout } from '@/lib/ui/layout';
 import { Section } from '@/lib/ui/section';
 import type { Selector } from '@sqlite-engine/sdk';
-import { OverviewIcon, SchemaIcon } from '~/src/lib/ui/icon';
 
-export const GetResourceSchema = factory.createHandlers(
+export const ResourceDatabaseSchema = factory.createHandlers(
   resource(),
 
   (c, next) => auth({ resource: c.get('resource')! })(c, next),
@@ -42,9 +42,19 @@ export const GetResourceSchema = factory.createHandlers(
               icon: <OverviewIcon />,
             },
             {
+              label: 'Log',
+              href: `/resources/${resource.key}/log`,
+              icon: <HistoryIcon />,
+            },
+            {
               label: 'Schema',
               href: `/resources/${resource.key}/schema`,
               icon: <SchemaIcon />,
+            },
+            {
+              label: 'Console',
+              href: `/resources/${resource.key}/console`,
+              icon: <ConsoleIcon />,
             },
           ]}
         />

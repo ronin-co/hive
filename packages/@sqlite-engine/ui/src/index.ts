@@ -1,13 +1,16 @@
 import { factory } from '@/lib/factory';
 import { ErrorHandler, NotFoundHandler, logging, tracing } from '@/lib/middleware';
-import { GetInstanceDetails } from '@/lib/routes';
-import { ListResources } from '@/lib/routes/resources';
-import { GetResourceDetails } from '@/lib/routes/resources/[key]';
-import { GetResourceSchema } from '@/lib/routes/resources/[key]/schema';
+import { InstanceDetails } from '@/lib/routes';
+import { ResourceList } from '@/lib/routes/resources';
+import { ResourceDetails } from '@/lib/routes/resources/[key]';
+import { ResourceDatabaseConsole } from '@/lib/routes/resources/[key]/console';
+import { ResourceLog } from '@/lib/routes/resources/[key]/log';
+import { ResourceDatabaseSchema } from '@/lib/routes/resources/[key]/schema';
 import { CreateResource } from '@/lib/routes/resources/create';
-import { GetServerDetails } from '@/lib/routes/server';
-import { GetStorageDetails } from '@/lib/routes/storage';
+import { ServerDetails } from '@/lib/routes/server';
+import { StorageDetails } from '@/lib/routes/storage';
 import { timing } from 'hono/timing';
+import { AuthDetails } from '~/src/lib/routes/auth/index';
 
 export * from '@/lib/factory';
 export * from '@/lib/middleware';
@@ -20,15 +23,18 @@ export const ui = factory
   .use(tracing())
   .use(logging())
 
-  .get('/', ...GetInstanceDetails)
+  .get('/', ...InstanceDetails)
 
-  .get('/server', ...GetServerDetails)
-  .get('/storage', ...GetStorageDetails)
+  .get('/server', ...ServerDetails)
+  .get('/auth', ...AuthDetails)
+  .get('/storage', ...StorageDetails)
 
-  .get('/resources', ...ListResources)
+  .get('/resources', ...ResourceList)
   .get('/resources/create', ...CreateResource)
-  .get('/resources/:key{.*?}/schema', ...GetResourceSchema)
-  .get('/resources/:key{.*?}', ...GetResourceDetails)
+  .get('/resources/:key{.*?}/schema', ...ResourceDatabaseSchema)
+  .get('/resources/:key{.*?}/console', ...ResourceDatabaseConsole)
+  .get('/resources/:key{.*?}/log', ...ResourceLog)
+  .get('/resources/:key{.*?}', ...ResourceDetails)
 
   .notFound(NotFoundHandler)
   .onError(ErrorHandler);

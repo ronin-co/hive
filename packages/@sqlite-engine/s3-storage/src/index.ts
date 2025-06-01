@@ -32,12 +32,21 @@ import {
   type Trace,
   isWrite,
 } from '@sqlite-engine/sdk';
+import { resolve } from 'node:path';
 
 export type S3StorageConfig = {
   /**
    * S3 configuration.
    */
   s3: S3ClientConfig;
+
+  /**
+   * Path to the directory in which to Database contents are cached on Disk.
+   *
+   * Either an absolute path or a path relative to the current
+   * working directory.
+   */
+  dir: string;
 
   /**
    * `Driver` instance to use for creating `Binding` instances for
@@ -94,6 +103,11 @@ export class S3Storage extends Storage {
    * `S3Client` instance to use for interacting with the S3 API.
    */
   private readonly client: S3Client;
+
+  /**
+   * Path to the directory in which to Database contents are cached on Disk.
+   */
+  private readonly dir: string;
 
   /**
    * `Driver` instance to use for creating `Binding` instances for
@@ -156,6 +170,7 @@ export class S3Storage extends Storage {
     super();
 
     this.driver = config.driver;
+    this.dir = resolve(config.dir);
     this.logger = config.logger ?? null;
     this.events = config.events ?? null;
     this.maxUnsyncedModifications = config.maxUnsyncedModifications ?? 1_000;

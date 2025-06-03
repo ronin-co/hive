@@ -1,10 +1,8 @@
-import type { Binding } from '@/lib/binding';
+import type { Connection } from '@/lib/connection';
 import type { Trace } from '@/lib/operation';
-import type { Selector } from '@/lib/selector';
 
 /**
- * A `Driver` is responsible for creating and managing local stateful `Binding`
- * instances for `Database`, `Snapshot` and `Branch` instances.
+ * A `Driver` wraps a runtime-specific implementation of SQLite.
  */
 export abstract class Driver {
   /**
@@ -34,41 +32,32 @@ export abstract class Driver {
   }): Promise<Driver>;
 
   /**
-   * Create a `Binding` instance for the requested Resource.
+   * Open a `Connection` for an SQLite Database.
    *
    * @example ```ts
-   * // `Binding` instance with contents persisted in-memory.
-   *
-   * const db = new DatabaseDescriptor({ id: 'small-database' });
-   * const binary = await fetch('https://northwind.co/bin/10_000').then(res => res.arrayBuffer());
-   *
-   * const binding = await driver.bind(db, binary);
+   * // In-memory SQLite Database.
+   * const db = await driver.open(<Uint8Array>);
    * ```
    *
    * @example ```ts
-   * // `Binding` instance with contents persisted on disk.
-   *
-   * const db = new DatabaseDescriptor({ id: 'big-database' });
-   *
-   * await fetch('https://northwind.co/bin/1_000_000')
-   *   .then(res => res.arrayBuffer())
-   *   .then(binary => writeFile(db.path, binary));
-   *
-   * const binding = await driver.bind(db, db.path);
+   * // SQLite Database persisted on disk.
+   * const db = await driver.open(db.path);
    * ```
    *
-   * @param selector Selector of the Resource to create a `Binding`
-   * instance for.
-   * @param contents Contents to initialize the `Binding` instance with.
-   * Either a `Uint8Array`, if the binary contents of the Binding are managed
-   * in-memory or a `string` representing the path to open the contents from.
-   * @param opts Additional options for creating the `Binding` instance.
+   * @param contents Contents to open the `Connection` instance with.
+   * @param opts Additional options for creating the `Connection` instance.
    *
-   * @returns Promise resolving with a `Binding` instance for the Resource.
+   * @returns Promise resolving a `Connection` instance.
+   *
+   * @throws `Error` if the provided binary contents are not a valid
+   * SQLite Database.
+   *
+   * @throws `Error` if no Database is found at the specified path.
    */
-  public abstract bind: (
-    selector: Selector,
+  public abstract open: (
     contents: Uint8Array | string,
-    opts: { disk?: boolean; trace?: Trace | null | undefined },
-  ) => Promise<Binding>;
+    opts?: {
+      trace?: Trace | null | undefined;
+    },
+  ) => Promise<Connection>;
 }

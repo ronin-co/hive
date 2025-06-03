@@ -14,7 +14,8 @@
     "zod": "3.24.4"
   },
   "devDependencies": {
-    "@types/bun": "latest"
+    "@types/bun": "latest",
+    "@sqlite-engine/streams": "workspace:*"
   },
   "peerDependencies": {
     "typescript": "5.8.3"
@@ -41,9 +42,9 @@
       "import": "./dist/query.js",
       "types": "./dist/query.d.ts"
     },
-    "./binding": {
-      "import": "./dist/binding.js",
-      "types": "./dist/binding.d.ts"
+    "./connection": {
+      "import": "./dist/connection.js",
+      "types": "./dist/connection.d.ts"
     },
     "./driver": {
       "import": "./dist/driver.js",

@@ -61,8 +61,11 @@ export const byteStreamToBinary = async (stream: ByteStream): Promise<Uint8Array
   const binary = new Uint8Array(stream.length);
   let processed = 0;
 
+  console.log('reader', reader);
+
   while (true) {
     const { value, done } = await reader.read();
+    console.log({ value, done });
     if (done) break;
 
     if (value) {

@@ -11,7 +11,7 @@ export default defineConfig(() => ({
     errors: 'src/lib/errors/index.ts',
     events: 'src/lib/events/index.ts',
     query: 'src/lib/query/index.ts',
-    binding: 'src/lib/binding.ts',
+    connection: 'src/lib/connection.ts',
     driver: 'src/lib/driver.ts',
     logger: 'src/lib/logger.ts',
     operation: 'src/lib/operation.ts',

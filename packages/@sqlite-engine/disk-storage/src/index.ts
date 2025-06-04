@@ -21,6 +21,7 @@ import {
   Operation,
   type Query,
   Resource,
+  RESOURCE_TYPES,
   ResourceExistsError,
   ResourceGetContentsEvent,
   ResourceGetHashEvent,
@@ -316,6 +317,7 @@ export class DiskStorage extends Storage {
     return res;
   }
 
+  // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: Negligible.
   public async list(opts?: {
     parent?: Selector | Resource | null | undefined;
     trace?: Trace | null | undefined;
@@ -329,6 +331,10 @@ export class DiskStorage extends Storage {
     const parent =
       opts?.parent instanceof Resource ? opts?.parent.selector : opts?.parent;
 
+    // Check if the parent exists.
+    if (parent && !(await exists(resolve(this.dir, parent.path))))
+      throw new ResourceNotFoundError(parent);
+
     const results = new Array<Selector>();
 
     // Utility to scan a directory and return all listed
@@ -340,10 +346,19 @@ export class DiskStorage extends Storage {
     const path = parent ? resolve(this.dir, parent.path) : this.dir;
     if (!(await exists(path))) return results;
 
-    const paths = await scan(path);
-    for (const path of paths) {
-      if (!(await exists(resolve(path, 'db.sqlite')))) continue;
-      results.push(new Selector({ type: 'database', id: path, parent: opts?.parent }));
+    for (const { path: segment, name: type } of RESOURCE_TYPES) {
+      const prefix = parent ? `${parent.path}/${segment}/` : `${segment}/`;
+
+      // If the directory does not exist, return immediately.
+      if (!(await exists(resolve(this.dir, prefix)))) continue;
+
+      const resources = await scan(resolve(this.dir, prefix));
+
+      for (const resource of resources) {
+        if (!(await exists(resolve(this.dir, prefix, resource, 'db.sqlite')))) continue;
+
+        results.push(new Selector({ type, id: resource, parent: opts?.parent }));
+      }
     }
 
     this.logger?.info(
@@ -558,7 +573,6 @@ export class DiskStorage extends Storage {
     if (!(await exists(file))) throw new ResourceNotFoundError(resource);
 
     const connection = await this.driver.open(file, { trace });
-
     const contents = await connection.getContents();
 
     await connection.close();
@@ -603,7 +617,7 @@ export class DiskStorage extends Storage {
     const file = resolve(this.dir, resource.path, 'db.sqlite');
 
     // Check if the Resource exists.
-    if (!(await exists(file))) throw new ResourceNotFoundError(resource);
+    if (!(await this.has(resource, { trace }))) throw new ResourceNotFoundError(resource);
 
     // Write the contents to a temporary file on disk.
     const tmp = crypto.randomUUID();
@@ -617,7 +631,7 @@ export class DiskStorage extends Storage {
         const stream = createWriteStream(tmpFile);
 
         await pipeline(
-          Readable.fromWeb(contents as unknown as WebReadableStream),
+          Readable.fromWeb(contents.stream as unknown as WebReadableStream),
           stream,
         );
 
@@ -793,6 +807,10 @@ export class DiskStorage extends Storage {
     });
 
     const resource = selector instanceof Resource ? selector.selector : selector;
+
+    // Check if the Resource exists.
+    if (!(await exists(resolve(this.dir, resource.path, 'db.sqlite'))))
+      throw new ResourceNotFoundError(resource);
 
     const file = resolve(this.dir, resource.path, 'db.sqlite');
 

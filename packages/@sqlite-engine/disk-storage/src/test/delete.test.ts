@@ -1,0 +1,130 @@
+import { describe, expect, test } from 'bun:test';
+import { DiskStorage } from '@/index';
+import { BunDriver } from '@sqlite-engine/bun-driver';
+import {
+  Resource,
+  ResourceNotFoundError,
+  SQLITE_FIXTURE,
+  Selector,
+} from '@sqlite-engine/sdk';
+import { resolve } from 'node:path';
+import { rm } from 'node:fs/promises';
+
+describe('DiskStorage', () => {
+  test('delete(Selector)', async () => {
+    const tmpDir = resolve('.test', crypto.randomUUID());
+
+    try {
+      // Setup -------------------------------------------------------------------
+
+      const storage = new DiskStorage({
+        driver: new BunDriver(),
+        dir: tmpDir,
+      });
+
+      await storage.start();
+
+      const selector = new Selector({
+        type: 'database',
+        id: crypto.randomUUID(),
+      });
+
+      await storage.create(selector, SQLITE_FIXTURE);
+
+      // Test --------------------------------------------------------------------
+
+      // Ensure that `storage.delete(selector)` resolves.
+      await storage.delete(selector);
+    } finally {
+      await rm(tmpDir, { recursive: true });
+    }
+  });
+
+  test('delete(Selector (non-existing))', async () => {
+    const tmpDir = resolve('.test', crypto.randomUUID());
+
+    try {
+      // Setup -------------------------------------------------------------------
+
+      const storage = new DiskStorage({
+        driver: new BunDriver(),
+        dir: tmpDir,
+      });
+
+      await storage.start();
+
+      // Test --------------------------------------------------------------------
+
+      const selector = new Selector({
+        type: 'database',
+        id: crypto.randomUUID(),
+      });
+
+      // Assert that `storage.delete(selector)` throws a `ResourceNotFoundError`.
+      expect(storage.delete(selector)).rejects.toThrow(ResourceNotFoundError);
+    } finally {
+      await rm(tmpDir, { recursive: true });
+    }
+  });
+
+  test('delete(Resource)', async () => {
+    const tmpDir = resolve('.test', crypto.randomUUID());
+
+    try {
+      // Setup -------------------------------------------------------------------
+
+      const storage = new DiskStorage({
+        driver: new BunDriver(),
+        dir: tmpDir,
+      });
+
+      await storage.start();
+
+      const selector = new Selector({
+        type: 'database',
+        id: crypto.randomUUID(),
+      });
+
+      const resource = await storage.create(selector, SQLITE_FIXTURE);
+
+      // Test --------------------------------------------------------------------
+
+      // Ensure that `storage.delete(resource)` resolves.
+      await storage.delete(resource);
+    } finally {
+      await rm(tmpDir, { recursive: true });
+    }
+  });
+
+  test('delete(Resource (non-existing))', async () => {
+    const tmpDir = resolve('.test', crypto.randomUUID());
+
+    try {
+      // Setup -------------------------------------------------------------------
+
+      const storage = new DiskStorage({
+        driver: new BunDriver(),
+        dir: tmpDir,
+      });
+
+      await storage.start();
+
+      // Test --------------------------------------------------------------------
+
+      const selector = new Selector({
+        type: 'database',
+        id: crypto.randomUUID(),
+      });
+
+      const resource = new Resource({
+        selector,
+        storage,
+      });
+
+      // Assert that `storage.delete(resource)` throws a `ResourceNotFoundError`.
+      expect(storage.delete(resource)).rejects.toThrow(ResourceNotFoundError);
+    } finally {
+      await rm(tmpDir, { recursive: true });
+    }
+  });
+});

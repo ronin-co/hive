@@ -1,16 +1,20 @@
 /**
- * Simple wrapper around a `ReadableStream` that provides a total length of the
- * streamed binary data.
+ * Simple wrapper around a `ReadableStream` that contains the total length of
+ * the streamed binary data.
  */
-export class ByteStream extends ReadableStream<Uint8Array> {
+export class ByteStream {
+  /**
+   * Underlying `ReadableStream` instance.
+   */
+  public readonly stream: ReadableStream<Uint8Array>;
+
   /**
    * Total length of the stream in bytes.
    */
   public readonly length: number;
 
-  constructor(src: UnderlyingSource<Uint8Array>, opts: { length: number }) {
-    super(src);
-
+  constructor(stream: ReadableStream<Uint8Array>, opts: { length: number }) {
+    this.stream = stream;
     this.length = opts.length;
   }
 }
@@ -19,35 +23,11 @@ export class ByteStream extends ReadableStream<Uint8Array> {
  * Convert a `Uint8Array` to a `ByteStream`.
  *
  * @param binary `Uint8Array` to convert.
- * @param opts Options for the conversion.
- * @param opts.chunk Size of the chunks to emit. Defaults to 1MB.
  *
  * @returns A `ByteStream` that emits the `Uint8Array` chunks.
  */
-export const binaryToByteStream = (
-  binary: Uint8Array,
-  opts?: { chunk?: number },
-): ByteStream => {
-  let offset = 0;
-  const chunkSize = opts?.chunk ?? 1024 * 1024;
-
-  return new ByteStream(
-    {
-      pull(controller) {
-        if (offset >= binary.byteLength) {
-          controller.close();
-          return;
-        }
-
-        const end = Math.min(offset + chunkSize, binary.byteLength);
-
-        controller.enqueue(binary.subarray(offset, end));
-        offset = end;
-      },
-    },
-    { length: binary.length },
-  );
-};
+export const binaryToByteStream = (binary: Uint8Array): ByteStream =>
+  new ByteStream(new Response(binary).body!, { length: binary.length });
 
 /**
  * Convert a `ByteStream` to a `Uint8Array`.
@@ -57,15 +37,12 @@ export const binaryToByteStream = (
  * @returns A `Uint8Array` that contains the streamed binary data.
  */
 export const byteStreamToBinary = async (stream: ByteStream): Promise<Uint8Array> => {
-  const reader = stream.getReader();
+  const reader = stream.stream.getReader();
   const binary = new Uint8Array(stream.length);
   let processed = 0;
 
-  console.log('reader', reader);
-
   while (true) {
     const { value, done } = await reader.read();
-    console.log({ value, done });
     if (done) break;
 
     if (value) {
@@ -78,14 +55,9 @@ export const byteStreamToBinary = async (stream: ByteStream): Promise<Uint8Array
 };
 
 /**
- * Options for the `streamProgress` function.
+ * Options for the `trackProgress` function.
  */
-interface StreamProgressOptions {
-  /**
-   * The interval at which to emit progress events. Defaults to 1MB.
-   */
-  every?: number;
-
+interface TrackProgressOptions {
   /**
    * Callback to invoke when progress is made.
    *
@@ -123,21 +95,20 @@ interface StreamProgressOptions {
  *
  * @returns A `ByteStream` that emits progress events at the specified interval.
  */
-export const streamProgress = (
-  src: ByteStream,
-  opts: StreamProgressOptions,
+export const trackProgress = (
+  stream: ByteStream,
+  opts?: TrackProgressOptions | null | undefined,
 ): ByteStream => {
-  const { every = 1024 * 1024, progress, done, cancelled } = opts;
+  const { progress, done, cancelled } = opts ?? {};
 
   let processed = 0;
-  let nextUpdate = every;
 
-  const reader = src.getReader();
+  const reader = stream.stream.getReader();
   const start = Date.now();
 
   return new ByteStream(
-    {
-      async pull(controller) {
+    new ReadableStream<Uint8Array>({
+      async pull(controller: ReadableStreamDefaultController<Uint8Array>) {
         try {
           const { value, done: upstreamDone } = await reader.read();
 
@@ -151,27 +122,26 @@ export const streamProgress = (
           processed += value!.byteLength;
           controller.enqueue(value!);
 
-          if (processed >= nextUpdate) {
-            nextUpdate += every;
-            const elapsed = Date.now() - start;
-            const throughput = processed / (elapsed / 1000);
+          const elapsed = Date.now() - start;
+          const throughput = processed / (elapsed / 1000);
 
-            progress?.({
-              processed,
-              total: src.length,
-              percent: (processed / src.length) * 100,
-              eta: throughput > 0 ? ((src.length - processed) / throughput) * 1000 : null,
-            });
-          }
+          progress?.({
+            processed,
+            total: stream.length,
+            percent: (processed / stream.length) * 100,
+            eta:
+              throughput > 0 ? ((stream.length - processed) / throughput) * 1000 : null,
+          });
         } catch (err) {
           controller.error(err);
         }
       },
-      cancel(reason) {
-        reader.cancel(reason);
+      async cancel(reason?: unknown) {
+        await reader.cancel(reason);
+
         cancelled?.();
       },
-    },
-    { length: src.length },
+    }),
+    { length: stream.length },
   );
 };

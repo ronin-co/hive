@@ -13,7 +13,7 @@ import {
 import { binaryToByteStream, byteStreamToBinary } from '@sqlite-engine/streams';
 
 describe('DiskStorage', () => {
-  test.only('create(Selector, ByteStream)', async () => {
+  test('create(Selector, ByteStream)', async () => {
     const tmpDir = resolve('.test', crypto.randomUUID());
 
     try {

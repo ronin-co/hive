@@ -4,7 +4,6 @@ import { createReadStream } from 'node:fs';
 import { stat } from 'node:fs/promises';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
-import type { ReadableStream as WebReadableStream } from 'node:stream/web';
 import {
   Connection,
   FeatureNotImplementedError,
@@ -60,9 +59,7 @@ export class BunDatabaseConnection extends Connection {
     // in-memory database.
     const stream = this.path
       ? createReadStream(this.path)
-      : Readable.fromWeb(
-          binaryToByteStream(this.db.serialize()) as unknown as WebReadableStream,
-        );
+      : Readable.from(this.db.serialize());
 
     // Hash the contents received through the stream.
     await pipeline(stream, hash);
@@ -74,9 +71,14 @@ export class BunDatabaseConnection extends Connection {
     if (this.path) {
       const size = await this.getSize();
 
-      return new ByteStream(Readable.toWeb(createReadStream(this.path)), {
-        length: size,
-      });
+      return new ByteStream(
+        Readable.toWeb(
+          createReadStream(this.path),
+        ) as unknown as ReadableStream<Uint8Array>,
+        {
+          length: size,
+        },
+      );
     }
 
     return binaryToByteStream(this.db.serialize());

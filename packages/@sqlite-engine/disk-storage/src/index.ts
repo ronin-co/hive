@@ -216,6 +216,10 @@ export class DiskStorage extends Storage {
 
     const resource = selector instanceof Resource ? selector.selector : selector;
 
+    // If the Resource has a parent, check if the parent exists.
+    if (resource.parent && !(await exists(resolve(this.dir, resource.parent.path))))
+      throw new ResourceNotFoundError(resource.parent);
+
     const dir = resolve(this.dir, resource.path);
     const file = resolve(dir, 'db.sqlite');
 
@@ -227,10 +231,12 @@ export class DiskStorage extends Storage {
 
     switch (true) {
       case contents instanceof ByteStream: {
+        await writeFile(file, new Uint8Array());
+
         const stream = createWriteStream(file);
 
         await pipeline(
-          Readable.fromWeb(contents as unknown as WebReadableStream),
+          Readable.fromWeb(contents.stream as unknown as WebReadableStream),
           stream,
         );
 
@@ -606,6 +612,8 @@ export class DiskStorage extends Storage {
     // Write the provided contents to the temporary file.
     switch (true) {
       case contents instanceof ByteStream: {
+        await writeFile(tmpFile, new Uint8Array());
+
         const stream = createWriteStream(tmpFile);
 
         await pipeline(

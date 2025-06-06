@@ -11,7 +11,8 @@
     "test": "bun test"
   },
   "dependencies": {
-    "@sqlite-engine/sdk": "workspace:*"
+    "@sqlite-engine/sdk": "workspace:*",
+    "@sqlite-engine/streams": "workspace:*"
   },
   "devDependencies": {
     "@types/bun": "latest"

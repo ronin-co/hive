@@ -17,6 +17,7 @@ import {
   type Trace,
   serializeError,
 } from '@sqlite-engine/sdk';
+import { formatDuration } from '@sqlite-engine/sdk/format';
 
 export { Selector, type SelectorInput } from '@sqlite-engine/sdk';
 
@@ -186,7 +187,7 @@ export class Engine {
         await this.index?.start({ trace });
 
         this.logger?.info(
-          `[${Engine.name}] [${operation.duration.toFixed(2)}ms] instance started`,
+          `[${Engine.name}] [${formatDuration(operation.duration)}] instance started`,
           {
             labels: {
               component_name: Engine.name,
@@ -209,7 +210,7 @@ export class Engine {
         const error = err instanceof Error ? err : new Error(String(err));
 
         this.logger?.error(
-          `[${Engine.name}] [${operation.duration.toFixed(2)}ms] error starting instance: ${error.message}`,
+          `[${Engine.name}] [${formatDuration(operation.duration)}] error starting instance: ${error.message}`,
           {
             labels: {
               component_name: Engine.name,
@@ -266,7 +267,7 @@ export class Engine {
         await this.storage.stop({ trace });
 
         this.logger?.info(
-          `[${Engine.name}] [${operation.duration.toFixed(2)}ms] instance stopped`,
+          `[${Engine.name}] [${formatDuration(operation.duration)}] instance stopped`,
           {
             labels: {
               component_name: Engine.name,
@@ -289,7 +290,7 @@ export class Engine {
         const error = err instanceof Error ? err : new Error(String(err));
 
         this.logger?.error(
-          `[${Engine.name}] [${operation.duration.toFixed(2)}ms] error stopping instance: ${error.message}`,
+          `[${Engine.name}] [${formatDuration(operation.duration)}] error stopping instance: ${error.message}`,
           {
             labels: {
               component_name: Engine.name,

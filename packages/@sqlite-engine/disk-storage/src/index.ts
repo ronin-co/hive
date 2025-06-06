@@ -43,7 +43,8 @@ import {
   StorageStopEvent,
   type Trace,
 } from '@sqlite-engine/sdk';
-import { ByteStream } from '@sqlite-engine/streams';
+import { ByteStream, trackProgress } from '@sqlite-engine/streams';
+import { formatBytes, formatDuration } from '@sqlite-engine/sdk/format';
 
 export type DiskStorageConfig = {
   /**
@@ -132,7 +133,7 @@ export class DiskStorage extends Storage {
         if (!exists)
           return mkdir(this.dir, { recursive: true }).then(() => {
             this.logger?.info(
-              `[${DiskStorage.name}] [${operation.duration.toFixed(2)}ms] prepared directory \`${this.dir}\``,
+              `[${DiskStorage.name}] [${formatDuration(operation.duration)}] prepared directory \`${this.dir}\``,
               {
                 labels: {
                   component_name: DiskStorage.name,
@@ -158,7 +159,7 @@ export class DiskStorage extends Storage {
       });
 
     this.logger?.info(
-      `[${DiskStorage.name}] [${operation.duration.toFixed(2)}ms] started \`DiskStorage\` instance`,
+      `[${DiskStorage.name}] [${formatDuration(operation.duration)}] started \`DiskStorage\` instance`,
       {
         labels: {
           component_name: DiskStorage.name,
@@ -186,7 +187,7 @@ export class DiskStorage extends Storage {
     await Promise.all(this.pending.values());
 
     this.logger?.info(
-      `[${DiskStorage.name}] [${operation.duration.toFixed(2)}ms] stopped \`DiskStorage\` instance`,
+      `[${DiskStorage.name}] [${formatDuration(operation.duration)}] stopped \`DiskStorage\` instance`,
       {
         labels: {
           component_name: DiskStorage.name,
@@ -234,11 +235,28 @@ export class DiskStorage extends Storage {
       case contents instanceof ByteStream: {
         await writeFile(file, new Uint8Array());
 
-        const stream = createWriteStream(file);
+        const writer = createWriteStream(file);
+
+        const stream = trackProgress(contents, {
+          progress: ({ processed, total, percent, duration, eta }) => {
+            this.logger?.info(
+              `[${DiskStorage.name}] [${formatDuration(duration)}] wrote ${formatBytes(processed)}/${formatBytes(total)} to disk (${percent.toFixed(2)}%${eta ? `, ${formatDuration(eta)} remaining` : ''})`,
+              {
+                labels: {
+                  component_name: DiskStorage.name,
+                  resource_key: resource.key,
+                },
+                metadata: {
+                  trace_id: trace,
+                },
+              },
+            );
+          },
+        });
 
         await pipeline(
-          Readable.fromWeb(contents.stream as unknown as WebReadableStream),
-          stream,
+          Readable.fromWeb(stream.stream as unknown as WebReadableStream),
+          writer,
         );
 
         break;
@@ -279,14 +297,14 @@ export class DiskStorage extends Storage {
 
     // Open a `Connection` instance for the Resource to check if the provided
     // contents are valid.
-    const db = await this.driver.open(file, { trace }).catch((err) => {
+    const connection = await this.driver.open(file, { trace }).catch((err) => {
       // Remove the file if it cannot be opened.
       unlink(file);
 
       throw err;
     });
 
-    await db.close();
+    await connection.close();
 
     const res = new Resource({
       selector: resource,
@@ -294,7 +312,7 @@ export class DiskStorage extends Storage {
     });
 
     this.logger?.info(
-      `[${DiskStorage.name}] [${operation.duration.toFixed(2)}ms] created ${resource.name}`,
+      `[${DiskStorage.name}] [${formatDuration(operation.duration)}] created ${resource.name}`,
       {
         labels: {
           component_name: DiskStorage.name,
@@ -362,7 +380,7 @@ export class DiskStorage extends Storage {
     }
 
     this.logger?.info(
-      `[${DiskStorage.name}] [${operation.duration.toFixed(2)}ms] listed ${results.length} resources`,
+      `[${DiskStorage.name}] [${formatDuration(operation.duration)}] listed ${results.length} resources`,
       {
         labels: {
           component_name: DiskStorage.name,
@@ -400,7 +418,7 @@ export class DiskStorage extends Storage {
     const res = await exists(resolve(this.dir, resource.path, 'db.sqlite'));
 
     this.logger?.info(
-      `[${DiskStorage.name}] [${operation.duration.toFixed(2)}ms] checked if ${resource.name} exists`,
+      `[${DiskStorage.name}] [${formatDuration(operation.duration)}] checked if ${resource.name} exists`,
       {
         labels: {
           component_name: DiskStorage.name,
@@ -446,7 +464,7 @@ export class DiskStorage extends Storage {
     });
 
     this.logger?.info(
-      `[${DiskStorage.name}] [${operation.duration.toFixed(2)}ms] retrieved ${resource.name}`,
+      `[${DiskStorage.name}] [${formatDuration(operation.duration)}] retrieved ${resource.name}`,
       {
         labels: {
           component_name: DiskStorage.name,
@@ -487,7 +505,7 @@ export class DiskStorage extends Storage {
     const { size } = await stat(file);
 
     this.logger?.info(
-      `[${DiskStorage.name}] [${operation.duration.toFixed(2)}ms] retrieved size of ${resource.name}`,
+      `[${DiskStorage.name}] [${formatDuration(operation.duration)}] retrieved size of ${resource.name}`,
       {
         labels: {
           component_name: DiskStorage.name,
@@ -534,7 +552,7 @@ export class DiskStorage extends Storage {
     await connection.close();
 
     this.logger?.info(
-      `[${DiskStorage.name}] [${operation.duration.toFixed(2)}ms] retrieved hash of ${resource.name}`,
+      `[${DiskStorage.name}] [${formatDuration(operation.duration)}] retrieved hash of ${resource.name}`,
       {
         labels: {
           component_name: DiskStorage.name,
@@ -578,7 +596,7 @@ export class DiskStorage extends Storage {
     await connection.close();
 
     this.logger?.info(
-      `[${DiskStorage.name}] [${operation.duration.toFixed(2)}ms] retrieved contents of ${resource.name}`,
+      `[${DiskStorage.name}] [${formatDuration(operation.duration)}] retrieved contents of ${resource.name}`,
       {
         labels: {
           component_name: DiskStorage.name,
@@ -628,11 +646,28 @@ export class DiskStorage extends Storage {
       case contents instanceof ByteStream: {
         await writeFile(tmpFile, new Uint8Array());
 
-        const stream = createWriteStream(tmpFile);
+        const writer = createWriteStream(tmpFile);
+
+        const stream = trackProgress(contents, {
+          progress: ({ processed, total, percent, duration, eta }) => {
+            this.logger?.info(
+              `[${DiskStorage.name}] [${formatDuration(duration)}] wrote ${formatBytes(processed)}/${formatBytes(total)} to disk (${percent.toFixed(2)}%${eta ? `, ${formatDuration(eta)} remaining` : ''})`,
+              {
+                labels: {
+                  component_name: DiskStorage.name,
+                  resource_key: resource.key,
+                },
+                metadata: {
+                  trace_id: trace,
+                },
+              },
+            );
+          },
+        });
 
         await pipeline(
-          Readable.fromWeb(contents.stream as unknown as WebReadableStream),
-          stream,
+          Readable.fromWeb(stream.stream as unknown as WebReadableStream),
+          writer,
         );
 
         break;
@@ -673,14 +708,14 @@ export class DiskStorage extends Storage {
 
     // Open a `Connection` instance for the Resource to check if the provided
     // contents are valid.
-    const db = await this.driver.open(tmpFile, { trace }).catch((err) => {
+    const connection = await this.driver.open(tmpFile, { trace }).catch((err) => {
       // Remove the file if it cannot be opened.
       unlink(tmpFile);
 
       throw err;
     });
 
-    await db.close();
+    await connection.close();
 
     // Await pending operations for the Resource.
     await Promise.all(this.pending.get(resource.key) ?? []);
@@ -689,7 +724,7 @@ export class DiskStorage extends Storage {
     await rename(tmpFile, file);
 
     this.logger?.info(
-      `[${DiskStorage.name}] [${operation.duration.toFixed(2)}ms] updated contents of ${resource.name}`,
+      `[${DiskStorage.name}] [${formatDuration(operation.duration)}] updated contents of ${resource.name}`,
       {
         labels: {
           component_name: DiskStorage.name,
@@ -726,16 +761,16 @@ export class DiskStorage extends Storage {
     const file = resolve(this.dir, resource.path, 'db.sqlite');
     if (!(await exists(file))) throw new ResourceNotFoundError(resource);
 
-    const db = await this.driver.open(file, { trace });
+    const connection = await this.driver.open(file, { trace });
 
-    const result = await db.query(query, {
+    const result = await connection.query(query, {
       trace,
     });
 
-    await db.close();
+    await connection.close();
 
     this.logger?.info(
-      `[${DiskStorage.name}] [${operation.duration.toFixed(2)}ms] queried ${resource.name}`,
+      `[${DiskStorage.name}] [${formatDuration(operation.duration)}] queried ${resource.name}`,
       {
         labels: {
           component_name: DiskStorage.name,
@@ -775,7 +810,7 @@ export class DiskStorage extends Storage {
     await Promise.all(this.pending.get(resource.key) ?? []);
 
     this.logger?.info(
-      `[${DiskStorage.name}] [${operation.duration.toFixed(2)}ms] freed ${resource.name}`,
+      `[${DiskStorage.name}] [${formatDuration(operation.duration)}] freed ${resource.name}`,
       {
         labels: {
           component_name: DiskStorage.name,
@@ -821,7 +856,7 @@ export class DiskStorage extends Storage {
     await unlink(file);
 
     this.logger?.info(
-      `[${DiskStorage.name}] [${operation.duration.toFixed(2)}ms] deleted ${resource.name}`,
+      `[${DiskStorage.name}] [${formatDuration(operation.duration)}] deleted ${resource.name}`,
       {
         labels: {
           component_name: DiskStorage.name,

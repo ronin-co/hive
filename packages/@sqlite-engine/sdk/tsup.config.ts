@@ -13,6 +13,7 @@ export default defineConfig(() => ({
     query: 'src/lib/query/index.ts',
     connection: 'src/lib/connection.ts',
     driver: 'src/lib/driver.ts',
+    format: 'src/lib/format.ts',
     logger: 'src/lib/logger.ts',
     operation: 'src/lib/operation.ts',
     resource: 'src/lib/resource.ts',

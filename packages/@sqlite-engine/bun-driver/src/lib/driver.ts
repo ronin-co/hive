@@ -7,6 +7,7 @@ import {
   type Statement,
   type Trace,
 } from '@sqlite-engine/sdk';
+import { formatDuration } from '@sqlite-engine/sdk/format';
 
 type BunDriverConfig = {
   /**
@@ -53,7 +54,7 @@ export class BunDriver extends Driver {
     });
 
     this.logger?.info(
-      `[${BunDriver.name}] [${operation.duration.toFixed(2)}ms] started bun driver`,
+      `[${BunDriver.name}] [${formatDuration(operation.duration)}] started bun driver`,
       {
         labels: {
           component_name: BunDriver.name,
@@ -74,7 +75,7 @@ export class BunDriver extends Driver {
     });
 
     this.logger?.info(
-      `[${BunDriver.name}] [${operation.duration.toFixed(2)}ms] stopped bun driver`,
+      `[${BunDriver.name}] [${formatDuration(operation.duration)}] stopped bun driver`,
       {
         labels: {
           component_name: BunDriver.name,
@@ -120,7 +121,7 @@ export class BunDriver extends Driver {
       });
 
     this.logger?.info(
-      `[${BunDriver.name}] [${operation.duration.toFixed(2)}ms] opened connection`,
+      `[${BunDriver.name}] [${formatDuration(operation.duration)}] opened connection`,
       {
         labels: {
           component_name: BunDriver.name,

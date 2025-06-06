@@ -39,6 +39,7 @@ import {
   isWrite,
   serializeError,
 } from '@sqlite-engine/sdk';
+import { formatDuration } from '@sqlite-engine/sdk/format';
 import { WebSocketClient } from '@sqlite-engine/sockets';
 
 export type AuthConfig = {
@@ -510,7 +511,7 @@ export class RemoteStorage extends Storage {
         .connect()
         .then(() => {
           this.logger?.info(
-            `[${RemoteStorage.name}] [${operation.duration.toFixed(2)}ms] connected websocket client`,
+            `[${RemoteStorage.name}] [${formatDuration(operation.duration)}] connected websocket client`,
             {
               labels: {
                 component_name: RemoteStorage.name,
@@ -535,7 +536,7 @@ export class RemoteStorage extends Storage {
           const error = err instanceof Error ? err : new Error(String(err));
 
           this.logger?.error(
-            `[${RemoteStorage.name}] [${operation.duration.toFixed(2)}ms] error connecting to remote: ${error.message}`,
+            `[${RemoteStorage.name}] [${formatDuration(operation.duration)}] error connecting to remote: ${error.message}`,
             {
               labels: {
                 component_name: RemoteStorage.name,
@@ -578,7 +579,7 @@ export class RemoteStorage extends Storage {
         .close()
         .then(() => {
           this.logger?.info(
-            `[${RemoteStorage.name}] [${operation.duration.toFixed(2)}ms] closed websocket client`,
+            `[${RemoteStorage.name}] [${formatDuration(operation.duration)}] closed websocket client`,
             {
               labels: {
                 component_name: RemoteStorage.name,
@@ -603,7 +604,7 @@ export class RemoteStorage extends Storage {
           const error = err instanceof Error ? err : new Error(String(err));
 
           this.logger?.error(
-            `[${RemoteStorage.name}] [${operation.duration.toFixed(2)}ms] error closing websocket client: ${error.message}`,
+            `[${RemoteStorage.name}] [${formatDuration(operation.duration)}] error closing websocket client: ${error.message}`,
             {
               labels: {
                 component_name: RemoteStorage.name,
@@ -667,7 +668,7 @@ export class RemoteStorage extends Storage {
     const resource = await this.get(selector, { trace, emit: false });
 
     this.logger?.info(
-      `[${RemoteStorage.name}] [${operation.duration.toFixed(2)}ms] created ${selector.name}`,
+      `[${RemoteStorage.name}] [${formatDuration(operation.duration)}] created ${selector.name}`,
       {
         labels: {
           component_name: RemoteStorage.name,
@@ -721,7 +722,7 @@ export class RemoteStorage extends Storage {
       .then(({ resources }) => resources.map((resource) => new Selector(resource)));
 
     this.logger?.info(
-      `[${RemoteStorage.name}] [${operation.duration.toFixed(2)}ms] listed ${res.length} resources`,
+      `[${RemoteStorage.name}] [${formatDuration(operation.duration)}] listed ${res.length} resources`,
       {
         labels: {
           component_name: RemoteStorage.name,
@@ -784,7 +785,7 @@ export class RemoteStorage extends Storage {
       });
 
     this.logger?.info(
-      `[${RemoteStorage.name}] [${operation.duration.toFixed(2)}ms] checked if ${selector.name} exists: ${exists}`,
+      `[${RemoteStorage.name}] [${formatDuration(operation.duration)}] checked if ${selector.name} exists: ${exists}`,
       {
         labels: {
           component_name: RemoteStorage.name,
@@ -857,7 +858,7 @@ export class RemoteStorage extends Storage {
     }
 
     this.logger?.info(
-      `[${RemoteStorage.name}] [${operation.duration.toFixed(2)}ms] retrieved ${selector.name}`,
+      `[${RemoteStorage.name}] [${formatDuration(operation.duration)}] retrieved ${selector.name}`,
       {
         labels: {
           component_name: RemoteStorage.name,
@@ -920,7 +921,7 @@ export class RemoteStorage extends Storage {
     }
 
     this.logger?.info(
-      `[${RemoteStorage.name}] [${operation.duration.toFixed(2)}ms] retrieved size of ${selector.name} (${size} bytes)`,
+      `[${RemoteStorage.name}] [${formatDuration(operation.duration)}] retrieved size of ${selector.name} (${size} bytes)`,
       {
         labels: {
           component_name: RemoteStorage.name,
@@ -986,7 +987,7 @@ export class RemoteStorage extends Storage {
     }
 
     this.logger?.info(
-      `[${RemoteStorage.name}] [${operation.duration.toFixed(2)}ms] retrieved hash of ${selector.name} (${hash})`,
+      `[${RemoteStorage.name}] [${formatDuration(operation.duration)}] retrieved hash of ${selector.name} (${hash})`,
       {
         labels: {
           component_name: RemoteStorage.name,
@@ -1051,7 +1052,7 @@ export class RemoteStorage extends Storage {
     }
 
     this.logger?.info(
-      `[${RemoteStorage.name}] [${operation.duration.toFixed(2)}ms] retrieved contents of ${selector.name} (${contents.length} bytes)`,
+      `[${RemoteStorage.name}] [${formatDuration(operation.duration)}] retrieved contents of ${selector.name} (${contents.length} bytes)`,
       {
         labels: {
           component_name: RemoteStorage.name,
@@ -1113,7 +1114,7 @@ export class RemoteStorage extends Storage {
     );
 
     this.logger?.info(
-      `[${RemoteStorage.name}] [${operation.duration.toFixed(2)}ms] updated contents of ${selector.name}`,
+      `[${RemoteStorage.name}] [${formatDuration(operation.duration)}] updated contents of ${selector.name}`,
       {
         labels: {
           component_name: RemoteStorage.name,
@@ -1283,7 +1284,7 @@ export class RemoteStorage extends Storage {
     if (this.ws?.channels.has(selector.key)) await this.ws.leave(selector.key);
 
     this.logger?.info(
-      `[${RemoteStorage.name}] [${operation.duration.toFixed(2)}ms] freed ${selector.name}`,
+      `[${RemoteStorage.name}] [${formatDuration(operation.duration)}] freed ${selector.name}`,
       {
         labels: {
           component_name: RemoteStorage.name,
@@ -1347,7 +1348,7 @@ export class RemoteStorage extends Storage {
       .then((res) => convertResponse(res));
 
     this.logger?.info(
-      `[${RemoteStorage.name}] [${operation.duration.toFixed(2)}ms] deleted ${selector.name}`,
+      `[${RemoteStorage.name}] [${formatDuration(operation.duration)}] deleted ${selector.name}`,
       {
         labels: {
           component_name: RemoteStorage.name,

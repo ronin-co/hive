@@ -69,6 +69,7 @@ interface TrackProgressOptions {
     processed: number;
     total: number;
     percent: number;
+    duration: number;
     eta: number | null;
   }) => void;
 
@@ -129,6 +130,7 @@ export const trackProgress = (
             processed,
             total: stream.length,
             percent: (processed / stream.length) * 100,
+            duration: elapsed,
             eta:
               throughput > 0 ? ((stream.length - processed) / throughput) * 1000 : null,
           });
@@ -144,4 +146,21 @@ export const trackProgress = (
     }),
     { length: stream.length },
   );
+};
+
+/**
+ * Split a single `ByteStream` into two `ByteStream`s which can be consumed
+ * from separately.
+ *
+ * @param stream `ByteStream` to split.
+ *
+ * @returns A tuple of two `ByteStream` instances.
+ */
+export const splitStream = (stream: ByteStream): [ByteStream, ByteStream] => {
+  const streams = stream.stream.tee();
+
+  return [
+    new ByteStream(streams[0], { length: stream.length }),
+    new ByteStream(streams[1], { length: stream.length }),
+  ];
 };

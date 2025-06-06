@@ -26,6 +26,7 @@ describe('trackProgress', () => {
         processed: expect.any(Number),
         total: expect.any(Number),
         percent: expect.any(Number),
+        duration: expect.any(Number),
         eta: expect.any(Number),
       });
     }
@@ -62,6 +63,7 @@ describe('trackProgress', () => {
         processed: expect.any(Number),
         total: expect.any(Number),
         percent: expect.any(Number),
+        duration: expect.any(Number),
         eta: expect.any(Number),
       });
     }

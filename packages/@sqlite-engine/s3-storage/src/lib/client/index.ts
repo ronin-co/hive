@@ -5,6 +5,8 @@ import {
   type ObjectSelector,
 } from '@/lib/client/lib/object';
 import { type Logger, Operation, type Trace, serializeError } from '@sqlite-engine/sdk';
+import { formatBytes, formatDuration } from '@sqlite-engine/sdk/format';
+import { ByteStream, trackProgress } from '@sqlite-engine/streams';
 import { AwsClient } from 'aws4fetch';
 import { XMLParser } from 'fast-xml-parser';
 
@@ -173,7 +175,7 @@ export class S3Client {
         });
 
       this.logger?.info(
-        `[${S3Client.name}] [${operation.duration.toFixed(2)}ms] validated access to bucket \`${this.host}\``,
+        `[${S3Client.name}] [${formatDuration(operation.duration)}] validated access to bucket \`${this.host}\``,
         {
           labels: {
             component_name: S3Client.name,
@@ -188,7 +190,7 @@ export class S3Client {
       const error = err instanceof Error ? err : new Error(String(err));
 
       this.logger?.error(
-        `[${S3Client.name}] [${operation.duration.toFixed(2)}ms] error validating access to bucket \`${this.host}\`: ${error.message}`,
+        `[${S3Client.name}] [${formatDuration(operation.duration)}] error validating access to bucket \`${this.host}\`: ${error.message}`,
         {
           labels: {
             component_name: S3Client.name,
@@ -284,7 +286,7 @@ export class S3Client {
         }
 
         this.logger?.debug(
-          `[${S3Client.name}] [${operation.duration.toFixed(2)}ms] listed ${paths.size} (prefix: \`${prefix}\`, delimiter: \`${delimiter}\`) objects`,
+          `[${S3Client.name}] [${formatDuration(operation.duration)}] listed ${paths.size} (prefix: \`${prefix}\`, delimiter: \`${delimiter}\`) objects`,
           {
             labels: {
               component_name: S3Client.name,
@@ -298,7 +300,7 @@ export class S3Client {
       } while (continuationToken);
 
       this.logger?.info(
-        `[${S3Client.name}] [${operation.duration.toFixed(2)}ms] listed ${paths.size} total (prefix: \`${prefix}\`, delimiter: \`${delimiter}\`) objects`,
+        `[${S3Client.name}] [${formatDuration(operation.duration)}] listed ${paths.size} total (prefix: \`${prefix}\`, delimiter: \`${delimiter}\`) objects`,
         {
           labels: {
             component_name: S3Client.name,
@@ -315,7 +317,7 @@ export class S3Client {
       const error = err instanceof Error ? err : new Error(String(err));
 
       this.logger?.error(
-        `[${S3Client.name}] [${operation.duration.toFixed(2)}ms] error listing objects: ${error.message}`,
+        `[${S3Client.name}] [${formatDuration(operation.duration)}] error listing objects: ${error.message}`,
         {
           labels: {
             component_name: S3Client.name,
@@ -377,7 +379,7 @@ export class S3Client {
         .then((res) => res.headers.toJSON() as unknown as S3ObjectHeaders);
 
       this.logger?.info(
-        `[${S3Client.name}] [${operation.duration.toFixed(2)}ms] retrieved metadata of object \`${selector.key}\``,
+        `[${S3Client.name}] [${formatDuration(operation.duration)}] retrieved metadata of object \`${selector.key}\``,
         {
           labels: {
             component_name: S3Client.name,
@@ -396,7 +398,7 @@ export class S3Client {
       const error = err instanceof Error ? err : new Error(String(err));
 
       this.logger?.error(
-        `[${S3Client.name}] [${operation.duration.toFixed(2)}ms] error retrieving metadata of object \`${selector.key}\``,
+        `[${S3Client.name}] [${formatDuration(operation.duration)}] error retrieving metadata of object \`${selector.key}\``,
         {
           labels: {
             component_name: S3Client.name,
@@ -430,7 +432,7 @@ export class S3Client {
   public readonly getObject = async (
     selector: Omit<ObjectSelector, 'bucket'> & { bucket?: string | null | undefined },
     opts?: { trace?: Trace | null | undefined },
-  ): Promise<Uint8Array> => {
+  ): Promise<ByteStream> => {
     const trace = opts?.trace ?? crypto.randomUUID();
     const operation = new Operation({ trace });
 
@@ -454,11 +456,17 @@ export class S3Client {
 
           return res;
         })
-        .then((res) => res.arrayBuffer())
-        .then((buffer) => new Uint8Array(buffer));
+        .then((res) => {
+          const length = Number(res.headers.get('content-length') ?? Number.NaN);
+
+          if (Number.isNaN(length))
+            throw new Error('Unable to read `Content-Length` header');
+
+          return new ByteStream(res.body!, { length });
+        });
 
       this.logger?.info(
-        `[${S3Client.name}] [${operation.duration.toFixed(2)}ms] retrieved object \`${selector.key}\` (${res.length} bytes) from bucket \`${selector.bucket}\``,
+        `[${S3Client.name}] [${formatDuration(operation.duration)}] retrieved object \`${selector.key}\` (${formatBytes(res.length)}) from bucket \`${selector.bucket}\``,
         {
           labels: {
             component_name: S3Client.name,
@@ -478,7 +486,7 @@ export class S3Client {
       const error = err instanceof Error ? err : new Error(String(err));
 
       this.logger?.error(
-        `[${S3Client.name}] [${operation.duration.toFixed(2)}ms] error retrieving object \`${selector.key}\` from bucket \`${selector.bucket}\`: ${error.message}`,
+        `[${S3Client.name}] [${formatDuration(operation.duration)}] error retrieving object \`${selector.key}\` from bucket \`${selector.bucket}\`: ${error.message}`,
         {
           labels: {
             component_name: S3Client.name,
@@ -511,7 +519,7 @@ export class S3Client {
    */
   public readonly putObject = async (
     selector: Omit<ObjectSelector, 'bucket'> & { bucket?: string | null | undefined },
-    contents: Uint8Array,
+    contents: ByteStream,
     opts?: { trace?: Trace | null | undefined },
   ): Promise<void> => {
     const trace = opts?.trace ?? crypto.randomUUID();
@@ -519,11 +527,31 @@ export class S3Client {
 
     selector.bucket = selector.bucket ?? this.bucket;
 
+    const stream = trackProgress(contents, {
+      progress: ({ processed, total, percent, duration, eta }) => {
+        this.logger?.info(
+          `[${S3Client.name}] [${formatDuration(duration)}] uploaded ${formatBytes(processed)}/${formatBytes(total)} to s3 (${percent.toFixed(2)}%${eta ? `, ${formatDuration(eta)} remaining` : ''})`,
+          {
+            labels: {
+              component_name: S3Client.name,
+            },
+            metadata: {
+              trace_id: trace,
+              s3_host: this.host,
+              s3_bucket: selector.bucket!,
+              s3_object: selector.key,
+              s3_object_size: total.toString(),
+            },
+          },
+        );
+      },
+    });
+
     try {
       await this.aws
         .fetch(`${this.host}/${selector.key}`, {
           method: 'PUT',
-          body: contents,
+          body: stream.stream,
           headers: {
             'Content-Type': 'application/octet-stream',
           },
@@ -541,7 +569,7 @@ export class S3Client {
         });
 
       this.logger?.info(
-        `[${S3Client.name}] [${operation.duration.toFixed(2)}ms] uploaded object \`${selector.key}\` (${contents.length} bytes) to bucket \`${selector.bucket}\``,
+        `[${S3Client.name}] [${formatDuration(operation.duration)}] uploaded object \`${selector.key}\` (${formatBytes(contents.length)}) to bucket \`${selector.bucket}\``,
         {
           labels: {
             component_name: S3Client.name,
@@ -559,7 +587,7 @@ export class S3Client {
       const error = err instanceof Error ? err : new Error(String(err));
 
       this.logger?.error(
-        `[${S3Client.name}] [${operation.duration.toFixed(2)}ms] error uploading object \`${selector.key}\` to bucket \`${selector.bucket}\`: ${error.message}`,
+        `[${S3Client.name}] [${formatDuration(operation.duration)}] error uploading object \`${selector.key}\` to bucket \`${selector.bucket}\`: ${error.message}`,
         {
           labels: {
             component_name: S3Client.name,
@@ -624,7 +652,7 @@ export class S3Client {
         });
 
       this.logger?.info(
-        `[${S3Client.name}] [${operation.duration.toFixed(2)}ms] copied object \`${source.bucket}/${source.key}\` to \`${target.bucket}/${target.key}\``,
+        `[${S3Client.name}] [${formatDuration(operation.duration)}] copied object \`${source.bucket}/${source.key}\` to \`${target.bucket}/${target.key}\``,
         {
           labels: {
             component_name: S3Client.name,
@@ -643,7 +671,7 @@ export class S3Client {
       const error = err instanceof Error ? err : new Error(String(err));
 
       this.logger?.error(
-        `[${S3Client.name}] [${operation.duration.toFixed(2)}ms] error copying object \`${source.bucket}/${source.key}\` to \`${target.bucket}/${target.key}\`: ${error.message}`,
+        `[${S3Client.name}] [${formatDuration(operation.duration)}] error copying object \`${source.bucket}/${source.key}\` to \`${target.bucket}/${target.key}\`: ${error.message}`,
         {
           labels: {
             component_name: S3Client.name,
@@ -702,7 +730,7 @@ export class S3Client {
         });
 
       this.logger?.info(
-        `[${S3Client.name}] [${operation.duration.toFixed(2)}ms] deleted object \`${selector.bucket}/${selector.key}\``,
+        `[${S3Client.name}] [${formatDuration(operation.duration)}] deleted object \`${selector.bucket}/${selector.key}\``,
         {
           labels: {
             component_name: S3Client.name,
@@ -719,7 +747,7 @@ export class S3Client {
       const error = err instanceof Error ? err : new Error(String(err));
 
       this.logger?.error(
-        `[${S3Client.name}] [${operation.duration.toFixed(2)}ms] error deleting object \`${selector.bucket}/${selector.key}\`: ${error.message}`,
+        `[${S3Client.name}] [${formatDuration(operation.duration)}] error deleting object \`${selector.bucket}/${selector.key}\`: ${error.message}`,
         {
           labels: {
             component_name: S3Client.name,

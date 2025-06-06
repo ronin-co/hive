@@ -19,6 +19,7 @@ import {
   type Trace,
   serializeError,
 } from '@sqlite-engine/sdk';
+import { formatDuration } from '@sqlite-engine/sdk/format';
 
 export type IndexConfig = {
   /**
@@ -277,7 +278,7 @@ export class Index {
         }
 
         this.logger?.info(
-          `[${Index.name}] [${operation.duration.toFixed(2)}ms] indexed ${resources.length} resources`,
+          `[${Index.name}] [${formatDuration(operation.duration)}] indexed ${resources.length} resources`,
           {
             labels: {
               component_name: Index.name,
@@ -359,7 +360,7 @@ export class Index {
       const error = err instanceof Error ? err : new Error(String(err));
 
       this.logger?.error(
-        `[${Index.name}] [${operation.duration.toFixed(2)}ms] error during indexing: ${error.message}`,
+        `[${Index.name}] [${formatDuration(operation.duration)}] error during indexing: ${error.message}`,
         {
           labels: {
             component_name: Index.name,
@@ -372,7 +373,7 @@ export class Index {
       );
     });
 
-    this.logger?.info(`[${Index.name}] [${operation.duration.toFixed(2)}ms] started`, {
+    this.logger?.info(`[${Index.name}] [${formatDuration(operation.duration)}] started`, {
       labels: {
         component_name: Index.name,
       },
@@ -419,7 +420,7 @@ export class Index {
       this.db = null;
     }
 
-    this.logger?.info(`[${Index.name}] [${operation.duration.toFixed(2)}ms] stopped`, {
+    this.logger?.info(`[${Index.name}] [${formatDuration(operation.duration)}] stopped`, {
       labels: {
         component_name: Index.name,
       },

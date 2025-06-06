@@ -28,6 +28,7 @@ import {
   StorageStopEvent,
   type Trace,
 } from '@sqlite-engine/sdk';
+import { formatDuration } from '@sqlite-engine/sdk/format';
 import { ByteStream, byteStreamToBinary } from '@sqlite-engine/streams';
 
 export type MemoryStorageConfig = {
@@ -90,7 +91,7 @@ export class MemoryStorage extends Storage {
     });
 
     this.logger?.info(
-      `[${MemoryStorage.name}] [${operation.duration.toFixed(2)}ms] started ${MemoryStorage.name} instance`,
+      `[${MemoryStorage.name}] [${formatDuration(operation.duration)}] started ${MemoryStorage.name} instance`,
       {
         labels: {
           component_name: MemoryStorage.name,
@@ -128,7 +129,7 @@ export class MemoryStorage extends Storage {
     );
 
     this.logger?.info(
-      `[${MemoryStorage.name}] [${operation.duration.toFixed(2)}ms] stopped ${MemoryStorage.name} instance`,
+      `[${MemoryStorage.name}] [${formatDuration(operation.duration)}] stopped ${MemoryStorage.name} instance`,
       {
         labels: {
           component_name: MemoryStorage.name,
@@ -192,7 +193,7 @@ export class MemoryStorage extends Storage {
     });
 
     this.logger?.info(
-      `[${MemoryStorage.name}] [${operation.duration.toFixed(2)}ms] created ${resource.name}`,
+      `[${MemoryStorage.name}] [${formatDuration(operation.duration)}] created ${resource.name}`,
       {
         labels: {
           component_name: MemoryStorage.name,
@@ -267,7 +268,7 @@ export class MemoryStorage extends Storage {
     const res = this.storage.has(resource.key);
 
     this.logger?.info(
-      `[${MemoryStorage.name}] [${operation.duration.toFixed(2)}ms] checked if ${resource.name} exists`,
+      `[${MemoryStorage.name}] [${formatDuration(operation.duration)}] checked if ${resource.name} exists`,
       {
         labels: {
           component_name: MemoryStorage.name,
@@ -314,7 +315,7 @@ export class MemoryStorage extends Storage {
     });
 
     this.logger?.info(
-      `[${MemoryStorage.name}] [${operation.duration.toFixed(2)}ms] retrieved ${resource.name}`,
+      `[${MemoryStorage.name}] [${formatDuration(operation.duration)}] retrieved ${resource.name}`,
       {
         labels: {
           component_name: MemoryStorage.name,
@@ -355,7 +356,7 @@ export class MemoryStorage extends Storage {
     const res = await connection.getSize();
 
     this.logger?.info(
-      `[${MemoryStorage.name}] [${operation.duration.toFixed(2)}ms] retrieved size of ${resource.name}`,
+      `[${MemoryStorage.name}] [${formatDuration(operation.duration)}] retrieved size of ${resource.name}`,
       {
         labels: {
           component_name: MemoryStorage.name,
@@ -396,7 +397,7 @@ export class MemoryStorage extends Storage {
     const res = await connection.getHash();
 
     this.logger?.info(
-      `[${MemoryStorage.name}] [${operation.duration.toFixed(2)}ms] retrieved hash of ${resource.name}`,
+      `[${MemoryStorage.name}] [${formatDuration(operation.duration)}] retrieved hash of ${resource.name}`,
       {
         labels: {
           component_name: MemoryStorage.name,
@@ -437,7 +438,7 @@ export class MemoryStorage extends Storage {
     const res = await connection.getContents();
 
     this.logger?.info(
-      `[${MemoryStorage.name}] [${operation.duration.toFixed(2)}ms] retrieved contents of ${resource.name}`,
+      `[${MemoryStorage.name}] [${formatDuration(operation.duration)}] retrieved contents of ${resource.name}`,
       {
         labels: {
           component_name: MemoryStorage.name,
@@ -492,7 +493,7 @@ export class MemoryStorage extends Storage {
     await connection.close();
 
     this.logger?.info(
-      `[${MemoryStorage.name}] [${operation.duration.toFixed(2)}ms] updated contents of ${resource.name}`,
+      `[${MemoryStorage.name}] [${formatDuration(operation.duration)}] updated contents of ${resource.name}`,
       {
         labels: {
           component_name: MemoryStorage.name,
@@ -534,7 +535,7 @@ export class MemoryStorage extends Storage {
     });
 
     this.logger?.info(
-      `[${MemoryStorage.name}] [${operation.duration.toFixed(2)}ms] queried ${resource.name}`,
+      `[${MemoryStorage.name}] [${formatDuration(operation.duration)}] queried ${resource.name}`,
       {
         labels: {
           component_name: MemoryStorage.name,
@@ -578,7 +579,7 @@ export class MemoryStorage extends Storage {
     // to do anything here.
 
     this.logger?.info(
-      `[${MemoryStorage.name}] [${operation.duration.toFixed(2)}ms] freed ${resource.name}`,
+      `[${MemoryStorage.name}] [${formatDuration(operation.duration)}] freed ${resource.name}`,
       {
         labels: {
           component_name: MemoryStorage.name,
@@ -623,7 +624,7 @@ export class MemoryStorage extends Storage {
     this.storage.delete(resource.key);
 
     this.logger?.info(
-      `[${MemoryStorage.name}] [${operation.duration.toFixed(2)}ms] deleted ${resource.name}`,
+      `[${MemoryStorage.name}] [${formatDuration(operation.duration)}] deleted ${resource.name}`,
       {
         labels: {
           component_name: MemoryStorage.name,

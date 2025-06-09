@@ -20,8 +20,8 @@ import {
   type Logger,
   Operation,
   type Query,
-  Resource,
   RESOURCE_TYPES,
+  Resource,
   ResourceExistsError,
   ResourceGetContentsEvent,
   ResourceGetHashEvent,
@@ -43,8 +43,8 @@ import {
   StorageStopEvent,
   type Trace,
 } from '@sqlite-engine/sdk';
-import { ByteStream, trackProgress } from '@sqlite-engine/streams';
 import { formatBytes, formatDuration } from '@sqlite-engine/sdk/format';
+import { ByteStream, trackProgress } from '@sqlite-engine/streams';
 
 export type DiskStorageConfig = {
   /**

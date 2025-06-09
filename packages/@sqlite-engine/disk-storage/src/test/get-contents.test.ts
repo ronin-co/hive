@@ -1,4 +1,6 @@
 import { describe, expect, test } from 'bun:test';
+import { rm } from 'node:fs/promises';
+import { resolve } from 'node:path';
 import { DiskStorage } from '@/index';
 import { BunDriver } from '@sqlite-engine/bun-driver';
 import {
@@ -8,8 +10,6 @@ import {
   Selector,
 } from '@sqlite-engine/sdk';
 import { ByteStream, byteStreamToBinary } from '@sqlite-engine/streams';
-import { resolve } from 'node:path';
-import { rm } from 'node:fs/promises';
 
 describe('MemoryStorage', () => {
   test('getContents(Selector)', async () => {

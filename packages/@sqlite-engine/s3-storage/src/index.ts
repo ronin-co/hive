@@ -31,9 +31,8 @@ import {
   type Trace,
   isWrite,
 } from '@sqlite-engine/sdk';
-import { binaryToByteStream, ByteStream, splitStream } from '@sqlite-engine/streams';
-import { DiskStorage } from '@sqlite-engine/disk-storage';
 import { formatDuration } from '@sqlite-engine/sdk/format';
+import { ByteStream, binaryToByteStream, splitStream } from '@sqlite-engine/streams';
 
 export type S3StorageConfig = {
   /**
@@ -48,11 +47,41 @@ export type S3StorageConfig = {
   driver: Driver;
 
   /**
-   * Directory in which to store Resource contents on disk.
+   * Storage implementation to use for caching Resource contents.
    *
-   * @default `./state`
+   * @example
+   * ```ts
+   * // Cache databases in-memory.
+   * new S3Storage({
+   *   driver: new BunDriver(),
+   *   s3: { ... },
+   *   cache: ({ logger, driver }) => new MemoryStorage({
+   *     logger,
+   *     driver,
+   *   }),
+   * });
+   * ```
+   *
+   * @example
+   * ```ts
+   * // Cache databases on disk.
+   * const storage = new S3Storage({
+   *   driver: new BunDriver(),
+   *   s3: { ... },
+   *   cache: ({ logger, driver }) => new DiskStorage({
+   *     logger,
+   *     driver,
+   *     dir: '.state',
+   *   }),
+   * });
+   * ```
    */
-  dir?: string | null | undefined;
+  cache:
+    | Storage
+    | ((props: {
+        logger: Logger | null;
+        driver: Driver;
+      }) => Storage);
 
   /**
    * `Logger` instance to use for logging.
@@ -111,10 +140,9 @@ export class S3Storage extends Storage {
   private readonly driver: Driver;
 
   /**
-   * Internal DiskStorage instance to use for caching Resource contents
-   * on the local filesystem.
+   * Storage implementation to use for caching Resource contents.
    */
-  private readonly cache: DiskStorage;
+  private readonly cache: Storage;
 
   /**
    * `EventEmitter` instance to emit events through.
@@ -154,7 +182,7 @@ export class S3Storage extends Storage {
   /**
    * Map keeping track of modifications for all open Bindings.
    */
-  private readonly modifications: Map<
+  public readonly modifications: Map<
     string,
     {
       modifications: number;
@@ -173,11 +201,10 @@ export class S3Storage extends Storage {
     this.syncInterval = config.syncInterval ?? 5_000;
     this.onError = config.onError ?? null;
 
-    this.cache = new DiskStorage({
-      logger: this.logger,
-      dir: config.dir ?? '.state',
-      driver: this.driver,
-    });
+    this.cache =
+      typeof config.cache === 'function'
+        ? config.cache({ logger: this.logger, driver: this.driver })
+        : config.cache;
 
     this.client = new S3Client({
       logger: this.logger,
@@ -218,9 +245,6 @@ export class S3Storage extends Storage {
     const operation = new Operation({ trace });
 
     if (opts?.resource) {
-      const trace = opts?.trace ?? crypto.randomUUID();
-      const operation = new Operation({ trace });
-
       const selector = opts.resource;
 
       if (!opts?.force) {
@@ -385,7 +409,7 @@ export class S3Storage extends Storage {
     const trace = opts?.trace ?? crypto.randomUUID();
     const operation = new Operation({ trace });
 
-    // Start the internal DiskStorage instance.
+    // Start the internal cache.
     await this.cache.start({ trace });
 
     // Validate the configured S3 bucket is accessible.
@@ -469,13 +493,13 @@ export class S3Storage extends Storage {
 
     const resource = selector instanceof Resource ? selector.selector : selector;
 
-    // Check if the Resource already exists.
-    if (await this.has(resource, { trace, emit: false }))
-      throw new ResourceExistsError(resource);
-
     // If the Resource has a parent, check if the parent exists.
     if (resource.parent && !(await this.has(resource.parent, { trace, emit: false })))
       throw new ResourceNotFoundError(resource.parent);
+
+    // Check if the Resource already exists.
+    if (await this.has(resource, { trace, emit: false }))
+      throw new ResourceExistsError(resource);
 
     switch (true) {
       case contents instanceof ByteStream: {
@@ -516,20 +540,29 @@ export class S3Storage extends Storage {
         if (await this.cache.has(contents, { trace })) {
           const stream = await this.cache.getContents(contents, { trace });
 
+          const [diskStream, s3Stream] = splitStream(stream);
+
           // Create the Resource in the local cache and in S3.
           await Promise.all([
-            this.cache.create(resource, stream, { trace }),
-            this.client.putObject({ key: `${resource.path}/db.sqlite` }, stream, {
+            this.cache.create(resource, diskStream, { trace }),
+            this.client.putObject({ key: `${resource.path}/db.sqlite` }, s3Stream, {
               trace,
             }),
           ]);
         } else {
           // Clone the source Resource onto the target Resource in S3.
-          await this.client.copyObject(
-            { key: `${resource.path}/db.sqlite` },
-            { key: `${contents.path}/db.sqlite` },
-            { trace },
-          );
+          await this.client
+            .copyObject(
+              { key: `${contents.path}/db.sqlite` },
+              { key: `${resource.path}/db.sqlite` },
+              { trace },
+            )
+            .catch((err) => {
+              if (err instanceof ObjectNotFoundError)
+                throw new ResourceNotFoundError(contents);
+
+              throw err;
+            });
 
           // Replicate the created Resource locally.
           await this.get(resource, { trace, emit: false });
@@ -544,20 +577,29 @@ export class S3Storage extends Storage {
         if (await this.cache.has(contents.selector, { trace })) {
           const stream = await this.cache.getContents(contents.selector, { trace });
 
+          const [diskStream, s3Stream] = splitStream(stream);
+
           // Create the Resource in the local cache and in S3.
           await Promise.all([
-            this.cache.create(resource, stream, { trace }),
-            this.client.putObject({ key: `${resource.path}/db.sqlite` }, stream, {
+            this.cache.create(resource, diskStream, { trace }),
+            this.client.putObject({ key: `${resource.path}/db.sqlite` }, s3Stream, {
               trace,
             }),
           ]);
         } else {
           // Clone the source Resource onto the target Resource in S3.
-          await this.client.copyObject(
-            { key: `${resource.path}/db.sqlite` },
-            { key: `${contents.selector.path}/db.sqlite` },
-            { trace },
-          );
+          await this.client
+            .copyObject(
+              { key: `${contents.selector.path}/db.sqlite` },
+              { key: `${resource.path}/db.sqlite` },
+              { trace },
+            )
+            .catch((err) => {
+              if (err instanceof ObjectNotFoundError)
+                throw new ResourceNotFoundError(contents.selector);
+
+              throw err;
+            });
 
           // Replicate the created Resource locally.
           await this.get(resource, { trace, emit: false });
@@ -614,6 +656,10 @@ export class S3Storage extends Storage {
     const operation = new Operation({ trace });
 
     const parent = opts?.parent ?? null;
+
+    // If a parent is provided, check if it exists.
+    if (parent && !(await this.has(parent, { trace, emit: false })))
+      throw new ResourceNotFoundError(parent);
 
     const resources: Array<Selector> = [];
 
@@ -677,7 +723,7 @@ export class S3Storage extends Storage {
   }
 
   public async has(
-    selector: Selector,
+    selector: Selector | Resource,
     opts?: {
       trace?: Trace | null | undefined;
       emit?: boolean | null | undefined;
@@ -686,12 +732,14 @@ export class S3Storage extends Storage {
     const trace = opts?.trace ?? crypto.randomUUID();
     const operation = new Operation({ trace });
 
+    const resource = selector instanceof Resource ? selector.selector : selector;
+
     // Here, we explicitly skip considering the local cache, since we consider
     // S3 as the source of truth.
     const exists = await this.client
       .headObject(
         {
-          key: `${selector.path}/db.sqlite`,
+          key: `${resource.path}/db.sqlite`,
         },
         { trace },
       )
@@ -702,11 +750,11 @@ export class S3Storage extends Storage {
       });
 
     this.logger?.info(
-      `[${S3Storage.name}] [${formatDuration(operation.duration)}] checked if ${selector.name} exists`,
+      `[${S3Storage.name}] [${formatDuration(operation.duration)}] checked if ${resource.name} exists`,
       {
         labels: {
           component_name: S3Storage.name,
-          resource_key: selector.key,
+          resource_key: resource.key,
         },
         metadata: {
           trace_id: trace,
@@ -719,7 +767,7 @@ export class S3Storage extends Storage {
       this.events?.emit(
         StorageHasEvent.type,
         new StorageHasEvent({
-          resource: selector,
+          resource,
           trace,
         }),
       );
@@ -1007,25 +1055,31 @@ export class S3Storage extends Storage {
         if (await this.cache.has(contents, { trace })) {
           const stream = await this.cache.getContents(contents, { trace });
 
+          const [diskStream, s3Stream] = splitStream(stream);
+
           // Create the Resource in the local cache and in S3.
           await Promise.all([
             (await this.cache.has(resource))
-              ? this.cache.setContents(resource, stream, { trace })
+              ? this.cache.setContents(resource, diskStream, { trace })
               : Promise.resolve(),
-            this.client.putObject({ key: `${resource.path}/db.sqlite` }, stream, {
+            this.client.putObject({ key: `${resource.path}/db.sqlite` }, s3Stream, {
               trace,
             }),
           ]);
         } else {
           // Clone the source Resource onto the target Resource in S3.
-          await this.client.copyObject(
-            { key: `${resource.path}/db.sqlite` },
-            { key: `${contents.path}/db.sqlite` },
-            { trace },
-          );
+          await this.client
+            .copyObject(
+              { key: `${contents.path}/db.sqlite` },
+              { key: `${resource.path}/db.sqlite` },
+              { trace },
+            )
+            .catch((err) => {
+              if (err instanceof ObjectNotFoundError)
+                throw new ResourceNotFoundError(contents);
 
-          // Replicate the created Resource locally.
-          await this.get(resource, { trace, emit: false });
+              throw err;
+            });
         }
 
         break;
@@ -1037,25 +1091,31 @@ export class S3Storage extends Storage {
         if (await this.cache.has(contents.selector, { trace })) {
           const stream = await this.cache.getContents(contents.selector, { trace });
 
+          const [diskStream, s3Stream] = splitStream(stream);
+
           // Create the Resource in the local cache and in S3.
           await Promise.all([
             (await this.cache.has(resource))
-              ? this.cache.setContents(resource, stream, { trace })
+              ? this.cache.setContents(resource, diskStream, { trace })
               : Promise.resolve(),
-            this.client.putObject({ key: `${resource.path}/db.sqlite` }, stream, {
+            this.client.putObject({ key: `${resource.path}/db.sqlite` }, s3Stream, {
               trace,
             }),
           ]);
         } else {
           // Clone the source Resource onto the target Resource in S3.
-          await this.client.copyObject(
-            { key: `${resource.path}/db.sqlite` },
-            { key: `${contents.selector.path}/db.sqlite` },
-            { trace },
-          );
+          await this.client
+            .copyObject(
+              { key: `${contents.selector.path}/db.sqlite` },
+              { key: `${resource.path}/db.sqlite` },
+              { trace },
+            )
+            .catch((err) => {
+              if (err instanceof ObjectNotFoundError)
+                throw new ResourceNotFoundError(contents.selector);
 
-          // Replicate the created Resource locally.
-          await this.get(resource, { trace, emit: false });
+              throw err;
+            });
         }
 
         break;
@@ -1187,7 +1247,10 @@ export class S3Storage extends Storage {
       await this.synchronize({ resource, force: true, trace });
 
     // Remove the Resource from the local cache.
-    await this.cache.delete(resource, { trace });
+    await this.cache.delete(resource, { trace }).catch((err) => {
+      if (err instanceof ResourceNotFoundError) return;
+      throw err;
+    });
 
     this.modifications.delete(resource.key);
 
@@ -1228,12 +1291,15 @@ export class S3Storage extends Storage {
 
     const resource = selector instanceof Resource ? selector.selector : selector;
 
-    // Always delete the Resource from the local cache.
-    await this.cache.delete(resource, { trace });
-
     // Check if the Resource exists.
     if (!(await this.has(resource, { trace, emit: false })))
       throw new ResourceNotFoundError(resource);
+
+    // Always delete the Resource from the local cache.
+    await this.cache.delete(resource, { trace }).catch((err) => {
+      if (err instanceof ResourceNotFoundError) return;
+      throw err;
+    });
 
     // Delete the Resource from S3.
     await this.client.deleteObject({ key: `${resource.path}/db.sqlite` }, { trace });

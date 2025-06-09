@@ -1,7 +1,6 @@
 import { type ApiResponse, auth } from '@/index';
 import { factory } from '@/lib/factory';
 import { resource } from '@/lib/middleware/lib/resource';
-import type { SerializedSelector } from '@sqlite-engine/sdk';
 import { endTime, startTime } from 'hono/timing';
 
 export const GetResourceDetails = factory.createHandlers(
@@ -21,13 +20,11 @@ export const GetResourceDetails = factory.createHandlers(
 
     const res: ApiResponse<{
       resource: {
-        selector: SerializedSelector;
         key: string;
       };
     }> = {
       data: {
         resource: {
-          selector: selector.toJSON(),
           key: selector.key,
         },
       },
@@ -53,16 +50,14 @@ export const DeleteResource = factory.createHandlers(
 
     endTime(c, 'processing');
 
-    const res: ApiResponse<{ resource: { selector: SerializedSelector; key: string } }> =
-      {
-        data: {
-          resource: {
-            selector: selector.toJSON(),
-            key: selector.key,
-          },
+    const res: ApiResponse<{ resource: { key: string } }> = {
+      data: {
+        resource: {
+          key: selector.key,
         },
-        error: null,
-      };
+      },
+      error: null,
+    };
 
     return c.json<typeof res>(res);
   },

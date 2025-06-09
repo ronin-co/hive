@@ -1,8 +1,14 @@
 import { describe, expect, test } from 'bun:test';
 import { S3Storage } from '@/index';
 import { BunDriver } from '@sqlite-engine/bun-driver';
-import { ResourceNotFoundError, SQLITE_FIXTURE, Selector } from '@sqlite-engine/sdk';
+import {
+  Resource,
+  ResourceNotFoundError,
+  SQLITE_FIXTURE,
+  Selector,
+} from '@sqlite-engine/sdk';
 import mock from 'fetch-mock';
+import { MemoryStorage } from '@sqlite-engine/memory-storage';
 
 const MOCK_S3_STORAGE = {
   host: 'https://s3.acme.co/state',
@@ -11,8 +17,8 @@ const MOCK_S3_STORAGE = {
   secretAccessKey: crypto.randomUUID(),
 };
 
-describe('S3Storage.delete()', () => {
-  test('resource exists', async () => {
+describe('S3Storage', () => {
+  test('delete(Selector)', async () => {
     try {
       // Setup -----------------------------------------------------------------
 
@@ -21,6 +27,7 @@ describe('S3Storage.delete()', () => {
       const storage = new S3Storage({
         driver: new BunDriver(),
         s3: MOCK_S3_STORAGE,
+        cache: ({ driver }) => new MemoryStorage({ driver }),
       });
 
       mock.headOnce(MOCK_S3_STORAGE.host, 200);
@@ -29,16 +36,20 @@ describe('S3Storage.delete()', () => {
 
       // Test ------------------------------------------------------------------
 
-      const selector = new Selector({
-        type: 'database',
-        id: crypto.randomUUID(),
+      const resource = new Resource({
+        storage,
+        selector: new Selector({
+          type: 'database',
+          id: crypto.randomUUID(),
+        }),
       });
 
-      mock.headOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/db.sqlite`, 200);
-      mock.deleteOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/db.sqlite`, 200);
+      mock.headOnce(`${MOCK_S3_STORAGE.host}/${resource.selector.path}/db.sqlite`, 200);
+
+      mock.deleteOnce(`${MOCK_S3_STORAGE.host}/${resource.selector.path}/db.sqlite`, 200);
 
       // Assert that `storage.delete(selector)` resolves.
-      await storage.delete(selector);
+      await storage.delete(resource.selector);
 
       // Assert that all expected requests were made.
       expect(mock.callHistory.calls()).toHaveLength(3);
@@ -49,7 +60,7 @@ describe('S3Storage.delete()', () => {
     }
   });
 
-  test('resource exists and is open', async () => {
+  test('delete(Selector (cached))', async () => {
     try {
       // Setup -----------------------------------------------------------------
 
@@ -58,31 +69,37 @@ describe('S3Storage.delete()', () => {
       const storage = new S3Storage({
         driver: new BunDriver(),
         s3: MOCK_S3_STORAGE,
+        cache: ({ driver }) => new MemoryStorage({ driver }),
       });
 
       mock.headOnce(MOCK_S3_STORAGE.host, 200);
 
       await storage.start();
 
-      const selector = new Selector({
-        type: 'database',
-        id: crypto.randomUUID(),
+      const resource = new Resource({
+        storage,
+        selector: new Selector({
+          type: 'database',
+          id: crypto.randomUUID(),
+        }),
       });
 
-      mock.headOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/db.sqlite`, 404);
-      mock.putOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/db.sqlite`, 200);
+      mock.headOnce(`${MOCK_S3_STORAGE.host}/${resource.selector.path}/db.sqlite`, 404);
+      mock.putOnce(`${MOCK_S3_STORAGE.host}/${resource.selector.path}/db.sqlite`, 200);
 
-      await storage.create(selector, SQLITE_FIXTURE);
+      await storage.create(resource, SQLITE_FIXTURE);
 
       // Test ------------------------------------------------------------------
 
-      mock.deleteOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/db.sqlite`, 200);
+      mock.headOnce(`${MOCK_S3_STORAGE.host}/${resource.selector.path}/db.sqlite`, 200);
+
+      mock.deleteOnce(`${MOCK_S3_STORAGE.host}/${resource.selector.path}/db.sqlite`, 200);
 
       // Assert that `storage.delete(selector)` resolves.
-      await storage.delete(selector);
+      await storage.delete(resource.selector);
 
       // Assert that all expected requests were made.
-      expect(mock.callHistory.calls()).toHaveLength(4);
+      expect(mock.callHistory.calls()).toHaveLength(5);
     } finally {
       // Cleanup ---------------------------------------------------------------
 
@@ -90,7 +107,7 @@ describe('S3Storage.delete()', () => {
     }
   });
 
-  test('resource does not exist', async () => {
+  test('delete(Selector (non-existing))', async () => {
     try {
       // Setup -----------------------------------------------------------------
 
@@ -99,6 +116,7 @@ describe('S3Storage.delete()', () => {
       const storage = new S3Storage({
         driver: new BunDriver(),
         s3: MOCK_S3_STORAGE,
+        cache: ({ driver }) => new MemoryStorage({ driver }),
       });
 
       mock.headOnce(MOCK_S3_STORAGE.host, 200);
@@ -107,15 +125,147 @@ describe('S3Storage.delete()', () => {
 
       // Test ------------------------------------------------------------------
 
-      const selector = new Selector({
-        type: 'database',
-        id: crypto.randomUUID(),
+      const resource = new Resource({
+        storage,
+        selector: new Selector({
+          type: 'database',
+          id: crypto.randomUUID(),
+        }),
       });
 
-      mock.headOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/db.sqlite`, 404);
+      mock.headOnce(`${MOCK_S3_STORAGE.host}/${resource.selector.path}/db.sqlite`, 404);
 
-      // Assert that `storage.delete(selector)` throws a `ResourceNotFoundError`.
-      expect(storage.delete(selector)).rejects.toThrow(ResourceNotFoundError);
+      // Assert that `.delete` rejects with a `ResourceNotFoundError`.
+      expect(storage.delete(resource.selector)).rejects.toThrow(ResourceNotFoundError);
+
+      // Assert that all expected requests were made.
+      expect(mock.callHistory.calls()).toHaveLength(2);
+    } finally {
+      // Cleanup ---------------------------------------------------------------
+
+      mock.hardReset();
+    }
+  });
+
+  test('delete(Resource)', async () => {
+    try {
+      // Setup -----------------------------------------------------------------
+
+      mock.mockGlobal();
+
+      const storage = new S3Storage({
+        driver: new BunDriver(),
+        s3: MOCK_S3_STORAGE,
+        cache: ({ driver }) => new MemoryStorage({ driver }),
+      });
+
+      mock.headOnce(MOCK_S3_STORAGE.host, 200);
+
+      await storage.start();
+
+      const resource = new Resource({
+        storage,
+        selector: new Selector({
+          type: 'database',
+          id: crypto.randomUUID(),
+        }),
+      });
+
+      // Test ------------------------------------------------------------------
+
+      mock.headOnce(`${MOCK_S3_STORAGE.host}/${resource.selector.path}/db.sqlite`, 200);
+
+      mock.deleteOnce(`${MOCK_S3_STORAGE.host}/${resource.selector.path}/db.sqlite`, 200);
+
+      // Assert that `storage.delete(selector)` resolves.
+      await storage.delete(resource);
+
+      // Assert that all expected requests were made.
+      expect(mock.callHistory.calls()).toHaveLength(3);
+    } finally {
+      // Cleanup ---------------------------------------------------------------
+
+      mock.hardReset();
+    }
+  });
+
+  test('delete(Resource (cached))', async () => {
+    try {
+      // Setup -----------------------------------------------------------------
+
+      mock.mockGlobal();
+
+      const storage = new S3Storage({
+        driver: new BunDriver(),
+        s3: MOCK_S3_STORAGE,
+        cache: ({ driver }) => new MemoryStorage({ driver }),
+      });
+
+      mock.headOnce(MOCK_S3_STORAGE.host, 200);
+
+      await storage.start();
+
+      const resource = new Resource({
+        storage,
+        selector: new Selector({
+          type: 'database',
+          id: crypto.randomUUID(),
+        }),
+      });
+
+      mock.headOnce(`${MOCK_S3_STORAGE.host}/${resource.selector.path}/db.sqlite`, 404);
+      mock.putOnce(`${MOCK_S3_STORAGE.host}/${resource.selector.path}/db.sqlite`, 200);
+
+      await storage.create(resource, SQLITE_FIXTURE);
+
+      // Test ------------------------------------------------------------------
+
+      mock.headOnce(`${MOCK_S3_STORAGE.host}/${resource.selector.path}/db.sqlite`, 200);
+
+      mock.deleteOnce(`${MOCK_S3_STORAGE.host}/${resource.selector.path}/db.sqlite`, 200);
+
+      // Assert that `storage.delete(selector)` resolves.
+      await storage.delete(resource);
+
+      // Assert that all expected requests were made.
+      expect(mock.callHistory.calls()).toHaveLength(5);
+    } finally {
+      // Cleanup ---------------------------------------------------------------
+
+      mock.hardReset();
+    }
+  });
+
+  test('delete(Resource (non-existing))', async () => {
+    try {
+      // Setup -----------------------------------------------------------------
+
+      mock.mockGlobal();
+
+      const storage = new S3Storage({
+        driver: new BunDriver(),
+        s3: MOCK_S3_STORAGE,
+        cache: ({ driver }) => new MemoryStorage({ driver }),
+      });
+
+      mock.headOnce(MOCK_S3_STORAGE.host, 200);
+
+      await storage.start();
+
+      // Test ------------------------------------------------------------------
+
+      const resource = new Resource({
+        storage,
+        selector: new Selector({
+          type: 'database',
+          id: crypto.randomUUID(),
+        }),
+      });
+
+      mock.headOnce(`${MOCK_S3_STORAGE.host}/${resource.selector.path}/db.sqlite`, 404);
+
+      // Assert that `.delete` rejects with a `ResourceNotFoundError`.
+      expect(storage.delete(resource)).rejects.toThrow(ResourceNotFoundError);
 
       // Assert that all expected requests were made.
       expect(mock.callHistory.calls()).toHaveLength(2);

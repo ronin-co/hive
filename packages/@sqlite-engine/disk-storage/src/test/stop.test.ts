@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'bun:test';
-import { DiskStorage } from '@/index';
-import { BunDriver } from '@sqlite-engine/bun-driver';
 import { rm } from 'node:fs/promises';
 import { resolve } from 'node:path';
+import { DiskStorage } from '@/index';
+import { BunDriver } from '@sqlite-engine/bun-driver';
 
 describe('DiskStorage', () => {
   test('stop()', async () => {

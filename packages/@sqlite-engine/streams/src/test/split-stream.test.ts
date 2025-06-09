@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { binaryToByteStream, ByteStream, byteStreamToBinary, splitStream } from '@/index';
+import { ByteStream, binaryToByteStream, byteStreamToBinary, splitStream } from '@/index';
 
 describe('splitStream', () => {
   test('splitStream(ByteStream)', async () => {

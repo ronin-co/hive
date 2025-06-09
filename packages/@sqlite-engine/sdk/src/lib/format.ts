@@ -1,5 +1,5 @@
-import ms from 'ms';
 import bytes from 'bytes';
+import ms from 'ms';
 
 export const formatDuration = (input: number): string =>
   `${ms(Number(input.toFixed(2)))}`;

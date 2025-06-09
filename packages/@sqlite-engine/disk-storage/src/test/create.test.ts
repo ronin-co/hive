@@ -483,14 +483,14 @@ describe('DiskStorage', () => {
         raw: false,
       });
 
+      // Test --------------------------------------------------------------------
+
       const selector = new Selector({
         type: 'database',
         id: crypto.randomUUID(),
       });
 
       await storage.create(selector, SQLITE_FIXTURE);
-
-      // Test --------------------------------------------------------------------
 
       // Ensure that `.create` rejects with a `ResourceExistsError`.
       expect(storage.create(selector, sourceResource)).rejects.toThrow(

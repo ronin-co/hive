@@ -1,4 +1,6 @@
 import { describe, expect, test } from 'bun:test';
+import { rm } from 'node:fs/promises';
+import { resolve } from 'node:path';
 import { DiskStorage } from '@/index';
 import { BunDriver } from '@sqlite-engine/bun-driver';
 import {
@@ -7,8 +9,6 @@ import {
   SQLITE_FIXTURE,
   Selector,
 } from '@sqlite-engine/sdk';
-import { resolve } from 'node:path';
-import { rm } from 'node:fs/promises';
 
 describe('DiskStorage', () => {
   test('delete(Selector)', async () => {

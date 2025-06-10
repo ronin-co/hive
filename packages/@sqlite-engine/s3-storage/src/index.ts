@@ -504,11 +504,11 @@ export class S3Storage extends Storage {
     switch (true) {
       case contents instanceof ByteStream: {
         // Split the ByteStream into two.
-        const [diskStream, s3Stream] = splitStream(contents);
+        const [cacheStream, s3Stream] = splitStream(contents);
 
         // Create the Resource in the local cache and in S3.
         await Promise.all([
-          this.cache.create(resource, diskStream, { trace }),
+          this.cache.create(resource, cacheStream, { trace }),
           this.client.putObject({ key: `${resource.path}/db.sqlite` }, s3Stream, {
             trace,
           }),
@@ -521,11 +521,11 @@ export class S3Storage extends Storage {
         const stream = binaryToByteStream(contents);
 
         // Split the ByteStream into two.
-        const [diskStream, s3Stream] = splitStream(stream);
+        const [cacheStream, s3Stream] = splitStream(stream);
 
         // Create the Resource in the local cache and in S3.
         await Promise.all([
-          this.cache.create(resource, diskStream, { trace }),
+          this.cache.create(resource, cacheStream, { trace }),
           this.client.putObject({ key: `${resource.path}/db.sqlite` }, s3Stream, {
             trace,
           }),
@@ -540,11 +540,11 @@ export class S3Storage extends Storage {
         if (await this.cache.has(contents, { trace })) {
           const stream = await this.cache.getContents(contents, { trace });
 
-          const [diskStream, s3Stream] = splitStream(stream);
+          const [cacheStream, s3Stream] = splitStream(stream);
 
           // Create the Resource in the local cache and in S3.
           await Promise.all([
-            this.cache.create(resource, diskStream, { trace }),
+            this.cache.create(resource, cacheStream, { trace }),
             this.client.putObject({ key: `${resource.path}/db.sqlite` }, s3Stream, {
               trace,
             }),
@@ -577,11 +577,11 @@ export class S3Storage extends Storage {
         if (await this.cache.has(contents.selector, { trace })) {
           const stream = await this.cache.getContents(contents.selector, { trace });
 
-          const [diskStream, s3Stream] = splitStream(stream);
+          const [cacheStream, s3Stream] = splitStream(stream);
 
           // Create the Resource in the local cache and in S3.
           await Promise.all([
-            this.cache.create(resource, diskStream, { trace }),
+            this.cache.create(resource, cacheStream, { trace }),
             this.client.putObject({ key: `${resource.path}/db.sqlite` }, s3Stream, {
               trace,
             }),
@@ -648,14 +648,15 @@ export class S3Storage extends Storage {
   }
 
   public async list(opts?: {
-    parent?: Selector | null | undefined;
+    parent?: Selector | Resource | null | undefined;
     trace?: Trace | null | undefined;
     emit?: boolean | null | undefined;
   }): Promise<Array<Selector>> {
     const trace = opts?.trace ?? crypto.randomUUID();
     const operation = new Operation({ trace });
 
-    const parent = opts?.parent ?? null;
+    const parent =
+      opts?.parent instanceof Resource ? opts?.parent.selector : opts?.parent;
 
     // If a parent is provided, check if it exists.
     if (parent && !(await this.has(parent, { trace, emit: false })))
@@ -714,7 +715,7 @@ export class S3Storage extends Storage {
         StorageListEvent.type,
         new StorageListEvent({
           trace,
-          parent: opts?.parent ?? null,
+          parent: parent ?? null,
           results: unique.length,
         }),
       );
@@ -1016,11 +1017,11 @@ export class S3Storage extends Storage {
     switch (true) {
       case contents instanceof ByteStream: {
         // Split the ByteStream into two.
-        const [diskStream, s3Stream] = splitStream(contents);
+        const [cacheStream, s3Stream] = splitStream(contents);
 
         await Promise.all([
           (await this.cache.has(resource))
-            ? this.cache.setContents(resource, diskStream, { trace })
+            ? this.cache.setContents(resource, cacheStream, { trace })
             : Promise.resolve(),
           this.client.putObject({ key: `${resource.path}/db.sqlite` }, s3Stream, {
             trace,
@@ -1034,12 +1035,12 @@ export class S3Storage extends Storage {
         const stream = binaryToByteStream(contents);
 
         // Split the ByteStream into two.
-        const [diskStream, s3Stream] = splitStream(stream);
+        const [cacheStream, s3Stream] = splitStream(stream);
 
         // Create the Resource in the local cache and in S3.
         await Promise.all([
           (await this.cache.has(resource))
-            ? this.cache.setContents(resource, diskStream, { trace })
+            ? this.cache.setContents(resource, cacheStream, { trace })
             : Promise.resolve(),
           this.client.putObject({ key: `${resource.path}/db.sqlite` }, s3Stream, {
             trace,
@@ -1055,12 +1056,12 @@ export class S3Storage extends Storage {
         if (await this.cache.has(contents, { trace })) {
           const stream = await this.cache.getContents(contents, { trace });
 
-          const [diskStream, s3Stream] = splitStream(stream);
+          const [cacheStream, s3Stream] = splitStream(stream);
 
           // Create the Resource in the local cache and in S3.
           await Promise.all([
             (await this.cache.has(resource))
-              ? this.cache.setContents(resource, diskStream, { trace })
+              ? this.cache.setContents(resource, cacheStream, { trace })
               : Promise.resolve(),
             this.client.putObject({ key: `${resource.path}/db.sqlite` }, s3Stream, {
               trace,
@@ -1091,12 +1092,12 @@ export class S3Storage extends Storage {
         if (await this.cache.has(contents.selector, { trace })) {
           const stream = await this.cache.getContents(contents.selector, { trace });
 
-          const [diskStream, s3Stream] = splitStream(stream);
+          const [cacheStream, s3Stream] = splitStream(stream);
 
           // Create the Resource in the local cache and in S3.
           await Promise.all([
             (await this.cache.has(resource))
-              ? this.cache.setContents(resource, diskStream, { trace })
+              ? this.cache.setContents(resource, cacheStream, { trace })
               : Promise.resolve(),
             this.client.putObject({ key: `${resource.path}/db.sqlite` }, s3Stream, {
               trace,

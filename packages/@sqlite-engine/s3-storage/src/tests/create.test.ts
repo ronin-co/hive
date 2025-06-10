@@ -284,6 +284,64 @@ describe('S3Storage', () => {
     }
   });
 
+  test('create(Selector, Resource)', async () => {
+    try {
+      // Setup -----------------------------------------------------------------
+
+      mock.mockGlobal();
+
+      const storage = new S3Storage({
+        driver: new BunDriver(),
+        s3: MOCK_S3_STORAGE,
+        cache: ({ driver }) => new MemoryStorage({ driver }),
+      });
+
+      mock.headOnce(MOCK_S3_STORAGE.host, 200);
+
+      await storage.start();
+
+      // Test ------------------------------------------------------------------
+
+      const source = new Resource({
+        storage,
+        selector: new Selector({
+          type: 'database',
+          id: crypto.randomUUID(),
+        }),
+      });
+
+      const resource = new Resource({
+        storage,
+        selector: new Selector({
+          type: 'database',
+          id: crypto.randomUUID(),
+        }),
+      });
+
+      mock.headOnce(`${MOCK_S3_STORAGE.host}/${resource.selector.path}/db.sqlite`, 404);
+
+      mock.putOnce(`${MOCK_S3_STORAGE.host}/${resource.selector.path}/db.sqlite`, 200);
+
+      mock.getOnce(`${MOCK_S3_STORAGE.host}/${resource.selector.path}/db.sqlite`, {
+        body: SQLITE_FIXTURE,
+      });
+
+      await storage.create(resource.selector, source);
+
+      // Assert that a copy request was made.
+      expect(
+        mock.callHistory.calls()[2]?.request?.headers.get('x-amz-copy-source'),
+      ).toEqual(`/${MOCK_S3_STORAGE.bucket}/${source.selector.path}/db.sqlite`);
+
+      // Assert that the correct requests were made.
+      expect(mock.callHistory.calls()).toHaveLength(4);
+    } finally {
+      // Cleanup ---------------------------------------------------------------
+
+      mock.hardReset();
+    }
+  });
+
   test('create(Selector, Resource (cached))', async () => {
     try {
       // Setup -----------------------------------------------------------------

@@ -13,7 +13,8 @@
   "dependencies": {
     "@sqlite-engine/sdk": "workspace:*",
     "@sqlite-engine/api": "workspace:*",
-    "@sqlite-engine/sockets": "workspace:*"
+    "@sqlite-engine/sockets": "workspace:*",
+    "@sqlite-engine/streams": "workspace:*"
   },
   "devDependencies": {
     "@types/bun": "latest"

@@ -1,5 +1,6 @@
 import { BunDriver } from '@sqlite-engine/bun-driver';
 import { ConsoleLogger } from '@sqlite-engine/console-logger';
+import { MemoryStorage } from '@sqlite-engine/memory-storage';
 import { RemoteStorage } from '@sqlite-engine/remote-storage';
 import { Server } from '@sqlite-engine/server';
 import { Engine } from 'sqlite-engine';
@@ -13,11 +14,11 @@ const engine = new Engine({
     remote: {
       host: 'http://localhost:3000',
     },
-    state: {
-      driver: new BunDriver({
+    cache: ({ logger }) =>
+      new MemoryStorage({
         logger,
+        driver: new BunDriver(),
       }),
-    },
   }),
 });
 

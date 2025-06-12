@@ -7,7 +7,7 @@ import {
 import { Client } from '@/lib/server/lib/client';
 import { serve, sleep } from 'bun';
 import getPort from 'get-port';
-import { ARTIFICAL_DELAY } from '~/tests/utils';
+import { ARTIFICIAL_DELAY } from './lib/utils.ts';
 
 interface ClientSampleMessage {
   id: string;
@@ -144,7 +144,7 @@ describe('channels', () => {
     // 1. Send a Message from Client to Server.
     clientChannel.send(payload);
 
-    await sleep(ARTIFICAL_DELAY);
+    await sleep(ARTIFICIAL_DELAY);
 
     // Assert that the Message was by the Server.
     expect(serverEvents.shift()).toEqual([expect.any(Client), 'test', payload]);
@@ -155,7 +155,7 @@ describe('channels', () => {
     // 2. Send a Message from Server to Client.
     serverChannel.send(payload);
 
-    await sleep(ARTIFICAL_DELAY);
+    await sleep(ARTIFICIAL_DELAY);
 
     // Assert that the Message was received by the Client.
     expect(clientEvents.shift()).toEqual(['test', payload]);

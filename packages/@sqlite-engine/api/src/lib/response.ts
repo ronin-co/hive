@@ -4,6 +4,7 @@ import {
   type SerializedError,
   SerializedErrorSchema,
 } from '@sqlite-engine/sdk';
+import { ByteStream } from '@sqlite-engine/streams';
 import { ZodError, z } from 'zod';
 
 export type ApiResponse<T = unknown> =
@@ -28,28 +29,17 @@ export const ApiResponseSchema = z.union([
 ]);
 
 /**
- * Parses the given `Response`, depending on the desired format. If the Response
- * contains an Error, be that a known or unknown error, it is deserialized
- * and thrown.
+ * Parses the given `Response`, checks for potential errors and extracts the
+ * response data.
  *
  * @param res `Response` object to parse.
- * @param as Whether to return the results as a parsed JSON object or as
- * raw binary data.
  *
- * @returns The parsed response body in the desired format.
+ * @returns The parsed response body.
  *
  * @throws If the response body contains an error, it is deserialized
  * and re-thrown.
  */
-export const convertResponse = async <T>(
-  res: Response,
-  options?: {
-    /**
-     * Whether to return the converted response as raw binary data.
-     */
-    binary?: boolean;
-  },
-): Promise<T> => {
+export const convertResponse = async <T>(res: Response): Promise<T> => {
   // Handle errors.
   if (res.status >= 400) {
     // If the Response does not contain JSON data, throw a generic `RequestError`.
@@ -88,9 +78,6 @@ export const convertResponse = async <T>(
     throw err;
   }
 
-  // If binary data is expected, return the raw body.
-  if (options?.binary) return new Uint8Array(await res.arrayBuffer()) as T;
-
   // If the response body is not JSON, throw a `RequestError`.
   if (!res.headers.get('content-type')?.includes('application/json')) {
     throw new RequestError('An unexpected error occurred. (Expected JSON)', {
@@ -115,4 +102,71 @@ export const convertResponse = async <T>(
     });
 
   return parsed.data as T;
+};
+
+/**
+ * Parses the given `Response`, checks for potential errors and extracts the
+ * response data as a `ByteStream`.
+ *
+ * @param res `Response` object to parse.
+ *
+ * @returns The parsed response body as a `ByteStream`.
+ *
+ * @throws If the response body contains an error, it is deserialized
+ * and re-thrown.
+ */
+export const convertBinaryResponse = async (res: Response): Promise<ByteStream> => {
+  // Handle errors.
+  if (res.status >= 400) {
+    // If the Response does not contain JSON data, throw a generic `RequestError`.
+    if (!res.headers.get('content-type')?.includes('application/json')) {
+      throw new RequestError(
+        `An unexpected error occurred. (${res.status} ${res.statusText})`,
+        {
+          status: res.status,
+          statusText: res.statusText,
+        },
+      );
+    }
+
+    const parsed = await z
+      .object({
+        data: z.null(),
+        error: SerializedErrorSchema,
+      })
+      .parseAsync(await res.json())
+      .catch((err) => {
+        throw err instanceof ZodError
+          ? new RequestError('An unexpected error occurred. (Invalid Error Format)', {
+              status: 500,
+              statusText: 'Internal Server Error',
+            })
+          : err;
+      });
+
+    const Constructor = ENGINE_ERRORS.get(parsed.error.name);
+    const err = Constructor ? new Constructor() : new Error(parsed.error.message);
+
+    // Since not all custom `Error` implementations take their `message` as a
+    // parameter, we override the property after initializing it.
+    err.message = parsed.error.message;
+
+    throw err;
+  }
+
+  // If the response body does not contain a `Content-Length` header,
+  // throw a `RequestError`.
+  const length = Number(res.headers.get('content-length') ?? Number.NaN);
+
+  if (!length || Number.isNaN(length)) {
+    throw new RequestError('An unexpected error occurred. (Invalid `Content-Length`)', {
+      status: 500,
+      statusText: 'Internal Server Error',
+    });
+  }
+
+  // Convert the response body to a `ByteStream`.
+  const stream = new ByteStream(res.body!, { length });
+
+  return stream;
 };

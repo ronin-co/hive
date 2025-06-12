@@ -3,7 +3,7 @@ import { Engine } from '@/index';
 import { BunDriver } from '@sqlite-engine/bun-driver';
 import { MemoryStorage } from '@sqlite-engine/memory-storage';
 import { ResourceNotFoundError, Selector, StorageDeleteEvent } from '@sqlite-engine/sdk';
-import { MockStorage } from '~/tests/utils';
+import { MockStorage } from './lib/utils.ts';
 
 describe('engine.delete()', () => {
   test('delete a resource', async () => {

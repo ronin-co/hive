@@ -9,7 +9,7 @@ import {
   Selector,
   StorageCreateEvent,
 } from '@sqlite-engine/sdk';
-import { MockStorage } from '~/tests/utils';
+import { MockStorage } from './lib/utils.ts';
 
 describe('engine.create()', () => {
   test('create a resource by `Selector`', async () => {

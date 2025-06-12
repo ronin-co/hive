@@ -12,6 +12,7 @@ import {
   type Trace,
   isWrite,
 } from '@sqlite-engine/sdk';
+import { formatDuration } from '@sqlite-engine/sdk/format';
 import { type Cron, parseCronExpression } from 'cron-schedule';
 import { TimerBasedCronScheduler as Scheduler } from 'cron-schedule/schedulers/timer-based.js';
 
@@ -185,7 +186,7 @@ export class SnapshotManager {
         await this.storage.create(snapshot, selector, { trace });
 
         this.logger?.info(
-          `[${SnapshotManager.name}] [${operation.duration.toFixed(2)}ms] created snapshot of ${selector.name} (${reason})`,
+          `[${SnapshotManager.name}] [${formatDuration(operation.duration)}] created snapshot of ${selector.name} (${reason})`,
           {
             labels: {
               component_name: SnapshotManager.name,
@@ -392,7 +393,7 @@ export class SnapshotManager {
 
     if (created.size > 0)
       this.logger?.info(
-        `[${SnapshotManager.name}] [${operation.duration.toFixed(2)}ms] created snapshots of ${created.size} resources (${reason})`,
+        `[${SnapshotManager.name}] [${formatDuration(operation.duration)}] created snapshots of ${created.size} resources (${reason})`,
         {
           labels: {
             component_name: SnapshotManager.name,
@@ -405,7 +406,7 @@ export class SnapshotManager {
 
     if (failed.size > 0) {
       this.logger?.warn(
-        `[${SnapshotManager.name}] [${operation.duration.toFixed(2)}ms] failed to create snapshots of ${failed.size} resources`,
+        `[${SnapshotManager.name}] [${formatDuration(operation.duration)}] failed to create snapshots of ${failed.size} resources`,
         {
           labels: {
             component_name: SnapshotManager.name,
@@ -455,7 +456,7 @@ export class SnapshotManager {
     const res = await this.storage.create(snapshot, source, { trace });
 
     this.logger?.info(
-      `[${SnapshotManager.name}] [${operation.duration.toFixed(2)}ms] created snapshot of ${source.name}`,
+      `[${SnapshotManager.name}] [${formatDuration(operation.duration)}] created snapshot of ${source.name}`,
       {
         labels: {
           component_name: SnapshotManager.name,
@@ -494,7 +495,7 @@ export class SnapshotManager {
     await this.storage.setContents(target, source, { trace });
 
     this.logger?.info(
-      `[${SnapshotManager.name}] [${operation.duration.toFixed(2)}ms] restored ${source.name} to ${target.name}`,
+      `[${SnapshotManager.name}] [${formatDuration(operation.duration)}] restored ${source.name} to ${target.name}`,
       {
         labels: {
           component_name: SnapshotManager.name,

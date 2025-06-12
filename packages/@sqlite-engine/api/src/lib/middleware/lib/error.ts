@@ -23,6 +23,8 @@ export const ErrorHandler = (
     });
   }
 
+  if (!c.env.logger) console.error(err);
+
   c.env.logger?.error(`[api] error processing request: ${err.message}`, {
     labels: {
       component_name: 'api',

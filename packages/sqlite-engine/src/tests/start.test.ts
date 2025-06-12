@@ -3,7 +3,7 @@ import { Engine } from '@/index';
 import { BunDriver } from '@sqlite-engine/bun-driver';
 import { MemoryStorage } from '@sqlite-engine/memory-storage';
 import { EngineStartEvent } from '@sqlite-engine/sdk';
-import { MockStorage } from '~/tests/utils';
+import { MockStorage } from './lib/utils.ts';
 
 describe('engine.start()', () => {
   test('start the engine instance', async () => {

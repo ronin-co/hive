@@ -11,7 +11,7 @@ import {
   Selector,
 } from '@sqlite-engine/sdk';
 import { sleep } from 'bun';
-import { ARTIFICAL_DELAY, MockStorage } from '~/tests/utils';
+import { ARTIFICIAL_DELAY, MockStorage } from '../../tests/lib/utils.ts';
 
 describe('index.start()', () => {
   test('start the index instance (without previous state)', async () => {
@@ -50,7 +50,7 @@ describe('index.start()', () => {
     // Assert that an `IndexStartEvent` event was emitted.
     expect(log.shift()).toBeInstanceOf(IndexStartEvent);
 
-    await sleep(ARTIFICAL_DELAY);
+    await sleep(ARTIFICIAL_DELAY);
 
     // Assert that `storage.list` was invoked for all top-level Resources.
     expect(storage.invocations.list.shift()).toEqual([
@@ -126,7 +126,7 @@ describe('index.start()', () => {
     // Assert that an `IndexStartEvent` event was emitted.
     expect(log.shift()).toBeInstanceOf(IndexStartEvent);
 
-    await sleep(ARTIFICAL_DELAY);
+    await sleep(ARTIFICIAL_DELAY);
 
     // Assert that `storage.list` was invoked for all top-level Resources.
     expect(storage.invocations.list.shift()).toEqual([

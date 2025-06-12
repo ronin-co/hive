@@ -8,7 +8,7 @@ import { byteStreamToBinary } from '@sqlite-engine/streams';
 import { sleep } from 'bun';
 import getPort from 'get-port';
 import { Engine, Selector } from 'sqlite-engine';
-import { ARTIFICAL_DELAY } from './replication/lib/util.ts';
+import { ARTIFICIAL_DELAY } from './replication/lib/util.ts';
 
 describe('RemoteStorage', () => {
   test('query(Selector, Query (read))', async () => {
@@ -69,7 +69,7 @@ describe('RemoteStorage', () => {
       ).resolves.toEqual([{ statement: 'SELECT 1', rows: [{ 1: 1 }] }]);
 
       // Wait for the Resource to be replicated in the background.
-      await sleep(ARTIFICAL_DELAY);
+      await sleep(ARTIFICIAL_DELAY);
 
       // Assert that the Resource is replicated locally.
       expect(

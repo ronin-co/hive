@@ -9,7 +9,7 @@ import {
 } from '@sqlite-engine/sdk';
 import type { ByteStream } from '@sqlite-engine/streams';
 
-export const ARTIFICAL_DELAY = 'GITHUB_ACTIONS' in process.env ? 50 : 10;
+export const ARTIFICIAL_DELAY = 'GITHUB_ACTIONS' in process.env ? 50 : 10;
 
 /**
  * Testing utility which keeps track of all method invocations and the

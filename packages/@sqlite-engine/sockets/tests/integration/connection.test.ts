@@ -6,7 +6,7 @@ import {
 } from '@/index';
 import { serve, sleep } from 'bun';
 import getPort from 'get-port';
-import { ARTIFICAL_DELAY } from './lib/utils.ts';
+import { ARTIFICIAL_DELAY } from './lib/utils.ts';
 
 interface ClientSampleMessage {
   id: string;
@@ -140,7 +140,7 @@ describe('connection', () => {
     // 2. Stop the Server.
     server.stop(true);
 
-    await sleep(ARTIFICAL_DELAY);
+    await sleep(ARTIFICIAL_DELAY);
 
     // Assert that the connection has been closed.
     expect(connectionEvents.shift()).toBe('close');

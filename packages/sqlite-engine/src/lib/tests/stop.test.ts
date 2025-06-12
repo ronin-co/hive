@@ -9,7 +9,7 @@ import {
   Selector,
 } from '@sqlite-engine/sdk';
 import { sleep } from 'bun';
-import { ARTIFICAL_DELAY, MockStorage } from '../../tests/lib/utils.ts';
+import { ARTIFICIAL_DELAY, MockStorage } from '../../tests/lib/utils.ts';
 
 describe('index.stop()', () => {
   test('stop the index instance', async () => {
@@ -27,7 +27,7 @@ describe('index.stop()', () => {
 
     await index.start();
 
-    await sleep(ARTIFICAL_DELAY);
+    await sleep(ARTIFICIAL_DELAY);
 
     expect(storage.invocations.get.shift()).toEqual([
       expect.any(Selector),
@@ -64,7 +64,7 @@ describe('index.stop()', () => {
     // Assert that an `IndexStopEvent` event was emitted.
     expect(log.shift()).toBeInstanceOf(IndexStopEvent);
 
-    await sleep(ARTIFICAL_DELAY);
+    await sleep(ARTIFICIAL_DELAY);
 
     // Assert that no other Storage methods were invoked or events were emitted.
     expect(storage.totalInvocations).toBe(0);

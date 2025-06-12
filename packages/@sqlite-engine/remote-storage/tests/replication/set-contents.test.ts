@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test';
 import { Resource, SQLITE_FIXTURE } from '@sqlite-engine/sdk';
 import { sleep } from 'bun';
 import { Selector } from 'sqlite-engine';
-import { ARTIFICAL_DELAY, clear, contents, setup } from './lib/util.ts';
+import { ARTIFICIAL_DELAY, clear, contents, setup } from './lib/util.ts';
 
 /**
  * During the following tests, Resources will be created and replicated to the
@@ -57,7 +57,7 @@ describe('RemoteStorage', () => {
           await instances.l1A.storage.setContents(resource.selector, SQLITE_FIXTURE);
 
           // Wait for propagation to complete.
-          await sleep(ARTIFICAL_DELAY);
+          await sleep(ARTIFICIAL_DELAY);
 
           // Assert that a `ResourceSetContentsEvent` was emitted on
           // affected instances.
@@ -112,7 +112,7 @@ describe('RemoteStorage', () => {
           // Execute a read query on the target instance.
           await instances.l2A.storage.setContents(resource.selector, SQLITE_FIXTURE);
 
-          await sleep(ARTIFICAL_DELAY);
+          await sleep(ARTIFICIAL_DELAY);
 
           // Assert that a `ResourceSetContentsEvent` was emitted on
           // affected instances.
@@ -168,7 +168,7 @@ describe('RemoteStorage', () => {
           await instances.l2B.storage.setContents(resource.selector, SQLITE_FIXTURE);
 
           // Wait for propagation to complete.
-          await sleep(ARTIFICAL_DELAY);
+          await sleep(ARTIFICIAL_DELAY);
 
           // Assert that a `ResourceSetContentsEvent` was emitted on
           // affected instances.
@@ -224,7 +224,7 @@ describe('RemoteStorage', () => {
           await instances.l3AA.storage.setContents(resource.selector, SQLITE_FIXTURE);
 
           // Wait for propagation to complete.
-          await sleep(ARTIFICAL_DELAY);
+          await sleep(ARTIFICIAL_DELAY);
 
           // Assert that a `ResourceSetContentsEvent` was emitted on
           // affected instances.
@@ -280,7 +280,7 @@ describe('RemoteStorage', () => {
           await instances.l3AB.storage.setContents(resource.selector, SQLITE_FIXTURE);
 
           // Wait for propagation to complete.
-          await sleep(ARTIFICAL_DELAY);
+          await sleep(ARTIFICIAL_DELAY);
 
           // Assert that a `ResourceSetContentsEvent` was emitted on
           // affected instances.
@@ -336,7 +336,7 @@ describe('RemoteStorage', () => {
           await instances.l3BA.storage.setContents(resource.selector, SQLITE_FIXTURE);
 
           // Wait for propagation to complete.
-          await sleep(ARTIFICAL_DELAY);
+          await sleep(ARTIFICIAL_DELAY);
 
           // Assert that a `ResourceSetContentsEvent` was emitted on
           // affected instances.

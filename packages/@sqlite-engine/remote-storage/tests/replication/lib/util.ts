@@ -7,7 +7,7 @@ import { byteStreamToBinary } from '@sqlite-engine/streams';
 import getPort from 'get-port';
 import { Engine } from 'sqlite-engine';
 
-export const ARTIFICAL_DELAY = 'GITHUB_ACTIONS' in process.env ? 50 : 10;
+export const ARTIFICIAL_DELAY = 'GITHUB_ACTIONS' in process.env ? 50 : 10;
 
 export class MockEmitter extends EventEmitter<EventMap> {
   public readonly log = new Map<

@@ -9,7 +9,7 @@ import {
   Selector,
 } from '@sqlite-engine/sdk';
 import { sleep } from 'bun';
-import { ARTIFICAL_DELAY, MockStorage } from '../../tests/lib/utils.ts';
+import { ARTIFICIAL_DELAY, MockStorage } from '../../tests/lib/utils.ts';
 
 describe('index.index()', () => {
   test('index the configured storage instance', async () => {
@@ -27,7 +27,7 @@ describe('index.index()', () => {
 
     await index.start();
 
-    await sleep(ARTIFICAL_DELAY);
+    await sleep(ARTIFICIAL_DELAY);
 
     expect(storage.invocations.get.shift()).toEqual([
       expect.any(Selector),

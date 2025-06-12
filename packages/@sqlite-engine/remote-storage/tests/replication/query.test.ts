@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test';
 import { Resource, SQLITE_FIXTURE } from '@sqlite-engine/sdk';
 import { sleep } from 'bun';
 import { Selector } from 'sqlite-engine';
-import { ARTIFICAL_DELAY, clear, contents, setup } from './lib/util.ts';
+import { ARTIFICIAL_DELAY, clear, contents, setup } from './lib/util.ts';
 
 /**
  * During the following tests, Resources will be created and replicated to the
@@ -103,7 +103,7 @@ describe('RemoteStorage', () => {
             raw: false,
           });
 
-          await sleep(ARTIFICAL_DELAY);
+          await sleep(ARTIFICIAL_DELAY);
 
           // Assert that a `ResourceQueryEvent` was emitted on
           // affected instances.
@@ -358,7 +358,7 @@ describe('RemoteStorage', () => {
           });
 
           // Wait for propagation to finish.
-          await sleep(ARTIFICAL_DELAY);
+          await sleep(ARTIFICIAL_DELAY);
 
           // Assert that a `ResourceQueryEvent` was emitted on
           // affected instances.
@@ -411,7 +411,7 @@ describe('RemoteStorage', () => {
           });
 
           // Wait for propagation to finish.
-          await sleep(ARTIFICAL_DELAY);
+          await sleep(ARTIFICIAL_DELAY);
 
           // Assert that a `ResourceQueryEvent` was emitted on
           // affected instances.
@@ -463,7 +463,7 @@ describe('RemoteStorage', () => {
             raw: false,
           });
 
-          await sleep(ARTIFICAL_DELAY);
+          await sleep(ARTIFICIAL_DELAY);
 
           // Assert that a `ResourceQueryEvent` was emitted on
           // affected instances.
@@ -515,7 +515,7 @@ describe('RemoteStorage', () => {
             raw: false,
           });
 
-          await sleep(ARTIFICAL_DELAY);
+          await sleep(ARTIFICIAL_DELAY);
 
           // Assert that a `ResourceQueryEvent` was emitted on
           // affected instances.
@@ -567,7 +567,7 @@ describe('RemoteStorage', () => {
             raw: false,
           });
 
-          await sleep(ARTIFICAL_DELAY);
+          await sleep(ARTIFICIAL_DELAY);
 
           // Assert that a `ResourceQueryEvent` was emitted on
           // affected instances.
@@ -619,7 +619,7 @@ describe('RemoteStorage', () => {
             raw: false,
           });
 
-          await sleep(ARTIFICAL_DELAY);
+          await sleep(ARTIFICIAL_DELAY);
 
           // Assert that a `ResourceQueryEvent` was emitted on
           // affected instances.

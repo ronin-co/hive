@@ -1,5 +1,6 @@
 import { BunDriver } from '@sqlite-engine/bun-driver';
 import { ConsoleLogger } from '@sqlite-engine/console-logger';
+import { DiskStorage } from '@sqlite-engine/disk-storage';
 import { S3Storage } from '@sqlite-engine/s3-storage';
 import { Server } from '@sqlite-engine/server';
 import { Engine } from 'sqlite-engine';
@@ -40,12 +41,18 @@ const engine = await new Engine({
       accessKeyId: process.env.S3_ACCESS_KEY_ID!,
       secretAccessKey: process.env.S3_SECRET_ACCESS_KEY!,
     },
+    cache: ({ logger, driver }) =>
+      new DiskStorage({
+        logger,
+        driver,
+        dir: '.state',
+      }),
   }),
 }).start();
 
 const server = new Server({
   storage: engine.storage,
-  logger,
+  logger: engine.logger,
 });
 
 server.start();

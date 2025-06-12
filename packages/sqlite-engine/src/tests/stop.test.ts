@@ -3,7 +3,7 @@ import { Engine } from '@/index';
 import { BunDriver } from '@sqlite-engine/bun-driver';
 import { MemoryStorage } from '@sqlite-engine/memory-storage';
 import { EngineStopEvent } from '@sqlite-engine/sdk';
-import { MockStorage } from '~/tests/utils';
+import { MockStorage } from './lib/utils.ts';
 
 describe('engine.stop()', () => {
   test('stop the engine instance', async () => {

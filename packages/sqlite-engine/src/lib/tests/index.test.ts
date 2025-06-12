@@ -9,7 +9,7 @@ import {
   Selector,
 } from '@sqlite-engine/sdk';
 import { sleep } from 'bun';
-import { ARTIFICAL_DELAY, MockStorage } from '~/tests/utils';
+import { ARTIFICAL_DELAY, MockStorage } from '../../tests/lib/utils.ts';
 
 describe('index.index()', () => {
   test('index the configured storage instance', async () => {

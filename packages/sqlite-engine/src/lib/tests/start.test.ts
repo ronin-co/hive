@@ -11,7 +11,7 @@ import {
   Selector,
 } from '@sqlite-engine/sdk';
 import { sleep } from 'bun';
-import { ARTIFICAL_DELAY, MockStorage } from '~/tests/utils';
+import { ARTIFICAL_DELAY, MockStorage } from '../../tests/lib/utils.ts';
 
 describe('index.start()', () => {
   test('start the index instance (without previous state)', async () => {

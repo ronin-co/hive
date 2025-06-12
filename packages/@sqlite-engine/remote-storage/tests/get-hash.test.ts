@@ -6,6 +6,8 @@ import { Resource, ResourceNotFoundError, SQLITE_FIXTURE } from '@sqlite-engine/
 import { Server } from '@sqlite-engine/server';
 import getPort from 'get-port';
 import { Engine, Selector } from 'sqlite-engine';
+import { sleep } from 'bun';
+import { ARTIFICIAL_DELAY } from './replication/lib/util';
 
 describe('RemoteStorage', () => {
   test('getHash(Selector)', async () => {
@@ -67,6 +69,9 @@ describe('RemoteStorage', () => {
         transaction: 'DEFERRED',
         raw: false,
       });
+
+      // Wait for propagation to complete.
+      await sleep(ARTIFICIAL_DELAY);
 
       // Assert that `.getHash(Selector)` resolves the expected hash.
       expect(local.storage.getHash(resource.selector)).resolves.toEqual(

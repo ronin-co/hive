@@ -17,6 +17,7 @@
     "@sqlite-engine/streams": "workspace:*",
     "@types/bun": "latest",
     "@types/bytes": "3.1.5",
+    "@types/ms": "2.1.0",
     "bytes": "3.1.2",
     "ms": "2.1.3"
   },

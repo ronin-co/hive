@@ -6,7 +6,7 @@ export * from '@/lib/events';
 export * from '@/lib/logger';
 export * from '@/lib/operation';
 export * from '@/lib/query';
-export * from '@/lib/resource';
+export * from '@/lib/database';
 export * from '@/lib/selector';
 export * from '@/lib/sqlite';
 export * from '@/lib/storage';

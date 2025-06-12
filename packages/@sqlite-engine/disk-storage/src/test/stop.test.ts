@@ -6,11 +6,9 @@ import { BunDriver } from '@sqlite-engine/bun-driver';
 
 describe('DiskStorage', () => {
   test('stop()', async () => {
-    const tmpDir = resolve('.test', crypto.randomUUID());
-
     const storage = new DiskStorage({
       driver: new BunDriver(),
-      dir: tmpDir,
+      dir: resolve('.test', crypto.randomUUID()),
     });
 
     try {
@@ -25,16 +23,14 @@ describe('DiskStorage', () => {
     } finally {
       await storage.stop();
 
-      await rm(tmpDir, { recursive: true });
+      await rm(storage.dir, { recursive: true });
     }
   });
 
   test('stop() (already stopped)', async () => {
-    const tmpDir = resolve('.test', crypto.randomUUID());
-
     const storage = new DiskStorage({
       driver: new BunDriver(),
-      dir: tmpDir,
+      dir: resolve('.test', crypto.randomUUID()),
     });
 
     try {
@@ -52,7 +48,7 @@ describe('DiskStorage', () => {
     } finally {
       await storage.stop();
 
-      await rm(tmpDir, { recursive: true });
+      await rm(storage.dir, { recursive: true });
     }
   });
 });

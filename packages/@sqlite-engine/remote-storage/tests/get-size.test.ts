@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test';
 import { RemoteStorage } from '@/index';
 import { BunDriver } from '@sqlite-engine/bun-driver';
 import { MemoryStorage } from '@sqlite-engine/memory-storage';
-import { Resource, ResourceNotFoundError, SQLITE_FIXTURE } from '@sqlite-engine/sdk';
+import { ResourceNotFoundError, SQLITE_FIXTURE } from '@sqlite-engine/sdk';
 import { Server } from '@sqlite-engine/server';
 import getPort from 'get-port';
 import { Engine, Selector } from 'sqlite-engine';
@@ -46,20 +46,15 @@ describe('RemoteStorage', () => {
     try {
       // Test ------------------------------------------------------------------
 
-      const resource = new Resource({
-        storage: local.storage,
-        selector: new Selector({
-          type: 'database',
-          id: crypto.randomUUID(),
-        }),
+      const selector = new Selector({
+        type: 'database',
+        id: crypto.randomUUID(),
       });
 
-      await remote.storage.create(resource.selector, SQLITE_FIXTURE);
+      await remote.storage.create(selector, SQLITE_FIXTURE);
 
       // Assert that `.getSize(Selector)` resolves the expected size.
-      expect(local.storage.getSize(resource.selector)).resolves.toEqual(
-        SQLITE_FIXTURE.length,
-      );
+      expect(local.storage.getSize(selector)).resolves.toEqual(SQLITE_FIXTURE.length);
     } finally {
       await local.stop();
 
@@ -106,20 +101,15 @@ describe('RemoteStorage', () => {
     try {
       // Test ------------------------------------------------------------------
 
-      const resource = new Resource({
-        storage: local.storage,
-        selector: new Selector({
-          type: 'database',
-          id: crypto.randomUUID(),
-        }),
+      const selector = new Selector({
+        type: 'database',
+        id: crypto.randomUUID(),
       });
 
-      await local.storage.create(resource.selector, SQLITE_FIXTURE);
+      await local.storage.create(selector, SQLITE_FIXTURE);
 
       // Assert that `.getSize(Selector (cached))` resolves the expected size.
-      expect(local.storage.getSize(resource.selector)).resolves.toEqual(
-        SQLITE_FIXTURE.length,
-      );
+      expect(local.storage.getSize(selector)).resolves.toEqual(SQLITE_FIXTURE.length);
     } finally {
       await local.stop();
 
@@ -166,19 +156,14 @@ describe('RemoteStorage', () => {
     try {
       // Test ------------------------------------------------------------------
 
-      const resource = new Resource({
-        storage: local.storage,
-        selector: new Selector({
-          type: 'database',
-          id: crypto.randomUUID(),
-        }),
+      const selector = new Selector({
+        type: 'database',
+        id: crypto.randomUUID(),
       });
 
       // Assert that `.getSize(Selector (non-existent))` rejects with
       // a `ResourceNotFoundError`.
-      expect(local.storage.getSize(resource.selector)).rejects.toThrow(
-        ResourceNotFoundError,
-      );
+      expect(local.storage.getSize(selector)).rejects.toThrow(ResourceNotFoundError);
     } finally {
       await local.stop();
 

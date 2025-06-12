@@ -6,11 +6,9 @@ import { BunDriver } from '@sqlite-engine/bun-driver';
 
 describe('DiskStorage', () => {
   test('start()', async () => {
-    const tmpDir = resolve('.test', crypto.randomUUID());
-
     const storage = new DiskStorage({
       driver: new BunDriver(),
-      dir: tmpDir,
+      dir: resolve('.test', crypto.randomUUID()),
     });
 
     try {
@@ -21,16 +19,14 @@ describe('DiskStorage', () => {
       // Assert that `storage.start()` resolves.
       expect(storage.start()).resolves.toBe(storage);
     } finally {
-      await rm(tmpDir, { recursive: true });
+      await rm(storage.dir, { recursive: true });
     }
   });
 
   test('start() (already started)', async () => {
-    const tmpDir = resolve('.test', crypto.randomUUID());
-
     const storage = new DiskStorage({
       driver: new BunDriver(),
-      dir: tmpDir,
+      dir: resolve('.test', crypto.randomUUID()),
     });
 
     try {
@@ -45,19 +41,17 @@ describe('DiskStorage', () => {
     } finally {
       await storage.stop();
 
-      await rm(tmpDir, { recursive: true });
+      await rm(storage.dir, { recursive: true });
     }
   });
 
   test('start() (existing directory)', async () => {
-    const tmpDir = resolve('.test', crypto.randomUUID());
-
     const storage = new DiskStorage({
       driver: new BunDriver(),
-      dir: tmpDir,
+      dir: resolve('.test', crypto.randomUUID()),
     });
 
-    await mkdir(tmpDir, { recursive: true });
+    await mkdir(storage.dir, { recursive: true });
 
     try {
       // Test --------------------------------------------------------------------
@@ -67,7 +61,7 @@ describe('DiskStorage', () => {
     } finally {
       await storage.stop();
 
-      await rm(tmpDir, { recursive: true });
+      await rm(storage.dir, { recursive: true });
     }
   });
 });

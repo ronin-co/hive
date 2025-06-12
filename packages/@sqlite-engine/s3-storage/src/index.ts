@@ -1,5 +1,6 @@
 import { ObjectNotFoundError, S3Client, type S3ClientConfig } from '@/lib/client';
 import {
+  Database,
   type Driver,
   ErrorEvent,
   type EventEmitter,
@@ -8,7 +9,6 @@ import {
   Operation,
   type Query,
   RESOURCE_TYPES,
-  Resource,
   ResourceExistsError,
   ResourceGetContentsEvent,
   ResourceGetHashEvent,
@@ -481,25 +481,23 @@ export class S3Storage extends Storage {
   }
 
   public async create(
-    selector: Selector | Resource,
-    contents: ByteStream | Uint8Array | Selector | Resource,
+    selector: Selector,
+    contents: ByteStream | Uint8Array | Selector,
     opts?: {
       trace?: Trace | null | undefined;
       emit?: boolean | null | undefined;
     },
-  ): Promise<Resource> {
+  ): Promise<Database> {
     const trace = opts?.trace ?? crypto.randomUUID();
     const operation = new Operation({ trace });
 
-    const resource = selector instanceof Resource ? selector.selector : selector;
-
     // If the Resource has a parent, check if the parent exists.
-    if (resource.parent && !(await this.has(resource.parent, { trace, emit: false })))
-      throw new ResourceNotFoundError(resource.parent);
+    if (selector.parent && !(await this.has(selector.parent, { trace, emit: false })))
+      throw new ResourceNotFoundError(selector.parent);
 
     // Check if the Resource already exists.
-    if (await this.has(resource, { trace, emit: false }))
-      throw new ResourceExistsError(resource);
+    if (await this.has(selector, { trace, emit: false }))
+      throw new ResourceExistsError(selector);
 
     switch (true) {
       case contents instanceof ByteStream: {
@@ -508,8 +506,8 @@ export class S3Storage extends Storage {
 
         // Create the Resource in the local cache and in S3.
         await Promise.all([
-          this.cache.create(resource, cacheStream, { trace }),
-          this.client.putObject({ key: `${resource.path}/db.sqlite` }, s3Stream, {
+          this.cache.create(selector, cacheStream, { trace }),
+          this.client.putObject({ key: `${selector.path}/db.sqlite` }, s3Stream, {
             trace,
           }),
         ]);
@@ -525,8 +523,8 @@ export class S3Storage extends Storage {
 
         // Create the Resource in the local cache and in S3.
         await Promise.all([
-          this.cache.create(resource, cacheStream, { trace }),
-          this.client.putObject({ key: `${resource.path}/db.sqlite` }, s3Stream, {
+          this.cache.create(selector, cacheStream, { trace }),
+          this.client.putObject({ key: `${selector.path}/db.sqlite` }, s3Stream, {
             trace,
           }),
         ]);
@@ -544,8 +542,8 @@ export class S3Storage extends Storage {
 
           // Create the Resource in the local cache and in S3.
           await Promise.all([
-            this.cache.create(resource, cacheStream, { trace }),
-            this.client.putObject({ key: `${resource.path}/db.sqlite` }, s3Stream, {
+            this.cache.create(selector, cacheStream, { trace }),
+            this.client.putObject({ key: `${selector.path}/db.sqlite` }, s3Stream, {
               trace,
             }),
           ]);
@@ -554,7 +552,7 @@ export class S3Storage extends Storage {
           await this.client
             .copyObject(
               { key: `${contents.path}/db.sqlite` },
-              { key: `${resource.path}/db.sqlite` },
+              { key: `${selector.path}/db.sqlite` },
               { trace },
             )
             .catch((err) => {
@@ -565,44 +563,7 @@ export class S3Storage extends Storage {
             });
 
           // Replicate the created Resource locally.
-          await this.get(resource, { trace, emit: false });
-        }
-
-        break;
-      }
-
-      case contents instanceof Resource: {
-        // If the source Resource is replicated locally, use the local state,
-        // which might be more up to date.
-        if (await this.cache.has(contents.selector, { trace })) {
-          const stream = await this.cache.getContents(contents.selector, { trace });
-
-          const [cacheStream, s3Stream] = splitStream(stream);
-
-          // Create the Resource in the local cache and in S3.
-          await Promise.all([
-            this.cache.create(resource, cacheStream, { trace }),
-            this.client.putObject({ key: `${resource.path}/db.sqlite` }, s3Stream, {
-              trace,
-            }),
-          ]);
-        } else {
-          // Clone the source Resource onto the target Resource in S3.
-          await this.client
-            .copyObject(
-              { key: `${contents.selector.path}/db.sqlite` },
-              { key: `${resource.path}/db.sqlite` },
-              { trace },
-            )
-            .catch((err) => {
-              if (err instanceof ObjectNotFoundError)
-                throw new ResourceNotFoundError(contents.selector);
-
-              throw err;
-            });
-
-          // Replicate the created Resource locally.
-          await this.get(resource, { trace, emit: false });
+          await this.get(selector, { trace, emit: false });
         }
 
         break;
@@ -610,27 +571,29 @@ export class S3Storage extends Storage {
 
       default:
         throw new Error(
-          'Contents must be provided either as `ByteStream`, `Uint8Array`, `Selector` or `Resource`',
+          'Contents must be provided either as `ByteStream`, `Uint8Array`, or `Selector`',
         );
     }
 
-    const res = new Resource({
-      selector: resource,
+    const res = new Database({
+      id: selector.id,
+      parent: selector.parent,
+      type: selector.type,
       storage: this,
     });
 
     this.logger?.info(
-      `[${S3Storage.name}] [${formatDuration(operation.duration)}] created ${resource.name}`,
+      `[${S3Storage.name}] [${formatDuration(operation.duration)}] created ${selector.name}`,
       {
         labels: {
           component_name: S3Storage.name,
-          resource_key: resource.key,
+          resource_key: selector.key,
         },
         metadata: {
           trace_id: trace,
           s3_host: this.client.host,
           s3_bucket: this.client.bucket,
-          s3_object: `${resource.path}/db.sqlite`,
+          s3_object: `${selector.path}/db.sqlite`,
         },
       },
     );
@@ -639,7 +602,7 @@ export class S3Storage extends Storage {
       this.events?.emit(
         StorageCreateEvent.type,
         new StorageCreateEvent({
-          resource,
+          resource: selector,
           trace,
         }),
       );
@@ -648,15 +611,14 @@ export class S3Storage extends Storage {
   }
 
   public async list(opts?: {
-    parent?: Selector | Resource | null | undefined;
+    parent?: Selector | null | undefined;
     trace?: Trace | null | undefined;
     emit?: boolean | null | undefined;
   }): Promise<Array<Selector>> {
     const trace = opts?.trace ?? crypto.randomUUID();
     const operation = new Operation({ trace });
 
-    const parent =
-      opts?.parent instanceof Resource ? opts?.parent.selector : opts?.parent;
+    const parent = opts?.parent;
 
     // If a parent is provided, check if it exists.
     if (parent && !(await this.has(parent, { trace, emit: false })))
@@ -724,7 +686,7 @@ export class S3Storage extends Storage {
   }
 
   public async has(
-    selector: Selector | Resource,
+    selector: Selector,
     opts?: {
       trace?: Trace | null | undefined;
       emit?: boolean | null | undefined;
@@ -733,14 +695,12 @@ export class S3Storage extends Storage {
     const trace = opts?.trace ?? crypto.randomUUID();
     const operation = new Operation({ trace });
 
-    const resource = selector instanceof Resource ? selector.selector : selector;
-
     // Here, we explicitly skip considering the local cache, since we consider
     // S3 as the source of truth.
     const exists = await this.client
       .headObject(
         {
-          key: `${resource.path}/db.sqlite`,
+          key: `${selector.path}/db.sqlite`,
         },
         { trace },
       )
@@ -751,11 +711,11 @@ export class S3Storage extends Storage {
       });
 
     this.logger?.info(
-      `[${S3Storage.name}] [${formatDuration(operation.duration)}] checked if ${resource.name} exists`,
+      `[${S3Storage.name}] [${formatDuration(operation.duration)}] checked if ${selector.name} exists`,
       {
         labels: {
           component_name: S3Storage.name,
-          resource_key: resource.key,
+          resource_key: selector.key,
         },
         metadata: {
           trace_id: trace,
@@ -768,7 +728,7 @@ export class S3Storage extends Storage {
       this.events?.emit(
         StorageHasEvent.type,
         new StorageHasEvent({
-          resource,
+          resource: selector,
           trace,
         }),
       );
@@ -777,62 +737,62 @@ export class S3Storage extends Storage {
   }
 
   public async get(
-    selector: Selector | Resource,
+    selector: Selector,
     opts?: {
       trace?: Trace | null | undefined;
       emit?: boolean | null | undefined;
     },
-  ): Promise<Resource> {
+  ): Promise<Database> {
     const trace = opts?.trace ?? crypto.randomUUID();
     const operation = new Operation({ trace });
 
-    const resource = selector instanceof Resource ? selector.selector : selector;
-
     // If the Resource is replicated, check its hash. If it is not replicated,
     // replicate it first.
-    if (await this.cache.has(resource, { trace })) {
-      const local = await this.cache.getHash(resource, { trace });
+    if (await this.cache.has(selector, { trace })) {
+      const local = await this.cache.getHash(selector, { trace });
       const remote = await this.client
-        .headObject({ key: `${resource.path}/db.sqlite` }, { trace })
+        .headObject({ key: `${selector.path}/db.sqlite` }, { trace })
         .then((head) => head.etag.replace(/"/g, ''))
         .then((hash) => `md5:${hash}`)
         .catch((err) => {
           if (err instanceof ObjectNotFoundError)
-            throw new ResourceNotFoundError(resource);
+            throw new ResourceNotFoundError(selector);
 
           throw err;
         });
 
       // If the hashes differ, delete the stale Resource and pull it fresh.
       if (local !== remote) {
-        await this.cache.delete(resource, { trace });
-        await this.get(resource, { trace, emit: false });
+        await this.cache.delete(selector, { trace });
+        await this.get(selector, { trace, emit: false });
       }
     } else {
       // If the Resource is not replicated, pull it fresh.
       const contents = await this.client
-        .getObject({ key: `${resource.path}/db.sqlite` }, { trace })
+        .getObject({ key: `${selector.path}/db.sqlite` }, { trace })
         .catch((err) => {
           if (err instanceof ObjectNotFoundError)
-            throw new ResourceNotFoundError(resource);
+            throw new ResourceNotFoundError(selector);
 
           throw err;
         });
 
-      await this.cache.create(resource, contents, { trace });
+      await this.cache.create(selector, contents, { trace });
     }
 
-    const res = new Resource({
-      selector: resource,
+    const res = new Database({
+      id: selector.id,
+      parent: selector.parent,
+      type: selector.type,
       storage: this,
     });
 
     this.logger?.info(
-      `[${S3Storage.name}] [${formatDuration(operation.duration)}] retrieved ${resource.name}`,
+      `[${S3Storage.name}] [${formatDuration(operation.duration)}] retrieved ${selector.name}`,
       {
         labels: {
           component_name: S3Storage.name,
-          resource_key: resource.key,
+          resource_key: selector.key,
         },
         metadata: {
           trace_id: trace,
@@ -844,7 +804,7 @@ export class S3Storage extends Storage {
     this.events?.emit(
       StorageGetEvent.type,
       new StorageGetEvent({
-        resource,
+        resource: selector,
         trace,
       }),
     );
@@ -853,7 +813,7 @@ export class S3Storage extends Storage {
   }
 
   public async getSize(
-    selector: Selector | Resource,
+    selector: Selector,
     opts?: {
       trace?: Trace | null | undefined;
       emit?: boolean | null | undefined;
@@ -862,26 +822,24 @@ export class S3Storage extends Storage {
     const trace = opts?.trace ?? crypto.randomUUID();
     const operation = new Operation({ trace });
 
-    const resource = selector instanceof Resource ? selector.selector : selector;
-
-    const size = (await this.cache.has(resource, { trace }))
-      ? await this.cache.getSize(resource, { trace })
+    const size = (await this.cache.has(selector, { trace }))
+      ? await this.cache.getSize(selector, { trace })
       : await this.client
-          .headObject({ key: `${resource.path}/db.sqlite` }, { trace })
+          .headObject({ key: `${selector.path}/db.sqlite` }, { trace })
           .then((head) => Number(head['content-length']))
           .catch((err) => {
             if (err instanceof ObjectNotFoundError)
-              throw new ResourceNotFoundError(resource);
+              throw new ResourceNotFoundError(selector);
 
             throw err;
           });
 
     this.logger?.info(
-      `[${S3Storage.name}] [${formatDuration(operation.duration)}] retrieved size of ${resource.name}`,
+      `[${S3Storage.name}] [${formatDuration(operation.duration)}] retrieved size of ${selector.name}`,
       {
         labels: {
           component_name: S3Storage.name,
-          resource_key: resource.key,
+          resource_key: selector.key,
         },
         metadata: {
           trace_id: trace,
@@ -894,7 +852,7 @@ export class S3Storage extends Storage {
       this.events?.emit(
         ResourceGetSizeEvent.type,
         new ResourceGetSizeEvent({
-          resource,
+          resource: selector,
           trace,
         }),
       );
@@ -903,7 +861,7 @@ export class S3Storage extends Storage {
   }
 
   public async getHash(
-    selector: Selector | Resource,
+    selector: Selector,
     opts?: {
       trace?: Trace | null | undefined;
       emit?: boolean | null | undefined;
@@ -912,27 +870,25 @@ export class S3Storage extends Storage {
     const trace = opts?.trace ?? crypto.randomUUID();
     const operation = new Operation({ trace });
 
-    const resource = selector instanceof Resource ? selector.selector : selector;
-
-    const hash = (await this.cache.has(resource, { trace }))
-      ? await this.cache.getHash(resource, { trace })
+    const hash = (await this.cache.has(selector, { trace }))
+      ? await this.cache.getHash(selector, { trace })
       : await this.client
-          .headObject({ key: `${resource.path}/db.sqlite` }, { trace })
+          .headObject({ key: `${selector.path}/db.sqlite` }, { trace })
           .then((head) => head.etag.replace(/"/g, ''))
           .then((hash) => `md5:${hash}`)
           .catch((err) => {
             if (err instanceof ObjectNotFoundError)
-              throw new ResourceNotFoundError(resource);
+              throw new ResourceNotFoundError(selector);
 
             throw err;
           });
 
     this.logger?.info(
-      `[${S3Storage.name}] [${formatDuration(operation.duration)}] retrieved hash of ${resource.name}`,
+      `[${S3Storage.name}] [${formatDuration(operation.duration)}] retrieved hash of ${selector.name}`,
       {
         labels: {
           component_name: S3Storage.name,
-          resource_key: resource.key,
+          resource_key: selector.key,
         },
         metadata: {
           trace_id: trace,
@@ -944,14 +900,14 @@ export class S3Storage extends Storage {
     if (opts?.emit !== false)
       this.events?.emit(
         ResourceGetHashEvent.type,
-        new ResourceGetHashEvent({ resource, trace }),
+        new ResourceGetHashEvent({ resource: selector, trace }),
       );
 
     return hash;
   }
 
   public async getContents(
-    selector: Selector | Resource,
+    selector: Selector,
     opts?: {
       trace?: Trace | null | undefined;
       emit?: boolean | null | undefined;
@@ -960,25 +916,23 @@ export class S3Storage extends Storage {
     const trace = opts?.trace ?? crypto.randomUUID();
     const operation = new Operation({ trace });
 
-    const resource = selector instanceof Resource ? selector.selector : selector;
-
-    const contents = (await this.cache.has(resource, { trace }))
-      ? await this.cache.getContents(resource, { trace })
+    const contents = (await this.cache.has(selector, { trace }))
+      ? await this.cache.getContents(selector, { trace })
       : await this.client
-          .getObject({ key: `${resource.path}/db.sqlite` }, { trace })
+          .getObject({ key: `${selector.path}/db.sqlite` }, { trace })
           .catch((err) => {
             if (err instanceof ObjectNotFoundError)
-              throw new ResourceNotFoundError(resource);
+              throw new ResourceNotFoundError(selector);
 
             throw err;
           });
 
     this.logger?.info(
-      `[${S3Storage.name}] [${formatDuration(operation.duration)}] retrieved contents of ${resource.name}`,
+      `[${S3Storage.name}] [${formatDuration(operation.duration)}] retrieved contents of ${selector.name}`,
       {
         labels: {
           component_name: S3Storage.name,
-          resource_key: resource.key,
+          resource_key: selector.key,
         },
         metadata: {
           trace_id: trace,
@@ -990,16 +944,15 @@ export class S3Storage extends Storage {
     if (opts?.emit !== false)
       this.events?.emit(
         ResourceGetContentsEvent.type,
-        new ResourceGetContentsEvent({ resource, trace }),
+        new ResourceGetContentsEvent({ resource: selector, trace }),
       );
 
     return contents;
   }
 
-  // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: Negligible.
   public async setContents(
-    selector: Selector | Resource,
-    contents: ByteStream | Uint8Array | Selector | Resource,
+    selector: Selector,
+    contents: ByteStream | Uint8Array | Selector,
     opts?: {
       trace?: Trace | null | undefined;
       emit?: boolean | null | undefined;
@@ -1008,11 +961,9 @@ export class S3Storage extends Storage {
     const trace = opts?.trace ?? crypto.randomUUID();
     const operation = new Operation({ trace });
 
-    const resource = selector instanceof Resource ? selector.selector : selector;
-
     // Check if the Resource exists.
-    if (!(await this.has(resource, { trace, emit: false })))
-      throw new ResourceNotFoundError(resource);
+    if (!(await this.has(selector, { trace, emit: false })))
+      throw new ResourceNotFoundError(selector);
 
     switch (true) {
       case contents instanceof ByteStream: {
@@ -1020,10 +971,10 @@ export class S3Storage extends Storage {
         const [cacheStream, s3Stream] = splitStream(contents);
 
         await Promise.all([
-          (await this.cache.has(resource))
-            ? this.cache.setContents(resource, cacheStream, { trace })
+          (await this.cache.has(selector))
+            ? this.cache.setContents(selector, cacheStream, { trace })
             : Promise.resolve(),
-          this.client.putObject({ key: `${resource.path}/db.sqlite` }, s3Stream, {
+          this.client.putObject({ key: `${selector.path}/db.sqlite` }, s3Stream, {
             trace,
           }),
         ]);
@@ -1039,10 +990,10 @@ export class S3Storage extends Storage {
 
         // Create the Resource in the local cache and in S3.
         await Promise.all([
-          (await this.cache.has(resource))
-            ? this.cache.setContents(resource, cacheStream, { trace })
+          (await this.cache.has(selector))
+            ? this.cache.setContents(selector, cacheStream, { trace })
             : Promise.resolve(),
-          this.client.putObject({ key: `${resource.path}/db.sqlite` }, s3Stream, {
+          this.client.putObject({ key: `${selector.path}/db.sqlite` }, s3Stream, {
             trace,
           }),
         ]);
@@ -1060,10 +1011,10 @@ export class S3Storage extends Storage {
 
           // Create the Resource in the local cache and in S3.
           await Promise.all([
-            (await this.cache.has(resource))
-              ? this.cache.setContents(resource, cacheStream, { trace })
+            (await this.cache.has(selector))
+              ? this.cache.setContents(selector, cacheStream, { trace })
               : Promise.resolve(),
-            this.client.putObject({ key: `${resource.path}/db.sqlite` }, s3Stream, {
+            this.client.putObject({ key: `${selector.path}/db.sqlite` }, s3Stream, {
               trace,
             }),
           ]);
@@ -1072,7 +1023,7 @@ export class S3Storage extends Storage {
           await this.client
             .copyObject(
               { key: `${contents.path}/db.sqlite` },
-              { key: `${resource.path}/db.sqlite` },
+              { key: `${selector.path}/db.sqlite` },
               { trace },
             )
             .catch((err) => {
@@ -1086,54 +1037,18 @@ export class S3Storage extends Storage {
         break;
       }
 
-      case contents instanceof Resource: {
-        // If the source Resource is replicated locally, use the local state,
-        // which might be more up to date.
-        if (await this.cache.has(contents.selector, { trace })) {
-          const stream = await this.cache.getContents(contents.selector, { trace });
-
-          const [cacheStream, s3Stream] = splitStream(stream);
-
-          // Create the Resource in the local cache and in S3.
-          await Promise.all([
-            (await this.cache.has(resource))
-              ? this.cache.setContents(resource, cacheStream, { trace })
-              : Promise.resolve(),
-            this.client.putObject({ key: `${resource.path}/db.sqlite` }, s3Stream, {
-              trace,
-            }),
-          ]);
-        } else {
-          // Clone the source Resource onto the target Resource in S3.
-          await this.client
-            .copyObject(
-              { key: `${contents.selector.path}/db.sqlite` },
-              { key: `${resource.path}/db.sqlite` },
-              { trace },
-            )
-            .catch((err) => {
-              if (err instanceof ObjectNotFoundError)
-                throw new ResourceNotFoundError(contents.selector);
-
-              throw err;
-            });
-        }
-
-        break;
-      }
-
       default:
         throw new Error(
-          'Contents must be provided either as `ByteStream`, `Uint8Array`, `Selector` or `Resource`',
+          'Contents must be provided either as `ByteStream`, `Uint8Array` or `Selector`',
         );
     }
 
     this.logger?.info(
-      `[${S3Storage.name}] [${formatDuration(operation.duration)}] updated contents of ${resource.name}`,
+      `[${S3Storage.name}] [${formatDuration(operation.duration)}] updated contents of ${selector.name}`,
       {
         labels: {
           component_name: S3Storage.name,
-          resource_key: resource.key,
+          resource_key: selector.key,
         },
         metadata: {
           trace_id: trace,
@@ -1145,12 +1060,12 @@ export class S3Storage extends Storage {
     if (opts?.emit !== false)
       this.events?.emit(
         ResourceSetContentsEvent.type,
-        new ResourceSetContentsEvent({ resource, trace }),
+        new ResourceSetContentsEvent({ resource: selector, trace }),
       );
   }
 
   public async query<T extends Array<Row>>(
-    selector: Selector | Resource,
+    selector: Selector,
     query: Query,
     opts?: {
       trace?: Trace | null | undefined;
@@ -1160,22 +1075,20 @@ export class S3Storage extends Storage {
     const trace = opts?.trace ?? crypto.randomUUID();
     const operation = new Operation({ trace });
 
-    const resource = selector instanceof Resource ? selector.selector : selector;
-
     // If the Resource is not replicated locally, replicate it.
-    if (!(await this.cache.has(resource, { trace })))
-      await this.get(resource, { trace, emit: false });
+    if (!(await this.cache.has(selector, { trace })))
+      await this.get(selector, { trace, emit: false });
 
     // Query the Resource.
-    const res = await this.cache.query(resource, query, { trace });
+    const res = await this.cache.query(selector, query, { trace });
 
     // If the query modified the Resource, increment its modification state.
     if (isWrite(query.statements)) {
-      const modifications = this.modifications.get(resource.key);
+      const modifications = this.modifications.get(selector.key);
       if (modifications) {
         modifications.modifications++;
       } else {
-        this.modifications.set(resource.key, {
+        this.modifications.set(selector.key, {
           modifications: 1,
           firstModification: Date.now(),
         });
@@ -1184,15 +1097,15 @@ export class S3Storage extends Storage {
 
     // Invoke the synchronization of the Resource to S3. If not due for
     // synchronization yet, it will be skipped.
-    this.synchronize({ resource, trace }).catch((err) => {
+    this.synchronize({ resource: selector, trace }).catch((err) => {
       const error = err instanceof Error ? err : new Error(String(err));
 
       this.logger?.error(
-        `[${S3Storage.name}] [${formatDuration(operation.duration)}] error during synchronization of ${resource.name}`,
+        `[${S3Storage.name}] [${formatDuration(operation.duration)}] error during synchronization of ${selector.name}`,
         {
           labels: {
             component_name: S3Storage.name,
-            resource_key: resource.key,
+            resource_key: selector.key,
           },
           metadata: {
             trace_id: trace,
@@ -1210,11 +1123,11 @@ export class S3Storage extends Storage {
     });
 
     this.logger?.info(
-      `[${S3Storage.name}] [${formatDuration(operation.duration)}] queried ${resource.name}`,
+      `[${S3Storage.name}] [${formatDuration(operation.duration)}] queried ${selector.name}`,
       {
         labels: {
           component_name: S3Storage.name,
-          resource_key: resource.key,
+          resource_key: selector.key,
         },
         metadata: {
           trace_id: trace,
@@ -1226,14 +1139,14 @@ export class S3Storage extends Storage {
     if (opts?.emit !== false)
       this.events?.emit(
         ResourceQueryEvent.type,
-        new ResourceQueryEvent({ resource, query, trace }),
+        new ResourceQueryEvent({ resource: selector, query, trace }),
       );
 
     return res as StatementResult<T>;
   }
 
   public async free(
-    selector: Selector | Resource,
+    selector: Selector,
     opts?: {
       trace?: Trace | null | undefined;
     },
@@ -1241,26 +1154,24 @@ export class S3Storage extends Storage {
     const trace = opts?.trace ?? crypto.randomUUID();
     const operation = new Operation({ trace });
 
-    const resource = selector instanceof Resource ? selector.selector : selector;
-
     // If the Resource has any unsynchronized modifications, synchronize it.
-    if (this.modifications.has(resource.key))
-      await this.synchronize({ resource, force: true, trace });
+    if (this.modifications.has(selector.key))
+      await this.synchronize({ resource: selector, force: true, trace });
 
     // Remove the Resource from the local cache.
-    await this.cache.delete(resource, { trace }).catch((err) => {
+    await this.cache.delete(selector, { trace }).catch((err) => {
       if (err instanceof ResourceNotFoundError) return;
       throw err;
     });
 
-    this.modifications.delete(resource.key);
+    this.modifications.delete(selector.key);
 
     this.logger?.info(
-      `[${S3Storage.name}] [${formatDuration(operation.duration)}] freed ${resource.name}`,
+      `[${S3Storage.name}] [${formatDuration(operation.duration)}] freed ${selector.name}`,
       {
         labels: {
           component_name: S3Storage.name,
-          resource_key: resource.key,
+          resource_key: selector.key,
         },
         metadata: {
           trace_id: trace,
@@ -1272,7 +1183,7 @@ export class S3Storage extends Storage {
     this.events?.emit(
       StorageFreeEvent.type,
       new StorageFreeEvent({
-        resource,
+        resource: selector,
         trace,
       }),
     );
@@ -1281,7 +1192,7 @@ export class S3Storage extends Storage {
   }
 
   public async delete(
-    selector: Selector | Resource,
+    selector: Selector,
     opts?: {
       trace?: Trace | null | undefined;
       emit?: boolean | null | undefined;
@@ -1290,29 +1201,27 @@ export class S3Storage extends Storage {
     const trace = opts?.trace ?? crypto.randomUUID();
     const operation = new Operation({ trace });
 
-    const resource = selector instanceof Resource ? selector.selector : selector;
-
     // Check if the Resource exists.
-    if (!(await this.has(resource, { trace, emit: false })))
-      throw new ResourceNotFoundError(resource);
+    if (!(await this.has(selector, { trace, emit: false })))
+      throw new ResourceNotFoundError(selector);
 
     // Always delete the Resource from the local cache.
-    await this.cache.delete(resource, { trace }).catch((err) => {
+    await this.cache.delete(selector, { trace }).catch((err) => {
       if (err instanceof ResourceNotFoundError) return;
       throw err;
     });
 
     // Delete the Resource from S3.
-    await this.client.deleteObject({ key: `${resource.path}/db.sqlite` }, { trace });
+    await this.client.deleteObject({ key: `${selector.path}/db.sqlite` }, { trace });
 
-    this.modifications.delete(resource.key);
+    this.modifications.delete(selector.key);
 
     this.logger?.info(
-      `[${S3Storage.name}] [${formatDuration(operation.duration)}] deleted ${resource.name}`,
+      `[${S3Storage.name}] [${formatDuration(operation.duration)}] deleted ${selector.name}`,
       {
         labels: {
           component_name: S3Storage.name,
-          resource_key: resource.key,
+          resource_key: selector.key,
         },
         metadata: {
           trace_id: trace,
@@ -1324,7 +1233,7 @@ export class S3Storage extends Storage {
     if (opts?.emit !== false)
       this.events?.emit(
         StorageDeleteEvent.type,
-        new StorageDeleteEvent({ resource, trace }),
+        new StorageDeleteEvent({ resource: selector, trace }),
       );
   }
 }

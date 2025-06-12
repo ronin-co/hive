@@ -3,7 +3,7 @@ import { S3Storage } from '@/index';
 import { BunDriver } from '@sqlite-engine/bun-driver';
 import { MemoryStorage } from '@sqlite-engine/memory-storage';
 import {
-  Resource,
+  Database,
   ResourceNotFoundError,
   SQLITE_FIXTURE,
   Selector,
@@ -36,20 +36,17 @@ describe('S3Storage', () => {
 
       // Test ------------------------------------------------------------------
 
-      const resource = new Resource({
-        storage,
-        selector: new Selector({
-          type: 'database',
-          id: crypto.randomUUID(),
-        }),
+      const selector = new Selector({
+        type: 'database',
+        id: crypto.randomUUID(),
       });
 
-      mock.getOnce(`${MOCK_S3_STORAGE.host}/${resource.selector.path}/db.sqlite`, {
+      mock.getOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/db.sqlite`, {
         body: SQLITE_FIXTURE,
       });
 
       // Assert that `storage.get(selector)` returns a `Resource` instance.
-      expect(await storage.get(resource.selector)).toBeInstanceOf(Resource);
+      expect(await storage.get(selector)).toBeInstanceOf(Database);
 
       // Assert that all expected requests were made.
       expect(mock.callHistory.calls()).toHaveLength(2);
@@ -78,23 +75,20 @@ describe('S3Storage', () => {
 
       // Test ------------------------------------------------------------------
 
-      const resource = new Resource({
-        storage,
-        selector: new Selector({
-          type: 'database',
-          id: crypto.randomUUID(),
-        }),
+      const selector = new Selector({
+        type: 'database',
+        id: crypto.randomUUID(),
       });
 
-      mock.headOnce(`${MOCK_S3_STORAGE.host}/${resource.selector.path}/db.sqlite`, 404);
+      mock.headOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/db.sqlite`, 404);
 
-      mock.putOnce(`${MOCK_S3_STORAGE.host}/${resource.selector.path}/db.sqlite`, {
+      mock.putOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/db.sqlite`, {
         body: SQLITE_FIXTURE,
       });
 
-      await storage.create(resource, SQLITE_FIXTURE);
+      await storage.create(selector, SQLITE_FIXTURE);
 
-      mock.headOnce(`${MOCK_S3_STORAGE.host}/${resource.selector.path}/db.sqlite`, {
+      mock.headOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/db.sqlite`, {
         headers: {
           'content-length': SQLITE_FIXTURE.length.toString(),
           etag: '"1094b9d9d14d2e8d4ce01cfabb82b645"',
@@ -102,7 +96,7 @@ describe('S3Storage', () => {
       });
 
       // Assert that `storage.get(selector)` returns a `Resource` instance.
-      expect(await storage.get(resource.selector)).toBeInstanceOf(Resource);
+      expect(await storage.get(selector)).toBeInstanceOf(Database);
 
       // Assert that all expected requests were made.
       expect(mock.callHistory.calls()).toHaveLength(4);
@@ -131,35 +125,32 @@ describe('S3Storage', () => {
 
       // Test ------------------------------------------------------------------
 
-      const resource = new Resource({
-        storage,
-        selector: new Selector({
-          type: 'database',
-          id: crypto.randomUUID(),
-        }),
+      const selector = new Selector({
+        type: 'database',
+        id: crypto.randomUUID(),
       });
 
-      mock.headOnce(`${MOCK_S3_STORAGE.host}/${resource.selector.path}/db.sqlite`, 404);
+      mock.headOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/db.sqlite`, 404);
 
-      mock.putOnce(`${MOCK_S3_STORAGE.host}/${resource.selector.path}/db.sqlite`, {
+      mock.putOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/db.sqlite`, {
         body: SQLITE_FIXTURE,
       });
 
-      await storage.create(resource, SQLITE_FIXTURE);
+      await storage.create(selector, SQLITE_FIXTURE);
 
-      mock.headOnce(`${MOCK_S3_STORAGE.host}/${resource.selector.path}/db.sqlite`, {
+      mock.headOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/db.sqlite`, {
         headers: {
           'content-length': SQLITE_FIXTURE.length.toString(),
           etag: `"${crypto.randomUUID()}"`,
         },
       });
 
-      mock.getOnce(`${MOCK_S3_STORAGE.host}/${resource.selector.path}/db.sqlite`, {
+      mock.getOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/db.sqlite`, {
         body: SQLITE_FIXTURE,
       });
 
       // Assert that `storage.get(selector)` returns a `Resource` instance.
-      expect(await storage.get(resource.selector)).toBeInstanceOf(Resource);
+      expect(await storage.get(selector)).toBeInstanceOf(Database);
 
       // Assert that all expected requests were made.
       expect(mock.callHistory.calls()).toHaveLength(5);
@@ -188,210 +179,15 @@ describe('S3Storage', () => {
 
       // Test ------------------------------------------------------------------
 
-      const resource = new Resource({
-        storage,
-        selector: new Selector({
-          type: 'database',
-          id: crypto.randomUUID(),
-        }),
+      const selector = new Selector({
+        type: 'database',
+        id: crypto.randomUUID(),
       });
 
-      mock.getOnce(`${MOCK_S3_STORAGE.host}/${resource.selector.path}/db.sqlite`, 404);
+      mock.getOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/db.sqlite`, 404);
 
       // Assert that `storage.get(selector)` rejects with a `ResourceNotFoundError`.
-      expect(storage.get(resource.selector)).rejects.toThrow(ResourceNotFoundError);
-
-      // Assert that all expected requests were made.
-      expect(mock.callHistory.calls()).toHaveLength(2);
-    } finally {
-      // Cleanup ---------------------------------------------------------------
-
-      mock.hardReset();
-    }
-  });
-
-  test('get(Resource)', async () => {
-    try {
-      // Setup -----------------------------------------------------------------
-
-      mock.mockGlobal();
-
-      const storage = new S3Storage({
-        driver: new BunDriver(),
-        s3: MOCK_S3_STORAGE,
-        cache: ({ driver }) => new MemoryStorage({ driver }),
-      });
-
-      mock.headOnce(MOCK_S3_STORAGE.host, 200);
-
-      await storage.start();
-
-      // Test ------------------------------------------------------------------
-
-      const resource = new Resource({
-        storage,
-        selector: new Selector({
-          type: 'database',
-          id: crypto.randomUUID(),
-        }),
-      });
-
-      mock.getOnce(`${MOCK_S3_STORAGE.host}/${resource.selector.path}/db.sqlite`, {
-        body: SQLITE_FIXTURE,
-        headers: {
-          'content-length': SQLITE_FIXTURE.length.toString(),
-          etag: '"1094b9d9d14d2e8d4ce01cfabb82b645"',
-        },
-      });
-
-      // Assert that `storage.get(resource)` returns a `Resource` instance.
-      expect(await storage.get(resource)).toBeInstanceOf(Resource);
-
-      // Assert that all expected requests were made.
-      expect(mock.callHistory.calls()).toHaveLength(2);
-    } finally {
-      // Cleanup ---------------------------------------------------------------
-
-      mock.hardReset();
-    }
-  });
-
-  test('get(Resource (cached))', async () => {
-    try {
-      // Setup -----------------------------------------------------------------
-
-      mock.mockGlobal();
-
-      const storage = new S3Storage({
-        driver: new BunDriver(),
-        s3: MOCK_S3_STORAGE,
-        cache: ({ driver }) => new MemoryStorage({ driver }),
-      });
-
-      mock.headOnce(MOCK_S3_STORAGE.host, 200);
-
-      await storage.start();
-
-      // Test ------------------------------------------------------------------
-
-      const resource = new Resource({
-        storage,
-        selector: new Selector({
-          type: 'database',
-          id: crypto.randomUUID(),
-        }),
-      });
-
-      mock.headOnce(`${MOCK_S3_STORAGE.host}/${resource.selector.path}/db.sqlite`, 404);
-
-      mock.putOnce(`${MOCK_S3_STORAGE.host}/${resource.selector.path}/db.sqlite`, 200);
-
-      await storage.create(resource, SQLITE_FIXTURE);
-
-      mock.headOnce(`${MOCK_S3_STORAGE.host}/${resource.selector.path}/db.sqlite`, {
-        headers: {
-          'content-length': SQLITE_FIXTURE.length.toString(),
-          etag: '"1094b9d9d14d2e8d4ce01cfabb82b645"',
-        },
-      });
-
-      // Assert that `storage.get(resource)` returns a `Resource` instance.
-      expect(await storage.get(resource)).toBeInstanceOf(Resource);
-
-      // Assert that all expected requests were made.
-      expect(mock.callHistory.calls()).toHaveLength(4);
-    } finally {
-      // Cleanup ---------------------------------------------------------------
-
-      mock.hardReset();
-    }
-  });
-
-  test('get(Resource (cached but stale))', async () => {
-    try {
-      // Setup -----------------------------------------------------------------
-
-      mock.mockGlobal();
-
-      const storage = new S3Storage({
-        driver: new BunDriver(),
-        s3: MOCK_S3_STORAGE,
-        cache: ({ driver }) => new MemoryStorage({ driver }),
-      });
-
-      mock.headOnce(MOCK_S3_STORAGE.host, 200);
-
-      await storage.start();
-
-      // Test ------------------------------------------------------------------
-
-      const resource = new Resource({
-        storage,
-        selector: new Selector({
-          type: 'database',
-          id: crypto.randomUUID(),
-        }),
-      });
-
-      mock.headOnce(`${MOCK_S3_STORAGE.host}/${resource.selector.path}/db.sqlite`, 404);
-
-      mock.putOnce(`${MOCK_S3_STORAGE.host}/${resource.selector.path}/db.sqlite`, 200);
-
-      await storage.create(resource, SQLITE_FIXTURE);
-
-      mock.headOnce(`${MOCK_S3_STORAGE.host}/${resource.selector.path}/db.sqlite`, {
-        headers: {
-          'content-length': SQLITE_FIXTURE.length.toString(),
-          etag: `"${crypto.randomUUID()}"`,
-        },
-      });
-
-      mock.getOnce(`${MOCK_S3_STORAGE.host}/${resource.selector.path}/db.sqlite`, {
-        body: SQLITE_FIXTURE,
-      });
-
-      // Assert that `storage.get(resource)` returns a `Resource` instance.
-      expect(await storage.get(resource)).toBeInstanceOf(Resource);
-
-      // Assert that all expected requests were made.
-      expect(mock.callHistory.calls()).toHaveLength(5);
-    } finally {
-      // Cleanup ---------------------------------------------------------------
-
-      mock.hardReset();
-    }
-  });
-
-  test('get(Resource (non-existing))', async () => {
-    try {
-      // Setup -----------------------------------------------------------------
-
-      mock.mockGlobal();
-
-      const storage = new S3Storage({
-        driver: new BunDriver(),
-        s3: MOCK_S3_STORAGE,
-        cache: ({ driver }) => new MemoryStorage({ driver }),
-      });
-
-      mock.headOnce(MOCK_S3_STORAGE.host, 200);
-
-      await storage.start();
-
-      // Test ------------------------------------------------------------------
-
-      const resource = new Resource({
-        storage,
-        selector: new Selector({
-          type: 'database',
-          id: crypto.randomUUID(),
-        }),
-      });
-
-      mock.getOnce(`${MOCK_S3_STORAGE.host}/${resource.selector.path}/db.sqlite`, 404);
-
-      // Assert that `storage.get(resource)` rejects with a `ResourceNotFoundError`.
-      expect(storage.get(resource)).rejects.toThrow(ResourceNotFoundError);
+      expect(storage.get(selector)).rejects.toThrow(ResourceNotFoundError);
 
       // Assert that all expected requests were made.
       expect(mock.callHistory.calls()).toHaveLength(2);

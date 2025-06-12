@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test';
 import { S3Storage } from '@/index';
 import { BunDriver } from '@sqlite-engine/bun-driver';
 import { MemoryStorage } from '@sqlite-engine/memory-storage';
-import { Resource, SQLITE_FIXTURE, Selector } from '@sqlite-engine/sdk';
+import { SQLITE_FIXTURE, Selector } from '@sqlite-engine/sdk';
 import mock from 'fetch-mock';
 
 const MOCK_S3_STORAGE = {
@@ -29,18 +29,15 @@ describe('S3Storage', () => {
 
       await storage.start();
 
-      const resource = new Resource({
-        storage,
-        selector: new Selector({
-          type: 'database',
-          id: crypto.randomUUID(),
-        }),
+      const selector = new Selector({
+        type: 'database',
+        id: crypto.randomUUID(),
       });
 
       // Test ------------------------------------------------------------------
 
       // Assert that `storage.free(selector)` resolves.
-      await storage.free(resource.selector);
+      await storage.free(selector);
 
       // Assert that all expected requests were made.
       expect(mock.callHistory.calls()).toHaveLength(1);
@@ -67,23 +64,20 @@ describe('S3Storage', () => {
 
       await storage.start();
 
-      const resource = new Resource({
-        storage,
-        selector: new Selector({
-          type: 'database',
-          id: crypto.randomUUID(),
-        }),
+      const selector = new Selector({
+        type: 'database',
+        id: crypto.randomUUID(),
       });
 
-      mock.headOnce(`${MOCK_S3_STORAGE.host}/${resource.selector.path}/db.sqlite`, 404);
-      mock.putOnce(`${MOCK_S3_STORAGE.host}/${resource.selector.path}/db.sqlite`, 200);
+      mock.headOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/db.sqlite`, 404);
+      mock.putOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/db.sqlite`, 200);
 
-      await storage.create(resource, SQLITE_FIXTURE);
+      await storage.create(selector, SQLITE_FIXTURE);
 
       // Test ------------------------------------------------------------------
 
       // Assert that `storage.free(selector)` resolves.
-      await storage.free(resource.selector);
+      await storage.free(selector);
 
       // Assert that all expected requests were made.
       expect(mock.callHistory.calls()).toHaveLength(3);
@@ -110,32 +104,29 @@ describe('S3Storage', () => {
 
       await storage.start();
 
-      const resource = new Resource({
-        storage,
-        selector: new Selector({
-          type: 'database',
-          id: crypto.randomUUID(),
-        }),
+      const selector = new Selector({
+        type: 'database',
+        id: crypto.randomUUID(),
       });
 
-      mock.headOnce(`${MOCK_S3_STORAGE.host}/${resource.selector.path}/db.sqlite`, 404);
-      mock.putOnce(`${MOCK_S3_STORAGE.host}/${resource.selector.path}/db.sqlite`, 200);
+      mock.headOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/db.sqlite`, 404);
+      mock.putOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/db.sqlite`, 200);
 
-      await storage.create(resource, SQLITE_FIXTURE);
+      await storage.create(selector, SQLITE_FIXTURE);
 
       // Test ------------------------------------------------------------------
 
       // Modify the Resource.
-      await storage.query(resource.selector, {
+      await storage.query(selector, {
         statements: ['CREATE TABLE samples (sample TEXT);'],
         transaction: 'DEFERRED',
         raw: false,
       });
 
-      mock.putOnce(`${MOCK_S3_STORAGE.host}/${resource.selector.path}/db.sqlite`, 200);
+      mock.putOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/db.sqlite`, 200);
 
       // Assert that `storage.free(selector)` resolves.
-      await storage.free(resource.selector);
+      await storage.free(selector);
 
       // Assert that all expected requests were made.
       expect(mock.callHistory.calls()).toHaveLength(4);
@@ -162,23 +153,20 @@ describe('S3Storage', () => {
 
       await storage.start();
 
-      const resource = new Resource({
-        storage,
-        selector: new Selector({
-          type: 'database',
-          id: crypto.randomUUID(),
-        }),
+      const selector = new Selector({
+        type: 'database',
+        id: crypto.randomUUID(),
       });
 
-      mock.headOnce(`${MOCK_S3_STORAGE.host}/${resource.selector.path}/db.sqlite`, 404);
-      mock.putOnce(`${MOCK_S3_STORAGE.host}/${resource.selector.path}/db.sqlite`, 200);
+      mock.headOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/db.sqlite`, 404);
+      mock.putOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/db.sqlite`, 200);
 
-      await storage.create(resource, SQLITE_FIXTURE);
+      await storage.create(selector, SQLITE_FIXTURE);
 
       // Test ------------------------------------------------------------------
 
       // Assert that `storage.free(selector)` resolves.
-      await storage.free(resource.selector);
+      await storage.free(selector);
 
       // Assert that all expected requests were made.
       expect(mock.callHistory.calls()).toHaveLength(3);

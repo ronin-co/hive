@@ -12,7 +12,7 @@ describe('MemoryStorage', () => {
 
     // Test --------------------------------------------------------------------
 
-    // Assert that `storage.start()` resolves.
+    // Assert that `.start()` resolves.
     expect(storage.start()).resolves.toBe(storage);
   });
 
@@ -27,7 +27,7 @@ describe('MemoryStorage', () => {
 
     // Test --------------------------------------------------------------------
 
-    // Assert that `storage.start()` resolves.
+    // Assert that `.start()` resolves.
     expect(storage.start()).resolves.toBe(storage);
   });
 });

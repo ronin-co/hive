@@ -1,6 +1,6 @@
+import type { Database } from '@/lib/database';
 import type { Trace } from '@/lib/operation';
 import type { Query, Row, StatementResult } from '@/lib/query';
-import type { Resource } from '@/lib/resource';
 import type { Selector } from '@/lib/selector';
 import type { ByteStream } from '@sqlite-engine/streams';
 
@@ -102,12 +102,12 @@ export abstract class Storage {
    * @emits `StorageCreateEvent` when the Resource has been created.
    */
   public abstract create(
-    selector: Selector | Resource,
-    contents: ByteStream | Uint8Array | Selector | Resource,
+    selector: Selector,
+    contents: ByteStream | Uint8Array | Selector | Database,
     opts?: {
       trace?: Trace | null | undefined;
     },
-  ): Promise<Resource>;
+  ): Promise<Database>;
 
   /**
    * List Resources managed by the `Storage` instance.
@@ -136,7 +136,7 @@ export abstract class Storage {
    * @emits `StorageListEvent` when Resources have been listed.
    */
   public abstract list(opts?: {
-    parent?: Selector | Resource | null | undefined;
+    parent?: Selector | null | undefined;
     trace?: Trace | null | undefined;
   }): Promise<Array<Selector>>;
 
@@ -152,7 +152,7 @@ export abstract class Storage {
    * @emits `StorageHasEvent` when the Resource has been checked.
    */
   public abstract has(
-    selector: Selector | Resource,
+    selector: Selector,
     opts?: {
       trace?: Trace | null | undefined;
     },
@@ -171,11 +171,11 @@ export abstract class Storage {
    * @emits `StorageGetEvent` when the Resource has been retrieved.
    */
   public abstract get(
-    selector: Selector | Resource,
+    selector: Selector,
     opts?: {
       trace?: Trace | null | undefined;
     },
-  ): Promise<Resource>;
+  ): Promise<Database>;
 
   /**
    * Get the size of a specific Resource in bytes.
@@ -191,7 +191,7 @@ export abstract class Storage {
    * been retrieved.
    */
   public abstract getSize(
-    selector: Selector | Resource,
+    selector: Selector,
     opts?: {
       trace?: Trace | null | undefined;
     },
@@ -211,7 +211,7 @@ export abstract class Storage {
    * been retrieved.
    */
   public abstract getHash(
-    selector: Selector | Resource,
+    selector: Selector,
     opts?: {
       trace?: Trace | null | undefined;
     },
@@ -231,7 +231,7 @@ export abstract class Storage {
    * been retrieved.
    */
   public abstract getContents(
-    selector: Selector | Resource,
+    selector: Selector,
     opts?: {
       trace?: Trace | null | undefined;
     },
@@ -278,8 +278,8 @@ export abstract class Storage {
    * been set.
    */
   public abstract setContents(
-    selector: Selector | Resource,
-    contents: ByteStream | Uint8Array | Selector | Resource,
+    selector: Selector,
+    contents: ByteStream | Uint8Array | Selector | Database,
     opts?: {
       trace?: Trace | null | undefined;
     },
@@ -300,7 +300,7 @@ export abstract class Storage {
    * @emits `StorageFreeEvent` when the Resource has been freed.
    */
   public abstract free(
-    selector: Selector | Resource,
+    selector: Selector,
     opts?: {
       trace?: Trace | null | undefined;
     },
@@ -319,7 +319,7 @@ export abstract class Storage {
    * @emits `StorageDeleteEvent` when the Resource has been deleted.
    */
   public abstract delete(
-    selector: Selector | Resource,
+    selector: Selector,
     opts?: {
       trace?: Trace | null | undefined;
     },
@@ -341,7 +341,7 @@ export abstract class Storage {
    * @emits `ResourceQueryEvent` when the Resource has been queried.
    */
   public abstract query<T extends Array<Row>>(
-    selector: Selector | Resource,
+    selector: Selector,
     query: Query,
     opts?: {
       trace?: Trace | null | undefined;

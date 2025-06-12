@@ -1,4 +1,5 @@
 import {
+  type Database,
   ErrorEvent,
   type EventEmitter,
   type EventMap,
@@ -9,7 +10,6 @@ import {
   IndexUpdateEvent,
   type Logger,
   Operation,
-  type Resource,
   ResourceNotFoundError,
   SQLITE_FIXTURE,
   Selector,
@@ -69,7 +69,7 @@ export class Index {
   /**
    * Database instance to use.
    */
-  private db: Resource | null = null;
+  private db: Database | null = null;
 
   /**
    * Queue of Resources that need to have their child Resources indexed.

@@ -1,10 +1,10 @@
 import {
+  type Database,
   ErrorEvent,
   type EventEmitter,
   type EventMap,
   type Logger,
   Operation,
-  type Resource,
   ResourceQueryEvent,
   Selector,
   type Storage,
@@ -437,7 +437,7 @@ export class SnapshotManager {
       reason?: SnapshotCreationReason | null | undefined;
       trace?: Trace | null | undefined;
     },
-  ): Promise<Resource> => {
+  ): Promise<Database> => {
     const trace = opts?.trace ?? crypto.randomUUID();
     const operation = new Operation({
       trace,

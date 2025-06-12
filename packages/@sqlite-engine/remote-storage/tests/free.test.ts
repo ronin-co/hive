@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test';
 import { RemoteStorage } from '@/index';
 import { BunDriver } from '@sqlite-engine/bun-driver';
 import { MemoryStorage } from '@sqlite-engine/memory-storage';
-import { Resource, SQLITE_FIXTURE } from '@sqlite-engine/sdk';
+import { SQLITE_FIXTURE } from '@sqlite-engine/sdk';
 import { Server } from '@sqlite-engine/server';
 import getPort from 'get-port';
 import { Engine, Selector } from 'sqlite-engine';
@@ -46,26 +46,21 @@ describe('RemoteStorage', () => {
     try {
       // Test ------------------------------------------------------------------
 
-      const resource = new Resource({
-        storage: local.storage,
-        selector: new Selector({
-          type: 'database',
-          id: crypto.randomUUID(),
-        }),
+      const selector = new Selector({
+        type: 'database',
+        id: crypto.randomUUID(),
       });
 
-      await remote.storage.create(resource.selector, SQLITE_FIXTURE);
+      await remote.storage.create(selector, SQLITE_FIXTURE);
 
       // Assert that `.free(Selector)` resolves.
-      await local.storage.free(resource.selector);
+      await local.storage.free(selector);
 
       // Assert that the Resource still exists on the remote instance.
-      expect(await remote.storage.has(resource.selector)).toBe(true);
+      expect(await remote.storage.has(selector)).toBe(true);
 
       // Assert that the Resource is deleted from the local cache.
-      expect(await (local.storage as RemoteStorage).cache!.has(resource.selector)).toBe(
-        false,
-      );
+      expect(await (local.storage as RemoteStorage).cache!.has(selector)).toBe(false);
     } finally {
       await local.stop();
 
@@ -112,26 +107,21 @@ describe('RemoteStorage', () => {
     try {
       // Test ------------------------------------------------------------------
 
-      const resource = new Resource({
-        storage: local.storage,
-        selector: new Selector({
-          type: 'database',
-          id: crypto.randomUUID(),
-        }),
+      const selector = new Selector({
+        type: 'database',
+        id: crypto.randomUUID(),
       });
 
-      await local.storage.create(resource.selector, SQLITE_FIXTURE);
+      await local.storage.create(selector, SQLITE_FIXTURE);
 
       // Assert that `.free(Selector)` resolves.
-      await local.storage.free(resource.selector);
+      await local.storage.free(selector);
 
       // Assert that the Resource still exists on the remote instance.
-      expect(await remote.storage.has(resource.selector)).toBe(true);
+      expect(await remote.storage.has(selector)).toBe(true);
 
       // Assert that the Resource is deleted from the local cache.
-      expect(await (local.storage as RemoteStorage).cache!.has(resource.selector)).toBe(
-        false,
-      );
+      expect(await (local.storage as RemoteStorage).cache!.has(selector)).toBe(false);
     } finally {
       await local.stop();
 
@@ -178,16 +168,13 @@ describe('RemoteStorage', () => {
     try {
       // Test ------------------------------------------------------------------
 
-      const resource = new Resource({
-        storage: local.storage,
-        selector: new Selector({
-          type: 'database',
-          id: crypto.randomUUID(),
-        }),
+      const selector = new Selector({
+        type: 'database',
+        id: crypto.randomUUID(),
       });
 
       // Assert that `.free(Selector)` resolves.
-      await local.storage.free(resource.selector);
+      await local.storage.free(selector);
     } finally {
       await local.stop();
 

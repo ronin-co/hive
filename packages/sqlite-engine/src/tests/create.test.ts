@@ -3,7 +3,7 @@ import { Engine } from '@/index';
 import { BunDriver } from '@sqlite-engine/bun-driver';
 import { MemoryStorage } from '@sqlite-engine/memory-storage';
 import {
-  Resource,
+  Database,
   ResourceExistsError,
   SQLITE_FIXTURE,
   Selector,
@@ -39,8 +39,8 @@ describe('engine.create()', () => {
       { trace },
     );
 
-    // Assert that `engine.create` returns a `Resource` instance.
-    expect(resource).toBeInstanceOf(Resource);
+    // Assert that `engine.create` returns a `Database` instance.
+    expect(resource).toBeInstanceOf(Database);
 
     // Assert that `storage.create` was invoked.
     expect(storage.invocations.create.shift()).toEqual([
@@ -102,8 +102,8 @@ describe('engine.create()', () => {
       { trace },
     );
 
-    // Assert that `engine.create` returns a `Resource` instance.
-    expect(resource).toBeInstanceOf(Resource);
+    // Assert that `engine.create` returns a `Database` instance.
+    expect(resource).toBeInstanceOf(Database);
 
     // Assert that `storage.create` was invoked.
     expect(storage.invocations.create.shift()).toEqual([
@@ -163,8 +163,8 @@ describe('engine.create()', () => {
       { contents: SQLITE_FIXTURE, trace },
     );
 
-    // Assert that `engine.create` returns a `Resource` instance.
-    expect(resource).toBeInstanceOf(Resource);
+    // Assert that `engine.create` returns a `Database` instance.
+    expect(resource).toBeInstanceOf(Database);
 
     // Assert that `storage.create` was invoked.
     expect(storage.invocations.create.shift()).toEqual([
@@ -238,8 +238,8 @@ describe('engine.create()', () => {
       { contents: sample, trace },
     );
 
-    // Assert that `engine.create` returns a `Resource` instance.
-    expect(resource).toBeInstanceOf(Resource);
+    // Assert that `engine.create` returns a `Database` instance.
+    expect(resource).toBeInstanceOf(Database);
 
     // Assert that `storage.create` was invoked.
     expect(storage.invocations.create.shift()).toEqual([

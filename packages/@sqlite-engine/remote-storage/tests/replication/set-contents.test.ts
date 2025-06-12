@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { Resource, SQLITE_FIXTURE } from '@sqlite-engine/sdk';
+import { SQLITE_FIXTURE } from '@sqlite-engine/sdk';
 import { sleep } from 'bun';
 import { Selector } from 'sqlite-engine';
 import { ARTIFICIAL_DELAY, clear, contents, setup } from './lib/util.ts';
@@ -26,27 +26,24 @@ describe('RemoteStorage', () => {
         const context = await setup();
         const { instances, events, destroy } = context;
 
-        const resource = new Resource({
-          storage: instances.l1A.storage,
-          selector: new Selector({
-            type: 'database',
-            id: crypto.randomUUID(),
-          }),
+        const selector = new Selector({
+          type: 'database',
+          id: crypto.randomUUID(),
         });
 
         // Create a Resource on the L1-A instance.
-        await instances.l1A.storage.create(resource.selector, SQLITE_FIXTURE);
+        await instances.l1A.storage.create(selector, SQLITE_FIXTURE);
 
         // Modify the Resource on the L1-A instance.
-        await instances.l1A.storage.query(resource.selector, {
+        await instances.l1A.storage.query(selector, {
           statements: ['CREATE TABLE IF NOT EXISTS samples (sample TEXT);'],
           transaction: 'DEFERRED',
           raw: false,
         });
 
         // Propagate the Resource to the L2-A and L3-AA instances.
-        await instances.l2A.storage.get(resource.selector);
-        await instances.l3AA.storage.get(resource.selector);
+        await instances.l2A.storage.get(selector);
+        await instances.l3AA.storage.get(selector);
 
         clear(context);
 
@@ -54,7 +51,7 @@ describe('RemoteStorage', () => {
           // Test ------------------------------------------------------------------
 
           // Update the contents of the Resource on the target instance.
-          await instances.l1A.storage.setContents(resource.selector, SQLITE_FIXTURE);
+          await instances.l1A.storage.setContents(selector, SQLITE_FIXTURE);
 
           // Wait for propagation to complete.
           await sleep(ARTIFICIAL_DELAY);
@@ -69,7 +66,7 @@ describe('RemoteStorage', () => {
           expect(events.l3BA.log.get('resource:set-contents') ?? []).toHaveLength(0);
 
           // Assert that all instances reflect the same state.
-          for (const { binary } of await contents(context, resource.selector)) {
+          for (const { binary } of await contents(context, selector)) {
             expect(binary).toEqual(SQLITE_FIXTURE);
           }
         } finally {
@@ -82,27 +79,24 @@ describe('RemoteStorage', () => {
         const context = await setup();
         const { instances, events, destroy } = context;
 
-        const resource = new Resource({
-          storage: instances.l1A.storage,
-          selector: new Selector({
-            type: 'database',
-            id: crypto.randomUUID(),
-          }),
+        const selector = new Selector({
+          type: 'database',
+          id: crypto.randomUUID(),
         });
 
         // Create a Resource on the L1-A instance.
-        await instances.l1A.storage.create(resource.selector, SQLITE_FIXTURE);
+        await instances.l1A.storage.create(selector, SQLITE_FIXTURE);
 
         // Modify the Resource on the L1-A instance.
-        await instances.l1A.storage.query(resource.selector, {
+        await instances.l1A.storage.query(selector, {
           statements: ['CREATE TABLE IF NOT EXISTS samples (sample TEXT);'],
           transaction: 'DEFERRED',
           raw: false,
         });
 
         // Propagate the Resource to the L2-A and L3-AA instances.
-        await instances.l2A.storage.get(resource.selector);
-        await instances.l3AA.storage.get(resource.selector);
+        await instances.l2A.storage.get(selector);
+        await instances.l3AA.storage.get(selector);
 
         clear(context);
 
@@ -110,7 +104,7 @@ describe('RemoteStorage', () => {
           // Test ------------------------------------------------------------------
 
           // Execute a read query on the target instance.
-          await instances.l2A.storage.setContents(resource.selector, SQLITE_FIXTURE);
+          await instances.l2A.storage.setContents(selector, SQLITE_FIXTURE);
 
           await sleep(ARTIFICIAL_DELAY);
 
@@ -124,7 +118,7 @@ describe('RemoteStorage', () => {
           expect(events.l3BA.log.get('resource:set-contents') ?? []).toHaveLength(0);
 
           // Assert that all instances reflect the same state.
-          for (const { binary } of await contents(context, resource.selector)) {
+          for (const { binary } of await contents(context, selector)) {
             expect(binary).toEqual(SQLITE_FIXTURE);
           }
         } finally {
@@ -137,27 +131,24 @@ describe('RemoteStorage', () => {
         const context = await setup();
         const { instances, events, destroy } = context;
 
-        const resource = new Resource({
-          storage: instances.l1A.storage,
-          selector: new Selector({
-            type: 'database',
-            id: crypto.randomUUID(),
-          }),
+        const selector = new Selector({
+          type: 'database',
+          id: crypto.randomUUID(),
         });
 
         // Create a Resource on the L1-A instance.
-        await instances.l1A.storage.create(resource.selector, SQLITE_FIXTURE);
+        await instances.l1A.storage.create(selector, SQLITE_FIXTURE);
 
         // Modify the Resource on the L1-A instance.
-        await instances.l1A.storage.query(resource.selector, {
+        await instances.l1A.storage.query(selector, {
           statements: ['CREATE TABLE IF NOT EXISTS samples (sample TEXT);'],
           transaction: 'DEFERRED',
           raw: false,
         });
 
         // Propagate the Resource to the L2-A and L3-AA instances.
-        await instances.l2A.storage.get(resource.selector);
-        await instances.l3AA.storage.get(resource.selector);
+        await instances.l2A.storage.get(selector);
+        await instances.l3AA.storage.get(selector);
 
         clear(context);
 
@@ -165,7 +156,7 @@ describe('RemoteStorage', () => {
           // Test ------------------------------------------------------------------
 
           // Update the contents of the Resource on the target instance.
-          await instances.l2B.storage.setContents(resource.selector, SQLITE_FIXTURE);
+          await instances.l2B.storage.setContents(selector, SQLITE_FIXTURE);
 
           // Wait for propagation to complete.
           await sleep(ARTIFICIAL_DELAY);
@@ -180,7 +171,7 @@ describe('RemoteStorage', () => {
           expect(events.l3BA.log.get('resource:set-contents') ?? []).toHaveLength(0);
 
           // Assert that all instances reflect the same state.
-          for (const { binary } of await contents(context, resource.selector)) {
+          for (const { binary } of await contents(context, selector)) {
             expect(binary).toEqual(SQLITE_FIXTURE);
           }
         } finally {
@@ -193,27 +184,24 @@ describe('RemoteStorage', () => {
         const context = await setup();
         const { instances, events, destroy } = context;
 
-        const resource = new Resource({
-          storage: instances.l1A.storage,
-          selector: new Selector({
-            type: 'database',
-            id: crypto.randomUUID(),
-          }),
+        const selector = new Selector({
+          type: 'database',
+          id: crypto.randomUUID(),
         });
 
         // Create a Resource on the L1-A instance.
-        await instances.l1A.storage.create(resource.selector, SQLITE_FIXTURE);
+        await instances.l1A.storage.create(selector, SQLITE_FIXTURE);
 
         // Modify the Resource on the L1-A instance.
-        await instances.l1A.storage.query(resource.selector, {
+        await instances.l1A.storage.query(selector, {
           statements: ['CREATE TABLE IF NOT EXISTS samples (sample TEXT);'],
           transaction: 'DEFERRED',
           raw: false,
         });
 
         // Propagate the Resource to the L2-A and L3-AA instances.
-        await instances.l2A.storage.get(resource.selector);
-        await instances.l3AA.storage.get(resource.selector);
+        await instances.l2A.storage.get(selector);
+        await instances.l3AA.storage.get(selector);
 
         clear(context);
 
@@ -221,7 +209,7 @@ describe('RemoteStorage', () => {
           // Test ------------------------------------------------------------------
 
           // Update the contents of the Resource on the target instance.
-          await instances.l3AA.storage.setContents(resource.selector, SQLITE_FIXTURE);
+          await instances.l3AA.storage.setContents(selector, SQLITE_FIXTURE);
 
           // Wait for propagation to complete.
           await sleep(ARTIFICIAL_DELAY);
@@ -236,7 +224,7 @@ describe('RemoteStorage', () => {
           expect(events.l3BA.log.get('resource:set-contents') ?? []).toHaveLength(0);
 
           // Assert that all instances reflect the same state.
-          for (const { binary } of await contents(context, resource.selector)) {
+          for (const { binary } of await contents(context, selector)) {
             expect(binary).toEqual(SQLITE_FIXTURE);
           }
         } finally {
@@ -249,27 +237,24 @@ describe('RemoteStorage', () => {
         const context = await setup();
         const { instances, events, destroy } = context;
 
-        const resource = new Resource({
-          storage: instances.l1A.storage,
-          selector: new Selector({
-            type: 'database',
-            id: crypto.randomUUID(),
-          }),
+        const selector = new Selector({
+          type: 'database',
+          id: crypto.randomUUID(),
         });
 
         // Create a Resource on the L1-A instance.
-        await instances.l1A.storage.create(resource.selector, SQLITE_FIXTURE);
+        await instances.l1A.storage.create(selector, SQLITE_FIXTURE);
 
         // Modify the Resource on the L1-A instance.
-        await instances.l1A.storage.query(resource.selector, {
+        await instances.l1A.storage.query(selector, {
           statements: ['CREATE TABLE IF NOT EXISTS samples (sample TEXT);'],
           transaction: 'DEFERRED',
           raw: false,
         });
 
         // Propagate the Resource to the L2-A and L3-AA instances.
-        await instances.l2A.storage.get(resource.selector);
-        await instances.l3AA.storage.get(resource.selector);
+        await instances.l2A.storage.get(selector);
+        await instances.l3AA.storage.get(selector);
 
         clear(context);
 
@@ -277,7 +262,7 @@ describe('RemoteStorage', () => {
           // Test ------------------------------------------------------------------
 
           // Update the contents of the Resource on the target instance.
-          await instances.l3AB.storage.setContents(resource.selector, SQLITE_FIXTURE);
+          await instances.l3AB.storage.setContents(selector, SQLITE_FIXTURE);
 
           // Wait for propagation to complete.
           await sleep(ARTIFICIAL_DELAY);
@@ -292,7 +277,7 @@ describe('RemoteStorage', () => {
           expect(events.l3BA.log.get('resource:set-contents') ?? []).toHaveLength(0);
 
           // Assert that all instances reflect the same state.
-          for (const { binary } of await contents(context, resource.selector)) {
+          for (const { binary } of await contents(context, selector)) {
             expect(binary).toEqual(SQLITE_FIXTURE);
           }
         } finally {
@@ -305,27 +290,24 @@ describe('RemoteStorage', () => {
         const context = await setup();
         const { instances, events, destroy } = context;
 
-        const resource = new Resource({
-          storage: instances.l1A.storage,
-          selector: new Selector({
-            type: 'database',
-            id: crypto.randomUUID(),
-          }),
+        const selector = new Selector({
+          type: 'database',
+          id: crypto.randomUUID(),
         });
 
         // Create a Resource on the L1-A instance.
-        await instances.l1A.storage.create(resource.selector, SQLITE_FIXTURE);
+        await instances.l1A.storage.create(selector, SQLITE_FIXTURE);
 
         // Modify the Resource on the L1-A instance.
-        await instances.l1A.storage.query(resource.selector, {
+        await instances.l1A.storage.query(selector, {
           statements: ['CREATE TABLE IF NOT EXISTS samples (sample TEXT);'],
           transaction: 'DEFERRED',
           raw: false,
         });
 
         // Propagate the Resource to the L2-A and L3-AA instances.
-        await instances.l2A.storage.get(resource.selector);
-        await instances.l3AA.storage.get(resource.selector);
+        await instances.l2A.storage.get(selector);
+        await instances.l3AA.storage.get(selector);
 
         clear(context);
 
@@ -333,7 +315,7 @@ describe('RemoteStorage', () => {
           // Test ------------------------------------------------------------------
 
           // Update the contents of the Resource on the target instance.
-          await instances.l3BA.storage.setContents(resource.selector, SQLITE_FIXTURE);
+          await instances.l3BA.storage.setContents(selector, SQLITE_FIXTURE);
 
           // Wait for propagation to complete.
           await sleep(ARTIFICIAL_DELAY);
@@ -348,7 +330,7 @@ describe('RemoteStorage', () => {
           expect(events.l3BA.log.get('resource:set-contents') ?? []).toHaveLength(1);
 
           // Assert that all instances reflect the same state.
-          for (const { binary } of await contents(context, resource.selector)) {
+          for (const { binary } of await contents(context, selector)) {
             expect(binary).toEqual(SQLITE_FIXTURE);
           }
         } finally {

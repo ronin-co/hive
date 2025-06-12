@@ -2,6 +2,7 @@ export * from '@/lib/index';
 
 import { Index } from '@/lib/index';
 import {
+  type Database,
   EngineStartEvent,
   EngineStopEvent,
   type ErrorEvent,
@@ -9,7 +10,6 @@ import {
   type EventMap,
   type Logger,
   Operation,
-  type Resource,
   SQLITE_FIXTURE,
   Selector,
   type SelectorInput,
@@ -367,7 +367,7 @@ export class Engine {
       contents?: Selector | SelectorInput | Uint8Array | null | undefined;
       trace?: Trace | null | undefined;
     },
-  ): Promise<Resource> {
+  ): Promise<Database> {
     const trace = opts?.trace ?? crypto.randomUUID();
     const contents = opts?.contents
       ? opts.contents instanceof Selector || opts.contents instanceof Uint8Array
@@ -426,7 +426,7 @@ export class Engine {
   public get(
     resource: Selector | SelectorInput,
     opts?: { trace?: Trace | null | undefined },
-  ): Promise<Resource> {
+  ): Promise<Database> {
     const trace = opts?.trace ?? crypto.randomUUID();
 
     const selector = resource instanceof Selector ? resource : new Selector(resource);

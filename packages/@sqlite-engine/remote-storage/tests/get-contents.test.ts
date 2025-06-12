@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test';
 import { RemoteStorage } from '@/index';
 import { BunDriver } from '@sqlite-engine/bun-driver';
 import { MemoryStorage } from '@sqlite-engine/memory-storage';
-import { Resource, ResourceNotFoundError, SQLITE_FIXTURE } from '@sqlite-engine/sdk';
+import { ResourceNotFoundError, SQLITE_FIXTURE } from '@sqlite-engine/sdk';
 import { Server } from '@sqlite-engine/server';
 import { byteStreamToBinary } from '@sqlite-engine/streams';
 import getPort from 'get-port';
@@ -47,17 +47,14 @@ describe('RemoteStorage', () => {
     try {
       // Test ------------------------------------------------------------------
 
-      const resource = new Resource({
-        storage: local.storage,
-        selector: new Selector({
-          type: 'database',
-          id: crypto.randomUUID(),
-        }),
+      const selector = new Selector({
+        type: 'database',
+        id: crypto.randomUUID(),
       });
 
-      await remote.storage.create(resource.selector, SQLITE_FIXTURE);
+      await remote.storage.create(selector, SQLITE_FIXTURE);
 
-      await remote.storage.query(resource.selector, {
+      await remote.storage.query(selector, {
         statements: ['CREATE TABLE samples (sample TEXT);'],
         transaction: 'DEFERRED',
         raw: false,
@@ -65,7 +62,7 @@ describe('RemoteStorage', () => {
 
       // Assert that `.getContents(Selector)` resolves the expected contents.
       expect(
-        local.storage.getContents(resource.selector).then(byteStreamToBinary),
+        local.storage.getContents(selector).then(byteStreamToBinary),
       ).resolves.not.toEqual(SQLITE_FIXTURE);
     } finally {
       await local.stop();
@@ -113,17 +110,14 @@ describe('RemoteStorage', () => {
     try {
       // Test ------------------------------------------------------------------
 
-      const resource = new Resource({
-        storage: local.storage,
-        selector: new Selector({
-          type: 'database',
-          id: crypto.randomUUID(),
-        }),
+      const selector = new Selector({
+        type: 'database',
+        id: crypto.randomUUID(),
       });
 
-      await local.storage.create(resource.selector, SQLITE_FIXTURE);
+      await local.storage.create(selector, SQLITE_FIXTURE);
 
-      await local.storage.query(resource.selector, {
+      await local.storage.query(selector, {
         statements: ['CREATE TABLE samples (sample TEXT);'],
         transaction: 'DEFERRED',
         raw: false,
@@ -132,7 +126,7 @@ describe('RemoteStorage', () => {
       // Assert that `.getContents(Selector (cached))` resolves the expected contents.
       expect(
         (local.storage as RemoteStorage)
-          .cache!.getContents(resource.selector)
+          .cache!.getContents(selector)
           .then(byteStreamToBinary),
       ).resolves.not.toEqual(SQLITE_FIXTURE);
     } finally {
@@ -181,19 +175,14 @@ describe('RemoteStorage', () => {
     try {
       // Test ------------------------------------------------------------------
 
-      const resource = new Resource({
-        storage: local.storage,
-        selector: new Selector({
-          type: 'database',
-          id: crypto.randomUUID(),
-        }),
+      const selector = new Selector({
+        type: 'database',
+        id: crypto.randomUUID(),
       });
 
       // Assert that `.getContents(Selector (non-existent))` rejects with
       // a `ResourceNotFoundError`.
-      expect(local.storage.getContents(resource.selector)).rejects.toThrow(
-        ResourceNotFoundError,
-      );
+      expect(local.storage.getContents(selector)).rejects.toThrow(ResourceNotFoundError);
     } finally {
       await local.stop();
 

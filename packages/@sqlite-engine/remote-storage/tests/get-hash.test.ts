@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test';
 import { RemoteStorage } from '@/index';
 import { BunDriver } from '@sqlite-engine/bun-driver';
 import { MemoryStorage } from '@sqlite-engine/memory-storage';
-import { Resource, ResourceNotFoundError, SQLITE_FIXTURE } from '@sqlite-engine/sdk';
+import { ResourceNotFoundError, SQLITE_FIXTURE } from '@sqlite-engine/sdk';
 import { Server } from '@sqlite-engine/server';
 import { sleep } from 'bun';
 import getPort from 'get-port';
@@ -48,23 +48,20 @@ describe('RemoteStorage', () => {
     try {
       // Test ------------------------------------------------------------------
 
-      const resource = new Resource({
-        storage: local.storage,
-        selector: new Selector({
-          type: 'database',
-          id: crypto.randomUUID(),
-        }),
+      const selector = new Selector({
+        type: 'database',
+        id: crypto.randomUUID(),
       });
 
-      await remote.storage.create(resource.selector, SQLITE_FIXTURE);
+      await remote.storage.create(selector, SQLITE_FIXTURE);
 
-      const hash = await local.storage.getHash(resource.selector);
+      const hash = await local.storage.getHash(selector);
 
       // Assert that `.getHash(Selector)` resolves a hash.
       expect(hash).toStartWith('md5:');
 
       // Modify the Resource.
-      await remote.storage.query(resource.selector, {
+      await remote.storage.query(selector, {
         statements: ['CREATE TABLE samples (sample TEXT);'],
         transaction: 'DEFERRED',
         raw: false,
@@ -73,7 +70,7 @@ describe('RemoteStorage', () => {
       // Wait for propagation to complete.
       await sleep(ARTIFICIAL_DELAY);
 
-      const updatedHash = await local.storage.getHash(resource.selector);
+      const updatedHash = await local.storage.getHash(selector);
 
       // Assert that the hash has changed.
       expect(updatedHash).not.toEqual(hash);
@@ -126,29 +123,26 @@ describe('RemoteStorage', () => {
     try {
       // Test ------------------------------------------------------------------
 
-      const resource = new Resource({
-        storage: local.storage,
-        selector: new Selector({
-          type: 'database',
-          id: crypto.randomUUID(),
-        }),
+      const selector = new Selector({
+        type: 'database',
+        id: crypto.randomUUID(),
       });
 
-      await local.storage.create(resource.selector, SQLITE_FIXTURE);
+      await local.storage.create(selector, SQLITE_FIXTURE);
 
-      const hash = await local.storage.getHash(resource.selector);
+      const hash = await local.storage.getHash(selector);
 
       // Assert that `.getHash(Selector (cached))` resolves a hash.
       expect(hash).toStartWith('md5:');
 
       // Modify the Resource.
-      await local.storage.query(resource.selector, {
+      await local.storage.query(selector, {
         statements: ['CREATE TABLE samples (sample TEXT);'],
         transaction: 'DEFERRED',
         raw: false,
       });
 
-      const updatedHash = await local.storage.getHash(resource.selector);
+      const updatedHash = await local.storage.getHash(selector);
 
       // Assert that `.getHash(Selector (cached))` resolves a hash.
       expect(updatedHash).toStartWith('md5:');
@@ -201,19 +195,14 @@ describe('RemoteStorage', () => {
     try {
       // Test ------------------------------------------------------------------
 
-      const resource = new Resource({
-        storage: local.storage,
-        selector: new Selector({
-          type: 'database',
-          id: crypto.randomUUID(),
-        }),
+      const selector = new Selector({
+        type: 'database',
+        id: crypto.randomUUID(),
       });
 
       // Assert that `.getHash(Selector (non-existent))` rejects with
       // a `ResourceNotFoundError`.
-      expect(local.storage.getHash(resource.selector)).rejects.toThrow(
-        ResourceNotFoundError,
-      );
+      expect(local.storage.getHash(selector)).rejects.toThrow(ResourceNotFoundError);
     } finally {
       await local.stop();
 

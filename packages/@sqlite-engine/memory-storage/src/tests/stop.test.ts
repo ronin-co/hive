@@ -14,7 +14,7 @@ describe('MemoryStorage', () => {
 
     // Test --------------------------------------------------------------------
 
-    // Assert that `storage.stop()` resolves.
+    // Assert that `.stop()` resolves.
     expect(storage.stop()).resolves.toBe(storage);
   });
 
@@ -31,7 +31,7 @@ describe('MemoryStorage', () => {
 
     // Test --------------------------------------------------------------------
 
-    // Assert that `storage.stop()` resolves.
+    // Assert that `.stop()` resolves.
     expect(storage.stop()).resolves.toBe(storage);
   });
 });

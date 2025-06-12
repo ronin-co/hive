@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { Resource, SQLITE_FIXTURE } from '@sqlite-engine/sdk';
+import { SQLITE_FIXTURE } from '@sqlite-engine/sdk';
 import { sleep } from 'bun';
 import { Selector } from 'sqlite-engine';
 import { ARTIFICIAL_DELAY, clear, setup } from './lib/util.ts';
@@ -26,20 +26,17 @@ describe('RemoteStorage', () => {
         const context = await setup();
         const { instances, events, destroy } = context;
 
-        const resource = new Resource({
-          storage: instances.l1A.storage,
-          selector: new Selector({
-            type: 'database',
-            id: crypto.randomUUID(),
-          }),
+        const selector = new Selector({
+          type: 'database',
+          id: crypto.randomUUID(),
         });
 
         // Create a Resource on the L1-A instance.
-        await instances.l1A.storage.create(resource.selector, SQLITE_FIXTURE);
+        await instances.l1A.storage.create(selector, SQLITE_FIXTURE);
 
         // Propagate the Resource to the L2-A and L3-AA instances.
-        await instances.l2A.storage.get(resource.selector);
-        await instances.l3AA.storage.get(resource.selector);
+        await instances.l2A.storage.get(selector);
+        await instances.l3AA.storage.get(selector);
 
         clear(context);
 
@@ -47,7 +44,7 @@ describe('RemoteStorage', () => {
           // Test ------------------------------------------------------------------
 
           // Delete the Resource on the target instance.
-          await instances.l1A.storage.delete(resource.selector);
+          await instances.l1A.storage.delete(selector);
 
           // Wait for propagation to complete.
           await sleep(ARTIFICIAL_DELAY);
@@ -63,7 +60,7 @@ describe('RemoteStorage', () => {
 
           // Assert that all instances reflect the same state.
           for (const instance of Object.values(context.instances)) {
-            expect(await instance.storage.has(resource.selector)).toBe(false);
+            expect(await instance.storage.has(selector)).toBe(false);
           }
         } finally {
           await destroy();
@@ -75,20 +72,17 @@ describe('RemoteStorage', () => {
         const context = await setup();
         const { instances, events, destroy } = context;
 
-        const resource = new Resource({
-          storage: instances.l1A.storage,
-          selector: new Selector({
-            type: 'database',
-            id: crypto.randomUUID(),
-          }),
+        const selector = new Selector({
+          type: 'database',
+          id: crypto.randomUUID(),
         });
 
         // Create a Resource on the L1-A instance.
-        await instances.l1A.storage.create(resource.selector, SQLITE_FIXTURE);
+        await instances.l1A.storage.create(selector, SQLITE_FIXTURE);
 
         // Propagate the Resource to the L2-A and L3-AA instances.
-        await instances.l2A.storage.get(resource.selector);
-        await instances.l3AA.storage.get(resource.selector);
+        await instances.l2A.storage.get(selector);
+        await instances.l3AA.storage.get(selector);
 
         clear(context);
 
@@ -96,7 +90,7 @@ describe('RemoteStorage', () => {
           // Test ------------------------------------------------------------------
 
           // Delete the Resource on the target instance.
-          await instances.l2A.storage.delete(resource.selector);
+          await instances.l2A.storage.delete(selector);
 
           // Wait for propagation to complete.
           await sleep(ARTIFICIAL_DELAY);
@@ -112,7 +106,7 @@ describe('RemoteStorage', () => {
 
           // Assert that all instances reflect the same state.
           for (const instance of Object.values(context.instances)) {
-            expect(await instance.storage.has(resource.selector)).toBe(false);
+            expect(await instance.storage.has(selector)).toBe(false);
           }
         } finally {
           await destroy();
@@ -124,20 +118,17 @@ describe('RemoteStorage', () => {
         const context = await setup();
         const { instances, events, destroy } = context;
 
-        const resource = new Resource({
-          storage: instances.l1A.storage,
-          selector: new Selector({
-            type: 'database',
-            id: crypto.randomUUID(),
-          }),
+        const selector = new Selector({
+          type: 'database',
+          id: crypto.randomUUID(),
         });
 
         // Create a Resource on the L1-A instance.
-        await instances.l1A.storage.create(resource.selector, SQLITE_FIXTURE);
+        await instances.l1A.storage.create(selector, SQLITE_FIXTURE);
 
         // Propagate the Resource to the L2-A and L3-AA instances.
-        await instances.l2A.storage.get(resource.selector);
-        await instances.l3AA.storage.get(resource.selector);
+        await instances.l2A.storage.get(selector);
+        await instances.l3AA.storage.get(selector);
 
         clear(context);
 
@@ -145,7 +136,7 @@ describe('RemoteStorage', () => {
           // Test ------------------------------------------------------------------
 
           // Delete the Resource on the target instance.
-          await instances.l2B.storage.delete(resource.selector);
+          await instances.l2B.storage.delete(selector);
 
           // Wait for propagation to complete.
           await sleep(ARTIFICIAL_DELAY);
@@ -161,7 +152,7 @@ describe('RemoteStorage', () => {
 
           // Assert that all instances reflect the same state.
           for (const instance of Object.values(context.instances)) {
-            expect(await instance.storage.has(resource.selector)).toBe(false);
+            expect(await instance.storage.has(selector)).toBe(false);
           }
         } finally {
           await destroy();
@@ -173,20 +164,17 @@ describe('RemoteStorage', () => {
         const context = await setup();
         const { instances, events, destroy } = context;
 
-        const resource = new Resource({
-          storage: instances.l1A.storage,
-          selector: new Selector({
-            type: 'database',
-            id: crypto.randomUUID(),
-          }),
+        const selector = new Selector({
+          type: 'database',
+          id: crypto.randomUUID(),
         });
 
         // Create a Resource on the L1-A instance.
-        await instances.l1A.storage.create(resource.selector, SQLITE_FIXTURE);
+        await instances.l1A.storage.create(selector, SQLITE_FIXTURE);
 
         // Propagate the Resource to the L2-A and L3-AA instances.
-        await instances.l2A.storage.get(resource.selector);
-        await instances.l3AA.storage.get(resource.selector);
+        await instances.l2A.storage.get(selector);
+        await instances.l3AA.storage.get(selector);
 
         clear(context);
 
@@ -194,7 +182,7 @@ describe('RemoteStorage', () => {
           // Test ------------------------------------------------------------------
 
           // Delete the Resource on the target instance.
-          await instances.l3AA.storage.delete(resource.selector);
+          await instances.l3AA.storage.delete(selector);
 
           // Wait for propagation to complete.
           await sleep(ARTIFICIAL_DELAY);
@@ -210,7 +198,7 @@ describe('RemoteStorage', () => {
 
           // Assert that all instances reflect the same state.
           for (const instance of Object.values(context.instances)) {
-            expect(await instance.storage.has(resource.selector)).toBe(false);
+            expect(await instance.storage.has(selector)).toBe(false);
           }
         } finally {
           await destroy();
@@ -222,20 +210,17 @@ describe('RemoteStorage', () => {
         const context = await setup();
         const { instances, events, destroy } = context;
 
-        const resource = new Resource({
-          storage: instances.l1A.storage,
-          selector: new Selector({
-            type: 'database',
-            id: crypto.randomUUID(),
-          }),
+        const selector = new Selector({
+          type: 'database',
+          id: crypto.randomUUID(),
         });
 
         // Create a Resource on the L1-A instance.
-        await instances.l1A.storage.create(resource.selector, SQLITE_FIXTURE);
+        await instances.l1A.storage.create(selector, SQLITE_FIXTURE);
 
         // Propagate the Resource to the L2-A and L3-AA instances.
-        await instances.l2A.storage.get(resource.selector);
-        await instances.l3AA.storage.get(resource.selector);
+        await instances.l2A.storage.get(selector);
+        await instances.l3AA.storage.get(selector);
 
         clear(context);
 
@@ -243,7 +228,7 @@ describe('RemoteStorage', () => {
           // Test ------------------------------------------------------------------
 
           // Delete the Resource on the target instance.
-          await instances.l3AB.storage.delete(resource.selector);
+          await instances.l3AB.storage.delete(selector);
 
           // Wait for propagation to complete.
           await sleep(ARTIFICIAL_DELAY);
@@ -259,7 +244,7 @@ describe('RemoteStorage', () => {
 
           // Assert that all instances reflect the same state.
           for (const instance of Object.values(context.instances)) {
-            expect(await instance.storage.has(resource.selector)).toBe(false);
+            expect(await instance.storage.has(selector)).toBe(false);
           }
         } finally {
           await destroy();
@@ -271,20 +256,17 @@ describe('RemoteStorage', () => {
         const context = await setup();
         const { instances, events, destroy } = context;
 
-        const resource = new Resource({
-          storage: instances.l1A.storage,
-          selector: new Selector({
-            type: 'database',
-            id: crypto.randomUUID(),
-          }),
+        const selector = new Selector({
+          type: 'database',
+          id: crypto.randomUUID(),
         });
 
         // Create a Resource on the L1-A instance.
-        await instances.l1A.storage.create(resource.selector, SQLITE_FIXTURE);
+        await instances.l1A.storage.create(selector, SQLITE_FIXTURE);
 
         // Propagate the Resource to the L2-A and L3-AA instances.
-        await instances.l2A.storage.get(resource.selector);
-        await instances.l3AA.storage.get(resource.selector);
+        await instances.l2A.storage.get(selector);
+        await instances.l3AA.storage.get(selector);
 
         clear(context);
 
@@ -292,7 +274,7 @@ describe('RemoteStorage', () => {
           // Test ------------------------------------------------------------------
 
           // Delete the Resource on the target instance.
-          await instances.l3BA.storage.delete(resource.selector);
+          await instances.l3BA.storage.delete(selector);
 
           // Wait for propagation to complete.
           await sleep(ARTIFICIAL_DELAY);
@@ -308,7 +290,7 @@ describe('RemoteStorage', () => {
 
           // Assert that all instances reflect the same state.
           for (const instance of Object.values(context.instances)) {
-            expect(await instance.storage.has(resource.selector)).toBe(false);
+            expect(await instance.storage.has(selector)).toBe(false);
           }
         } finally {
           await destroy();

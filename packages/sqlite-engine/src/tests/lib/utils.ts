@@ -1,6 +1,6 @@
 import {
+  type Database,
   type Query,
-  type Resource,
   type Row,
   type Selector,
   type StatementResult,
@@ -67,17 +67,17 @@ export class MockStorage extends Storage {
   }
 
   public override create(
-    resource: Selector | Resource,
-    contents: ByteStream | Uint8Array | Selector | Resource,
+    resource: Selector,
+    contents: ByteStream | Uint8Array | Selector,
     opts?: { trace?: Trace | null | undefined },
-  ): Promise<Resource> {
+  ): Promise<Database> {
     this.invocations.create.push([resource, contents, opts]);
 
     return this.storage.create(resource, contents, opts);
   }
 
   public override list(opts?: {
-    parent?: Selector | Resource | null | undefined;
+    parent?: Selector | null | undefined;
     trace?: Trace | null | undefined;
   }): Promise<Array<Selector>> {
     this.invocations.list.push([opts]);
@@ -86,7 +86,7 @@ export class MockStorage extends Storage {
   }
 
   public override has(
-    resource: Selector | Resource,
+    resource: Selector,
     opts?: { trace?: Trace | null | undefined },
   ): Promise<boolean> {
     this.invocations.has.push([resource, opts]);
@@ -95,16 +95,16 @@ export class MockStorage extends Storage {
   }
 
   public override get(
-    resource: Selector | Resource,
+    resource: Selector,
     opts?: { trace?: Trace | null | undefined },
-  ): Promise<Resource> {
+  ): Promise<Database> {
     this.invocations.get.push([resource, opts]);
 
     return this.storage.get(resource, opts);
   }
 
   public override getSize(
-    resource: Selector | Resource,
+    resource: Selector,
     opts?: { trace?: Trace | null | undefined },
   ): Promise<number> {
     this.invocations.getSize.push([resource, opts]);
@@ -113,7 +113,7 @@ export class MockStorage extends Storage {
   }
 
   public override getHash(
-    resource: Selector | Resource,
+    resource: Selector,
     opts?: { trace?: Trace | null | undefined },
   ): Promise<string> {
     this.invocations.getHash.push([resource, opts]);
@@ -122,7 +122,7 @@ export class MockStorage extends Storage {
   }
 
   public override getContents(
-    resource: Selector | Resource,
+    resource: Selector,
     opts?: { trace?: Trace | null | undefined },
   ): Promise<ByteStream> {
     this.invocations.getContents.push([resource, opts]);
@@ -131,8 +131,8 @@ export class MockStorage extends Storage {
   }
 
   public override setContents(
-    resource: Selector | Resource,
-    contents: ByteStream | Uint8Array | Selector | Resource,
+    resource: Selector,
+    contents: ByteStream | Uint8Array | Selector,
     opts?: { trace?: Trace | null | undefined },
   ): Promise<void> {
     this.invocations.setContents.push([resource, contents, opts]);
@@ -141,7 +141,7 @@ export class MockStorage extends Storage {
   }
 
   public override query<T extends Array<Row>>(
-    resource: Selector | Resource,
+    resource: Selector,
     query: Query,
     opts?: { trace?: Trace | null | undefined },
   ): Promise<StatementResult<T>> {
@@ -151,7 +151,7 @@ export class MockStorage extends Storage {
   }
 
   public override free(
-    resource: Selector | Resource,
+    resource: Selector,
     opts?: { trace?: Trace | null | undefined },
   ): Promise<void> {
     this.invocations.free.push([resource, opts]);
@@ -160,7 +160,7 @@ export class MockStorage extends Storage {
   }
 
   public override delete(
-    resource: Selector | Resource,
+    resource: Selector,
     opts?: { trace?: Trace | null | undefined },
   ): Promise<void> {
     this.invocations.delete.push([resource, opts]);

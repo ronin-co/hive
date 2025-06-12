@@ -2,12 +2,7 @@ import { describe, expect, test } from 'bun:test';
 import { S3Storage } from '@/index';
 import { BunDriver } from '@sqlite-engine/bun-driver';
 import { MemoryStorage } from '@sqlite-engine/memory-storage';
-import {
-  Resource,
-  ResourceNotFoundError,
-  SQLITE_FIXTURE,
-  Selector,
-} from '@sqlite-engine/sdk';
+import { ResourceNotFoundError, SQLITE_FIXTURE, Selector } from '@sqlite-engine/sdk';
 import { XMLBuilder } from 'fast-xml-parser';
 import mock from 'fetch-mock';
 
@@ -82,35 +77,29 @@ describe('S3Storage', () => {
       // Assert that `storage.list()` resolves.
       expect(await storage.list()).toEqual([]);
 
-      const parent = new Resource({
-        storage,
-        selector: new Selector({
-          type: 'database',
-          id: crypto.randomUUID(),
-        }),
+      const parent = new Selector({
+        type: 'database',
+        id: crypto.randomUUID(),
       });
 
-      mock.headOnce(`${MOCK_S3_STORAGE.host}/${parent.selector.path}/db.sqlite`, 404);
+      mock.headOnce(`${MOCK_S3_STORAGE.host}/${parent.path}/db.sqlite`, 404);
 
-      mock.putOnce(`${MOCK_S3_STORAGE.host}/${parent.selector.path}/db.sqlite`, 200);
+      mock.putOnce(`${MOCK_S3_STORAGE.host}/${parent.path}/db.sqlite`, 200);
 
       // Create a new parent Resource.
       await storage.create(parent, SQLITE_FIXTURE);
 
-      const resource = new Resource({
-        storage,
-        selector: new Selector({
-          type: 'database',
-          id: crypto.randomUUID(),
-          parent,
-        }),
+      const resource = new Selector({
+        type: 'database',
+        id: crypto.randomUUID(),
+        parent,
       });
 
-      mock.headOnce(`${MOCK_S3_STORAGE.host}/${parent.selector.path}/db.sqlite`, 200);
+      mock.headOnce(`${MOCK_S3_STORAGE.host}/${parent.path}/db.sqlite`, 200);
 
-      mock.headOnce(`${MOCK_S3_STORAGE.host}/${resource.selector.path}/db.sqlite`, 404);
+      mock.headOnce(`${MOCK_S3_STORAGE.host}/${resource.path}/db.sqlite`, 404);
 
-      mock.putOnce(`${MOCK_S3_STORAGE.host}/${resource.selector.path}/db.sqlite`, 200);
+      mock.putOnce(`${MOCK_S3_STORAGE.host}/${resource.path}/db.sqlite`, 200);
 
       // Create a new child Resource.
       await storage.create(resource, SQLITE_FIXTURE);
@@ -125,7 +114,7 @@ describe('S3Storage', () => {
               KeyCount: 1,
               IsTruncated: false,
               Contents: {
-                Key: `${parent.selector.path}`,
+                Key: `${parent.path}`,
                 Generation: Date.now(),
                 MetaGeneration: 1,
                 LastModified: new Date().toISOString(),
@@ -137,7 +126,7 @@ describe('S3Storage', () => {
         },
       );
 
-      mock.headOnce(`${MOCK_S3_STORAGE.host}/${parent.selector.path}/db.sqlite`, 200);
+      mock.headOnce(`${MOCK_S3_STORAGE.host}/${parent.path}/db.sqlite`, 200);
 
       mock.getOnce(
         `${MOCK_S3_STORAGE.host}?list-type=2&prefix=snapshots%2F&delimiter=%2F`,
@@ -242,35 +231,29 @@ describe('S3Storage', () => {
       // Assert that `storage.list()` resolves.
       expect(await storage.list({ parent: null })).toEqual([]);
 
-      const parent = new Resource({
-        storage,
-        selector: new Selector({
-          type: 'database',
-          id: crypto.randomUUID(),
-        }),
+      const parent = new Selector({
+        type: 'database',
+        id: crypto.randomUUID(),
       });
 
-      mock.headOnce(`${MOCK_S3_STORAGE.host}/${parent.selector.path}/db.sqlite`, 404);
+      mock.headOnce(`${MOCK_S3_STORAGE.host}/${parent.path}/db.sqlite`, 404);
 
-      mock.putOnce(`${MOCK_S3_STORAGE.host}/${parent.selector.path}/db.sqlite`, 200);
+      mock.putOnce(`${MOCK_S3_STORAGE.host}/${parent.path}/db.sqlite`, 200);
 
       // Create a new parent Resource.
       await storage.create(parent, SQLITE_FIXTURE);
 
-      const resource = new Resource({
-        storage,
-        selector: new Selector({
-          type: 'database',
-          id: crypto.randomUUID(),
-          parent,
-        }),
+      const resource = new Selector({
+        type: 'database',
+        id: crypto.randomUUID(),
+        parent,
       });
 
-      mock.headOnce(`${MOCK_S3_STORAGE.host}/${parent.selector.path}/db.sqlite`, 200);
+      mock.headOnce(`${MOCK_S3_STORAGE.host}/${parent.path}/db.sqlite`, 200);
 
-      mock.headOnce(`${MOCK_S3_STORAGE.host}/${resource.selector.path}/db.sqlite`, 404);
+      mock.headOnce(`${MOCK_S3_STORAGE.host}/${resource.path}/db.sqlite`, 404);
 
-      mock.putOnce(`${MOCK_S3_STORAGE.host}/${resource.selector.path}/db.sqlite`, 200);
+      mock.putOnce(`${MOCK_S3_STORAGE.host}/${resource.path}/db.sqlite`, 200);
 
       // Create a new child Resource.
       await storage.create(resource, SQLITE_FIXTURE);
@@ -285,7 +268,7 @@ describe('S3Storage', () => {
               KeyCount: 1,
               IsTruncated: false,
               Contents: {
-                Key: `${parent.selector.path}`,
+                Key: `${parent.path}`,
                 Generation: Date.now(),
                 MetaGeneration: 1,
                 LastModified: new Date().toISOString(),
@@ -297,7 +280,7 @@ describe('S3Storage', () => {
         },
       );
 
-      mock.headOnce(`${MOCK_S3_STORAGE.host}/${parent.selector.path}/db.sqlite`, 200);
+      mock.headOnce(`${MOCK_S3_STORAGE.host}/${parent.path}/db.sqlite`, 200);
 
       mock.getOnce(
         `${MOCK_S3_STORAGE.host}?list-type=2&prefix=snapshots%2F&delimiter=%2F`,
@@ -357,27 +340,21 @@ describe('S3Storage', () => {
 
       // Test ------------------------------------------------------------------
 
-      const parent = new Resource({
-        storage,
-        selector: new Selector({
-          type: 'database',
-          id: crypto.randomUUID(),
-        }),
+      const parent = new Selector({
+        type: 'database',
+        id: crypto.randomUUID(),
       });
 
-      const resource = new Resource({
-        storage,
-        selector: new Selector({
-          type: 'database',
-          id: crypto.randomUUID(),
-          parent,
-        }),
+      const resource = new Selector({
+        type: 'database',
+        id: crypto.randomUUID(),
+        parent,
       });
 
-      mock.headOnce(`${MOCK_S3_STORAGE.host}/${parent.selector.path}/db.sqlite`, 200);
+      mock.headOnce(`${MOCK_S3_STORAGE.host}/${parent.path}/db.sqlite`, 200);
 
       mock.getOnce(
-        `${MOCK_S3_STORAGE.host}?list-type=2&prefix=${encodeURIComponent(parent.selector.path)}%2Fdatabases%2F&delimiter=%2F`,
+        `${MOCK_S3_STORAGE.host}?list-type=2&prefix=${encodeURIComponent(parent.path)}%2Fdatabases%2F&delimiter=%2F`,
         {
           body: new XMLBuilder().build({
             ListBucketResult: {
@@ -386,7 +363,7 @@ describe('S3Storage', () => {
               KeyCount: 1,
               IsTruncated: false,
               Contents: {
-                Key: `${resource.selector.path}`,
+                Key: `${resource.path}`,
                 Generation: Date.now(),
                 MetaGeneration: 1,
                 LastModified: new Date().toISOString(),
@@ -398,10 +375,10 @@ describe('S3Storage', () => {
         },
       );
 
-      mock.headOnce(`${MOCK_S3_STORAGE.host}/${resource.selector.path}/db.sqlite`, 200);
+      mock.headOnce(`${MOCK_S3_STORAGE.host}/${resource.path}/db.sqlite`, 200);
 
       mock.getOnce(
-        `${MOCK_S3_STORAGE.host}?list-type=2&prefix=${encodeURIComponent(parent.selector.path)}%2Fsnapshots%2F&delimiter=%2F`,
+        `${MOCK_S3_STORAGE.host}?list-type=2&prefix=${encodeURIComponent(parent.path)}%2Fsnapshots%2F&delimiter=%2F`,
         {
           body: new XMLBuilder().build({
             ListBucketResult: {
@@ -415,7 +392,7 @@ describe('S3Storage', () => {
       );
 
       mock.getOnce(
-        `${MOCK_S3_STORAGE.host}?list-type=2&prefix=${encodeURIComponent(parent.selector.path)}%2Fbranches%2F&delimiter=%2F`,
+        `${MOCK_S3_STORAGE.host}?list-type=2&prefix=${encodeURIComponent(parent.path)}%2Fbranches%2F&delimiter=%2F`,
         {
           body: new XMLBuilder().build({
             ListBucketResult: {
@@ -428,10 +405,8 @@ describe('S3Storage', () => {
         },
       );
 
-      // Assert that `storage.list()` resolves only the root Resource.
-      expect(storage.list({ parent: parent.selector })).resolves.toEqual([
-        expect.any(Selector),
-      ]);
+      // Assert that `storage.list({ parent })` resolves only the root Resource.
+      expect(storage.list({ parent })).resolves.toEqual([expect.any(Selector)]);
 
       // Assert that all expected requests were made.
       expect(mock.callHistory.calls()).toHaveLength(6);
@@ -460,43 +435,37 @@ describe('S3Storage', () => {
 
       // Test ------------------------------------------------------------------
 
-      const parent = new Resource({
-        storage,
-        selector: new Selector({
-          type: 'database',
-          id: crypto.randomUUID(),
-        }),
+      const parent = new Selector({
+        type: 'database',
+        id: crypto.randomUUID(),
       });
 
-      mock.headOnce(`${MOCK_S3_STORAGE.host}/${parent.selector.path}/db.sqlite`, 404);
+      mock.headOnce(`${MOCK_S3_STORAGE.host}/${parent.path}/db.sqlite`, 404);
 
-      mock.putOnce(`${MOCK_S3_STORAGE.host}/${parent.selector.path}/db.sqlite`, 200);
+      mock.putOnce(`${MOCK_S3_STORAGE.host}/${parent.path}/db.sqlite`, 200);
 
       // Create a new parent Resource.
       await storage.create(parent, SQLITE_FIXTURE);
 
-      const resource = new Resource({
-        storage,
-        selector: new Selector({
-          type: 'database',
-          id: crypto.randomUUID(),
-          parent,
-        }),
+      const resource = new Selector({
+        type: 'database',
+        id: crypto.randomUUID(),
+        parent,
       });
 
-      mock.headOnce(`${MOCK_S3_STORAGE.host}/${parent.selector.path}/db.sqlite`, 200);
+      mock.headOnce(`${MOCK_S3_STORAGE.host}/${parent.path}/db.sqlite`, 200);
 
-      mock.headOnce(`${MOCK_S3_STORAGE.host}/${resource.selector.path}/db.sqlite`, 404);
+      mock.headOnce(`${MOCK_S3_STORAGE.host}/${resource.path}/db.sqlite`, 404);
 
-      mock.putOnce(`${MOCK_S3_STORAGE.host}/${resource.selector.path}/db.sqlite`, 200);
+      mock.putOnce(`${MOCK_S3_STORAGE.host}/${resource.path}/db.sqlite`, 200);
 
       // Create a new child Resource.
       await storage.create(resource, SQLITE_FIXTURE);
 
-      mock.headOnce(`${MOCK_S3_STORAGE.host}/${parent.selector.path}/db.sqlite`, 200);
+      mock.headOnce(`${MOCK_S3_STORAGE.host}/${parent.path}/db.sqlite`, 200);
 
       mock.getOnce(
-        `${MOCK_S3_STORAGE.host}?list-type=2&prefix=${encodeURIComponent(parent.selector.path)}%2Fdatabases%2F&delimiter=%2F`,
+        `${MOCK_S3_STORAGE.host}?list-type=2&prefix=${encodeURIComponent(parent.path)}%2Fdatabases%2F&delimiter=%2F`,
         {
           body: new XMLBuilder().build({
             ListBucketResult: {
@@ -505,7 +474,7 @@ describe('S3Storage', () => {
               KeyCount: 1,
               IsTruncated: false,
               Contents: {
-                Key: `${resource.selector.path}`,
+                Key: `${resource.path}`,
                 Generation: Date.now(),
                 MetaGeneration: 1,
                 LastModified: new Date().toISOString(),
@@ -517,10 +486,10 @@ describe('S3Storage', () => {
         },
       );
 
-      mock.headOnce(`${MOCK_S3_STORAGE.host}/${resource.selector.path}/db.sqlite`, 200);
+      mock.headOnce(`${MOCK_S3_STORAGE.host}/${resource.path}/db.sqlite`, 200);
 
       mock.getOnce(
-        `${MOCK_S3_STORAGE.host}?list-type=2&prefix=${encodeURIComponent(parent.selector.path)}%2Fsnapshots%2F&delimiter=%2F`,
+        `${MOCK_S3_STORAGE.host}?list-type=2&prefix=${encodeURIComponent(parent.path)}%2Fsnapshots%2F&delimiter=%2F`,
         {
           body: new XMLBuilder().build({
             ListBucketResult: {
@@ -534,7 +503,7 @@ describe('S3Storage', () => {
       );
 
       mock.getOnce(
-        `${MOCK_S3_STORAGE.host}?list-type=2&prefix=${encodeURIComponent(parent.selector.path)}%2Fbranches%2F&delimiter=%2F`,
+        `${MOCK_S3_STORAGE.host}?list-type=2&prefix=${encodeURIComponent(parent.path)}%2Fbranches%2F&delimiter=%2F`,
         {
           body: new XMLBuilder().build({
             ListBucketResult: {
@@ -548,9 +517,7 @@ describe('S3Storage', () => {
       );
 
       // Assert that `storage.list()` resolves only the child Resource.
-      expect(storage.list({ parent: parent.selector })).resolves.toEqual([
-        expect.any(Selector),
-      ]);
+      expect(storage.list({ parent })).resolves.toEqual([expect.any(Selector)]);
 
       // Assert that all expected requests were made.
       expect(mock.callHistory.calls()).toHaveLength(11);
@@ -579,20 +546,15 @@ describe('S3Storage', () => {
 
       // Test ------------------------------------------------------------------
 
-      const parent = new Resource({
-        storage,
-        selector: new Selector({
-          type: 'database',
-          id: crypto.randomUUID(),
-        }),
+      const parent = new Selector({
+        type: 'database',
+        id: crypto.randomUUID(),
       });
 
-      mock.headOnce(`${MOCK_S3_STORAGE.host}/${parent.selector.path}/db.sqlite`, 404);
+      mock.headOnce(`${MOCK_S3_STORAGE.host}/${parent.path}/db.sqlite`, 404);
 
       // Assert that `storage.list()` rejects with a `ResourceNotFoundError`.
-      expect(storage.list({ parent: parent.selector })).rejects.toThrow(
-        ResourceNotFoundError,
-      );
+      expect(storage.list({ parent })).rejects.toThrow(ResourceNotFoundError);
 
       // Assert that all expected requests were made.
       expect(mock.callHistory.calls()).toHaveLength(2);

@@ -3,7 +3,7 @@ import { Engine } from '@/index';
 import { BunDriver } from '@sqlite-engine/bun-driver';
 import { MemoryStorage } from '@sqlite-engine/memory-storage';
 import {
-  Resource,
+  Database,
   ResourceNotFoundError,
   Selector,
   StorageGetEvent,
@@ -57,7 +57,7 @@ describe('engine.get()', () => {
     // Assert that `storage.get` was invoked.
     expect(storage.invocations.get.shift()).toEqual([expect.any(Selector), { trace }]);
 
-    // 2. Assert that getting a Resource returns a `Resource` instance.
+    // 2. Assert that getting a Resource returns a `Database` instance.
     expect(
       engine.get(
         new Selector({
@@ -66,7 +66,7 @@ describe('engine.get()', () => {
         }),
         { trace },
       ),
-    ).resolves.toBeInstanceOf(Resource);
+    ).resolves.toBeInstanceOf(Database);
 
     // Assert that `storage.get` was invoked.
     expect(storage.invocations.get.shift()).toEqual([expect.any(Selector), { trace }]);

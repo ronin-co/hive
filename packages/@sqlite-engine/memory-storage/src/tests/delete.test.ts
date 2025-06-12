@@ -1,12 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { MemoryStorage } from '@/index';
 import { BunDriver } from '@sqlite-engine/bun-driver';
-import {
-  Resource,
-  ResourceNotFoundError,
-  SQLITE_FIXTURE,
-  Selector,
-} from '@sqlite-engine/sdk';
+import { ResourceNotFoundError, SQLITE_FIXTURE, Selector } from '@sqlite-engine/sdk';
 
 describe('MemoryStorage', () => {
   test('delete(Selector)', async () => {
@@ -27,7 +22,7 @@ describe('MemoryStorage', () => {
 
     // Test --------------------------------------------------------------------
 
-    // Ensure that `storage.delete(selector)` resolves.
+    // Assert that `.delete(Selector)` resolves.
     await storage.delete(selector);
   });
 
@@ -47,54 +42,8 @@ describe('MemoryStorage', () => {
       id: crypto.randomUUID(),
     });
 
-    // Assert that `storage.delete(selector)` throws a `ResourceNotFoundError`.
+    // Assert that `.delete(Selector (non-existing))` throws a
+    // `ResourceNotFoundError`.
     expect(storage.delete(selector)).rejects.toThrow(ResourceNotFoundError);
-  });
-
-  test('delete(Resource)', async () => {
-    // Setup -------------------------------------------------------------------
-
-    const storage = new MemoryStorage({
-      driver: new BunDriver(),
-    });
-
-    await storage.start();
-
-    const selector = new Selector({
-      type: 'database',
-      id: crypto.randomUUID(),
-    });
-
-    const resource = await storage.create(selector, SQLITE_FIXTURE);
-
-    // Test --------------------------------------------------------------------
-
-    // Ensure that `storage.delete(resource)` resolves.
-    await storage.delete(resource);
-  });
-
-  test('delete(Resource (non-existing))', async () => {
-    // Setup -------------------------------------------------------------------
-
-    const storage = new MemoryStorage({
-      driver: new BunDriver(),
-    });
-
-    await storage.start();
-
-    // Test --------------------------------------------------------------------
-
-    const selector = new Selector({
-      type: 'database',
-      id: crypto.randomUUID(),
-    });
-
-    const resource = new Resource({
-      selector,
-      storage,
-    });
-
-    // Assert that `storage.delete(resource)` throws a `ResourceNotFoundError`.
-    expect(storage.delete(resource)).rejects.toThrow(ResourceNotFoundError);
   });
 });

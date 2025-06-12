@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test';
 import { S3Storage } from '@/index';
 import { BunDriver } from '@sqlite-engine/bun-driver';
 import { MemoryStorage } from '@sqlite-engine/memory-storage';
-import { Resource, SQLITE_FIXTURE, Selector } from '@sqlite-engine/sdk';
+import { SQLITE_FIXTURE, Selector } from '@sqlite-engine/sdk';
 import mock from 'fetch-mock';
 
 const MOCK_S3_STORAGE = {
@@ -91,20 +91,17 @@ describe('S3Storage', () => {
 
       await storage.start();
 
-      const resource = new Resource({
-        storage,
-        selector: new Selector({
-          type: 'database',
-          id: crypto.randomUUID(),
-        }),
+      const resource = new Selector({
+        type: 'database',
+        id: crypto.randomUUID(),
       });
 
-      mock.headOnce(`${MOCK_S3_STORAGE.host}/${resource.selector.path}/db.sqlite`, 404);
-      mock.putOnce(`${MOCK_S3_STORAGE.host}/${resource.selector.path}/db.sqlite`, 200);
+      mock.headOnce(`${MOCK_S3_STORAGE.host}/${resource.path}/db.sqlite`, 404);
+      mock.putOnce(`${MOCK_S3_STORAGE.host}/${resource.path}/db.sqlite`, 200);
 
       await storage.create(resource, SQLITE_FIXTURE);
 
-      await storage.query(resource.selector, {
+      await storage.query(resource, {
         statements: ['CREATE TABLE samples (sample TEXT);'],
         transaction: 'DEFERRED',
         raw: false,
@@ -112,7 +109,7 @@ describe('S3Storage', () => {
 
       // Test ------------------------------------------------------------------
 
-      mock.putOnce(`${MOCK_S3_STORAGE.host}/${resource.selector.path}/db.sqlite`, 200);
+      mock.putOnce(`${MOCK_S3_STORAGE.host}/${resource.path}/db.sqlite`, 200);
 
       // Assert `.stop` resolves the `S3Storage` instance.
       expect(storage.stop()).resolves.toBe(storage);

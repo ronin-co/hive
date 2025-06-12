@@ -85,6 +85,12 @@ describe('MemoryStorage', () => {
 
     await storage.create(selector, SQLITE_FIXTURE);
 
+    await storage.query(resource, {
+      statements: ['CREATE TABLE samples (sample TEXT);'],
+      transaction: 'DEFERRED',
+      raw: false,
+    });
+
     // Test --------------------------------------------------------------------
 
     // Assert that `storage.getContents(resource)` resolves.

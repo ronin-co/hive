@@ -281,6 +281,21 @@
         "typescript": "5.8.3",
       },
     },
+    "packages/@sqlite-engine/wasm-driver": {
+      "name": "@sqlite-engine/wasm-driver",
+      "version": "0.0.1",
+      "dependencies": {
+        "@sqlite-engine/sdk": "workspace:*",
+        "@sqlite-engine/streams": "workspace:*",
+      },
+      "devDependencies": {
+        "@types/bun": "latest",
+        "sqlite3-wasm": "0.0.1",
+      },
+      "peerDependencies": {
+        "typescript": "5.8.3",
+      },
+    },
     "packages/sqlite-engine": {
       "name": "sqlite-engine",
       "version": "0.0.1",
@@ -504,6 +519,8 @@
     "@sqlite-engine/split-logger": ["@sqlite-engine/split-logger@workspace:packages/@sqlite-engine/split-logger"],
 
     "@sqlite-engine/streams": ["@sqlite-engine/streams@workspace:packages/@sqlite-engine/streams"],
+
+    "@sqlite-engine/wasm-driver": ["@sqlite-engine/wasm-driver@workspace:packages/@sqlite-engine/wasm-driver"],
 
     "@types/bun": ["@types/bun@1.2.13", "", { "dependencies": { "bun-types": "1.2.13" } }, "sha512-u6vXep/i9VBxoJl3GjZsl/BFIsvML8DfVDO0RYLEwtSZSp981kEO1V5NwRcO1CPJ7AmvpbnDCiMKo3JvbDEjAg=="],
 
@@ -777,6 +794,8 @@
 
     "sqlite-engine": ["sqlite-engine@workspace:packages/sqlite-engine"],
 
+    "sqlite3-wasm": ["sqlite3-wasm@0.0.1", "", {}, "sha512-LiBOUA/ChJ/hgQc15KdNhJhLNVGJBNhTrx2KyMUZVqENdRX8aQk4slZ0Cm4yacgHq4+K1m+0puryIDJmSIDb3Q=="],
+
     "string-width": ["string-width@5.1.2", "", { "dependencies": { "eastasianwidth": "^0.2.0", "emoji-regex": "^9.2.2", "strip-ansi": "^7.0.1" } }, "sha512-HnLOCR3vjcY8beoNLtcjZ5/nxn2afmME6lhrDrebokqMap+XbeW8n9TXpPDOqdGK5qcI3oT0GKTW6wC7EMiVqA=="],
 
     "string-width-cjs": ["string-width@4.2.3", "", { "dependencies": { "emoji-regex": "^8.0.0", "is-fullwidth-code-point": "^3.0.0", "strip-ansi": "^6.0.1" } }, "sha512-wKyQRQpjJ0sIp62ErSZdGsjMJWsap5oRNihHhu6G7JVO/9jIB6UyevL+tXuOqrng8j/cxKTWyWUwvSTriiZz/g=="],
@@ -897,6 +916,8 @@
 
     "@sqlite-engine/streams/@types/bun": ["@types/bun@1.2.16", "", { "dependencies": { "bun-types": "1.2.16" } }, "sha512-1aCZJ/6nSiViw339RsaNhkNoEloLaPzZhxMOYEa7OzRzO41IGg5n/7I43/ZIAW/c+Q6cT12Vf7fOZOoVIzb5BQ=="],
 
+    "@sqlite-engine/wasm-driver/@types/bun": ["@types/bun@1.2.16", "", { "dependencies": { "bun-types": "1.2.16" } }, "sha512-1aCZJ/6nSiViw339RsaNhkNoEloLaPzZhxMOYEa7OzRzO41IGg5n/7I43/ZIAW/c+Q6cT12Vf7fOZOoVIzb5BQ=="],
+
     "micromatch/picomatch": ["picomatch@2.3.1", "", {}, "sha512-JU3teHTNjmE2VCGFzuY8EXzCDVwEqB2a8fsIvwaStHhAWJEeVd1o1QD80CU6+ZdEXXSLbSsuLwJjkCBWqRQUVA=="],
 
     "sqlite-engine/@types/bun": ["@types/bun@1.2.12", "", { "dependencies": { "bun-types": "1.2.12" } }, "sha512-lY/GQTXDGsolT/TiH72p1tuyUORuRrdV7VwOTOjDOt8uTBJQOJc5zz3ufwwDl0VBaoxotSk4LdP0hhjLJ6ypIQ=="],
@@ -950,6 +971,8 @@
     "@sqlite-engine/split-logger/@types/bun/bun-types": ["bun-types@1.2.12", "", { "dependencies": { "@types/node": "*" } }, "sha512-tvWMx5vPqbRXgE8WUZI94iS1xAYs8bkqESR9cxBB1Wi+urvfTrF1uzuDgBHFAdO0+d2lmsbG3HmeKMvUyj6pWA=="],
 
     "@sqlite-engine/streams/@types/bun/bun-types": ["bun-types@1.2.16", "", { "dependencies": { "@types/node": "*" } }, "sha512-ciXLrHV4PXax9vHvUrkvun9VPVGOVwbbbBF/Ev1cXz12lyEZMoJpIJABOfPcN9gDJRaiKF9MVbSygLg4NXu3/A=="],
+
+    "@sqlite-engine/wasm-driver/@types/bun/bun-types": ["bun-types@1.2.16", "", { "dependencies": { "@types/node": "*" } }, "sha512-ciXLrHV4PXax9vHvUrkvun9VPVGOVwbbbBF/Ev1cXz12lyEZMoJpIJABOfPcN9gDJRaiKF9MVbSygLg4NXu3/A=="],
 
     "sqlite-engine/@types/bun/bun-types": ["bun-types@1.2.12", "", { "dependencies": { "@types/node": "*" } }, "sha512-tvWMx5vPqbRXgE8WUZI94iS1xAYs8bkqESR9cxBB1Wi+urvfTrF1uzuDgBHFAdO0+d2lmsbG3HmeKMvUyj6pWA=="],
 

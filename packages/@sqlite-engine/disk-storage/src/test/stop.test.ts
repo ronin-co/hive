@@ -8,13 +8,13 @@ describe('DiskStorage', () => {
   test('stop()', async () => {
     const tmpDir = resolve('.test', crypto.randomUUID());
 
+    const storage = new DiskStorage({
+      driver: new BunDriver(),
+      dir: tmpDir,
+    });
+
     try {
       // Setup -------------------------------------------------------------------
-
-      const storage = new DiskStorage({
-        driver: new BunDriver(),
-        dir: tmpDir,
-      });
 
       await storage.start();
 
@@ -23,6 +23,8 @@ describe('DiskStorage', () => {
       // Assert that `storage.stop()` resolves.
       expect(storage.stop()).resolves.toBe(storage);
     } finally {
+      await storage.stop();
+
       await rm(tmpDir, { recursive: true });
     }
   });
@@ -30,16 +32,17 @@ describe('DiskStorage', () => {
   test('stop() (already stopped)', async () => {
     const tmpDir = resolve('.test', crypto.randomUUID());
 
+    const storage = new DiskStorage({
+      driver: new BunDriver(),
+      dir: tmpDir,
+    });
+
     try {
       // Setup -------------------------------------------------------------------
 
-      const storage = new DiskStorage({
-        driver: new BunDriver(),
-        dir: tmpDir,
-      });
-
       await storage.start();
 
+      // Stop the Storage.
       await storage.stop();
 
       // Test --------------------------------------------------------------------
@@ -47,6 +50,8 @@ describe('DiskStorage', () => {
       // Assert that `storage.stop()` resolves.
       expect(storage.stop()).resolves.toBe(storage);
     } finally {
+      await storage.stop();
+
       await rm(tmpDir, { recursive: true });
     }
   });

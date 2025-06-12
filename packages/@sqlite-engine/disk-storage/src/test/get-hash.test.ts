@@ -10,13 +10,13 @@ describe('DiskStorage', () => {
   test('getHash(Selector)', async () => {
     const tmpDir = resolve('.test', crypto.randomUUID());
 
+    const storage = new DiskStorage({
+      driver: new BunDriver(),
+      dir: tmpDir,
+    });
+
     try {
       // Setup -------------------------------------------------------------------
-
-      const storage = new DiskStorage({
-        driver: new BunDriver(),
-        dir: tmpDir,
-      });
 
       await storage.start();
 
@@ -48,6 +48,8 @@ describe('DiskStorage', () => {
       // Assert that the expected hash is returned.
       expect(updated).not.toBe(hash);
     } finally {
+      await storage.stop();
+
       await rm(tmpDir, { recursive: true });
     }
   });
@@ -55,13 +57,13 @@ describe('DiskStorage', () => {
   test('getHash(Selector (non-existing))', async () => {
     const tmpDir = resolve('.test', crypto.randomUUID());
 
+    const storage = new DiskStorage({
+      driver: new BunDriver(),
+      dir: tmpDir,
+    });
+
     try {
       // Setup -------------------------------------------------------------------
-
-      const storage = new DiskStorage({
-        driver: new BunDriver(),
-        dir: tmpDir,
-      });
 
       await storage.start();
 
@@ -75,6 +77,8 @@ describe('DiskStorage', () => {
       // Assert that `storage.getHash(selector)` throws a `ResourceNotFoundError`.
       expect(storage.getHash(selector)).rejects.toThrow(ResourceNotFoundError);
     } finally {
+      await storage.stop();
+
       await rm(tmpDir, { recursive: true });
     }
   });
@@ -82,13 +86,13 @@ describe('DiskStorage', () => {
   test('getHash(Resource)', async () => {
     const tmpDir = resolve('.test', crypto.randomUUID());
 
+    const storage = new DiskStorage({
+      driver: new BunDriver(),
+      dir: tmpDir,
+    });
+
     try {
       // Setup -------------------------------------------------------------------
-
-      const storage = new DiskStorage({
-        driver: new BunDriver(),
-        dir: tmpDir,
-      });
 
       await storage.start();
 
@@ -125,6 +129,8 @@ describe('DiskStorage', () => {
       // Assert that the expected hash is returned.
       expect(updated).not.toBe(hash);
     } finally {
+      await storage.stop();
+
       await rm(tmpDir, { recursive: true });
     }
   });
@@ -132,13 +138,13 @@ describe('DiskStorage', () => {
   test('getHash(Resource (non-existing))', async () => {
     const tmpDir = resolve('.test', crypto.randomUUID());
 
+    const storage = new DiskStorage({
+      driver: new BunDriver(),
+      dir: tmpDir,
+    });
+
     try {
       // Setup -------------------------------------------------------------------
-
-      const storage = new DiskStorage({
-        driver: new BunDriver(),
-        dir: tmpDir,
-      });
 
       await storage.start();
 
@@ -157,6 +163,8 @@ describe('DiskStorage', () => {
       // Assert that `storage.getHash(resource)` throws a `ResourceNotFoundError`.
       expect(storage.getHash(resource)).rejects.toThrow(ResourceNotFoundError);
     } finally {
+      await storage.stop();
+
       await rm(tmpDir, { recursive: true });
     }
   });

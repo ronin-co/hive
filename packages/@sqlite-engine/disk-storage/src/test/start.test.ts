@@ -8,13 +8,13 @@ describe('DiskStorage', () => {
   test('start()', async () => {
     const tmpDir = resolve('.test', crypto.randomUUID());
 
+    const storage = new DiskStorage({
+      driver: new BunDriver(),
+      dir: tmpDir,
+    });
+
     try {
       // Setup -------------------------------------------------------------------
-
-      const storage = new DiskStorage({
-        driver: new BunDriver(),
-        dir: tmpDir,
-      });
 
       // Test --------------------------------------------------------------------
 
@@ -28,13 +28,13 @@ describe('DiskStorage', () => {
   test('start() (already started)', async () => {
     const tmpDir = resolve('.test', crypto.randomUUID());
 
+    const storage = new DiskStorage({
+      driver: new BunDriver(),
+      dir: tmpDir,
+    });
+
     try {
       // Setup -------------------------------------------------------------------
-
-      const storage = new DiskStorage({
-        driver: new BunDriver(),
-        dir: tmpDir,
-      });
 
       await storage.start();
 
@@ -43,27 +43,30 @@ describe('DiskStorage', () => {
       // Assert that `storage.start()` resolves.
       expect(storage.start()).resolves.toBe(storage);
     } finally {
+      await storage.stop();
+
       await rm(tmpDir, { recursive: true });
     }
   });
 
   test('start() (existing directory)', async () => {
     const tmpDir = resolve('.test', crypto.randomUUID());
+
+    const storage = new DiskStorage({
+      driver: new BunDriver(),
+      dir: tmpDir,
+    });
+
     await mkdir(tmpDir, { recursive: true });
 
     try {
-      // Setup -------------------------------------------------------------------
-
-      const storage = new DiskStorage({
-        driver: new BunDriver(),
-        dir: tmpDir,
-      });
-
       // Test --------------------------------------------------------------------
 
       // Assert that `storage.start()` resolves.
       expect(storage.start()).resolves.toBe(storage);
     } finally {
+      await storage.stop();
+
       await rm(tmpDir, { recursive: true });
     }
   });

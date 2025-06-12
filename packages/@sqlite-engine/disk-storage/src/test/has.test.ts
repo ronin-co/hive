@@ -10,13 +10,13 @@ describe('DiskStorage', () => {
   test('has(Selector)', async () => {
     const tmpDir = resolve('.test', crypto.randomUUID());
 
+    const storage = new DiskStorage({
+      driver: new BunDriver(),
+      dir: tmpDir,
+    });
+
     try {
       // Setup -------------------------------------------------------------------
-
-      const storage = new DiskStorage({
-        driver: new BunDriver(),
-        dir: tmpDir,
-      });
 
       await storage.start();
 
@@ -35,6 +35,8 @@ describe('DiskStorage', () => {
       // Assert that the expected result is returned.
       expect(has).toBe(true);
     } finally {
+      await storage.stop();
+
       await rm(tmpDir, { recursive: true });
     }
   });
@@ -42,13 +44,13 @@ describe('DiskStorage', () => {
   test('has(Selector (non-existing))', async () => {
     const tmpDir = resolve('.test', crypto.randomUUID());
 
+    const storage = new DiskStorage({
+      driver: new BunDriver(),
+      dir: tmpDir,
+    });
+
     try {
       // Setup -------------------------------------------------------------------
-
-      const storage = new DiskStorage({
-        driver: new BunDriver(),
-        dir: tmpDir,
-      });
 
       await storage.start();
 
@@ -65,6 +67,8 @@ describe('DiskStorage', () => {
       // Assert that the expected result is returned.
       expect(has).toBe(false);
     } finally {
+      await storage.stop();
+
       await rm(tmpDir, { recursive: true });
     }
   });
@@ -72,13 +76,13 @@ describe('DiskStorage', () => {
   test('has(Resource)', async () => {
     const tmpDir = resolve('.test', crypto.randomUUID());
 
+    const storage = new DiskStorage({
+      driver: new BunDriver(),
+      dir: tmpDir,
+    });
+
     try {
       // Setup -------------------------------------------------------------------
-
-      const storage = new DiskStorage({
-        driver: new BunDriver(),
-        dir: tmpDir,
-      });
 
       await storage.start();
 
@@ -102,6 +106,8 @@ describe('DiskStorage', () => {
       // Assert that the expected result is returned.
       expect(has).toBe(true);
     } finally {
+      await storage.stop();
+
       await rm(tmpDir, { recursive: true });
     }
   });
@@ -109,13 +115,13 @@ describe('DiskStorage', () => {
   test('has(Resource (non-existing))', async () => {
     const tmpDir = resolve('.test', crypto.randomUUID());
 
+    const storage = new DiskStorage({
+      driver: new BunDriver(),
+      dir: tmpDir,
+    });
+
     try {
       // Setup -------------------------------------------------------------------
-
-      const storage = new DiskStorage({
-        driver: new BunDriver(),
-        dir: tmpDir,
-      });
 
       await storage.start();
 
@@ -137,6 +143,8 @@ describe('DiskStorage', () => {
       // Assert that the expected result is returned.
       expect(has).toBe(false);
     } finally {
+      await storage.stop();
+
       await rm(tmpDir, { recursive: true });
     }
   });

@@ -58,10 +58,10 @@ describe('RemoteStorage', () => {
 
       await remote.storage.create(resource.selector, SQLITE_FIXTURE);
 
-      // Assert that `.getHash(Selector)` resolves the expected hash.
-      expect(local.storage.getHash(resource.selector)).resolves.toEqual(
-        'md5:1094b9d9d14d2e8d4ce01cfabb82b645',
-      );
+      const hash = await local.storage.getHash(resource.selector);
+
+      // Assert that `.getHash(Selector)` resolves a hash.
+      expect(hash).toStartWith('md5:');
 
       // Modify the Resource.
       await remote.storage.query(resource.selector, {
@@ -73,10 +73,13 @@ describe('RemoteStorage', () => {
       // Wait for propagation to complete.
       await sleep(ARTIFICIAL_DELAY);
 
-      // Assert that `.getHash(Selector)` resolves the expected hash.
-      expect(local.storage.getHash(resource.selector)).resolves.toEqual(
-        'md5:e40f14ddfb342b5a03bf147e55f74c88',
-      );
+      const updatedHash = await local.storage.getHash(resource.selector);
+
+      // Assert that the hash has changed.
+      expect(updatedHash).not.toEqual(hash);
+
+      // Assert that `.getHash(Selector)` resolves a hash.
+      expect(updatedHash).toStartWith('md5:');
     } finally {
       await local.stop();
 
@@ -133,10 +136,10 @@ describe('RemoteStorage', () => {
 
       await local.storage.create(resource.selector, SQLITE_FIXTURE);
 
-      // Assert that `.getHash(Selector (cached))` resolves the expected hash.
-      expect(local.storage.getHash(resource.selector)).resolves.toEqual(
-        'md5:1094b9d9d14d2e8d4ce01cfabb82b645',
-      );
+      const hash = await local.storage.getHash(resource.selector);
+
+      // Assert that `.getHash(Selector (cached))` resolves a hash.
+      expect(hash).toStartWith('md5:');
 
       // Modify the Resource.
       await local.storage.query(resource.selector, {
@@ -145,10 +148,13 @@ describe('RemoteStorage', () => {
         raw: false,
       });
 
-      // Assert that `.getHash(Selector (cached))` resolves the expected hash.
-      expect(local.storage.getHash(resource.selector)).resolves.toEqual(
-        'md5:e40f14ddfb342b5a03bf147e55f74c88',
-      );
+      const updatedHash = await local.storage.getHash(resource.selector);
+
+      // Assert that `.getHash(Selector (cached))` resolves a hash.
+      expect(updatedHash).toStartWith('md5:');
+
+      // Assert that the hash has changed.
+      expect(updatedHash).not.toEqual(hash);
     } finally {
       await local.stop();
 

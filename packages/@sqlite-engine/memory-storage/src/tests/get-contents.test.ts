@@ -41,7 +41,7 @@ describe('MemoryStorage', () => {
     expect(contents).toBeInstanceOf(ByteStream);
 
     // Assert that the current contents of the Database are returned.
-    expect(byteStreamToBinary(contents)).not.toEqual(SQLITE_FIXTURE);
+    expect(await byteStreamToBinary(contents)).not.toEqual(SQLITE_FIXTURE);
   });
 
   test('getContents(Selector (non-existing))', async () => {
@@ -94,7 +94,7 @@ describe('MemoryStorage', () => {
     expect(contents).toBeInstanceOf(ByteStream);
 
     // Assert that the current contents of the Database are returned.
-    expect(byteStreamToBinary(contents)).not.toEqual(SQLITE_FIXTURE);
+    expect(await byteStreamToBinary(contents)).not.toEqual(SQLITE_FIXTURE);
   });
 
   test('getContents(Resource (non-existing))', async () => {

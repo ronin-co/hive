@@ -15,13 +15,13 @@ describe('DiskStorage', () => {
   test('setContents(Selector, ByteStream)', async () => {
     const tmpDir = resolve('.test', crypto.randomUUID());
 
+    const storage = new DiskStorage({
+      driver: new BunDriver(),
+      dir: tmpDir,
+    });
+
     try {
       // Setup -------------------------------------------------------------------
-
-      const storage = new DiskStorage({
-        driver: new BunDriver(),
-        dir: tmpDir,
-      });
 
       await storage.start();
 
@@ -48,6 +48,8 @@ describe('DiskStorage', () => {
         SQLITE_FIXTURE,
       );
     } finally {
+      await storage.stop();
+
       await rm(tmpDir, { recursive: true });
     }
   });
@@ -55,13 +57,13 @@ describe('DiskStorage', () => {
   test('setContents(Selector (non-existing), ByteStream)', async () => {
     const tmpDir = resolve('.test', crypto.randomUUID());
 
+    const storage = new DiskStorage({
+      driver: new BunDriver(),
+      dir: tmpDir,
+    });
+
     try {
       // Setup -------------------------------------------------------------------
-
-      const storage = new DiskStorage({
-        driver: new BunDriver(),
-        dir: tmpDir,
-      });
 
       await storage.start();
 
@@ -77,6 +79,8 @@ describe('DiskStorage', () => {
         storage.setContents(selector, binaryToByteStream(SQLITE_FIXTURE)),
       ).rejects.toThrow(ResourceNotFoundError);
     } finally {
+      await storage.stop();
+
       await rm(tmpDir, { recursive: true });
     }
   });
@@ -84,13 +88,13 @@ describe('DiskStorage', () => {
   test('setContents(Selector, Uint8Array)', async () => {
     const tmpDir = resolve('.test', crypto.randomUUID());
 
+    const storage = new DiskStorage({
+      driver: new BunDriver(),
+      dir: tmpDir,
+    });
+
     try {
       // Setup -------------------------------------------------------------------
-
-      const storage = new DiskStorage({
-        driver: new BunDriver(),
-        dir: tmpDir,
-      });
 
       await storage.start();
 
@@ -117,6 +121,8 @@ describe('DiskStorage', () => {
         SQLITE_FIXTURE,
       );
     } finally {
+      await storage.stop();
+
       await rm(tmpDir, { recursive: true });
     }
   });
@@ -124,13 +130,13 @@ describe('DiskStorage', () => {
   test('setContents(Selector (non-existing), Uint8Array)', async () => {
     const tmpDir = resolve('.test', crypto.randomUUID());
 
+    const storage = new DiskStorage({
+      driver: new BunDriver(),
+      dir: tmpDir,
+    });
+
     try {
       // Setup -------------------------------------------------------------------
-
-      const storage = new DiskStorage({
-        driver: new BunDriver(),
-        dir: tmpDir,
-      });
 
       await storage.start();
 
@@ -146,6 +152,8 @@ describe('DiskStorage', () => {
         ResourceNotFoundError,
       );
     } finally {
+      await storage.stop();
+
       await rm(tmpDir, { recursive: true });
     }
   });
@@ -153,13 +161,13 @@ describe('DiskStorage', () => {
   test('setContents(Selector, Selector)', async () => {
     const tmpDir = resolve('.test', crypto.randomUUID());
 
+    const storage = new DiskStorage({
+      driver: new BunDriver(),
+      dir: tmpDir,
+    });
+
     try {
       // Setup -------------------------------------------------------------------
-
-      const storage = new DiskStorage({
-        driver: new BunDriver(),
-        dir: tmpDir,
-      });
 
       await storage.start();
 
@@ -194,6 +202,8 @@ describe('DiskStorage', () => {
         SQLITE_FIXTURE,
       );
     } finally {
+      await storage.stop();
+
       await rm(tmpDir, { recursive: true });
     }
   });
@@ -201,13 +211,13 @@ describe('DiskStorage', () => {
   test('setContents(Selector, Selector (non-existing))', async () => {
     const tmpDir = resolve('.test', crypto.randomUUID());
 
+    const storage = new DiskStorage({
+      driver: new BunDriver(),
+      dir: tmpDir,
+    });
+
     try {
       // Setup -------------------------------------------------------------------
-
-      const storage = new DiskStorage({
-        driver: new BunDriver(),
-        dir: tmpDir,
-      });
 
       await storage.start();
 
@@ -236,6 +246,8 @@ describe('DiskStorage', () => {
         ResourceNotFoundError,
       );
     } finally {
+      await storage.stop();
+
       await rm(tmpDir, { recursive: true });
     }
   });
@@ -243,13 +255,13 @@ describe('DiskStorage', () => {
   test('setContents(Selector (non-existing), Selector)', async () => {
     const tmpDir = resolve('.test', crypto.randomUUID());
 
+    const storage = new DiskStorage({
+      driver: new BunDriver(),
+      dir: tmpDir,
+    });
+
     try {
       // Setup -------------------------------------------------------------------
-
-      const storage = new DiskStorage({
-        driver: new BunDriver(),
-        dir: tmpDir,
-      });
 
       await storage.start();
 
@@ -270,6 +282,8 @@ describe('DiskStorage', () => {
         ResourceNotFoundError,
       );
     } finally {
+      await storage.stop();
+
       await rm(tmpDir, { recursive: true });
     }
   });
@@ -277,13 +291,13 @@ describe('DiskStorage', () => {
   test('setContents(Selector, Resource)', async () => {
     const tmpDir = resolve('.test', crypto.randomUUID());
 
+    const storage = new DiskStorage({
+      driver: new BunDriver(),
+      dir: tmpDir,
+    });
+
     try {
       // Setup -------------------------------------------------------------------
-
-      const storage = new DiskStorage({
-        driver: new BunDriver(),
-        dir: tmpDir,
-      });
 
       await storage.start();
 
@@ -317,6 +331,8 @@ describe('DiskStorage', () => {
         SQLITE_FIXTURE,
       );
     } finally {
+      await storage.stop();
+
       await rm(tmpDir, { recursive: true });
     }
   });
@@ -324,13 +340,13 @@ describe('DiskStorage', () => {
   test('setContents(Selector, Resource (non-existing))', async () => {
     const tmpDir = resolve('.test', crypto.randomUUID());
 
+    const storage = new DiskStorage({
+      driver: new BunDriver(),
+      dir: tmpDir,
+    });
+
     try {
       // Setup -------------------------------------------------------------------
-
-      const storage = new DiskStorage({
-        driver: new BunDriver(),
-        dir: tmpDir,
-      });
 
       await storage.start();
 
@@ -362,6 +378,8 @@ describe('DiskStorage', () => {
         ResourceNotFoundError,
       );
     } finally {
+      await storage.stop();
+
       await rm(tmpDir, { recursive: true });
     }
   });
@@ -369,13 +387,13 @@ describe('DiskStorage', () => {
   test('setContents(Selector (non-existing), Resource)', async () => {
     const tmpDir = resolve('.test', crypto.randomUUID());
 
+    const storage = new DiskStorage({
+      driver: new BunDriver(),
+      dir: tmpDir,
+    });
+
     try {
       // Setup -------------------------------------------------------------------
-
-      const storage = new DiskStorage({
-        driver: new BunDriver(),
-        dir: tmpDir,
-      });
 
       await storage.start();
 
@@ -399,6 +417,8 @@ describe('DiskStorage', () => {
         ResourceNotFoundError,
       );
     } finally {
+      await storage.stop();
+
       await rm(tmpDir, { recursive: true });
     }
   });
@@ -406,13 +426,13 @@ describe('DiskStorage', () => {
   test('setContents(Resource, ByteStream)', async () => {
     const tmpDir = resolve('.test', crypto.randomUUID());
 
+    const storage = new DiskStorage({
+      driver: new BunDriver(),
+      dir: tmpDir,
+    });
+
     try {
       // Setup -------------------------------------------------------------------
-
-      const storage = new DiskStorage({
-        driver: new BunDriver(),
-        dir: tmpDir,
-      });
 
       await storage.start();
 
@@ -439,6 +459,8 @@ describe('DiskStorage', () => {
         SQLITE_FIXTURE,
       );
     } finally {
+      await storage.stop();
+
       await rm(tmpDir, { recursive: true });
     }
   });
@@ -446,13 +468,13 @@ describe('DiskStorage', () => {
   test('setContents(Resource (non-existing), ByteStream)', async () => {
     const tmpDir = resolve('.test', crypto.randomUUID());
 
+    const storage = new DiskStorage({
+      driver: new BunDriver(),
+      dir: tmpDir,
+    });
+
     try {
       // Setup -------------------------------------------------------------------
-
-      const storage = new DiskStorage({
-        driver: new BunDriver(),
-        dir: tmpDir,
-      });
 
       await storage.start();
 
@@ -471,6 +493,8 @@ describe('DiskStorage', () => {
         storage.setContents(resource, binaryToByteStream(SQLITE_FIXTURE)),
       ).rejects.toThrow(ResourceNotFoundError);
     } finally {
+      await storage.stop();
+
       await rm(tmpDir, { recursive: true });
     }
   });
@@ -478,13 +502,13 @@ describe('DiskStorage', () => {
   test('setContents(Resource, Uint8Array)', async () => {
     const tmpDir = resolve('.test', crypto.randomUUID());
 
+    const storage = new DiskStorage({
+      driver: new BunDriver(),
+      dir: tmpDir,
+    });
+
     try {
       // Setup -------------------------------------------------------------------
-
-      const storage = new DiskStorage({
-        driver: new BunDriver(),
-        dir: tmpDir,
-      });
 
       await storage.start();
 
@@ -511,6 +535,8 @@ describe('DiskStorage', () => {
         SQLITE_FIXTURE,
       );
     } finally {
+      await storage.stop();
+
       await rm(tmpDir, { recursive: true });
     }
   });
@@ -518,13 +544,13 @@ describe('DiskStorage', () => {
   test('setContents(Resource (non-existing), Uint8Array)', async () => {
     const tmpDir = resolve('.test', crypto.randomUUID());
 
+    const storage = new DiskStorage({
+      driver: new BunDriver(),
+      dir: tmpDir,
+    });
+
     try {
       // Setup -------------------------------------------------------------------
-
-      const storage = new DiskStorage({
-        driver: new BunDriver(),
-        dir: tmpDir,
-      });
 
       await storage.start();
 
@@ -543,6 +569,8 @@ describe('DiskStorage', () => {
         ResourceNotFoundError,
       );
     } finally {
+      await storage.stop();
+
       await rm(tmpDir, { recursive: true });
     }
   });
@@ -550,13 +578,13 @@ describe('DiskStorage', () => {
   test('setContents(Resource, Selector)', async () => {
     const tmpDir = resolve('.test', crypto.randomUUID());
 
+    const storage = new DiskStorage({
+      driver: new BunDriver(),
+      dir: tmpDir,
+    });
+
     try {
       // Setup -------------------------------------------------------------------
-
-      const storage = new DiskStorage({
-        driver: new BunDriver(),
-        dir: tmpDir,
-      });
 
       await storage.start();
 
@@ -590,6 +618,8 @@ describe('DiskStorage', () => {
         SQLITE_FIXTURE,
       );
     } finally {
+      await storage.stop();
+
       await rm(tmpDir, { recursive: true });
     }
   });
@@ -597,13 +627,13 @@ describe('DiskStorage', () => {
   test('setContents(Resource, Selector (non-existing))', async () => {
     const tmpDir = resolve('.test', crypto.randomUUID());
 
+    const storage = new DiskStorage({
+      driver: new BunDriver(),
+      dir: tmpDir,
+    });
+
     try {
       // Setup -------------------------------------------------------------------
-
-      const storage = new DiskStorage({
-        driver: new BunDriver(),
-        dir: tmpDir,
-      });
 
       await storage.start();
 
@@ -632,6 +662,8 @@ describe('DiskStorage', () => {
         ResourceNotFoundError,
       );
     } finally {
+      await storage.stop();
+
       await rm(tmpDir, { recursive: true });
     }
   });
@@ -639,13 +671,13 @@ describe('DiskStorage', () => {
   test('setContents(Resource (non-existing), Selector)', async () => {
     const tmpDir = resolve('.test', crypto.randomUUID());
 
+    const storage = new DiskStorage({
+      driver: new BunDriver(),
+      dir: tmpDir,
+    });
+
     try {
       // Setup -------------------------------------------------------------------
-
-      const storage = new DiskStorage({
-        driver: new BunDriver(),
-        dir: tmpDir,
-      });
 
       await storage.start();
 
@@ -674,6 +706,8 @@ describe('DiskStorage', () => {
         ResourceNotFoundError,
       );
     } finally {
+      await storage.stop();
+
       await rm(tmpDir, { recursive: true });
     }
   });
@@ -681,13 +715,13 @@ describe('DiskStorage', () => {
   test('setContents(Resource, Resource)', async () => {
     const tmpDir = resolve('.test', crypto.randomUUID());
 
+    const storage = new DiskStorage({
+      driver: new BunDriver(),
+      dir: tmpDir,
+    });
+
     try {
       // Setup -------------------------------------------------------------------
-
-      const storage = new DiskStorage({
-        driver: new BunDriver(),
-        dir: tmpDir,
-      });
 
       await storage.start();
 
@@ -722,6 +756,8 @@ describe('DiskStorage', () => {
         SQLITE_FIXTURE,
       );
     } finally {
+      await storage.stop();
+
       await rm(tmpDir, { recursive: true });
     }
   });
@@ -729,13 +765,13 @@ describe('DiskStorage', () => {
   test('setContents(Resource, Resource (non-existing))', async () => {
     const tmpDir = resolve('.test', crypto.randomUUID());
 
+    const storage = new DiskStorage({
+      driver: new BunDriver(),
+      dir: tmpDir,
+    });
+
     try {
       // Setup -------------------------------------------------------------------
-
-      const storage = new DiskStorage({
-        driver: new BunDriver(),
-        dir: tmpDir,
-      });
 
       await storage.start();
 
@@ -767,6 +803,8 @@ describe('DiskStorage', () => {
         ResourceNotFoundError,
       );
     } finally {
+      await storage.stop();
+
       await rm(tmpDir, { recursive: true });
     }
   });
@@ -774,13 +812,13 @@ describe('DiskStorage', () => {
   test('setContents(Resource (non-existing), Resource)', async () => {
     const tmpDir = resolve('.test', crypto.randomUUID());
 
+    const storage = new DiskStorage({
+      driver: new BunDriver(),
+      dir: tmpDir,
+    });
+
     try {
       // Setup -------------------------------------------------------------------
-
-      const storage = new DiskStorage({
-        driver: new BunDriver(),
-        dir: tmpDir,
-      });
 
       await storage.start();
 
@@ -807,6 +845,8 @@ describe('DiskStorage', () => {
         ResourceNotFoundError,
       );
     } finally {
+      await storage.stop();
+
       await rm(tmpDir, { recursive: true });
     }
   });

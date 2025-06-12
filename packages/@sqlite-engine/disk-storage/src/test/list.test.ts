@@ -14,13 +14,13 @@ describe('DiskStorage', () => {
   test('list()', async () => {
     const tmpDir = resolve('.test', crypto.randomUUID());
 
+    const storage = new DiskStorage({
+      driver: new BunDriver(),
+      dir: tmpDir,
+    });
+
     try {
       // Setup -------------------------------------------------------------------
-
-      const storage = new DiskStorage({
-        driver: new BunDriver(),
-        dir: tmpDir,
-      });
 
       await storage.start();
 
@@ -51,6 +51,8 @@ describe('DiskStorage', () => {
       // Assert that `storage.list()` resolves only the root Resource.
       expect(storage.list()).resolves.toEqual([expect.any(Selector)]);
     } finally {
+      await storage.stop();
+
       await rm(tmpDir, { recursive: true });
     }
   });
@@ -58,13 +60,13 @@ describe('DiskStorage', () => {
   test('list({ parent: null })', async () => {
     const tmpDir = resolve('.test', crypto.randomUUID());
 
+    const storage = new DiskStorage({
+      driver: new BunDriver(),
+      dir: tmpDir,
+    });
+
     try {
       // Setup -------------------------------------------------------------------
-
-      const storage = new DiskStorage({
-        driver: new BunDriver(),
-        dir: tmpDir,
-      });
 
       await storage.start();
 
@@ -85,6 +87,8 @@ describe('DiskStorage', () => {
       // Assert that `storage.list()` resolves with the expected Selector.
       expect(storage.list({ parent: null })).resolves.toEqual([expect.any(Selector)]);
     } finally {
+      await storage.stop();
+
       await rm(tmpDir, { recursive: true });
     }
   });
@@ -92,13 +96,13 @@ describe('DiskStorage', () => {
   test('list({ parent: Selector })', async () => {
     const tmpDir = resolve('.test', crypto.randomUUID());
 
+    const storage = new DiskStorage({
+      driver: new BunDriver(),
+      dir: tmpDir,
+    });
+
     try {
       // Setup -------------------------------------------------------------------
-
-      const storage = new DiskStorage({
-        driver: new BunDriver(),
-        dir: tmpDir,
-      });
 
       await storage.start();
 
@@ -131,6 +135,8 @@ describe('DiskStorage', () => {
         expect.any(Selector),
       ]);
     } finally {
+      await storage.stop();
+
       await rm(tmpDir, { recursive: true });
     }
   });
@@ -138,13 +144,13 @@ describe('DiskStorage', () => {
   test('list({ parent: Selector (non-existing) })', async () => {
     const tmpDir = resolve('.test', crypto.randomUUID());
 
+    const storage = new DiskStorage({
+      driver: new BunDriver(),
+      dir: tmpDir,
+    });
+
     try {
       // Setup -------------------------------------------------------------------
-
-      const storage = new DiskStorage({
-        driver: new BunDriver(),
-        dir: tmpDir,
-      });
 
       await storage.start();
 
@@ -169,13 +175,13 @@ describe('DiskStorage', () => {
   test('list({ parent: Resource })', async () => {
     const tmpDir = resolve('.test', crypto.randomUUID());
 
+    const storage = new DiskStorage({
+      driver: new BunDriver(),
+      dir: tmpDir,
+    });
+
     try {
       // Setup -------------------------------------------------------------------
-
-      const storage = new DiskStorage({
-        driver: new BunDriver(),
-        dir: tmpDir,
-      });
 
       await storage.start();
 
@@ -205,6 +211,8 @@ describe('DiskStorage', () => {
       // Assert that `storage.list()` resolves with the expected Selector.
       expect(storage.list({ parent })).resolves.toEqual([expect.any(Selector)]);
     } finally {
+      await storage.stop();
+
       await rm(tmpDir, { recursive: true });
     }
   });
@@ -212,13 +220,13 @@ describe('DiskStorage', () => {
   test('list({ parent: Resource (non-existing) })', async () => {
     const tmpDir = resolve('.test', crypto.randomUUID());
 
+    const storage = new DiskStorage({
+      driver: new BunDriver(),
+      dir: tmpDir,
+    });
+
     try {
       // Setup -------------------------------------------------------------------
-
-      const storage = new DiskStorage({
-        driver: new BunDriver(),
-        dir: tmpDir,
-      });
 
       await storage.start();
 
@@ -235,6 +243,8 @@ describe('DiskStorage', () => {
       // Assert that `storage.list()` rejects with a `ResourceNotFoundError`.
       expect(storage.list({ parent })).rejects.toThrow(ResourceNotFoundError);
     } finally {
+      await storage.stop();
+
       await rm(tmpDir, { recursive: true });
     }
   });

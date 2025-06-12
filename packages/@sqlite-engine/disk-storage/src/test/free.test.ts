@@ -9,13 +9,13 @@ describe('DiskStorage', () => {
   test('free(Selector)', async () => {
     const tmpDir = resolve('.test', crypto.randomUUID());
 
+    const storage = new DiskStorage({
+      driver: new BunDriver(),
+      dir: tmpDir,
+    });
+
     try {
       // Setup -------------------------------------------------------------------
-
-      const storage = new DiskStorage({
-        driver: new BunDriver(),
-        dir: tmpDir,
-      });
 
       await storage.start();
 
@@ -34,6 +34,8 @@ describe('DiskStorage', () => {
       // Ensure that the Resource still exists.
       expect(storage.has(selector)).resolves.toBe(true);
     } finally {
+      await storage.stop();
+
       await rm(tmpDir, { recursive: true });
     }
   });
@@ -41,13 +43,13 @@ describe('DiskStorage', () => {
   test('free(Selector (non-existing))', async () => {
     const tmpDir = resolve('.test', crypto.randomUUID());
 
+    const storage = new DiskStorage({
+      driver: new BunDriver(),
+      dir: tmpDir,
+    });
+
     try {
       // Setup -------------------------------------------------------------------
-
-      const storage = new DiskStorage({
-        driver: new BunDriver(),
-        dir: tmpDir,
-      });
 
       await storage.start();
 
@@ -61,6 +63,8 @@ describe('DiskStorage', () => {
       // Ensure that `storage.free(selector)` resolves.
       await storage.free(selector);
     } finally {
+      await storage.stop();
+
       await rm(tmpDir, { recursive: true });
     }
   });
@@ -68,13 +72,13 @@ describe('DiskStorage', () => {
   test('free(Resource)', async () => {
     const tmpDir = resolve('.test', crypto.randomUUID());
 
+    const storage = new DiskStorage({
+      driver: new BunDriver(),
+      dir: tmpDir,
+    });
+
     try {
       // Setup -------------------------------------------------------------------
-
-      const storage = new DiskStorage({
-        driver: new BunDriver(),
-        dir: tmpDir,
-      });
 
       await storage.start();
 
@@ -98,6 +102,8 @@ describe('DiskStorage', () => {
       // Ensure that the Resource still exists.
       expect(storage.has(resource)).resolves.toBe(true);
     } finally {
+      await storage.stop();
+
       await rm(tmpDir, { recursive: true });
     }
   });
@@ -105,13 +111,13 @@ describe('DiskStorage', () => {
   test('free(Resource (non-existing))', async () => {
     const tmpDir = resolve('.test', crypto.randomUUID());
 
+    const storage = new DiskStorage({
+      driver: new BunDriver(),
+      dir: tmpDir,
+    });
+
     try {
       // Setup -------------------------------------------------------------------
-
-      const storage = new DiskStorage({
-        driver: new BunDriver(),
-        dir: tmpDir,
-      });
 
       await storage.start();
 
@@ -130,6 +136,8 @@ describe('DiskStorage', () => {
       // Ensure that `storage.free(resource)` resolves.
       await storage.free(resource);
     } finally {
+      await storage.stop();
+
       await rm(tmpDir, { recursive: true });
     }
   });

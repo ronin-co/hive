@@ -15,13 +15,13 @@ describe('MemoryStorage', () => {
   test('getContents(Selector)', async () => {
     const tmpDir = resolve('.test', crypto.randomUUID());
 
+    const storage = new DiskStorage({
+      driver: new BunDriver(),
+      dir: tmpDir,
+    });
+
     try {
       // Setup -------------------------------------------------------------------
-
-      const storage = new DiskStorage({
-        driver: new BunDriver(),
-        dir: tmpDir,
-      });
 
       await storage.start();
 
@@ -49,6 +49,8 @@ describe('MemoryStorage', () => {
       // Assert that the current contents of the Database are returned.
       expect(await byteStreamToBinary(contents)).not.toEqual(SQLITE_FIXTURE);
     } finally {
+      await storage.stop();
+
       await rm(tmpDir, { recursive: true });
     }
   });
@@ -56,13 +58,13 @@ describe('MemoryStorage', () => {
   test('getContents(Selector (non-existing))', async () => {
     const tmpDir = resolve('.test', crypto.randomUUID());
 
+    const storage = new DiskStorage({
+      driver: new BunDriver(),
+      dir: tmpDir,
+    });
+
     try {
       // Setup -------------------------------------------------------------------
-
-      const storage = new DiskStorage({
-        driver: new BunDriver(),
-        dir: tmpDir,
-      });
 
       await storage.start();
 
@@ -76,6 +78,8 @@ describe('MemoryStorage', () => {
       // Assert that `storage.getContents(selector)` throws a `ResourceNotFoundError`.
       expect(storage.getContents(selector)).rejects.toThrow(ResourceNotFoundError);
     } finally {
+      await storage.stop();
+
       await rm(tmpDir, { recursive: true });
     }
   });
@@ -83,13 +87,13 @@ describe('MemoryStorage', () => {
   test('getContents(Resource)', async () => {
     const tmpDir = resolve('.test', crypto.randomUUID());
 
+    const storage = new DiskStorage({
+      driver: new BunDriver(),
+      dir: tmpDir,
+    });
+
     try {
       // Setup -------------------------------------------------------------------
-
-      const storage = new DiskStorage({
-        driver: new BunDriver(),
-        dir: tmpDir,
-      });
 
       await storage.start();
 
@@ -122,6 +126,8 @@ describe('MemoryStorage', () => {
       // Assert that the current contents of the Database are returned.
       expect(await byteStreamToBinary(contents)).not.toEqual(SQLITE_FIXTURE);
     } finally {
+      await storage.stop();
+
       await rm(tmpDir, { recursive: true });
     }
   });
@@ -129,13 +135,13 @@ describe('MemoryStorage', () => {
   test('getContents(Resource (non-existing))', async () => {
     const tmpDir = resolve('.test', crypto.randomUUID());
 
+    const storage = new DiskStorage({
+      driver: new BunDriver(),
+      dir: tmpDir,
+    });
+
     try {
       // Setup -------------------------------------------------------------------
-
-      const storage = new DiskStorage({
-        driver: new BunDriver(),
-        dir: tmpDir,
-      });
 
       await storage.start();
 
@@ -154,6 +160,8 @@ describe('MemoryStorage', () => {
       // Assert that `storage.getContents(resource)` throws a `ResourceNotFoundError`.
       expect(storage.getContents(resource)).rejects.toThrow(ResourceNotFoundError);
     } finally {
+      await storage.stop();
+
       await rm(tmpDir, { recursive: true });
     }
   });

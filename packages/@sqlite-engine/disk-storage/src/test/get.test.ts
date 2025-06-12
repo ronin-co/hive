@@ -10,13 +10,13 @@ describe('DiskStorage', () => {
   test('get(Selector)', async () => {
     const tmpDir = resolve('.test', crypto.randomUUID());
 
+    const storage = new DiskStorage({
+      driver: new BunDriver(),
+      dir: tmpDir,
+    });
+
     try {
       // Setup -------------------------------------------------------------------
-
-      const storage = new DiskStorage({
-        driver: new BunDriver(),
-        dir: tmpDir,
-      });
 
       await storage.start();
 
@@ -38,6 +38,8 @@ describe('DiskStorage', () => {
       // Assert that the Resource matches the expected Selector.
       expect(resource.selector.key).toEqual(selector.key);
     } finally {
+      await storage.stop();
+
       await rm(tmpDir, { recursive: true });
     }
   });
@@ -45,13 +47,13 @@ describe('DiskStorage', () => {
   test('get(Selector (non-existing))', async () => {
     const tmpDir = resolve('.test', crypto.randomUUID());
 
+    const storage = new DiskStorage({
+      driver: new BunDriver(),
+      dir: tmpDir,
+    });
+
     try {
       // Setup -------------------------------------------------------------------
-
-      const storage = new DiskStorage({
-        driver: new BunDriver(),
-        dir: tmpDir,
-      });
 
       await storage.start();
 
@@ -65,6 +67,8 @@ describe('DiskStorage', () => {
       // Assert that `storage.get(selector)` throws a `ResourceNotFoundError`.
       expect(storage.get(selector)).rejects.toThrow(ResourceNotFoundError);
     } finally {
+      await storage.stop();
+
       await rm(tmpDir, { recursive: true });
     }
   });
@@ -72,13 +76,13 @@ describe('DiskStorage', () => {
   test('get(Resource)', async () => {
     const tmpDir = resolve('.test', crypto.randomUUID());
 
+    const storage = new DiskStorage({
+      driver: new BunDriver(),
+      dir: tmpDir,
+    });
+
     try {
       // Setup -------------------------------------------------------------------
-
-      const storage = new DiskStorage({
-        driver: new BunDriver(),
-        dir: tmpDir,
-      });
 
       await storage.start();
 
@@ -105,6 +109,8 @@ describe('DiskStorage', () => {
       // Assert that the Resource matches the expected Selector.
       expect(retrieved.selector.key).toEqual(selector.key);
     } finally {
+      await storage.stop();
+
       await rm(tmpDir, { recursive: true });
     }
   });
@@ -112,13 +118,13 @@ describe('DiskStorage', () => {
   test('get(Resource (non-existing))', async () => {
     const tmpDir = resolve('.test', crypto.randomUUID());
 
+    const storage = new DiskStorage({
+      driver: new BunDriver(),
+      dir: tmpDir,
+    });
+
     try {
       // Setup -------------------------------------------------------------------
-
-      const storage = new DiskStorage({
-        driver: new BunDriver(),
-        dir: tmpDir,
-      });
 
       await storage.start();
 
@@ -137,6 +143,8 @@ describe('DiskStorage', () => {
       // Assert that `storage.get(resource)` throws a `ResourceNotFoundError`.
       expect(storage.get(resource)).rejects.toThrow(ResourceNotFoundError);
     } finally {
+      await storage.stop();
+
       await rm(tmpDir, { recursive: true });
     }
   });

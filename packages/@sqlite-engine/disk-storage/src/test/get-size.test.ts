@@ -10,13 +10,13 @@ describe('DiskStorage', () => {
   test('getSize(Selector)', async () => {
     const tmpDir = resolve('.test', crypto.randomUUID());
 
+    const storage = new DiskStorage({
+      driver: new BunDriver(),
+      dir: tmpDir,
+    });
+
     try {
       // Setup -------------------------------------------------------------------
-
-      const storage = new DiskStorage({
-        driver: new BunDriver(),
-        dir: tmpDir,
-      });
 
       await storage.start();
 
@@ -35,6 +35,8 @@ describe('DiskStorage', () => {
       // Assert that the expected size is returned.
       expect(size).toBe(SQLITE_FIXTURE.length);
     } finally {
+      await storage.stop();
+
       await rm(tmpDir, { recursive: true });
     }
   });
@@ -42,13 +44,13 @@ describe('DiskStorage', () => {
   test('getSize(Selector (non-existing))', async () => {
     const tmpDir = resolve('.test', crypto.randomUUID());
 
+    const storage = new DiskStorage({
+      driver: new BunDriver(),
+      dir: tmpDir,
+    });
+
     try {
       // Setup -------------------------------------------------------------------
-
-      const storage = new DiskStorage({
-        driver: new BunDriver(),
-        dir: tmpDir,
-      });
 
       await storage.start();
 
@@ -62,6 +64,8 @@ describe('DiskStorage', () => {
       // Assert that `storage.getSize(selector)` throws a `ResourceNotFoundError`.
       expect(storage.getSize(selector)).rejects.toThrow(ResourceNotFoundError);
     } finally {
+      await storage.stop();
+
       await rm(tmpDir, { recursive: true });
     }
   });
@@ -69,13 +73,13 @@ describe('DiskStorage', () => {
   test('getSize(Resource)', async () => {
     const tmpDir = resolve('.test', crypto.randomUUID());
 
+    const storage = new DiskStorage({
+      driver: new BunDriver(),
+      dir: tmpDir,
+    });
+
     try {
       // Setup -------------------------------------------------------------------
-
-      const storage = new DiskStorage({
-        driver: new BunDriver(),
-        dir: tmpDir,
-      });
 
       await storage.start();
 
@@ -99,6 +103,8 @@ describe('DiskStorage', () => {
       // Assert that the expected size is returned.
       expect(size).toBe(SQLITE_FIXTURE.length);
     } finally {
+      await storage.stop();
+
       await rm(tmpDir, { recursive: true });
     }
   });
@@ -106,13 +112,13 @@ describe('DiskStorage', () => {
   test('getSize(Resource (non-existing))', async () => {
     const tmpDir = resolve('.test', crypto.randomUUID());
 
+    const storage = new DiskStorage({
+      driver: new BunDriver(),
+      dir: tmpDir,
+    });
+
     try {
       // Setup -------------------------------------------------------------------
-
-      const storage = new DiskStorage({
-        driver: new BunDriver(),
-        dir: tmpDir,
-      });
 
       await storage.start();
 
@@ -131,6 +137,8 @@ describe('DiskStorage', () => {
       // Assert that `storage.getSize(resource)` throws a `ResourceNotFoundError`.
       expect(storage.getSize(resource)).rejects.toThrow(ResourceNotFoundError);
     } finally {
+      await storage.stop();
+
       await rm(tmpDir, { recursive: true });
     }
   });

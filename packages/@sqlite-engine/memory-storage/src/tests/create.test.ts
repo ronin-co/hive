@@ -190,8 +190,8 @@ describe('MemoryStorage', () => {
     expect(storage.create(selector, sourceSelector)).resolves.toBeInstanceOf(Resource);
 
     // Ensure the contents were taken from the source Resource.
-    expect(byteStreamToBinary(await storage.getContents(selector))).toEqual(
-      byteStreamToBinary(await sourceResource.getContents()),
+    expect(await byteStreamToBinary(await storage.getContents(selector))).toEqual(
+      await byteStreamToBinary(await sourceResource.getContents()),
     );
   });
 
@@ -330,8 +330,8 @@ describe('MemoryStorage', () => {
     expect(storage.create(selector, sourceResource)).resolves.toBeInstanceOf(Resource);
 
     // Ensure the contents were taken from the source Resource.
-    expect(byteStreamToBinary(await storage.getContents(selector))).toEqual(
-      byteStreamToBinary(await sourceResource.getContents()),
+    expect(await byteStreamToBinary(await storage.getContents(selector))).toEqual(
+      await byteStreamToBinary(await sourceResource.getContents()),
     );
   });
 
@@ -657,8 +657,8 @@ describe('MemoryStorage', () => {
     expect(storage.create(resource, sourceSelector)).resolves.toBeInstanceOf(Resource);
 
     // Ensure the contents were taken from the source Resource.
-    expect(byteStreamToBinary(await storage.getContents(selector))).toEqual(
-      byteStreamToBinary(await sourceResource.getContents()),
+    expect(await byteStreamToBinary(await storage.getContents(selector))).toEqual(
+      await byteStreamToBinary(await sourceResource.getContents()),
     );
   });
 
@@ -817,8 +817,8 @@ describe('MemoryStorage', () => {
     expect(storage.create(resource, sourceResource)).resolves.toBeInstanceOf(Resource);
 
     // Ensure the contents were taken from the source Resource.
-    expect(byteStreamToBinary(await storage.getContents(selector))).toEqual(
-      byteStreamToBinary(await sourceResource.getContents()),
+    expect(await byteStreamToBinary(await storage.getContents(selector))).toEqual(
+      await byteStreamToBinary(await sourceResource.getContents()),
     );
   });
 

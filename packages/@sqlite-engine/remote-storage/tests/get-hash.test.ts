@@ -4,10 +4,10 @@ import { BunDriver } from '@sqlite-engine/bun-driver';
 import { MemoryStorage } from '@sqlite-engine/memory-storage';
 import { Resource, ResourceNotFoundError, SQLITE_FIXTURE } from '@sqlite-engine/sdk';
 import { Server } from '@sqlite-engine/server';
+import { sleep } from 'bun';
 import getPort from 'get-port';
 import { Engine, Selector } from 'sqlite-engine';
-import { sleep } from 'bun';
-import { ARTIFICIAL_DELAY } from './replication/lib/util';
+import { ARTIFICIAL_DELAY } from './replication/lib/util.ts';
 
 describe('RemoteStorage', () => {
   test('getHash(Selector)', async () => {

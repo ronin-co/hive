@@ -1,4 +1,4 @@
-import { apiClient, convertResponse } from '@sqlite-engine/api';
+import { apiClient, convertBinaryResponse, convertResponse } from '@sqlite-engine/api';
 import {
   type Credentials,
   ErrorEvent,
@@ -40,8 +40,8 @@ import {
 import { formatDuration } from '@sqlite-engine/sdk/format';
 import { WebSocketClient } from '@sqlite-engine/sockets';
 import {
-  binaryToByteStream,
   ByteStream,
+  binaryToByteStream,
   byteStreamToBinary,
   splitStream,
 } from '@sqlite-engine/streams';
@@ -265,37 +265,6 @@ export class RemoteStorage extends Storage {
         operation_type: operation.type,
       },
     });
-
-    // Close all currently replicated Resources.
-    // if (this.cache)
-    //   for (const key of this.cache.keys()) {
-    //     const selector = Selector.fromKey(key);
-
-    //     this.free(selector).catch((err) => {
-    //       const error = err instanceof Error ? err : new Error(String(err));
-
-    //       this.logger?.error(
-    //         `[${RemoteStorage.name}] error freeing ${selector.name}: ${error.message}`,
-    //         {
-    //           labels: {
-    //             component_name: RemoteStorage.name,
-    //             resource_key: selector.key,
-    //           },
-    //           metadata: {
-    //             trace_id: trace,
-    //             error: JSON.stringify(serializeError(error)),
-    //           },
-    //         },
-    //       );
-
-    //       this.onError?.(
-    //         new ErrorEvent({
-    //           trace: null,
-    //           error,
-    //         }),
-    //       );
-    //     });
-    //   }
   }
 
   /**
@@ -430,7 +399,7 @@ export class RemoteStorage extends Storage {
         });
 
         // Return if the Resource is not replicated.
-        if (!(this.cache && (await this.cache.has(selector, { trace })))) return;
+        if (!(await this.cache?.has(selector, { trace }))) return;
 
         this.logger?.info(
           `[${RemoteStorage.name}] contents of ${selector.name} updated, purging locally replicated state`,
@@ -445,7 +414,7 @@ export class RemoteStorage extends Storage {
           },
         );
 
-        await this.cache.delete(selector, { trace }).catch((err) => {
+        await this.cache!.delete(selector, { trace }).catch((err) => {
           const error = err instanceof Error ? err : new Error(String(err));
 
           this.logger?.error(
@@ -469,6 +438,19 @@ export class RemoteStorage extends Storage {
             }),
           );
         });
+
+        this.logger?.info(
+          `[${RemoteStorage.name}] purged replicated state of ${selector.name}`,
+          {
+            labels: {
+              component_name: RemoteStorage.name,
+              resource_key: selector.key,
+            },
+            metadata: {
+              trace_id: trace,
+            },
+          },
+        );
 
         // Propagate the event through the configured `EventEmitter` instance.
         this.events?.emit(event.type, event);
@@ -524,8 +506,8 @@ export class RemoteStorage extends Storage {
       // If a cache is configured, start it.
       if (this.cache) await this.cache.start({ trace }).catch(reject);
 
-      if (this.ws)
-        // If a `WebSocketClient` is configured, connect it.
+      // If a `WebSocketClient` is configured, connect it.
+      if (this.ws) {
         await this.ws
           .connect()
           .then(() => {
@@ -542,6 +524,25 @@ export class RemoteStorage extends Storage {
             );
           })
           .catch(reject);
+      } else {
+        const headers = {
+          'X-Trace-Id': trace,
+          ...(this.remote.auth
+            ? {
+                Authorization: `Bearer ${await this.remote.auth.credentials.serialize()}`,
+              }
+            : {}),
+        };
+
+        await this.api.index
+          .$get(
+            {},
+            {
+              headers,
+            },
+          )
+          .then((res) => convertResponse(res));
+      }
 
       if (opts?.emit !== false)
         this.events?.emit(
@@ -1154,7 +1155,7 @@ export class RemoteStorage extends Storage {
             headers,
           },
         )
-        .then((res) => convertResponse(res, { binary: true }));
+        .then((res) => convertBinaryResponse(res));
     }
 
     this.logger?.info(
@@ -1213,9 +1214,13 @@ export class RemoteStorage extends Storage {
           );
 
           // Replace the contents on the remote instance.
-          await this.api.resources
+          await this.api.resources[':key{.*?}'].contents
             .$put(
-              {},
+              {
+                param: {
+                  key: resource.key,
+                },
+              },
               {
                 headers,
                 init: {
@@ -1225,8 +1230,14 @@ export class RemoteStorage extends Storage {
             )
             .then((res) => convertResponse(res));
 
-          // Replace the contents on the cache.
-          await this.cache.setContents(resource, cacheStream, { trace });
+          // Purge the Resource from the cache.
+          await this.cache.delete(resource, { trace }).catch((err) => {
+            if (err instanceof ResourceNotFoundError) return;
+            throw err;
+          });
+
+          // Create the Resource on the cache.
+          await this.cache.create(resource, cacheStream, { trace });
         } else {
           const form = new FormData();
           form.append('resource', resource.key);
@@ -1236,9 +1247,13 @@ export class RemoteStorage extends Storage {
           );
 
           // Replace the contents on the remote instance.
-          await this.api.resources
+          await this.api.resources[':key{.*?}'].contents
             .$put(
-              {},
+              {
+                param: {
+                  key: resource.key,
+                },
+              },
               {
                 headers,
                 init: {
@@ -1247,6 +1262,12 @@ export class RemoteStorage extends Storage {
               },
             )
             .then((res) => convertResponse(res));
+
+          if (opts?.emit !== false)
+            this.events?.emit(
+              ResourceSetContentsEvent.type,
+              new ResourceSetContentsEvent({ resource, trace }),
+            );
         }
 
         break;
@@ -1259,9 +1280,13 @@ export class RemoteStorage extends Storage {
           form.append('contents', new File([contents], resource.id));
 
           // Replace the contents on the remote instance.
-          await this.api.resources
+          await this.api.resources[':key{.*?}'].contents
             .$put(
-              {},
+              {
+                param: {
+                  key: resource.key,
+                },
+              },
               {
                 headers,
                 init: {
@@ -1271,17 +1296,27 @@ export class RemoteStorage extends Storage {
             )
             .then((res) => convertResponse(res));
 
-          // Replace the contents on the cache.
-          await this.cache.setContents(resource, contents, { trace });
+          // Purge the Resource from the cache.
+          await this.cache.delete(resource, { trace }).catch((err) => {
+            if (err instanceof ResourceNotFoundError) return;
+            throw err;
+          });
+
+          // Create the Resource on the cache.
+          await this.cache.create(resource, contents, { trace });
         } else {
           const form = new FormData();
           form.append('resource', resource.key);
           form.append('contents', new File([contents], resource.id));
 
           // Replace the contents on the remote instance.
-          await this.api.resources
+          await this.api.resources[':key{.*?}'].contents
             .$put(
-              {},
+              {
+                param: {
+                  key: resource.key,
+                },
+              },
               {
                 headers,
                 init: {
@@ -1290,6 +1325,12 @@ export class RemoteStorage extends Storage {
               },
             )
             .then((res) => convertResponse(res));
+
+          if (opts?.emit !== false)
+            this.events?.emit(
+              ResourceSetContentsEvent.type,
+              new ResourceSetContentsEvent({ resource, trace }),
+            );
         }
 
         break;
@@ -1302,9 +1343,13 @@ export class RemoteStorage extends Storage {
           form.append('contents', contents.key);
 
           // Replace the contents on the remote instance.
-          await this.api.resources
+          await this.api.resources[':key{.*?}'].contents
             .$put(
-              {},
+              {
+                param: {
+                  key: resource.key,
+                },
+              },
               {
                 headers,
                 init: {
@@ -1315,7 +1360,11 @@ export class RemoteStorage extends Storage {
             .then((res) => convertResponse(res));
 
           // Delete the Resource from the cache.
-          await this.cache.delete(resource, { trace });
+          await this.cache.delete(resource, { trace }).catch((err) => {
+            if (err instanceof ResourceNotFoundError) return;
+
+            throw err;
+          });
 
           // Invoke but not await `get` to replicate the Resource fresh.
           this.get(resource, { trace, emit: false });
@@ -1325,9 +1374,13 @@ export class RemoteStorage extends Storage {
           form.append('contents', contents.key);
 
           // Replace the contents on the remote instance.
-          await this.api.resources
+          await this.api.resources[':key{.*?}'].contents
             .$put(
-              {},
+              {
+                param: {
+                  key: resource.key,
+                },
+              },
               {
                 headers,
                 init: {
@@ -1336,6 +1389,12 @@ export class RemoteStorage extends Storage {
               },
             )
             .then((res) => convertResponse(res));
+
+          if (opts?.emit !== false)
+            this.events?.emit(
+              ResourceSetContentsEvent.type,
+              new ResourceSetContentsEvent({ resource, trace }),
+            );
         }
 
         break;
@@ -1349,9 +1408,13 @@ export class RemoteStorage extends Storage {
           form.append('contents', contents.selector.key);
 
           // Replace the contents on the remote instance.
-          await this.api.resources
+          await this.api.resources[':key{.*?}'].contents
             .$put(
-              {},
+              {
+                param: {
+                  key: resource.key,
+                },
+              },
               {
                 headers,
                 init: {
@@ -1362,7 +1425,11 @@ export class RemoteStorage extends Storage {
             .then((res) => convertResponse(res));
 
           // Delete the Resource from the cache.
-          await this.cache.delete(resource, { trace });
+          await this.cache.delete(resource, { trace }).catch((err) => {
+            if (err instanceof ResourceNotFoundError) return;
+
+            throw err;
+          });
 
           // Invoke but not await `get` to replicate the Resource fresh.
           this.get(resource, { trace, emit: false });
@@ -1372,9 +1439,13 @@ export class RemoteStorage extends Storage {
           form.append('resource', resource.key);
           form.append('contents', contents.selector.key);
 
-          await this.api.resources
+          await this.api.resources[':key{.*?}'].contents
             .$put(
-              {},
+              {
+                param: {
+                  key: resource.key,
+                },
+              },
               {
                 headers,
                 init: {
@@ -1383,6 +1454,12 @@ export class RemoteStorage extends Storage {
               },
             )
             .then((res) => convertResponse(res));
+
+          if (opts?.emit !== false)
+            this.events?.emit(
+              ResourceSetContentsEvent.type,
+              new ResourceSetContentsEvent({ resource, trace }),
+            );
         }
 
         break;
@@ -1393,35 +1470,6 @@ export class RemoteStorage extends Storage {
           'Contents must be provided either as `ByteStream`, `Uint8Array`, `Selector` or `Resource`',
         );
     }
-
-    const form = new FormData();
-
-    if (contents) {
-      form.append(
-        'contents',
-        contents instanceof ByteStream
-          ? new File([await byteStreamToBinary(contents)], resource.id)
-          : contents instanceof Uint8Array
-            ? new File([contents], resource.id)
-            : contents instanceof Resource
-              ? contents.selector.key
-              : contents.key,
-      );
-    }
-
-    await this.api.resources[':key{.*?}'].contents.$put(
-      {
-        param: {
-          key: resource.key,
-        },
-      },
-      {
-        headers,
-        init: {
-          body: form,
-        },
-      },
-    );
 
     this.logger?.info(
       `[${RemoteStorage.name}] [${formatDuration(operation.duration)}] updated contents of ${resource.name}`,
@@ -1435,14 +1483,9 @@ export class RemoteStorage extends Storage {
         },
       },
     );
-
-    if (opts?.emit !== false)
-      this.events?.emit(
-        ResourceSetContentsEvent.type,
-        new ResourceSetContentsEvent({ resource, trace }),
-      );
   }
 
+  // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: Negligible.
   public async query<T extends Array<Row>>(
     selector: Selector | Resource,
     query: Query,
@@ -1456,7 +1499,7 @@ export class RemoteStorage extends Storage {
 
     const resource = selector instanceof Resource ? selector.selector : selector;
 
-    let res: StatementResult<T>;
+    let res: StatementResult<T> | null = null;
 
     const headers = {
       'X-Trace-Id': trace,
@@ -1472,108 +1515,118 @@ export class RemoteStorage extends Storage {
 
     if (this.cache) {
       if (await this.cache.has(resource, { trace })) {
+        const writes = isWrite(query.statements);
+
         // If the Resource is cached and the query is read-only, apply it to the
         // locally replicated Resource.
-        if (!isWrite(query.statements))
+        if (!writes) {
           res = await this.cache.query(resource, query, opts);
 
-        res = await Promise.all([
-          // Process the query on the remote instance.
-          this.api.resources[':key{.*?}'].query
-            .$post(
-              {
-                param: {
-                  key: resource.key,
-                },
-              },
-              {
-                headers,
-                init: {
-                  body: form,
-                },
-              },
-            )
-            .then((res) => convertResponse<StatementResult<T>>(res)),
+          this.events?.emit(
+            ResourceQueryEvent.type,
+            new ResourceQueryEvent({
+              resource,
+              query,
+              trace,
+            }),
+          );
+        }
 
-          // Wait until the Transaction has been confirmed and applied to the
-          // locally replicated Resource.
-          new Promise<void>((resolve, reject) => {
-            const timeout = setTimeout(() => {
-              this.pending.delete(trace);
-
-              const error = new NetworkError(
-                'Did not receive operation confirmation in time',
-              );
-
-              this.logger?.error(
-                `[${RemoteStorage.name}] did not receive operation confirmation in time`,
+        if (!res)
+          res = await Promise.all([
+            // Process the query on the remote instance.
+            this.api.resources[':key{.*?}'].query
+              .$post(
                 {
-                  labels: {
-                    component_name: RemoteStorage.name,
-                    resource_key: resource.key,
-                  },
-                  metadata: {
-                    trace_id: trace,
+                  param: {
+                    key: resource.key,
                   },
                 },
-              );
-
-              this.onError?.(
-                new ErrorEvent({
-                  trace,
-                  error,
-                }),
-              );
-
-              // Free the Resource on this instance, causing its contents to be
-              // revalidated the next time it is accessed.
-              this.free(resource, opts).catch((err) => {
-                const error = err instanceof Error ? err : new Error(String(err));
-
-                this.logger?.error(
-                  `[${RemoteStorage.name}] error freeing ${resource.name}: ${error.message}`,
-                  {
-                    labels: {
-                      component_name: RemoteStorage.name,
-                      resource_key: resource.key,
-                    },
-                    metadata: {
-                      operation_id: operation.id,
-                    },
+                {
+                  headers,
+                  init: {
+                    body: form,
                   },
-                );
+                },
+              )
+              .then((res) => convertResponse<{ results: StatementResult<T> }>(res))
+              .then(({ results }) => results),
 
-                this.onError?.(
-                  new ErrorEvent({
-                    trace,
-                    error,
-                  }),
-                );
-              });
+            // Wait until the Transaction has been confirmed and applied to the
+            // locally replicated Resource.
+            writes
+              ? new Promise<void>((resolve, reject) => {
+                  const timeout = setTimeout(() => {
+                    this.pending.delete(trace);
 
-              reject(error);
-            }, 3_000);
+                    const error = new NetworkError(
+                      'Did not receive operation confirmation in time',
+                    );
 
-            // Add the operation to the Map of operations awaiting confirmation.
-            this.pending.set(trace, {
-              resolve: () => {
-                clearTimeout(timeout);
-                resolve();
-              },
-              reject: (error: Error) => {
-                clearTimeout(timeout);
-                reject(error);
-              },
-            });
-          }),
-        ]).then(([res]) => res);
+                    this.logger?.error(
+                      `[${RemoteStorage.name}] did not receive operation confirmation in time`,
+                      {
+                        labels: {
+                          component_name: RemoteStorage.name,
+                          resource_key: resource.key,
+                        },
+                        metadata: {
+                          trace_id: trace,
+                        },
+                      },
+                    );
+
+                    this.onError?.(
+                      new ErrorEvent({
+                        trace,
+                        error,
+                      }),
+                    );
+
+                    // Free the Resource on this instance, causing its contents to be
+                    // revalidated the next time it is accessed.
+                    this.free(resource, opts).catch((err) => {
+                      const error = err instanceof Error ? err : new Error(String(err));
+
+                      this.logger?.error(
+                        `[${RemoteStorage.name}] error freeing ${resource.name}: ${error.message}`,
+                        {
+                          labels: {
+                            component_name: RemoteStorage.name,
+                            resource_key: resource.key,
+                          },
+                          metadata: {
+                            operation_id: operation.id,
+                          },
+                        },
+                      );
+
+                      this.onError?.(
+                        new ErrorEvent({
+                          trace,
+                          error,
+                        }),
+                      );
+                    });
+
+                    reject(error);
+                  }, 3_000);
+
+                  // Add the operation to the Map of operations awaiting confirmation.
+                  this.pending.set(trace, {
+                    resolve: () => {
+                      clearTimeout(timeout);
+                      resolve();
+                    },
+                    reject: (error: Error) => {
+                      clearTimeout(timeout);
+                      reject(error);
+                    },
+                  });
+                })
+              : Promise.resolve(),
+          ]).then(([res]) => res);
       } else {
-        // If the Resource is not cached, invoke but not await `get` to trigger
-        // the Resource to be replicated.
-        this.get(resource, { trace, emit: false }).catch((err) =>
-          this.onError?.(new ErrorEvent({ trace, error: err })),
-        );
-
         res = await this.api.resources[':key{.*?}'].query
           .$post(
             {
@@ -1588,7 +1641,23 @@ export class RemoteStorage extends Storage {
               },
             },
           )
-          .then((res) => convertResponse<StatementResult<T>>(res));
+          .then((res) => convertResponse<{ results: StatementResult<T> }>(res))
+          .then(({ results }) => results);
+
+        // If the Resource is not cached, invoke but not await `get` to trigger
+        // the Resource to be replicated.
+        this.get(resource, { trace, emit: false }).catch((err) =>
+          this.onError?.(new ErrorEvent({ trace, error: err })),
+        );
+
+        this.events?.emit(
+          ResourceQueryEvent.type,
+          new ResourceQueryEvent({
+            resource,
+            query,
+            trace,
+          }),
+        );
       }
     } else {
       // If no cache is configured, query the remote instance directly
@@ -1607,6 +1676,15 @@ export class RemoteStorage extends Storage {
           },
         )
         .then((res) => convertResponse<StatementResult<T>>(res));
+
+      this.events?.emit(
+        ResourceQueryEvent.type,
+        new ResourceQueryEvent({
+          resource,
+          query,
+          trace,
+        }),
+      );
     }
 
     // Instead of applying the query to a possibly wrapped `Binding` instance
@@ -1614,7 +1692,7 @@ export class RemoteStorage extends Storage {
     // remote instance, which will cause the query to be applied to the
     // locally replicated Resource.
 
-    return res;
+    return res as StatementResult<T>;
   }
 
   public async free(
@@ -1631,7 +1709,11 @@ export class RemoteStorage extends Storage {
 
     // If a cache is configured and the Resource is currently cached, delete it.
     if (this.cache && (await this.cache.has(resource, { trace })))
-      await this.cache.delete(resource, { trace });
+      await this.cache.delete(resource, { trace }).catch((err) => {
+        if (err instanceof ResourceNotFoundError) return;
+
+        throw err;
+      });
 
     // If the `WebSocketClient` is connected and a `Subscription` exists
     // for the Resource, unsubscribe from the WebSocket channel.
@@ -1678,7 +1760,11 @@ export class RemoteStorage extends Storage {
 
     // If a cache is configured and the Resource is currently cached, delete it.
     if (this.cache && (await this.cache.has(resource, { trace })))
-      await this.cache.delete(resource, { trace });
+      await this.cache.delete(resource, { trace }).catch((err) => {
+        if (err instanceof ResourceNotFoundError) return;
+
+        throw err;
+      });
 
     // If the `WebSocketClient` is connected and a `Subscription` exists
     // for the Resource, unsubscribe from the WebSocket channel.

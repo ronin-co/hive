@@ -2,9 +2,9 @@ import { describe, expect, test } from 'bun:test';
 import { S3Storage } from '@/index';
 import { ObjectNotAccessibleError } from '@/lib/client';
 import { BunDriver } from '@sqlite-engine/bun-driver';
+import { MemoryStorage } from '@sqlite-engine/memory-storage';
 import { Resource, SQLITE_FIXTURE, Selector } from '@sqlite-engine/sdk';
 import mock from 'fetch-mock';
-import { MemoryStorage } from '@sqlite-engine/memory-storage';
 
 const MOCK_S3_STORAGE = {
   host: 'https://s3.acme.co/state',

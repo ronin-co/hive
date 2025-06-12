@@ -7,7 +7,7 @@ import {
 import { Client } from '@/lib/server/lib/client';
 import { serve, sleep } from 'bun';
 import getPort from 'get-port';
-import { ARTIFICAL_DELAY } from '~/tests/utils';
+import { ARTIFICAL_DELAY } from './lib/utils.ts';
 
 interface ClientSampleMessage {
   id: string;

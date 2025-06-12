@@ -1,19 +1,19 @@
-import { RemoteStorage } from '@/index';
 import { describe, expect, test } from 'bun:test';
-import getPort from 'get-port';
-import { Engine, Selector } from 'sqlite-engine';
-import { MemoryStorage } from '@sqlite-engine/memory-storage';
+import { RemoteStorage } from '@/index';
 import { BunDriver } from '@sqlite-engine/bun-driver';
-import { Server } from '@sqlite-engine/server';
+import { MemoryStorage } from '@sqlite-engine/memory-storage';
 import {
   Resource,
   ResourceExistsError,
   ResourceNotFoundError,
   SQLITE_FIXTURE,
 } from '@sqlite-engine/sdk';
+import { Server } from '@sqlite-engine/server';
 import { binaryToByteStream, byteStreamToBinary } from '@sqlite-engine/streams';
+import getPort from 'get-port';
+import { Engine, Selector } from 'sqlite-engine';
 
-describe('S3Storage', () => {
+describe('RemoteStorage', () => {
   test('create(Selector, ByteStream)', async () => {
     // Setup -----------------------------------------------------------------
     const port = await getPort();

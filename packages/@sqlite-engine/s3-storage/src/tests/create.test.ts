@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { S3Storage } from '@/index';
 import { BunDriver } from '@sqlite-engine/bun-driver';
+import { MemoryStorage } from '@sqlite-engine/memory-storage';
 import {
   Resource,
   ResourceExistsError,
@@ -10,7 +11,6 @@ import {
 } from '@sqlite-engine/sdk';
 import { binaryToByteStream } from '@sqlite-engine/streams';
 import mock from 'fetch-mock';
-import { MemoryStorage } from '@sqlite-engine/memory-storage';
 
 const MOCK_S3_STORAGE = {
   host: 'https://s3.acme.co/state',

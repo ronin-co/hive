@@ -1,7 +1,7 @@
 name: Release
 
 env:
-  BUN_VERSION: 1.2.12
+  BUN_VERSION: 1.2.16
 
 on:
   push:

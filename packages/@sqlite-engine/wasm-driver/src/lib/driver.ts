@@ -1,5 +1,4 @@
-import { exists } from 'node:fs/promises';
-import { BunDatabaseConnection } from '@/lib/connection';
+import { WasmDatabaseConnection } from '@/lib/connection';
 import {
   Driver,
   type Logger,
@@ -8,9 +7,9 @@ import {
   type Trace,
 } from '@sqlite-engine/sdk';
 import { formatDuration } from '@sqlite-engine/sdk/format';
-import initSqlite from 'sqlite3-wasm';
+import sqlite3InitModule, { type Sqlite3Static } from '@sqlite.org/sqlite-wasm';
 
-type BunDriverConfig = {
+type WasmDriverConfig = {
   /**
    * `Logger` instance to use for logging.
    */
@@ -39,14 +38,24 @@ export class WasmDriver extends Driver {
    */
   private readonly provision: Array<Statement>;
 
-  constructor(config?: BunDriverConfig) {
+  /**
+   * If starting, a reference to the pending Promise returned by `.start()`.
+   */
+  private starting: Promise<this> | null = null;
+
+  /**
+   * Reference to the initialized `Sqlite3` instance.
+   */
+  private sqlite3: Sqlite3Static | null = null;
+
+  constructor(config?: WasmDriverConfig) {
     super();
 
     this.logger = config?.logger ?? null;
     this.provision = config?.provision ?? new Array<Statement>();
   }
 
-  public readonly start = async (opts?: {
+  public readonly start = (opts?: {
     trace?: Trace | null | undefined;
   }): Promise<this> => {
     const trace = opts?.trace ?? crypto.randomUUID();
@@ -54,21 +63,32 @@ export class WasmDriver extends Driver {
       trace,
     });
 
-    const sqlite = await initSqlite();
+    // biome-ignore lint/suspicious/noAsyncPromiseExecutor: Required.
+    this.starting = new Promise(async (resolve, reject) => {
+      try {
+        this.sqlite3 = await sqlite3InitModule();
 
-    this.logger?.info(
-      `[${WasmDriver.name}] [${formatDuration(operation.duration)}] started wasm driver`,
-      {
-        labels: {
-          component_name: WasmDriver.name,
-        },
-        metadata: {
-          trace_id: trace,
-        },
-      },
-    );
+        this.logger?.info(
+          `[${WasmDriver.name}] [${formatDuration(operation.duration)}] started wasm driver`,
+          {
+            labels: {
+              component_name: WasmDriver.name,
+            },
+            metadata: {
+              trace_id: trace,
+            },
+          },
+        );
 
-    return this;
+        resolve(this);
+      } catch (err) {
+        reject(err);
+      } finally {
+        this.starting = null;
+      }
+    });
+
+    return this.starting;
   };
 
   public readonly stop = (opts?: { trace?: Trace | null | undefined }): Promise<this> => {
@@ -95,25 +115,15 @@ export class WasmDriver extends Driver {
   public readonly open = async (
     contents: Uint8Array | string,
     opts?: { trace?: Trace | null | undefined },
-  ): Promise<BunDatabaseConnection> => {
+  ): Promise<WasmDatabaseConnection> => {
     const trace = opts?.trace ?? crypto.randomUUID();
     const operation = new Operation({
       trace,
     });
 
-    // If a path is provided, try opening the file on disk.
-    if (typeof contents === 'string')
-      await exists(contents)
-        .then((exists) => {
-          if (!exists) throw new Error('File does not exist');
-        })
-        .catch((err) => {
-          throw new Error(
-            `Unable to open file \`${contents}\`: ${err instanceof Error ? err.message : String(err)}`,
-          );
-        });
+    if (!this.sqlite3) await this.start();
 
-    const connection = new BunDatabaseConnection(contents);
+    const connection = new WasmDatabaseConnection(this.sqlite3!, contents);
 
     // If provided, provision the `Connection` instance with the given Statements.
     if (this.provision.length > 0)
@@ -122,6 +132,14 @@ export class WasmDriver extends Driver {
         transaction: false,
         raw: false,
       });
+
+    // Always set the journal mode to WAL and, exclusive to the WASM Driver,
+    // set the locking mode to EXCLUSIVE.
+    await connection.query({
+      raw: false,
+      transaction: false,
+      statements: ['PRAGMA locking_mode = EXCLUSIVE;', 'PRAGMA journal_mode = WAL;'],
+    });
 
     this.logger?.info(
       `[${WasmDriver.name}] [${formatDuration(operation.duration)}] opened connection`,

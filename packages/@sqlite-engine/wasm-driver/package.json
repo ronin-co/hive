@@ -12,11 +12,11 @@
   },
   "dependencies": {
     "@sqlite-engine/sdk": "workspace:*",
-    "@sqlite-engine/streams": "workspace:*"
+    "@sqlite-engine/streams": "workspace:*",
+    "@sqlite.org/sqlite-wasm": "3.50.1-build1"
   },
   "devDependencies": {
-    "@types/bun": "latest",
-    "sqlite3-wasm": "0.0.1"
+    "@types/bun": "latest"
   },
   "peerDependencies": {
     "typescript": "5.8.3"

@@ -6,6 +6,7 @@ import {
   Operation,
   type Statement,
   type Trace,
+  validateSqliteBinary,
 } from '@sqlite-engine/sdk';
 import { formatDuration } from '@sqlite-engine/sdk/format';
 
@@ -24,6 +25,12 @@ type BunDriverConfig = {
 
 export class BunDriver extends Driver {
   public static readonly name = 'bun-driver';
+
+  /**
+   * Boolean indicating that the `BunDriver` has access to the file-system of
+   * the host machine.
+   */
+  public readonly fs = true;
 
   /**
    * `Logger` instance to use for logging.
@@ -109,6 +116,9 @@ export class BunDriver extends Driver {
             `Unable to open file \`${contents}\`: ${err instanceof Error ? err.message : String(err)}`,
           );
         });
+
+    // If binary contents are provided, validate them.
+    if (contents instanceof Uint8Array) validateSqliteBinary(contents);
 
     const connection = new BunDatabaseConnection(contents);
 

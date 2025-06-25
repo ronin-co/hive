@@ -1,4 +1,4 @@
-import { createWriteStream } from 'node:fs';
+import { createReadStream, createWriteStream } from 'node:fs';
 import {
   copyFile,
   exists,
@@ -14,6 +14,7 @@ import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import type { ReadableStream as WebReadableStream } from 'node:stream/web';
 import {
+  type Connection,
   type Driver,
   type EventEmitter,
   type EventMap,
@@ -44,7 +45,8 @@ import {
   type Trace,
 } from '@sqlite-engine/sdk';
 import { formatBytes, formatDuration } from '@sqlite-engine/sdk/format';
-import { ByteStream, trackProgress } from '@sqlite-engine/streams';
+import { ByteStream, byteStreamToBinary, trackProgress } from '@sqlite-engine/streams';
+import { createHash } from 'node:crypto';
 
 export type DiskStorageConfig = {
   /**
@@ -99,7 +101,12 @@ export class DiskStorage extends Storage {
   private readonly logger: Logger | null = null;
 
   /**
-   * Map containing all pending operations per Resource.
+   * Map containing all open `Connection` instances.
+   */
+  private readonly connections: Map<string, Connection>;
+
+  /**
+   * Map containing all pending operations.
    */
   private readonly pending: Map<string, Array<Promise<unknown>>>;
 
@@ -111,6 +118,7 @@ export class DiskStorage extends Storage {
     this.events = config.events ?? null;
     this.logger = config.logger ?? null;
 
+    this.connections = new Map<string, Connection>();
     this.pending = new Map<string, Array<Promise<unknown>>>();
   }
 
@@ -185,6 +193,11 @@ export class DiskStorage extends Storage {
     });
 
     await Promise.all(this.pending.values());
+
+    // Free all currently open Resources.
+    await Promise.all(
+      this.connections.keys().map((key) => this.free(Selector.fromKey(key), { trace })),
+    );
 
     this.logger?.info(
       `[${DiskStorage.name}] [${formatDuration(operation.duration)}] stopped \`DiskStorage\` instance`,
@@ -295,16 +308,14 @@ export class DiskStorage extends Storage {
         );
     }
 
-    // Open a `Connection` instance for the Resource to check if the provided
-    // contents are valid.
-    const connection = await this.driver.open(file, { trace }).catch((err) => {
-      // Remove the file if it cannot be opened.
-      unlink(file);
+    const connection = this.driver.fs
+      ? await this.driver.open(file, { trace })
+      : await this.driver.open(
+          await this.getContents(resource, { trace }).then(byteStreamToBinary),
+          { trace },
+        );
 
-      throw err;
-    });
-
-    await connection.close();
+    this.connections.set(resource.key, connection);
 
     const res = new Resource({
       selector: resource,
@@ -502,7 +513,11 @@ export class DiskStorage extends Storage {
     const file = resolve(this.dir, resource.path, 'db.sqlite');
     if (!(await exists(file))) throw new ResourceNotFoundError(resource);
 
-    const { size } = await stat(file);
+    // If a `Connection` instance for the Resource is open, retrieve the size
+    // from it directly. If not, get the size through the file system.
+    const size = this.connections.has(resource.key)
+      ? this.connections.get(resource.key)!.getSize()
+      : (await stat(file)).size;
 
     this.logger?.info(
       `[${DiskStorage.name}] [${formatDuration(operation.duration)}] retrieved size of ${resource.name}`,
@@ -545,11 +560,17 @@ export class DiskStorage extends Storage {
     // Check if the Resource exists.
     if (!(await exists(file))) throw new ResourceNotFoundError(resource);
 
-    const connection = await this.driver.open(file, { trace });
+    // If a `Connection` instance for the Resource is open, retrieve the hash
+    // from it directly. If not, get the hash through the file system.
+    const hash = this.connections.has(resource.key)
+      ? this.connections.get(resource.key)!.getHash()
+      : await (async () => {
+          const hash = createHash('md5');
 
-    const hash = await connection.getHash();
+          await pipeline(createReadStream(file), hash);
 
-    await connection.close();
+          return `md5:${hash.digest('hex')}`;
+        })();
 
     this.logger?.info(
       `[${DiskStorage.name}] [${formatDuration(operation.duration)}] retrieved hash of ${resource.name}`,
@@ -590,10 +611,22 @@ export class DiskStorage extends Storage {
     const file = resolve(this.dir, resource.path, 'db.sqlite');
     if (!(await exists(file))) throw new ResourceNotFoundError(resource);
 
-    const connection = await this.driver.open(file, { trace });
-    const contents = await connection.getContents();
+    // If a `Connection` instance for the Resource is open, retrieve the contents
+    // from it directly. If not, get the contents through the file system.
+    const contents = this.connections.has(resource.key)
+      ? this.connections.get(resource.key)!.getContents()
+      : await (async () => {
+          const size = await this.getSize(resource, { trace });
 
-    await connection.close();
+          return new ByteStream(
+            Readable.toWeb(
+              createReadStream(file),
+            ) as unknown as ReadableStream<Uint8Array>,
+            {
+              length: size,
+            },
+          );
+        })();
 
     this.logger?.info(
       `[${DiskStorage.name}] [${formatDuration(operation.duration)}] retrieved contents of ${resource.name}`,
@@ -637,9 +670,8 @@ export class DiskStorage extends Storage {
     // Check if the Resource exists.
     if (!(await this.has(resource, { trace }))) throw new ResourceNotFoundError(resource);
 
-    // Write the contents to a temporary file on disk.
-    const tmp = crypto.randomUUID();
-    const tmpFile = resolve(this.dir, resource.path, `${tmp}.tmp`);
+    // Temporary file to write the provided contents to.
+    const tmpFile = resolve(this.dir, resource.path, `${crypto.randomUUID()}.tmp`);
 
     // Write the provided contents to the temporary file.
     switch (true) {
@@ -706,22 +738,25 @@ export class DiskStorage extends Storage {
         );
     }
 
-    // Open a `Connection` instance for the Resource to check if the provided
-    // contents are valid.
-    const connection = await this.driver.open(tmpFile, { trace }).catch((err) => {
-      // Remove the file if it cannot be opened.
-      unlink(tmpFile);
-
-      throw err;
-    });
-
-    await connection.close();
-
     // Await pending operations for the Resource.
     await Promise.all(this.pending.get(resource.key) ?? []);
 
+    // If a `Connection` instance for the Resource is open, close it.
+    if (this.connections.has(resource.key))
+      await this.connections.get(resource.key)!.close();
+
     // Rename the temporary file to the final file.
     await rename(tmpFile, file);
+
+    // Open a new `Connection` for the Resource.
+    const connection = this.driver.fs
+      ? await this.driver.open(file, { trace })
+      : await this.driver.open(
+          await this.getContents(resource, { trace }).then(byteStreamToBinary),
+          { trace },
+        );
+
+    this.connections.set(resource.key, connection);
 
     this.logger?.info(
       `[${DiskStorage.name}] [${formatDuration(operation.duration)}] updated contents of ${resource.name}`,
@@ -761,13 +796,20 @@ export class DiskStorage extends Storage {
     const file = resolve(this.dir, resource.path, 'db.sqlite');
     if (!(await exists(file))) throw new ResourceNotFoundError(resource);
 
-    const connection = await this.driver.open(file, { trace });
+    // If a `Connection` instance for the Resource is open, use it to execute
+    // the query. If not, open a new one.
+    const connection = this.connections.has(resource.key)
+      ? this.connections.get(resource.key)!
+      : this.driver.fs
+        ? await this.driver.open(file, { trace })
+        : await this.driver.open(
+            await this.getContents(resource, { trace }).then(byteStreamToBinary),
+            { trace },
+          );
 
     const result = await connection.query(query, {
       trace,
     });
-
-    await connection.close();
 
     this.logger?.info(
       `[${DiskStorage.name}] [${formatDuration(operation.duration)}] queried ${resource.name}`,
@@ -809,6 +851,44 @@ export class DiskStorage extends Storage {
     // Await pending operations for the Resource.
     await Promise.all(this.pending.get(resource.key) ?? []);
 
+    // Check if a `Connection` instance for the Resource is open.
+    if (this.connections.has(resource.key)) {
+      // If the configured `Driver` does not support interacting with the file
+      // system, write the contents from the `Connection` instance to disk.
+      if (!this.driver.fs) {
+        const file = resolve(this.dir, resource.path, 'db.sqlite');
+
+        const contents = await this.connections.get(resource.key)!.getContents();
+
+        const writer = createWriteStream(file);
+
+        const stream = trackProgress(contents, {
+          progress: ({ processed, total, percent, duration, eta }) => {
+            this.logger?.info(
+              `[${DiskStorage.name}] [${formatDuration(duration)}] wrote ${formatBytes(processed)}/${formatBytes(total)} to disk (${percent.toFixed(2)}%${eta ? `, ${formatDuration(eta)} remaining` : ''})`,
+              {
+                labels: {
+                  component_name: DiskStorage.name,
+                  resource_key: resource.key,
+                },
+                metadata: {
+                  trace_id: trace,
+                },
+              },
+            );
+          },
+        });
+
+        await pipeline(
+          Readable.fromWeb(stream.stream as unknown as WebReadableStream),
+          writer,
+        );
+      }
+
+      // Close the `Connection` instance.
+      await this.connections.get(resource.key)!.close();
+    }
+
     this.logger?.info(
       `[${DiskStorage.name}] [${formatDuration(operation.duration)}] freed ${resource.name}`,
       {
@@ -847,10 +927,14 @@ export class DiskStorage extends Storage {
     if (!(await exists(resolve(this.dir, resource.path, 'db.sqlite'))))
       throw new ResourceNotFoundError(resource);
 
-    const file = resolve(this.dir, resource.path, 'db.sqlite');
-
     // Await pending operations for the Resource.
     await Promise.all(this.pending.get(resource.key) ?? []);
+
+    const file = resolve(this.dir, resource.path, 'db.sqlite');
+
+    // If a `Connection` instance for the Resource is open, close it.
+    if (this.connections.has(resource.key))
+      await this.connections.get(resource.key)!.close();
 
     // Remove the file from disk.
     await unlink(file);

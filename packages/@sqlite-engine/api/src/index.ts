@@ -13,6 +13,7 @@ import { GetResourceHash } from '@/lib/routes/resources/[key]/hash';
 import { QueryResource } from '@/lib/routes/resources/[key]/query';
 import { ListChildResources } from '@/lib/routes/resources/[key]/resources';
 import { GetResourceSize } from '@/lib/routes/resources/[key]/size';
+import { cors } from 'hono/cors';
 import { timing } from 'hono/timing';
 
 export * from '@/lib/client';
@@ -25,6 +26,7 @@ export const api = factory
   .createApp()
 
   .use(timing({ totalDescription: '' }))
+  .use(cors())
   .use(tracing())
   .use(logging())
 

@@ -69,6 +69,9 @@ export class BunDatabaseConnection extends Connection {
 
   public readonly getContents = async (): Promise<ByteStream> => {
     if (this.path) {
+      // Perform a WAL checkpoint to reflect the latest changes.
+      this.db.exec('PRAGMA wal_checkpoint(TRUNCATE);');
+
       const size = await this.getSize();
 
       return new ByteStream(

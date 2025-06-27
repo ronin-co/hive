@@ -1,5 +1,5 @@
-import { WasmDriver } from '@/lib/driver';
 import { describe, expect, test } from 'bun:test';
+import { WasmDriver } from '@/lib/driver';
 
 describe('WasmDriver', () => {
   test('fs', async () => {

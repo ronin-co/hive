@@ -21,6 +21,11 @@ type WasmDriverConfig = {
    * configuring SQLite with custom settings.
    */
   provision?: Array<Statement> | null | undefined;
+
+  /**
+   * Function to locate the `sqlite3.wasm` binary.
+   */
+  locateBinary?: (() => string) | null | undefined;
 };
 
 export class WasmDriver extends Driver {
@@ -55,11 +60,17 @@ export class WasmDriver extends Driver {
    */
   private sqlite3: Sqlite3Static | null = null;
 
+  /**
+   * Function to locate the `sqlite3.wasm` binary.
+   */
+  private readonly locateBinary: (() => string) | null = null;
+
   constructor(config?: WasmDriverConfig) {
     super();
 
     this.logger = config?.logger ?? null;
     this.provision = config?.provision ?? new Array<Statement>();
+    this.locateBinary = config?.locateBinary ?? null;
   }
 
   public readonly start = (opts?: {
@@ -73,7 +84,9 @@ export class WasmDriver extends Driver {
     // biome-ignore lint/suspicious/noAsyncPromiseExecutor: Required.
     this.starting = new Promise(async (resolve, reject) => {
       try {
-        this.sqlite3 = await sqlite3InitModule();
+        this.sqlite3 = await sqlite3InitModule({
+          locateFile: this.locateBinary ?? undefined,
+        });
 
         this.logger?.info(
           `[${WasmDriver.name}] [${formatDuration(operation.duration)}] started wasm driver`,

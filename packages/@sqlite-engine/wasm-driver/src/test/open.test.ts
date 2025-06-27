@@ -1,7 +1,7 @@
+import { describe, expect, test } from 'bun:test';
 import { WasmDatabaseConnection } from '@/lib/connection';
 import { WasmDriver } from '@/lib/driver';
 import { InvalidBinaryContentsError, SQLITE_FIXTURE } from '@sqlite-engine/sdk';
-import { describe, expect, test } from 'bun:test';
 
 describe('WasmDriver', () => {
   test('open(Uint8Array)', async () => {

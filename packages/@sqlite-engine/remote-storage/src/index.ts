@@ -1660,7 +1660,7 @@ export class RemoteStorage extends Storage {
         );
       }
     } else {
-      // If no cache is configured, query the remote instance directly
+      // If no cache is configured, query the remote instance directly.
       res = await this.api.resources[':key{.*?}'].query
         .$post(
           {

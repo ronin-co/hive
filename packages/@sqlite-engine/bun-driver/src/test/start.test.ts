@@ -1,5 +1,5 @@
-import { BunDriver } from '@/lib/driver';
 import { describe, expect, test } from 'bun:test';
+import { BunDriver } from '@/lib/driver';
 
 describe('BunDriver', () => {
   test('start()', () => {

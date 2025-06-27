@@ -1,6 +1,3 @@
-import { createHash } from 'node:crypto';
-import { Readable } from 'node:stream';
-import { pipeline } from 'node:stream/promises';
 import {
   Connection,
   FeatureNotImplementedError,
@@ -25,12 +22,6 @@ export class WasmDatabaseConnection extends Connection {
    */
   private db: Database;
 
-  /**
-   * If the binary contents are stored on disk, the path under which they
-   * are stored.
-   */
-  private readonly path: string | null = null;
-
   constructor(sqlite3: Sqlite3Static, contents: Uint8Array | string) {
     super();
 
@@ -39,16 +30,20 @@ export class WasmDatabaseConnection extends Connection {
     if (typeof contents === 'string')
       throw new Error('`WasmDriver` currently only supports in-memory databases');
 
+    const memory = sqlite3.wasm.allocFromTypedArray(contents);
+
     this.db = new sqlite3.oo1.DB();
 
-    // this.db =
-    //   typeof contents === 'string'
-    //     ? // If a path at which the binary contents are stored on disk is
-    //       // provided, create a `Database` instance targeting the file.
-    //       new Database(contents)
-    //     : // If the binary contents are provided in-memory, create an in-memory
-    //       // `Database` instance.
-    //       Database.deserialize(contents);
+    const rc = sqlite3.capi.sqlite3_deserialize(
+      this.db.pointer!,
+      'main',
+      memory,
+      contents.byteLength,
+      contents.byteLength,
+      sqlite3.capi.SQLITE_DESERIALIZE_FREEONCLOSE,
+    );
+
+    this.db.checkRc(rc);
   }
 
   public readonly getSize = async (): Promise<number> =>
@@ -66,19 +61,12 @@ export class WasmDatabaseConnection extends Connection {
     });
 
   public readonly getHash = async (): Promise<string> =>
-    // biome-ignore lint/suspicious/noAsyncPromiseExecutor: Required.
-    new Promise(async (resolve, reject) => {
+    new Promise((resolve, reject) => {
       try {
         // Truncate the WAL so that the database file reflects the latest state.
         this.db.exec('PRAGMA wal_checkpoint(TRUNCATE);');
 
-        const bytes = this.sqlite3.capi.sqlite3_js_db_export(this.db);
-
-        const hash = createHash('md5');
-
-        await pipeline(Readable.from(bytes), hash);
-
-        resolve(`md5:${hash.digest('hex')}`);
+        resolve('md5:xxx');
       } catch (err) {
         reject(err);
       }

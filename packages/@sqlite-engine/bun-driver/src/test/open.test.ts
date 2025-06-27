@@ -1,9 +1,9 @@
-import { BunDatabaseConnection } from '@/lib/connection';
-import { BunDriver } from '@/lib/driver';
-import { InvalidBinaryContentsError, SQLITE_FIXTURE } from '@sqlite-engine/sdk';
 import { describe, expect, test } from 'bun:test';
 import { mkdir, rm, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
+import { BunDatabaseConnection } from '@/lib/connection';
+import { BunDriver } from '@/lib/driver';
+import { InvalidBinaryContentsError, SQLITE_FIXTURE } from '@sqlite-engine/sdk';
 
 describe('BunDriver', () => {
   test('open(Uint8Array)', async () => {

@@ -287,8 +287,8 @@ export class Server {
    *
    * @returns `Server` instance.
    */
-  public readonly stop = (): Server => {
-    this.server?.stop();
+  public readonly stop = async (): Promise<Server> => {
+    await this.server?.stop();
 
     if (this.sockets) {
       this.wsServer = null;

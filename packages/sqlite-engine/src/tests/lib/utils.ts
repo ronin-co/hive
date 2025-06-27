@@ -33,7 +33,6 @@ export class MockStorage extends Storage {
     has: new Array<Parameters<Storage['has']>>(),
     get: new Array<Parameters<Storage['get']>>(),
     getSize: new Array<Parameters<Storage['getSize']>>(),
-    getHash: new Array<Parameters<Storage['getHash']>>(),
     getContents: new Array<Parameters<Storage['getContents']>>(),
     setContents: new Array<Parameters<Storage['setContents']>>(),
     query: new Array<Parameters<Storage['query']>>(),
@@ -110,15 +109,6 @@ export class MockStorage extends Storage {
     this.invocations.getSize.push([resource, opts]);
 
     return this.storage.getSize(resource, opts);
-  }
-
-  public override getHash(
-    resource: Selector | Resource,
-    opts?: { trace?: Trace | null | undefined },
-  ): Promise<string> {
-    this.invocations.getHash.push([resource, opts]);
-
-    return this.storage.getHash(resource, opts);
   }
 
   public override getContents(

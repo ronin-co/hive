@@ -9,7 +9,6 @@ import {
   Resource,
   ResourceExistsError,
   ResourceGetContentsEvent,
-  ResourceGetHashEvent,
   ResourceGetSizeEvent,
   ResourceNotFoundError,
   ResourceQueryEvent,
@@ -371,47 +370,6 @@ export class MemoryStorage extends Storage {
     this.events?.emit(
       ResourceGetSizeEvent.type,
       new ResourceGetSizeEvent({
-        trace,
-        resource,
-      }),
-    );
-
-    return res;
-  }
-
-  public async getHash(
-    selector: Selector | Resource,
-    opts?: { trace?: Trace | null | undefined },
-  ): Promise<string> {
-    const trace = opts?.trace ?? crypto.randomUUID();
-    const operation = new Operation({
-      type: ResourceGetHashEvent.type,
-      trace,
-    });
-
-    const resource = selector instanceof Resource ? selector.selector : selector;
-
-    const connection = this.storage.get(resource.key);
-    if (!connection) throw new ResourceNotFoundError(resource);
-
-    const res = await connection.getHash();
-
-    this.logger?.info(
-      `[${MemoryStorage.name}] [${formatDuration(operation.duration)}] retrieved hash of ${resource.name}`,
-      {
-        labels: {
-          component_name: MemoryStorage.name,
-          resource_key: resource.key,
-        },
-        metadata: {
-          trace_id: trace,
-        },
-      },
-    );
-
-    this.events?.emit(
-      ResourceGetHashEvent.type,
-      new ResourceGetHashEvent({
         trace,
         resource,
       }),

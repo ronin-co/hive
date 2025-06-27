@@ -60,18 +60,6 @@ export class WasmDatabaseConnection extends Connection {
       }
     });
 
-  public readonly getHash = async (): Promise<string> =>
-    new Promise((resolve, reject) => {
-      try {
-        // Truncate the WAL so that the database file reflects the latest state.
-        this.db.exec('PRAGMA wal_checkpoint(TRUNCATE);');
-
-        resolve('md5:xxx');
-      } catch (err) {
-        reject(err);
-      }
-    });
-
   public readonly getContents = async (): Promise<ByteStream> =>
     new Promise((resolve, reject) => {
       try {

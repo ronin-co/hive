@@ -1,4 +1,3 @@
-import { createHash } from 'node:crypto';
 import { createReadStream, createWriteStream } from 'node:fs';
 import {
   copyFile,
@@ -26,7 +25,6 @@ import {
   Resource,
   ResourceExistsError,
   ResourceGetContentsEvent,
-  ResourceGetHashEvent,
   ResourceGetSizeEvent,
   ResourceNotFoundError,
   ResourceQueryEvent,
@@ -541,59 +539,6 @@ export class DiskStorage extends Storage {
     );
 
     return size;
-  }
-
-  public async getHash(
-    selector: Selector | Resource,
-    opts?: { trace?: Trace | null | undefined },
-  ): Promise<string> {
-    const trace = opts?.trace ?? crypto.randomUUID();
-    const operation = new Operation({
-      type: ResourceGetHashEvent.type,
-      trace,
-    });
-
-    const resource = selector instanceof Resource ? selector.selector : selector;
-
-    const file = resolve(this.dir, resource.path, 'db.sqlite');
-
-    // Check if the Resource exists.
-    if (!(await exists(file))) throw new ResourceNotFoundError(resource);
-
-    // If a `Connection` instance for the Resource is open, retrieve the hash
-    // from it directly. If not, get the hash through the file system.
-    const hash = this.connections.has(resource.key)
-      ? this.connections.get(resource.key)!.getHash()
-      : await (async () => {
-          const hash = createHash('md5');
-
-          await pipeline(createReadStream(file), hash);
-
-          return `md5:${hash.digest('hex')}`;
-        })();
-
-    this.logger?.info(
-      `[${DiskStorage.name}] [${formatDuration(operation.duration)}] retrieved hash of ${resource.name}`,
-      {
-        labels: {
-          component_name: DiskStorage.name,
-          resource_key: resource.key,
-        },
-        metadata: {
-          trace_id: trace,
-        },
-      },
-    );
-
-    this.events?.emit(
-      ResourceGetHashEvent.type,
-      new ResourceGetHashEvent({
-        trace,
-        resource,
-      }),
-    );
-
-    return hash;
   }
 
   public async getContents(

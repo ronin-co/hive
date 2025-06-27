@@ -10,7 +10,6 @@ import {
   type Query,
   Resource,
   ResourceGetContentsEvent,
-  ResourceGetHashEvent,
   ResourceGetSizeEvent,
   ResourceNotFoundError,
   ResourceQueryEvent,
@@ -910,12 +909,12 @@ export class RemoteStorage extends Storage {
 
     const resource = selector instanceof Resource ? selector.selector : selector;
 
-    const headers = {
-      'X-Trace-Id': trace,
-      ...(this.remote.auth
-        ? { Authorization: `Bearer ${await this.remote.auth.credentials.serialize()}` }
-        : {}),
-    };
+    // const headers = {
+    //   'X-Trace-Id': trace,
+    //   ...(this.remote.auth
+    //     ? { Authorization: `Bearer ${await this.remote.auth.credentials.serialize()}` }
+    //     : {}),
+    // };
 
     if (this.cache) {
       // If not already joined, join the replication Channel for the Resource.
@@ -927,30 +926,12 @@ export class RemoteStorage extends Storage {
       // Check if the Resource is already cached and if it is, check if it has
       // become stale.
       if (await this.cache.has(resource, { trace })) {
-        const local = await this.cache.getHash(resource, { trace });
+        // TODO (@juriadams): Implement log-based reconciliation.
 
-        const remote = await this.api.resources[':key{.*?}'].hash
-          .$get(
-            {
-              param: {
-                key: resource.key,
-              },
-            },
-            {
-              headers,
-            },
-          )
-          .then((res) => convertResponse<{ hash: string }>(res))
-          .then(({ hash }) => hash);
+        await this.cache.delete(resource, { trace });
+        const contents = await this.getContents(resource, { trace, emit: false });
 
-        // If the hashes differ, delete the stale Resource from the cache and pull it fresh.
-        if (local !== remote) {
-          await this.cache.delete(resource, { trace });
-
-          const contents = await this.getContents(resource, { trace, emit: false });
-
-          this.cache.create(resource, contents, { trace });
-        }
+        this.cache.create(resource, contents, { trace });
       } else {
         // If the Resource is not cached, pull it fresh.
         const contents = await this.getContents(resource, { trace, emit: false });
@@ -1050,72 +1031,6 @@ export class RemoteStorage extends Storage {
       );
 
     return size;
-  }
-
-  public async getHash(
-    selector: Selector | Resource,
-    opts?: {
-      trace?: Trace | null | undefined;
-      emit?: boolean | null | undefined;
-    },
-  ): Promise<string> {
-    const trace = opts?.trace ?? crypto.randomUUID();
-    const operation = new Operation({ trace });
-
-    const resource = selector instanceof Resource ? selector.selector : selector;
-
-    let hash: string;
-
-    if (this.cache && (await this.cache.has(resource, { trace }))) {
-      hash = await this.cache.getHash(resource, { trace });
-    } else {
-      const headers = {
-        'X-Trace-Id': trace,
-        ...(this.remote.auth
-          ? {
-              Authorization: `Bearer ${await this.remote.auth.credentials.serialize()}`,
-            }
-          : {}),
-      };
-
-      hash = await this.api.resources[':key{.*?}'].hash
-        .$get(
-          {
-            param: {
-              key: resource.key,
-            },
-          },
-          {
-            headers,
-          },
-        )
-        .then((res) => convertResponse<{ hash: string }>(res))
-        .then(({ hash }) => hash);
-    }
-
-    this.logger?.info(
-      `[${RemoteStorage.name}] [${formatDuration(operation.duration)}] retrieved hash of ${resource.name} (${hash})`,
-      {
-        labels: {
-          component_name: RemoteStorage.name,
-          resource_key: resource.key,
-        },
-        metadata: {
-          trace_id: trace,
-        },
-      },
-    );
-
-    if (opts?.emit !== false)
-      this.events?.emit(
-        ResourceGetHashEvent.type,
-        new ResourceGetHashEvent({
-          resource,
-          trace,
-        }),
-      );
-
-    return hash;
   }
 
   public async getContents(

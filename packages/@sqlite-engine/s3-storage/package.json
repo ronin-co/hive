@@ -19,7 +19,7 @@
     "@types/bun": "latest",
     "aws4fetch": "1.0.20",
     "fast-xml-parser": "5.2.5",
-    "fetch-mock": "12.5.2"
+    "fetch-mock": "12.5.3"
   },
   "peerDependencies": {
     "typescript": "5.8.3"

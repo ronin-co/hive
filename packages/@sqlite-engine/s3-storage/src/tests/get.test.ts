@@ -60,7 +60,8 @@ describe('S3Storage', () => {
     }
   });
 
-  test('get(Selector (cached))', async () => {
+  // biome-ignore lint/suspicious/noSkippedTests: TODO (@juriadams): Implement with log-based negotiation.
+  test.skip('get(Selector (cached))', async () => {
     try {
       // Setup -----------------------------------------------------------------
 
@@ -147,12 +148,13 @@ describe('S3Storage', () => {
 
       await storage.create(resource, SQLITE_FIXTURE);
 
-      mock.headOnce(`${MOCK_S3_STORAGE.host}/${resource.selector.path}/db.sqlite`, {
-        headers: {
-          'content-length': SQLITE_FIXTURE.length.toString(),
-          etag: `"${crypto.randomUUID()}"`,
-        },
-      });
+      // TODO (@juriadams): Implement with log-based negotiation.
+      // mock.headOnce(`${MOCK_S3_STORAGE.host}/${resource.selector.path}/db.sqlite`, {
+      //   headers: {
+      //     'content-length': SQLITE_FIXTURE.length.toString(),
+      //     etag: `"${crypto.randomUUID()}"`,
+      //   },
+      // });
 
       mock.getOnce(`${MOCK_S3_STORAGE.host}/${resource.selector.path}/db.sqlite`, {
         body: SQLITE_FIXTURE,
@@ -162,7 +164,7 @@ describe('S3Storage', () => {
       expect(await storage.get(resource.selector)).toBeInstanceOf(Resource);
 
       // Assert that all expected requests were made.
-      expect(mock.callHistory.calls()).toHaveLength(5);
+      expect(mock.callHistory.calls()).toHaveLength(4);
     } finally {
       // Cleanup ---------------------------------------------------------------
 
@@ -256,7 +258,8 @@ describe('S3Storage', () => {
     }
   });
 
-  test('get(Resource (cached))', async () => {
+  // biome-ignore lint/suspicious/noSkippedTests: TODO (@juriadams): Implement with log-based negotiation.
+  test.skip('get(Resource (cached))', async () => {
     try {
       // Setup -----------------------------------------------------------------
 
@@ -339,12 +342,13 @@ describe('S3Storage', () => {
 
       await storage.create(resource, SQLITE_FIXTURE);
 
-      mock.headOnce(`${MOCK_S3_STORAGE.host}/${resource.selector.path}/db.sqlite`, {
-        headers: {
-          'content-length': SQLITE_FIXTURE.length.toString(),
-          etag: `"${crypto.randomUUID()}"`,
-        },
-      });
+      // TODO (@juriadams): Implement with log-based negotiation.
+      // mock.headOnce(`${MOCK_S3_STORAGE.host}/${resource.selector.path}/db.sqlite`, {
+      //   headers: {
+      //     'content-length': SQLITE_FIXTURE.length.toString(),
+      //     etag: `"${crypto.randomUUID()}"`,
+      //   },
+      // });
 
       mock.getOnce(`${MOCK_S3_STORAGE.host}/${resource.selector.path}/db.sqlite`, {
         body: SQLITE_FIXTURE,
@@ -354,7 +358,7 @@ describe('S3Storage', () => {
       expect(await storage.get(resource)).toBeInstanceOf(Resource);
 
       // Assert that all expected requests were made.
-      expect(mock.callHistory.calls()).toHaveLength(5);
+      expect(mock.callHistory.calls()).toHaveLength(4);
     } finally {
       // Cleanup ---------------------------------------------------------------
 

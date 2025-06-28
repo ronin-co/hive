@@ -1,4 +1,4 @@
-import { api, type Api } from '@sqlite-engine/api';
+import { type Api, api } from '@sqlite-engine/api';
 import {
   ErrorEvent,
   type EventEmitter,

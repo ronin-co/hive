@@ -29,7 +29,7 @@ import {
   type Trace,
 } from '@sqlite-engine/sdk';
 import { formatBytes, formatDuration } from '@sqlite-engine/sdk/format';
-import { binaryToByteStream, ByteStream, trackProgress } from '@sqlite-engine/streams';
+import { ByteStream, binaryToByteStream, trackProgress } from '@sqlite-engine/streams';
 
 /**
  * Check if a file exists in the OPFS.
@@ -877,7 +877,6 @@ export class OpfsStorage extends Storage {
     selector: Selector | Resource,
     opts?: { trace?: Trace | null | undefined },
   ): Promise<void> {
-
     const trace = opts?.trace ?? crypto.randomUUID();
     const operation = new Operation({
       type: StorageDeleteEvent.type,

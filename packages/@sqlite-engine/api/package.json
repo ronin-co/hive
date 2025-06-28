@@ -13,7 +13,7 @@
   "dependencies": {
     "@sqlite-engine/sdk": "workspace:*",
     "@sqlite-engine/streams": "workspace:*",
-    "hono": "4.7.11",
+    "hono": "4.8.3",
     "zod": "3.25.67"
   },
   "devDependencies": {

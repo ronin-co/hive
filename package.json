@@ -19,7 +19,7 @@
   },
   "devDependencies": {
     "@biomejs/biome": "1.9.4",
-    "@changesets/cli": "2.29.4",
+    "@changesets/cli": "2.29.5",
     "@types/bun": "latest",
     "get-port": "7.1.0",
     "tsup": "8.5.0",

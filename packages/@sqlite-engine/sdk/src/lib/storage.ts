@@ -198,26 +198,6 @@ export abstract class Storage {
   ): Promise<number>;
 
   /**
-   * Get the hash of a specific Resource.
-   *
-   * @param selector Selector of the Resource to get the hash of.
-   * @param opts Options for getting the hash of the Resource.
-   *
-   * @returns Promise resolving with the hash of the Resource.
-   *
-   * @throws `ResourceNotFoundError` if the Resource was not found.
-   *
-   * @emits `StorageGetHashEvent` when the hash of the Resource has
-   * been retrieved.
-   */
-  public abstract getHash(
-    selector: Selector | Resource,
-    opts?: {
-      trace?: Trace | null | undefined;
-    },
-  ): Promise<string>;
-
-  /**
    * Get the binary contents of a specific Resource.
    *
    * @param selector Selector of the Resource to get the contents of.

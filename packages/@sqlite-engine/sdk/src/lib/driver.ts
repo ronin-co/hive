@@ -6,6 +6,12 @@ import type { Trace } from '@/lib/operation';
  */
 export abstract class Driver {
   /**
+   * Boolean indicating whether the `Driver` implementation has access to the
+   * file-system of the host machine.
+   */
+  public abstract readonly fs: boolean | null | undefined;
+
+  /**
    * Start the `Driver` instance.
    *
    * @param opts Options for starting the `Driver` instance.

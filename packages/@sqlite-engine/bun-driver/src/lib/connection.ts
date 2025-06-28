@@ -1,9 +1,7 @@
 import { Database } from 'bun:sqlite';
-import { createHash } from 'node:crypto';
 import { createReadStream } from 'node:fs';
 import { stat } from 'node:fs/promises';
 import { Readable } from 'node:stream';
-import { pipeline } from 'node:stream/promises';
 import {
   Connection,
   FeatureNotImplementedError,
@@ -51,24 +49,11 @@ export class BunDatabaseConnection extends Connection {
     return size;
   };
 
-  public readonly getHash = async (): Promise<string> => {
-    const hash = createHash('md5');
-
-    // If the binary contents are stored on disk, create a readable stream
-    // from the file on disk, otherwise create a readable stream from the
-    // in-memory database.
-    const stream = this.path
-      ? createReadStream(this.path)
-      : Readable.from(this.db.serialize());
-
-    // Hash the contents received through the stream.
-    await pipeline(stream, hash);
-
-    return `md5:${hash.digest('hex')}`;
-  };
-
   public readonly getContents = async (): Promise<ByteStream> => {
     if (this.path) {
+      // Perform a WAL checkpoint to reflect the latest changes.
+      this.db.exec('PRAGMA wal_checkpoint(TRUNCATE);');
+
       const size = await this.getSize();
 
       return new ByteStream(

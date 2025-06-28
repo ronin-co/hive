@@ -57,10 +57,6 @@ export class Resource {
     trace?: Trace | null | undefined;
   }): Promise<number> => this.storage.getSize(this.selector, { trace: opts?.trace });
 
-  public readonly getHash = (opts?: {
-    trace?: Trace | null | undefined;
-  }): Promise<string> => this.storage.getHash(this.selector, { trace: opts?.trace });
-
   public readonly getContents = (opts?: {
     trace?: Trace | null | undefined;
   }): Promise<ByteStream> =>

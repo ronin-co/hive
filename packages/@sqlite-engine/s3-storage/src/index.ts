@@ -11,7 +11,6 @@ import {
   Resource,
   ResourceExistsError,
   ResourceGetContentsEvent,
-  ResourceGetHashEvent,
   ResourceGetSizeEvent,
   ResourceNotFoundError,
   ResourceQueryEvent,
@@ -31,7 +30,7 @@ import {
   type Trace,
   isWrite,
 } from '@sqlite-engine/sdk';
-import { formatDuration } from '@sqlite-engine/sdk/format';
+import { formatBytes, formatDuration } from '@sqlite-engine/sdk/format';
 import { ByteStream, binaryToByteStream, splitStream } from '@sqlite-engine/streams';
 
 export type S3StorageConfig = {
@@ -791,23 +790,10 @@ export class S3Storage extends Storage {
     // If the Resource is replicated, check its hash. If it is not replicated,
     // replicate it first.
     if (await this.cache.has(resource, { trace })) {
-      const local = await this.cache.getHash(resource, { trace });
-      const remote = await this.client
-        .headObject({ key: `${resource.path}/db.sqlite` }, { trace })
-        .then((head) => head.etag.replace(/"/g, ''))
-        .then((hash) => `md5:${hash}`)
-        .catch((err) => {
-          if (err instanceof ObjectNotFoundError)
-            throw new ResourceNotFoundError(resource);
+      // TODO (@juriadams): Implement log-based reconciliation.
 
-          throw err;
-        });
-
-      // If the hashes differ, delete the stale Resource and pull it fresh.
-      if (local !== remote) {
-        await this.cache.delete(resource, { trace });
-        await this.get(resource, { trace, emit: false });
-      }
+      await this.cache.delete(resource, { trace });
+      await this.get(resource, { trace, emit: false });
     } else {
       // If the Resource is not replicated, pull it fresh.
       const contents = await this.client
@@ -902,54 +888,6 @@ export class S3Storage extends Storage {
     return size;
   }
 
-  public async getHash(
-    selector: Selector | Resource,
-    opts?: {
-      trace?: Trace | null | undefined;
-      emit?: boolean | null | undefined;
-    },
-  ): Promise<string> {
-    const trace = opts?.trace ?? crypto.randomUUID();
-    const operation = new Operation({ trace });
-
-    const resource = selector instanceof Resource ? selector.selector : selector;
-
-    const hash = (await this.cache.has(resource, { trace }))
-      ? await this.cache.getHash(resource, { trace })
-      : await this.client
-          .headObject({ key: `${resource.path}/db.sqlite` }, { trace })
-          .then((head) => head.etag.replace(/"/g, ''))
-          .then((hash) => `md5:${hash}`)
-          .catch((err) => {
-            if (err instanceof ObjectNotFoundError)
-              throw new ResourceNotFoundError(resource);
-
-            throw err;
-          });
-
-    this.logger?.info(
-      `[${S3Storage.name}] [${formatDuration(operation.duration)}] retrieved hash of ${resource.name}`,
-      {
-        labels: {
-          component_name: S3Storage.name,
-          resource_key: resource.key,
-        },
-        metadata: {
-          trace_id: trace,
-          s3_host: this.client.host,
-        },
-      },
-    );
-
-    if (opts?.emit !== false)
-      this.events?.emit(
-        ResourceGetHashEvent.type,
-        new ResourceGetHashEvent({ resource, trace }),
-      );
-
-    return hash;
-  }
-
   public async getContents(
     selector: Selector | Resource,
     opts?: {
@@ -974,7 +912,7 @@ export class S3Storage extends Storage {
           });
 
     this.logger?.info(
-      `[${S3Storage.name}] [${formatDuration(operation.duration)}] retrieved contents of ${resource.name}`,
+      `[${S3Storage.name}] [${formatDuration(operation.duration)}] retrieved contents of ${resource.name} (${formatBytes(contents.length)} bytes)`,
       {
         labels: {
           component_name: S3Storage.name,

@@ -1,0 +1,31 @@
+{
+  "name": "@sqlite-engine/opfs-storage",
+  "version": "0.0.1",
+  "private": false,
+  "module": "src/index.ts",
+  "type": "module",
+  "scripts": {
+    "dev": "tsup --watch",
+    "build": "tsup",
+    "typecheck": "tsc --noEmit",
+    "test": "bun test"
+  },
+  "dependencies": {
+    "@sqlite-engine/sdk": "workspace:*",
+    "@sqlite-engine/streams": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/bun": "latest",
+    "@types/wicg-file-system-access": "2023.10.6"
+  },
+  "peerDependencies": {
+    "typescript": "5.8.3"
+  },
+  "exports": {
+    "./package.json": "./package.json",
+    ".": {
+      "import": "./dist/index.js",
+      "types": "./dist/index.d.ts"
+    }
+  }
+}

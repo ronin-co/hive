@@ -9,10 +9,10 @@ import {
   SetResourceContents,
 } from '@/lib/routes/resources/[key]/contents';
 import { FreeResource } from '@/lib/routes/resources/[key]/free';
-import { GetResourceHash } from '@/lib/routes/resources/[key]/hash';
 import { QueryResource } from '@/lib/routes/resources/[key]/query';
 import { ListChildResources } from '@/lib/routes/resources/[key]/resources';
 import { GetResourceSize } from '@/lib/routes/resources/[key]/size';
+import { cors } from 'hono/cors';
 import { timing } from 'hono/timing';
 
 export * from '@/lib/client';
@@ -25,6 +25,7 @@ export const api = factory
   .createApp()
 
   .use(timing({ totalDescription: '' }))
+  .use(cors())
   .use(tracing())
   .use(logging())
 
@@ -35,7 +36,6 @@ export const api = factory
   .put('/resources', ...CreateResource)
   .get('/resources/:key{.*?}/resources', ...ListChildResources)
   .get('/resources/:key{.*?}/size', ...GetResourceSize)
-  .get('/resources/:key{.*?}/hash', ...GetResourceHash)
   .get('/resources/:key{.*?}/contents', ...GetResourceContents)
   .put('/resources/:key{.*?}/contents', ...SetResourceContents)
   .post('/resources/:key{.*?}/query', ...QueryResource)

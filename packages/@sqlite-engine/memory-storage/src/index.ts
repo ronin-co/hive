@@ -9,7 +9,6 @@ import {
   Resource,
   ResourceExistsError,
   ResourceGetContentsEvent,
-  ResourceGetHashEvent,
   ResourceGetSizeEvent,
   ResourceNotFoundError,
   ResourceQueryEvent,
@@ -28,7 +27,7 @@ import {
   StorageStopEvent,
   type Trace,
 } from '@sqlite-engine/sdk';
-import { formatDuration } from '@sqlite-engine/sdk/format';
+import { formatBytes, formatDuration } from '@sqlite-engine/sdk/format';
 import { ByteStream, byteStreamToBinary } from '@sqlite-engine/streams';
 
 export type MemoryStorageConfig = {
@@ -379,47 +378,6 @@ export class MemoryStorage extends Storage {
     return res;
   }
 
-  public async getHash(
-    selector: Selector | Resource,
-    opts?: { trace?: Trace | null | undefined },
-  ): Promise<string> {
-    const trace = opts?.trace ?? crypto.randomUUID();
-    const operation = new Operation({
-      type: ResourceGetHashEvent.type,
-      trace,
-    });
-
-    const resource = selector instanceof Resource ? selector.selector : selector;
-
-    const connection = this.storage.get(resource.key);
-    if (!connection) throw new ResourceNotFoundError(resource);
-
-    const res = await connection.getHash();
-
-    this.logger?.info(
-      `[${MemoryStorage.name}] [${formatDuration(operation.duration)}] retrieved hash of ${resource.name}`,
-      {
-        labels: {
-          component_name: MemoryStorage.name,
-          resource_key: resource.key,
-        },
-        metadata: {
-          trace_id: trace,
-        },
-      },
-    );
-
-    this.events?.emit(
-      ResourceGetHashEvent.type,
-      new ResourceGetHashEvent({
-        trace,
-        resource,
-      }),
-    );
-
-    return res;
-  }
-
   public async getContents(
     selector: Selector | Resource,
     opts?: { trace?: Trace | null | undefined },
@@ -438,7 +396,7 @@ export class MemoryStorage extends Storage {
     const res = await connection.getContents();
 
     this.logger?.info(
-      `[${MemoryStorage.name}] [${formatDuration(operation.duration)}] retrieved contents of ${resource.name}`,
+      `[${MemoryStorage.name}] [${formatDuration(operation.duration)}] retrieved contents of ${resource.name} (${formatBytes(res.length)} bytes)`,
       {
         labels: {
           component_name: MemoryStorage.name,
@@ -543,6 +501,7 @@ export class MemoryStorage extends Storage {
         },
         metadata: {
           trace_id: trace,
+          statements: JSON.stringify(query.statements),
         },
       },
     );

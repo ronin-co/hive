@@ -1,4 +1,4 @@
-import { StrictMode, type FunctionComponent } from 'react';
+import { type FunctionComponent, StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 
 const worker = new Worker('worker.js', {
@@ -70,6 +70,7 @@ console.info(worker);
 //   );
 // };
 
+// biome-ignore lint/nursery/useComponentExportOnlyModules: Required.
 const App: FunctionComponent = () => {
   return (
     <div>

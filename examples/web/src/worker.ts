@@ -1,8 +1,8 @@
 import { ConsoleLogger } from '@sqlite-engine/console-logger';
+import { OpfsStorage } from '@sqlite-engine/opfs-storage';
 import { RemoteStorage } from '@sqlite-engine/remote-storage';
 import { WasmDriver } from '@sqlite-engine/wasm-driver';
 import { Engine } from 'sqlite-engine';
-import { OpfsStorage } from '@sqlite-engine/opfs-storage';
 
 const logger = new ConsoleLogger();
 

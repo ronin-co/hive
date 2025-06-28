@@ -16,10 +16,14 @@
     "@sqlite-engine/bun-driver": "workspace:*",
     "@sqlite-engine/memory-storage": "workspace:*",
     "@sqlite-engine/server": "workspace:*",
-    "@sqlite-engine/api": "workspace:*"
+    "@sqlite-engine/api": "workspace:*",
+    "react": "^19",
+    "react-dom": "^19"
   },
   "devDependencies": {
-    "@types/bun": "latest"
+    "@types/bun": "latest",
+    "@types/react": "^19",
+    "@types/react-dom": "^19"
   },
   "peerDependencies": {
     "typescript": "^5"

@@ -27,7 +27,7 @@ import {
   StorageStopEvent,
   type Trace,
 } from '@sqlite-engine/sdk';
-import { formatDuration } from '@sqlite-engine/sdk/format';
+import { formatBytes, formatDuration } from '@sqlite-engine/sdk/format';
 import { ByteStream, byteStreamToBinary } from '@sqlite-engine/streams';
 
 export type MemoryStorageConfig = {
@@ -396,7 +396,7 @@ export class MemoryStorage extends Storage {
     const res = await connection.getContents();
 
     this.logger?.info(
-      `[${MemoryStorage.name}] [${formatDuration(operation.duration)}] retrieved contents of ${resource.name}`,
+      `[${MemoryStorage.name}] [${formatDuration(operation.duration)}] retrieved contents of ${resource.name} (${formatBytes(res.length)} bytes)`,
       {
         labels: {
           component_name: MemoryStorage.name,
@@ -501,6 +501,7 @@ export class MemoryStorage extends Storage {
         },
         metadata: {
           trace_id: trace,
+          statements: JSON.stringify(query.statements),
         },
       },
     );

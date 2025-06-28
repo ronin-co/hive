@@ -15,7 +15,7 @@ export const logging = () =>
     await next();
 
     c.env.logger?.info(
-      `[server] [${formatDuration(operation.duration)}] ${c.req.method} ${c.req.path}`,
+      `[server] [${formatDuration(operation.duration)}] [${c.res.status}] ${c.req.method} ${c.req.path}`,
       {
         labels: {
           component_name: 'server',

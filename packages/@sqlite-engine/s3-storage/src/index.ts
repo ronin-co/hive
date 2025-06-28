@@ -30,7 +30,7 @@ import {
   type Trace,
   isWrite,
 } from '@sqlite-engine/sdk';
-import { formatDuration } from '@sqlite-engine/sdk/format';
+import { formatBytes, formatDuration } from '@sqlite-engine/sdk/format';
 import { ByteStream, binaryToByteStream, splitStream } from '@sqlite-engine/streams';
 
 export type S3StorageConfig = {
@@ -912,7 +912,7 @@ export class S3Storage extends Storage {
           });
 
     this.logger?.info(
-      `[${S3Storage.name}] [${formatDuration(operation.duration)}] retrieved contents of ${resource.name}`,
+      `[${S3Storage.name}] [${formatDuration(operation.duration)}] retrieved contents of ${resource.name} (${formatBytes(contents.length)} bytes)`,
       {
         labels: {
           component_name: S3Storage.name,

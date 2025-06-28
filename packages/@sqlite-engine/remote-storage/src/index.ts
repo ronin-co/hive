@@ -36,7 +36,7 @@ import {
   isWrite,
   serializeError,
 } from '@sqlite-engine/sdk';
-import { formatDuration } from '@sqlite-engine/sdk/format';
+import { formatBytes, formatDuration } from '@sqlite-engine/sdk/format';
 import { WebSocketClient } from '@sqlite-engine/sockets';
 import {
   ByteStream,
@@ -929,9 +929,12 @@ export class RemoteStorage extends Storage {
         // TODO (@juriadams): Implement log-based reconciliation.
 
         await this.cache.delete(resource, { trace });
-        const contents = await this.getContents(resource, { trace, emit: false });
 
-        this.cache.create(resource, contents, { trace });
+        // await this.cache.delete(resource, { trace });
+
+        // const contents = await this.getContents(resource, { trace, emit: false });
+
+        // this.cache.create(resource, contents, { trace });
       } else {
         // If the Resource is not cached, pull it fresh.
         const contents = await this.getContents(resource, { trace, emit: false });
@@ -1074,7 +1077,7 @@ export class RemoteStorage extends Storage {
     }
 
     this.logger?.info(
-      `[${RemoteStorage.name}] [${formatDuration(operation.duration)}] retrieved contents of ${resource.name} (${contents.length} bytes)`,
+      `[${RemoteStorage.name}] [${formatDuration(operation.duration)}] retrieved contents of ${resource.name} (${formatBytes(contents.length)} bytes)`,
       {
         labels: {
           component_name: RemoteStorage.name,
@@ -1601,6 +1604,20 @@ export class RemoteStorage extends Storage {
         }),
       );
     }
+
+    this.logger?.info(
+      `[${RemoteStorage.name}] [${formatDuration(operation.duration)}] queried ${resource.name}`,
+      {
+        labels: {
+          component_name: RemoteStorage.name,
+          resource_key: resource.key,
+        },
+        metadata: {
+          trace_id: trace,
+          statements: JSON.stringify(query.statements),
+        },
+      },
+    );
 
     // Instead of applying the query to a possibly wrapped `Binding` instance
     // here, we wait for the `resource:query` event to be received from the

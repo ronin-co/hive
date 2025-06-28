@@ -1,4 +1,4 @@
-import { api } from '@sqlite-engine/api';
+import { api, type Api } from '@sqlite-engine/api';
 import {
   ErrorEvent,
   type EventEmitter,
@@ -100,6 +100,11 @@ export type ServerConfig = {
    * Error handler to invoke with unexpected errors when they occur.
    */
   onError?: ((event: ErrorEvent) => void) | null | undefined;
+
+  /**
+   * Callback that can be used to extend the underlying `Hono` instance.
+   */
+  app?: ((app: Api) => void) | null | undefined;
 };
 
 export class Server {
@@ -166,6 +171,8 @@ export class Server {
     this.port = config.port ?? 3000;
     this.name = config.name ?? `srv-${crypto.randomUUID().split('-')[0]}`;
     this.onError = config.onError ?? null;
+
+    config.app?.(api);
   }
 
   private readonly forwardEvent = (

@@ -22,28 +22,37 @@ export class WasmDatabaseConnection extends Connection {
    */
   private db: Database;
 
+  /**
+   * If the binary contents are stored on disk, the path under which they
+   * are stored.
+   */
+  private readonly path: string | null;
+
   constructor(sqlite3: Sqlite3Static, contents: Uint8Array | string) {
     super();
 
     this.sqlite3 = sqlite3;
 
-    if (typeof contents === 'string')
-      throw new Error('`WasmDriver` currently only supports in-memory databases');
+    this.path = typeof contents === 'string' ? contents : null;
 
-    const memory = sqlite3.wasm.allocFromTypedArray(contents);
+    if (typeof contents === 'string') {
+      this.db = new sqlite3.oo1.OpfsDb(contents);
+    } else {
+      const memory = sqlite3.wasm.allocFromTypedArray(contents);
 
-    this.db = new sqlite3.oo1.DB();
+      this.db = new sqlite3.oo1.DB();
 
-    const rc = sqlite3.capi.sqlite3_deserialize(
-      this.db.pointer!,
-      'main',
-      memory,
-      contents.byteLength,
-      contents.byteLength,
-      sqlite3.capi.SQLITE_DESERIALIZE_FREEONCLOSE,
-    );
+      const rc = sqlite3.capi.sqlite3_deserialize(
+        this.db.pointer!,
+        'main',
+        memory,
+        contents.byteLength,
+        contents.byteLength,
+        sqlite3.capi.SQLITE_DESERIALIZE_FREEONCLOSE,
+      );
 
-    this.db.checkRc(rc);
+      this.db.checkRc(rc);
+    }
   }
 
   public readonly getSize = async (): Promise<number> =>

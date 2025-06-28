@@ -86,6 +86,7 @@ export class WasmDriver extends Driver {
       try {
         this.sqlite3 = await sqlite3InitModule({
           locateFile: this.locateBinary ?? undefined,
+          printErr: console.error,
         });
 
         this.logger?.info(
@@ -142,13 +143,6 @@ export class WasmDriver extends Driver {
     });
 
     if (!this.sqlite3) await this.start();
-
-    // If a path is provided, throw an Error.
-    // TODO (@juriadams): Add file-system support.
-    if (typeof contents === 'string')
-      throw new Error(
-        'File-system support is not yet implemented. Please use an adequate Driver.',
-      );
 
     // If binary contents are provided, validate them.
     if (contents instanceof Uint8Array) validateSqliteBinary(contents);

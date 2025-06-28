@@ -559,7 +559,7 @@ export class DiskStorage extends Storage {
     // If a `Connection` instance for the Resource is open, retrieve the contents
     // from it directly. If not, get the contents through the file system.
     const contents = this.connections.has(resource.key)
-      ? this.connections.get(resource.key)!.getContents()
+      ? await this.connections.get(resource.key)!.getContents()
       : await (async () => {
           const size = await this.getSize(resource, { trace });
 
@@ -574,7 +574,7 @@ export class DiskStorage extends Storage {
         })();
 
     this.logger?.info(
-      `[${DiskStorage.name}] [${formatDuration(operation.duration)}] retrieved contents of ${resource.name}`,
+      `[${DiskStorage.name}] [${formatDuration(operation.duration)}] retrieved contents of ${resource.name} (${formatBytes(contents.length)} bytes)`,
       {
         labels: {
           component_name: DiskStorage.name,

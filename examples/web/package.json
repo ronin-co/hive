@@ -11,12 +11,12 @@
   },
   "dependencies": {
     "@sqlite-engine/sdk": "workspace:*",
-    "@sqlite-engine/wasm-driver": "latest",
-    "@sqlite-engine/remote-storage": "latest",
-    "@sqlite-engine/bun-driver": "latest",
-    "@sqlite-engine/memory-storage": "latest",
-    "@sqlite-engine/server": "latest",
-    "@sqlite-engine/api": "latest"
+    "@sqlite-engine/wasm-driver": "workspace:*",
+    "@sqlite-engine/remote-storage": "workspace:*",
+    "@sqlite-engine/bun-driver": "workspace:*",
+    "@sqlite-engine/memory-storage": "workspace:*",
+    "@sqlite-engine/server": "workspace:*",
+    "@sqlite-engine/api": "workspace:*"
   },
   "devDependencies": {
     "@types/bun": "latest"

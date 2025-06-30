@@ -1,8 +1,8 @@
+import type { ByteStream } from '@sqlite-engine/streams';
 import type { Trace } from '@/lib/operation';
 import type { Query, QueryInput, Row, StatementResult } from '@/lib/query';
 import { Selector, type SelectorInput } from '@/lib/selector';
 import type { Storage } from '@/lib/storage';
-import type { ByteStream } from '@sqlite-engine/streams';
 
 export type DatabaseMetadata = Record<string, string | number | boolean | null>;
 

@@ -1,5 +1,6 @@
-import { factory } from '@/lib/factory';
 import { Operation } from '@sqlite-engine/sdk';
+import { formatDuration } from '@sqlite-engine/sdk/format';
+import { factory } from '@/lib/factory';
 
 /**
  * Middleware used to log basic information about a request.
@@ -14,7 +15,7 @@ export const logging = () =>
     await next();
 
     c.env.logger?.info(
-      `[server] [${operation.duration.toFixed(2)}ms] ${c.req.method} ${c.req.path}`,
+      `[server] [${formatDuration(operation.duration)}] ${c.req.method} ${c.req.path}`,
       {
         labels: {
           component_name: 'server',

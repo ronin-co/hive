@@ -1,9 +1,9 @@
 import { describe, expect, test } from 'bun:test';
-import { Engine } from '@/index';
 import { BunDriver } from '@sqlite-engine/bun-driver';
 import { MemoryStorage } from '@sqlite-engine/memory-storage';
 import { ResourceNotFoundError, Selector, StorageDeleteEvent } from '@sqlite-engine/sdk';
-import { MockStorage } from '~/tests/utils';
+import { Engine } from '@/index';
+import { MockStorage } from './lib/utils.ts';
 
 describe('engine.delete()', () => {
   test('delete a resource', async () => {
@@ -15,7 +15,7 @@ describe('engine.delete()', () => {
 
     const storage = engine.storage as MockStorage;
 
-    const events = new Array<StorageDeleteEvent>();
+    const events: Array<StorageDeleteEvent> = [];
     engine.events.on(StorageDeleteEvent.type, (event) => events.push(event));
 
     expect(storage.invocations.start.shift()).toEqual([{ trace: expect.any(String) }]);

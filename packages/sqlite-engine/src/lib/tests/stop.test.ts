@@ -1,5 +1,4 @@
 import { describe, expect, test } from 'bun:test';
-import { Index } from '@/lib/index';
 import { BunDriver } from '@sqlite-engine/bun-driver';
 import { MemoryStorage } from '@sqlite-engine/memory-storage';
 import {
@@ -9,7 +8,8 @@ import {
   Selector,
 } from '@sqlite-engine/sdk';
 import { sleep } from 'bun';
-import { ARTIFICAL_DELAY, MockStorage } from '~/tests/utils';
+import { Index } from '@/lib/index';
+import { ARTIFICIAL_DELAY, MockStorage } from '../../tests/lib/utils.ts';
 
 describe('index.stop()', () => {
   test('stop the index instance', async () => {
@@ -22,12 +22,12 @@ describe('index.stop()', () => {
       events,
     });
 
-    const log = new Array<IndexStopEvent>();
+    const log: Array<IndexStopEvent> = [];
     events.on(IndexStopEvent.type, (event) => log.push(event));
 
     await index.start();
 
-    await sleep(ARTIFICAL_DELAY);
+    await sleep(ARTIFICIAL_DELAY);
 
     expect(storage.invocations.get.shift()).toEqual([
       expect.any(Selector),
@@ -64,7 +64,7 @@ describe('index.stop()', () => {
     // Assert that an `IndexStopEvent` event was emitted.
     expect(log.shift()).toBeInstanceOf(IndexStopEvent);
 
-    await sleep(ARTIFICAL_DELAY);
+    await sleep(ARTIFICIAL_DELAY);
 
     // Assert that no other Storage methods were invoked or events were emitted.
     expect(storage.totalInvocations).toBe(0);

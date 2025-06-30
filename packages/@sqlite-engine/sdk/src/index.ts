@@ -1,5 +1,5 @@
 export * from '@/lib/auth';
-export * from '@/lib/binding';
+export * from '@/lib/connection';
 export * from '@/lib/driver';
 export * from '@/lib/errors';
 export * from '@/lib/events';

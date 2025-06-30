@@ -1,13 +1,13 @@
 import { exists } from 'node:fs/promises';
-import { BunDatabaseBinding } from '@/lib/binding';
 import {
   Driver,
   type Logger,
   Operation,
-  type Selector,
   type Statement,
   type Trace,
 } from '@sqlite-engine/sdk';
+import { formatDuration } from '@sqlite-engine/sdk/format';
+import { BunDatabaseConnection } from '@/lib/connection';
 
 type BunDriverConfig = {
   /**
@@ -31,22 +31,18 @@ export class BunDriver extends Driver {
   private readonly logger: Logger | null = null;
 
   /**
-   * List of Statements to provision a `Binding` instance with. Allows for
-   * configuring SQLite with custom settings.
+   * List of Statements to provision a `Connection` with after opening it.
+   *
+   * Allows for applying custom SQLite default settings like WAL mode or a
+   * custom page size.
    */
   private readonly provision: Array<Statement>;
-
-  /**
-   * Map keeping track of currently open `BunDatabaseBinding` instances.
-   */
-  private readonly bindings: Map<string, BunDatabaseBinding>;
 
   constructor(config?: BunDriverConfig) {
     super();
 
     this.logger = config?.logger ?? null;
-    this.provision = config?.provision ?? new Array<Statement>();
-    this.bindings = new Map<string, BunDatabaseBinding>();
+    this.provision = config?.provision ?? ([] as Array<Statement>);
   }
 
   public readonly start = (opts?: {
@@ -58,7 +54,7 @@ export class BunDriver extends Driver {
     });
 
     this.logger?.info(
-      `[${BunDriver.name}] [${operation.duration.toFixed(2)}ms] started bun driver`,
+      `[${BunDriver.name}] [${formatDuration(operation.duration)}] started bun driver`,
       {
         labels: {
           component_name: BunDriver.name,
@@ -79,7 +75,7 @@ export class BunDriver extends Driver {
     });
 
     this.logger?.info(
-      `[${BunDriver.name}] [${operation.duration.toFixed(2)}ms] stopped bun driver`,
+      `[${BunDriver.name}] [${formatDuration(operation.duration)}] stopped bun driver`,
       {
         labels: {
           component_name: BunDriver.name,
@@ -93,18 +89,16 @@ export class BunDriver extends Driver {
     return Promise.resolve(this);
   };
 
-  public readonly bind = async (
-    selector: Selector,
+  public readonly open = async (
     contents: Uint8Array | string,
     opts?: { trace?: Trace | null | undefined },
-  ): Promise<BunDatabaseBinding> => {
+  ): Promise<BunDatabaseConnection> => {
     const trace = opts?.trace ?? crypto.randomUUID();
     const operation = new Operation({
       trace,
     });
 
-    // If a string is provided, meaning the binary contents are provided
-    // as a path to a file on disk, ensure the file exists.
+    // If a path is provided, try opening the file on disk.
     if (typeof contents === 'string')
       await exists(contents)
         .then((exists) => {
@@ -116,32 +110,21 @@ export class BunDriver extends Driver {
           );
         });
 
-    const binding = new BunDatabaseBinding({
-      contents,
-    });
+    const connection = new BunDatabaseConnection(contents);
 
-    // If provided, provision the `Binding` instance with the given Statements.
+    // If provided, provision the `Connection` instance with the given Statements.
     if (this.provision.length > 0)
-      await binding.query(
-        {
-          statements: this.provision,
-          transaction: false,
-          raw: false,
-        },
-        {
-          trace,
-        },
-      );
-
-    // Add the `Binding` instance to the Map of managed `Binding` instances.
-    this.bindings.set(selector.key, binding);
+      await connection.query({
+        statements: this.provision,
+        transaction: false,
+        raw: false,
+      });
 
     this.logger?.info(
-      `[${BunDriver.name}] [${operation.duration.toFixed(2)}ms] created binding for ${selector.name}`,
+      `[${BunDriver.name}] [${formatDuration(operation.duration)}] opened connection`,
       {
         labels: {
           component_name: BunDriver.name,
-          resource_key: selector.key,
         },
         metadata: {
           trace_id: trace,
@@ -149,40 +132,6 @@ export class BunDriver extends Driver {
       },
     );
 
-    return binding;
-  };
-
-  public readonly free = async (
-    selector: Selector,
-    opts?: { trace?: Trace | null | undefined },
-  ): Promise<void> => {
-    const trace = opts?.trace ?? crypto.randomUUID();
-    const operation = new Operation({
-      trace,
-    });
-
-    // Retrieve the `Binding` instance from the Map of managed `Binding`
-    // instances.
-    const binding = this.bindings.get(selector.key);
-
-    // If the `Binding` instance exists, close it and remove it from the Map
-    // of managed `Binding` instances.
-    if (binding) {
-      await binding.close();
-      this.bindings.delete(selector.key);
-    }
-
-    this.logger?.info(
-      `[${BunDriver.name}] [${operation.duration.toFixed(2)}ms] freed binding for ${selector.name}`,
-      {
-        labels: {
-          component_name: BunDriver.name,
-          resource_key: selector.key,
-        },
-        metadata: {
-          trace_id: trace,
-        },
-      },
-    );
+    return connection;
   };
 }

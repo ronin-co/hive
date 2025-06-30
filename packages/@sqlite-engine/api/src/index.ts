@@ -1,5 +1,6 @@
+import { timing } from 'hono/timing';
 import { factory } from '@/lib/factory';
-import { ErrorHandler, NotFoundHandler, logging, tracing } from '@/lib/middleware';
+import { ErrorHandler, logging, NotFoundHandler, tracing } from '@/lib/middleware';
 import { GetInstanceDetails } from '@/lib/routes';
 import { GetHealth } from '@/lib/routes/health';
 import { CreateResource, ListResources } from '@/lib/routes/resources';
@@ -13,7 +14,6 @@ import { GetResourceHash } from '@/lib/routes/resources/[key]/hash';
 import { QueryResource } from '@/lib/routes/resources/[key]/query';
 import { ListChildResources } from '@/lib/routes/resources/[key]/resources';
 import { GetResourceSize } from '@/lib/routes/resources/[key]/size';
-import { timing } from 'hono/timing';
 
 export * from '@/lib/client';
 export * from '@/lib/factory';

@@ -1,3 +1,4 @@
+import type { ByteStream } from '@sqlite-engine/streams';
 import type { Trace } from '@/lib/operation';
 import type { Query, QueryInput, Row, StatementResult } from '@/lib/query';
 import type { ResourceType, Selector } from '@/lib/selector';
@@ -62,11 +63,11 @@ export class Resource {
 
   public readonly getContents = (opts?: {
     trace?: Trace | null | undefined;
-  }): Promise<Uint8Array> =>
+  }): Promise<ByteStream> =>
     this.storage.getContents(this.selector, { trace: opts?.trace });
 
   public readonly setContents = async (
-    contents: Uint8Array | Selector,
+    contents: ByteStream | Uint8Array | Selector,
     opts?: {
       trace?: Trace | null | undefined;
     },

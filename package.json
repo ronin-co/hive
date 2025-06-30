@@ -2,7 +2,12 @@
   "name": "sqlite-engine",
   "type": "module",
   "private": true,
-  "workspaces": ["packages/*", "packages/@sqlite-engine/*", "examples/*", "tests/*"],
+  "workspaces": [
+    "packages/*",
+    "packages/@sqlite-engine/*",
+    "examples/*",
+    "tests/*"
+  ],
   "packageManager": "bun@1.2.12",
   "scripts": {
     "dev": "turbo dev --concurrency 24",
@@ -21,13 +26,13 @@
     "docs": "mint dev"
   },
   "devDependencies": {
-    "@biomejs/biome": "1.9.4",
-    "@changesets/cli": "2.29.4",
+    "@biomejs/biome": "2.0.6",
+    "@changesets/cli": "2.29.5",
     "@types/bun": "latest",
     "get-port": "7.1.0",
     "mint": "4.1.4",
     "tsup": "8.5.0",
-    "turbo": "2.5.3"
+    "turbo": "2.5.4"
   },
   "peerDependencies": {
     "typescript": "5.8.3"

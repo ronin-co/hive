@@ -1,3 +1,4 @@
+import type { ByteStream } from '@sqlite-engine/streams';
 import type { Trace } from '@/lib/operation';
 import type { Query, Row, StatementResult } from '@/lib/query';
 import type { Resource } from '@/lib/resource';
@@ -42,9 +43,7 @@ export abstract class Storage {
    *
    * @emits `StorageStartEvent` when the `Storage` instance has started.
    */
-  public abstract start(opts?: {
-    trace?: Trace | null | undefined;
-  }): Promise<this>;
+  public abstract start(opts?: { trace?: Trace | null | undefined }): Promise<this>;
 
   /**
    * Stop the `Storage` instance.
@@ -57,28 +56,50 @@ export abstract class Storage {
    *
    * @emits `StorageStopEvent` when the `Storage` instance has stopped.
    */
-  public abstract stop(opts?: {
-    trace?: Trace | null | undefined;
-  }): Promise<this>;
+  public abstract stop(opts?: { trace?: Trace | null | undefined }): Promise<this>;
 
   /**
    * Create a new `Resource` with the provided contents.
    *
    * @param selector Selector of the Resource to create.
-   * @param contents Contents of the Resource. Either raw binary data or a
-   * reference to another Resource.
+   * @param contents Contents of the Resource.
    * @param opts Options for creating the Resource.
+   *
+   * @example ```
+   * // With contents from a `Uint8Array`.
+   * const contents = await readFile('my-db.sqlite');
+   * const db = await storage.create({ type: 'database', id: 'my-db' }, contents);
+   * ```
+   *
+   * @example ```
+   * // With contents from a `ByteStream`.
+   * const contents = await streamFile('my-db.sqlite');
+   * const db = await storage.create({ type: 'database', id: 'my-db' }, contents);
+   * ```
+   *
+   * @example ```
+   * // With contents from a `Selector`.
+   * const source = new Selector({ type: 'database', id: 'source-db' });
+   * const db = await storage.create({ type: 'database', id: 'my-db' }, source);
+   * ```
+   *
+   * @example ```
+   * // With contents from a `Resource`.
+   * const source = await storage.create({ type: 'database', id: 'source-db' }, new Uint8Array(8192));
+   * const db = await storage.create({ type: 'database', id: 'my-db' }, source);
+   * ```
    *
    * @returns Promise resolving with the created Resource.
    *
    * @throws `ResourceExistsError` if the Resource already exists.
+   * @throws `ResourceNotFoundError` if the parent Resource does not exist.
    * @throws `InvalidBinaryContentsError` if the provided contents are invalid.
    *
    * @emits `StorageCreateEvent` when the Resource has been created.
    */
   public abstract create(
-    selector: Selector,
-    contents: Uint8Array | Selector,
+    selector: Selector | Resource,
+    contents: ByteStream | Uint8Array | Selector | Resource,
     opts?: {
       trace?: Trace | null | undefined;
     },
@@ -106,10 +127,12 @@ export abstract class Storage {
    *
    * @returns Promise resolving with an array of Resources.
    *
+   * @throws `ResourceNotFoundError` if the parent Resource does not exist.
+   *
    * @emits `StorageListEvent` when Resources have been listed.
    */
   public abstract list(opts?: {
-    parent?: Selector | null | undefined;
+    parent?: Selector | Resource | null | undefined;
     trace?: Trace | null | undefined;
   }): Promise<Array<Selector>>;
 
@@ -125,7 +148,7 @@ export abstract class Storage {
    * @emits `StorageHasEvent` when the Resource has been checked.
    */
   public abstract has(
-    selector: Selector,
+    selector: Selector | Resource,
     opts?: {
       trace?: Trace | null | undefined;
     },
@@ -144,7 +167,7 @@ export abstract class Storage {
    * @emits `StorageGetEvent` when the Resource has been retrieved.
    */
   public abstract get(
-    selector: Selector,
+    selector: Selector | Resource,
     opts?: {
       trace?: Trace | null | undefined;
     },
@@ -164,7 +187,7 @@ export abstract class Storage {
    * been retrieved.
    */
   public abstract getSize(
-    selector: Selector,
+    selector: Selector | Resource,
     opts?: {
       trace?: Trace | null | undefined;
     },
@@ -184,7 +207,7 @@ export abstract class Storage {
    * been retrieved.
    */
   public abstract getHash(
-    selector: Selector,
+    selector: Selector | Resource,
     opts?: {
       trace?: Trace | null | undefined;
     },
@@ -204,11 +227,11 @@ export abstract class Storage {
    * been retrieved.
    */
   public abstract getContents(
-    selector: Selector,
+    selector: Selector | Resource,
     opts?: {
       trace?: Trace | null | undefined;
     },
-  ): Promise<Uint8Array>;
+  ): Promise<ByteStream>;
 
   /**
    * Set the binary contents of a specific Resource.
@@ -217,6 +240,30 @@ export abstract class Storage {
    * @param contents Contents of the Resource. Either raw binary data or a
    * reference to another Resource.
    * @param opts Options for setting the contents of the Resource.
+   *
+   * @example ```
+   * // With contents from a `Uint8Array`.
+   * const contents = await readFile('my-db.sqlite');
+   * await storage.setContents({ type: 'database', id: 'my-db' }, contents);
+   * ```
+   *
+   * @example ```
+   * // With contents from a `ByteStream`.
+   * const contents = await streamFile('my-db.sqlite');
+   * await storage.setContents({ type: 'database', id: 'my-db' }, contents);
+   * ```
+   *
+   * @example ```
+   * // With contents from a `Selector`.
+   * const source = new Selector({ type: 'database', id: 'source-db' });
+   * await storage.setContents({ type: 'database', id: 'my-db' }, source);
+   * ```
+   *
+   * @example ```
+   * // With contents from a `Resource`.
+   * const source = await storage.create({ type: 'database', id: 'source-db' }, new Uint8Array(8192));
+   * await storage.setContents({ type: 'database', id: 'my-db' }, source);
+   * ```
    *
    * @returns Promise resolving when the contents of the Resource have been set.
    *
@@ -227,8 +274,8 @@ export abstract class Storage {
    * been set.
    */
   public abstract setContents(
-    selector: Selector,
-    contents: Uint8Array | Selector,
+    selector: Selector | Resource,
+    contents: ByteStream | Uint8Array | Selector | Resource,
     opts?: {
       trace?: Trace | null | undefined;
     },
@@ -249,7 +296,7 @@ export abstract class Storage {
    * @emits `StorageFreeEvent` when the Resource has been freed.
    */
   public abstract free(
-    selector: Selector,
+    selector: Selector | Resource,
     opts?: {
       trace?: Trace | null | undefined;
     },
@@ -268,7 +315,7 @@ export abstract class Storage {
    * @emits `StorageDeleteEvent` when the Resource has been deleted.
    */
   public abstract delete(
-    selector: Selector,
+    selector: Selector | Resource,
     opts?: {
       trace?: Trace | null | undefined;
     },
@@ -290,7 +337,7 @@ export abstract class Storage {
    * @emits `ResourceQueryEvent` when the Resource has been queried.
    */
   public abstract query<T extends Array<Row>>(
-    selector: Selector,
+    selector: Selector | Resource,
     query: Query,
     opts?: {
       trace?: Trace | null | undefined;

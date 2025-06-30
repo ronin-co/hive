@@ -1,15 +1,12 @@
 import { EventEmitter } from 'node:events';
-import { Channel } from '@/lib/server/lib/channel';
-import { Client } from '@/lib/server/lib/client';
 import {
   type Logger,
   Selector,
-  type Validator,
   serializeError,
+  type Validator,
   validateAccess,
 } from '@sqlite-engine/sdk';
 import type { ServerWebSocket } from 'bun';
-
 import type { WebSocketClientConnectionMetadata } from '@/lib/client';
 import {
   ClientEnvelopeMessage,
@@ -19,6 +16,8 @@ import {
   PongMessage,
   type SerializedClientMessage,
 } from '@/lib/client/lib/messages';
+import { Channel } from '@/lib/server/lib/channel';
+import { Client } from '@/lib/server/lib/client';
 import type { WebSocketServerEventMap } from '@/lib/server/lib/events';
 import { HandshakeResponseMessage, JoinResponseMessage } from '@/lib/server/lib/messages';
 

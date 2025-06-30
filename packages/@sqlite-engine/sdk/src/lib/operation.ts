@@ -61,8 +61,7 @@ export class Operation {
    * Duration of how long the `Operation` took to complete.
    */
   public get duration(): number {
-    if (!this.end) this.end = performance.now();
-    return this.end - this.start;
+    return (this.end ?? performance.now()) - this.start;
   }
 
   /**

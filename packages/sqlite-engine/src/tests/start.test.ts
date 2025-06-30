@@ -1,9 +1,9 @@
 import { describe, expect, test } from 'bun:test';
-import { Engine } from '@/index';
 import { BunDriver } from '@sqlite-engine/bun-driver';
 import { MemoryStorage } from '@sqlite-engine/memory-storage';
 import { EngineStartEvent } from '@sqlite-engine/sdk';
-import { MockStorage } from '~/tests/utils';
+import { Engine } from '@/index';
+import { MockStorage } from './lib/utils.ts';
 
 describe('engine.start()', () => {
   test('start the engine instance', async () => {
@@ -15,7 +15,7 @@ describe('engine.start()', () => {
 
     const storage = engine.storage as MockStorage;
 
-    const events = new Array<EngineStartEvent>();
+    const events: Array<EngineStartEvent> = [];
     engine.events.on(EngineStartEvent.type, (event) => events.push(event));
 
     // Test --------------------------------------------------------------------

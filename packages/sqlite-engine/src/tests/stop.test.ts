@@ -1,9 +1,9 @@
 import { describe, expect, test } from 'bun:test';
-import { Engine } from '@/index';
 import { BunDriver } from '@sqlite-engine/bun-driver';
 import { MemoryStorage } from '@sqlite-engine/memory-storage';
 import { EngineStopEvent } from '@sqlite-engine/sdk';
-import { MockStorage } from '~/tests/utils';
+import { Engine } from '@/index';
+import { MockStorage } from './lib/utils.ts';
 
 describe('engine.stop()', () => {
   test('stop the engine instance', async () => {
@@ -15,7 +15,7 @@ describe('engine.stop()', () => {
 
     const storage = engine.storage as MockStorage;
 
-    const events = new Array<EngineStopEvent>();
+    const events: Array<EngineStopEvent> = [];
     engine.events.on(EngineStopEvent.type, (event) => events.push(event));
 
     expect(storage.invocations.start.shift()).toEqual([{ trace: expect.any(String) }]);

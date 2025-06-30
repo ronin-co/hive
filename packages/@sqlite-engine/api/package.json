@@ -12,11 +12,12 @@
   },
   "dependencies": {
     "@sqlite-engine/sdk": "workspace:*",
-    "hono": "4.7.10",
-    "zod": "3.24.4"
+    "@sqlite-engine/streams": "workspace:*",
+    "hono": "4.8.3",
+    "zod": "3.25.67"
   },
   "devDependencies": {
-    "@hono/zod-validator": "0.5.0",
+    "@hono/zod-validator": "0.7.0",
     "@types/bun": "latest",
     "zed": "0.1.0"
   },

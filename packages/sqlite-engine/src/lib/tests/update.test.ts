@@ -1,16 +1,16 @@
 import { describe, expect, test } from 'bun:test';
-import { Index } from '@/lib/index';
 import { BunDriver } from '@sqlite-engine/bun-driver';
 import { MemoryStorage } from '@sqlite-engine/memory-storage';
 import {
   EventEmitter,
   type EventMap,
   IndexUpdateEvent,
-  SQLITE_FIXTURE,
   Selector,
+  SQLITE_FIXTURE,
 } from '@sqlite-engine/sdk';
 import { sleep } from 'bun';
-import { ARTIFICAL_DELAY, MockStorage } from '~/tests/utils';
+import { Index } from '@/lib/index';
+import { ARTIFICIAL_DELAY, MockStorage } from '../../tests/lib/utils.ts';
 
 describe('index', () => {
   test('update index according to changes in the configured `Storage` instance', async () => {
@@ -23,12 +23,12 @@ describe('index', () => {
       events,
     });
 
-    const log = new Array<IndexUpdateEvent>();
+    const log: Array<IndexUpdateEvent> = [];
     events.on(IndexUpdateEvent.type, (event) => log.push(event));
 
     await index.start();
 
-    await sleep(ARTIFICAL_DELAY);
+    await sleep(ARTIFICIAL_DELAY);
 
     expect(storage.invocations.get.shift()).toEqual([
       expect.any(Selector),

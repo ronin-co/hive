@@ -1,10 +1,9 @@
-import { type ApiResponse, auth } from '@/index';
-import { factory } from '@/lib/factory';
-import { resource } from '@/lib/middleware/lib/resource';
-import { SerializedSelectorSchema } from '@/lib/selector';
 import { RequestError, Selector, type SerializedSelector } from '@sqlite-engine/sdk';
 import { endTime, startTime } from 'hono/timing';
 import { z } from 'zod';
+import { type ApiResponse, auth } from '@/index';
+import { factory } from '@/lib/factory';
+import { resource } from '@/lib/middleware/lib/resource';
 
 /**
  * Endpoint for retrieving the binary contents of a Resource.
@@ -26,7 +25,7 @@ export const GetResourceContents = factory.createHandlers(
 
     endTime(c, 'processing');
 
-    return c.body(contents, {
+    return c.body(contents.stream, {
       status: 200,
       statusText: 'OK',
       headers: {
@@ -60,7 +59,7 @@ export const SetResourceContents = factory.createHandlers(
     if (contentType.includes('application/json')) {
       body = z
         .object({
-          contents: SerializedSelectorSchema,
+          contents: z.string().transform((val) => Selector.fromKey(val)),
         })
         .parse(await c.req.json());
     } else if (contentType.includes('multipart/form-data')) {
@@ -71,9 +70,7 @@ export const SetResourceContents = factory.createHandlers(
         .object({
           contents: z.union([
             z.instanceof(File),
-            z
-              .string()
-              .transform((val) => SerializedSelectorSchema.parse(JSON.parse(val))),
+            z.string().transform((val) => Selector.fromKey(val)),
           ]),
         })
         .parse(parsed);
@@ -98,13 +95,11 @@ export const SetResourceContents = factory.createHandlers(
 
     const res: ApiResponse<{
       resource: {
-        selector: SerializedSelector;
         key: string;
       };
     }> = {
       data: {
         resource: {
-          selector: selector.toJSON(),
           key: selector.key,
         },
       },

@@ -1,5 +1,4 @@
 import { describe, expect, test } from 'bun:test';
-import { Engine } from '@/index';
 import { BunDriver } from '@sqlite-engine/bun-driver';
 import { MemoryStorage } from '@sqlite-engine/memory-storage';
 import {
@@ -8,7 +7,8 @@ import {
   Selector,
   StorageGetEvent,
 } from '@sqlite-engine/sdk';
-import { MockStorage } from '~/tests/utils';
+import { Engine } from '@/index';
+import { MockStorage } from './lib/utils.ts';
 
 describe('engine.get()', () => {
   test('get a resource', async () => {
@@ -20,7 +20,7 @@ describe('engine.get()', () => {
 
     const storage = engine.storage as MockStorage;
 
-    const events = new Array<StorageGetEvent>();
+    const events: Array<StorageGetEvent> = [];
     engine.events.on(StorageGetEvent.type, (event) => events.push(event));
 
     expect(storage.invocations.start.shift()).toEqual([{ trace: expect.any(String) }]);

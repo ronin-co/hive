@@ -1,8 +1,7 @@
+import { endTime, startTime } from 'hono/timing';
 import { type ApiResponse, auth } from '@/index';
 import { factory } from '@/lib/factory';
 import { resource } from '@/lib/middleware/lib/resource';
-import type { SerializedSelector } from '@sqlite-engine/sdk';
-import { endTime, startTime } from 'hono/timing';
 
 /**
  * Endpoint for retrieving the size of a Resource.
@@ -25,14 +24,12 @@ export const GetResourceSize = factory.createHandlers(
     endTime(c, 'processing');
     const res: ApiResponse<{
       resource: {
-        selector: SerializedSelector;
         key: string;
       };
       size: number;
     }> = {
       data: {
         resource: {
-          selector: selector.toJSON(),
           key: selector.key,
         },
         size,

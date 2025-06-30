@@ -1,14 +1,9 @@
+import { type Query, QuerySchema, RequestError } from '@sqlite-engine/sdk';
+import { endTime, startTime } from 'hono/timing';
+import { z } from 'zod';
 import { type ApiResponse, auth } from '@/index';
 import { factory } from '@/lib/factory';
 import { resource } from '@/lib/middleware/lib/resource';
-import {
-  type Query,
-  QuerySchema,
-  RequestError,
-  type SerializedSelector,
-} from '@sqlite-engine/sdk';
-import { endTime, startTime } from 'hono/timing';
-import { z } from 'zod';
 
 export const QueryResource = factory.createHandlers(
   resource(),
@@ -56,14 +51,12 @@ export const QueryResource = factory.createHandlers(
 
     const res: ApiResponse<{
       resource: {
-        selector: SerializedSelector;
         key: string;
       };
       results: typeof results;
     }> = {
       data: {
         resource: {
-          selector: selector.toJSON(),
           key: selector.key,
         },
         results,

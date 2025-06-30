@@ -1,15 +1,13 @@
-import { type ApiResponse, auth } from '@/index';
-import { factory } from '@/lib/factory';
-import { SerializedSelectorSchema } from '@/lib/selector';
 import {
   RequestError,
-  SQLITE_FIXTURE,
   Selector,
   type SerializedSelector,
+  SQLITE_FIXTURE,
 } from '@sqlite-engine/sdk';
-import { endTime } from 'hono/timing';
-import { startTime } from 'hono/timing';
+import { endTime, startTime } from 'hono/timing';
 import { z } from 'zod';
+import { type ApiResponse, auth } from '@/index';
+import { factory } from '@/lib/factory';
 
 export const ListResources = factory.createHandlers(
   auth({ resource: null }),
@@ -45,15 +43,18 @@ export const CreateResource = factory.createHandlers(async (c) => {
   const contentType = (c.req.header('content-type') ?? '').toLowerCase();
 
   let body: {
-    resource: SerializedSelector;
-    contents?: SerializedSelector | File;
+    resource: Selector;
+    contents?: Selector | File;
   };
 
   if (contentType.includes('application/json')) {
     body = z
       .object({
-        resource: SerializedSelectorSchema,
-        contents: SerializedSelectorSchema.optional(),
+        resource: z.string().transform((val) => Selector.fromKey(val)),
+        contents: z
+          .string()
+          .transform((val) => Selector.fromKey(val))
+          .optional(),
       })
       .parse(await c.req.json());
   } else if (contentType.includes('multipart/form-data')) {
@@ -62,15 +63,11 @@ export const CreateResource = factory.createHandlers(async (c) => {
 
     body = z
       .object({
-        resource: z
-          .string()
-          .transform((val) => SerializedSelectorSchema.parse(JSON.parse(val))),
+        resource: z.string().transform((val) => Selector.fromKey(val)),
         contents: z
           .union([
             z.instanceof(File),
-            z
-              .string()
-              .transform((val) => SerializedSelectorSchema.parse(JSON.parse(val))),
+            z.string().transform((val) => Selector.fromKey(val)),
           ])
           .optional(),
       })
@@ -97,10 +94,9 @@ export const CreateResource = factory.createHandlers(async (c) => {
 
   endTime(c, 'processing');
 
-  const res: ApiResponse<{ resource: { selector: SerializedSelector; key: string } }> = {
+  const res: ApiResponse<{ resource: { key: string } }> = {
     data: {
       resource: {
-        selector: resource.toJSON(),
         key: resource.key,
       },
     },

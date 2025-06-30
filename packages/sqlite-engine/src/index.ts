@@ -1,6 +1,5 @@
 export * from '@/lib/index';
 
-import { Index } from '@/lib/index';
 import {
   EngineStartEvent,
   EngineStopEvent,
@@ -10,13 +9,15 @@ import {
   type Logger,
   Operation,
   type Resource,
-  SQLITE_FIXTURE,
   Selector,
   type SelectorInput,
+  SQLITE_FIXTURE,
   type Storage,
-  type Trace,
   serializeError,
+  type Trace,
 } from '@sqlite-engine/sdk';
+import { formatDuration } from '@sqlite-engine/sdk/format';
+import { Index } from '@/lib/index';
 
 export { Selector, type SelectorInput } from '@sqlite-engine/sdk';
 
@@ -186,7 +187,7 @@ export class Engine {
         await this.index?.start({ trace });
 
         this.logger?.info(
-          `[${Engine.name}] [${operation.duration.toFixed(2)}ms] instance started`,
+          `[${Engine.name}] [${formatDuration(operation.duration)}] instance started`,
           {
             labels: {
               component_name: Engine.name,
@@ -209,7 +210,7 @@ export class Engine {
         const error = err instanceof Error ? err : new Error(String(err));
 
         this.logger?.error(
-          `[${Engine.name}] [${operation.duration.toFixed(2)}ms] error starting instance: ${error.message}`,
+          `[${Engine.name}] [${formatDuration(operation.duration)}] error starting instance: ${error.message}`,
           {
             labels: {
               component_name: Engine.name,
@@ -245,9 +246,7 @@ export class Engine {
    *
    * @returns Promise resolving the `Engine` instance once it has stopped.
    */
-  public readonly stop = (opts?: {
-    trace?: Trace | null | undefined;
-  }): Promise<this> => {
+  public readonly stop = (opts?: { trace?: Trace | null | undefined }): Promise<this> => {
     if (this.stopping) return this.stopping as ReturnType<typeof this.stop>;
 
     // biome-ignore lint/suspicious/noAsyncPromiseExecutor: Negligible.
@@ -266,7 +265,7 @@ export class Engine {
         await this.storage.stop({ trace });
 
         this.logger?.info(
-          `[${Engine.name}] [${operation.duration.toFixed(2)}ms] instance stopped`,
+          `[${Engine.name}] [${formatDuration(operation.duration)}] instance stopped`,
           {
             labels: {
               component_name: Engine.name,
@@ -289,7 +288,7 @@ export class Engine {
         const error = err instanceof Error ? err : new Error(String(err));
 
         this.logger?.error(
-          `[${Engine.name}] [${operation.duration.toFixed(2)}ms] error stopping instance: ${error.message}`,
+          `[${Engine.name}] [${formatDuration(operation.duration)}] error stopping instance: ${error.message}`,
           {
             labels: {
               component_name: Engine.name,

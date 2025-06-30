@@ -1,5 +1,4 @@
 import { describe, expect, test } from 'bun:test';
-import { Index } from '@/lib/index';
 import { BunDriver } from '@sqlite-engine/bun-driver';
 import { MemoryStorage } from '@sqlite-engine/memory-storage';
 import {
@@ -9,7 +8,8 @@ import {
   Selector,
 } from '@sqlite-engine/sdk';
 import { sleep } from 'bun';
-import { ARTIFICAL_DELAY, MockStorage } from '~/tests/utils';
+import { Index } from '@/lib/index';
+import { ARTIFICIAL_DELAY, MockStorage } from '../../tests/lib/utils.ts';
 
 describe('index.index()', () => {
   test('index the configured storage instance', async () => {
@@ -22,12 +22,12 @@ describe('index.index()', () => {
       events,
     });
 
-    const log = new Array<IndexCompleteEvent>();
+    const log: Array<IndexCompleteEvent> = [];
     events.on(IndexCompleteEvent.type, (event) => log.push(event));
 
     await index.start();
 
-    await sleep(ARTIFICAL_DELAY);
+    await sleep(ARTIFICIAL_DELAY);
 
     expect(storage.invocations.get.shift()).toEqual([
       expect.any(Selector),

@@ -1,9 +1,9 @@
-import { type ApiResponse, auth } from '@/index';
-import { factory } from '@/lib/factory';
-import { resource } from '@/lib/middleware/lib/resource';
 import { type Query, QuerySchema, RequestError } from '@sqlite-engine/sdk';
 import { endTime, startTime } from 'hono/timing';
 import { z } from 'zod';
+import { type ApiResponse, auth } from '@/index';
+import { factory } from '@/lib/factory';
+import { resource } from '@/lib/middleware/lib/resource';
 
 export const QueryResource = factory.createHandlers(
   resource(),

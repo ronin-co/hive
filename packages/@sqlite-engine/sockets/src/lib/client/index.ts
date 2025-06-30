@@ -1,21 +1,21 @@
 import { EventEmitter } from 'node:events';
-import { Channel } from '@/lib/client/lib/channel';
-import type { WebSocketClientEventMap } from '@/lib/client/lib/events';
-import { HandshakeRequestMessage, PongMessage } from '@/lib/client/lib/messages';
-import type { Message } from '@/lib/message';
-import {
-  HandshakeResponseMessage,
-  type SerializedHandshakeResponseMessage,
-  type SerializedServerMessage,
-  ServerEnvelopeMessage,
-} from '@/lib/server/lib/messages';
-import { PingMessage } from '@/lib/server/lib/messages';
 import {
   type Credentials,
   type Logger,
   NetworkError,
   serializeError,
 } from '@sqlite-engine/sdk';
+import { Channel } from '@/lib/client/lib/channel';
+import type { WebSocketClientEventMap } from '@/lib/client/lib/events';
+import { HandshakeRequestMessage, PongMessage } from '@/lib/client/lib/messages';
+import type { Message } from '@/lib/message';
+import {
+  HandshakeResponseMessage,
+  PingMessage,
+  type SerializedHandshakeResponseMessage,
+  type SerializedServerMessage,
+  ServerEnvelopeMessage,
+} from '@/lib/server/lib/messages';
 
 export type WebSocketClientConnectionMetadata = {
   /**

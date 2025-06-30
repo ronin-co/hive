@@ -1,8 +1,8 @@
+import type { ByteStream } from '@sqlite-engine/streams';
 import type { Trace } from '@/lib/operation';
 import type { Query, Row, StatementResult } from '@/lib/query';
 import type { Resource } from '@/lib/resource';
 import type { Selector } from '@/lib/selector';
-import type { ByteStream } from '@sqlite-engine/streams';
 
 export type DatabaseFilter = {
   type: 'database';
@@ -43,9 +43,7 @@ export abstract class Storage {
    *
    * @emits `StorageStartEvent` when the `Storage` instance has started.
    */
-  public abstract start(opts?: {
-    trace?: Trace | null | undefined;
-  }): Promise<this>;
+  public abstract start(opts?: { trace?: Trace | null | undefined }): Promise<this>;
 
   /**
    * Stop the `Storage` instance.
@@ -58,9 +56,7 @@ export abstract class Storage {
    *
    * @emits `StorageStopEvent` when the `Storage` instance has stopped.
    */
-  public abstract stop(opts?: {
-    trace?: Trace | null | undefined;
-  }): Promise<this>;
+  public abstract stop(opts?: { trace?: Trace | null | undefined }): Promise<this>;
 
   /**
    * Create a new `Resource` with the provided contents.

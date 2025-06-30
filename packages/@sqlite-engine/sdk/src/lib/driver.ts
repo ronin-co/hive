@@ -14,9 +14,7 @@ export abstract class Driver {
    *
    * @throws `Error` if an error prevents the `Driver` from starting.
    */
-  public abstract start(opts?: {
-    trace?: Trace | null | undefined;
-  }): Promise<Driver>;
+  public abstract start(opts?: { trace?: Trace | null | undefined }): Promise<Driver>;
 
   /**
    * Stop the `Driver` instance and clean up any resources it is managing.
@@ -27,9 +25,7 @@ export abstract class Driver {
    *
    * @throws `Error` if an error prevents the `Driver` from stopping.
    */
-  public abstract stop(opts?: {
-    trace?: Trace | null | undefined;
-  }): Promise<Driver>;
+  public abstract stop(opts?: { trace?: Trace | null | undefined }): Promise<Driver>;
 
   /**
    * Open a `Connection` for an SQLite Database.

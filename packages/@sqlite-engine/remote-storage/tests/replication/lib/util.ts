@@ -1,4 +1,3 @@
-import { RemoteStorage } from '@/index';
 import { BunDriver } from '@sqlite-engine/bun-driver';
 import { MemoryStorage } from '@sqlite-engine/memory-storage';
 import { EventEmitter, type EventMap, type Selector } from '@sqlite-engine/sdk';
@@ -6,6 +5,7 @@ import { Server } from '@sqlite-engine/server';
 import { byteStreamToBinary } from '@sqlite-engine/streams';
 import getPort from 'get-port';
 import { Engine } from 'sqlite-engine';
+import { RemoteStorage } from '@/index';
 
 export const ARTIFICIAL_DELAY = 'GITHUB_ACTIONS' in process.env ? 50 : 10;
 

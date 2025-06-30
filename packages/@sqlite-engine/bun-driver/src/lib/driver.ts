@@ -1,5 +1,4 @@
 import { exists } from 'node:fs/promises';
-import { BunDatabaseConnection } from '@/lib/connection';
 import {
   Driver,
   type Logger,
@@ -8,6 +7,7 @@ import {
   type Trace,
 } from '@sqlite-engine/sdk';
 import { formatDuration } from '@sqlite-engine/sdk/format';
+import { BunDatabaseConnection } from '@/lib/connection';
 
 type BunDriverConfig = {
   /**
@@ -42,7 +42,7 @@ export class BunDriver extends Driver {
     super();
 
     this.logger = config?.logger ?? null;
-    this.provision = config?.provision ?? new Array<Statement>();
+    this.provision = config?.provision ?? ([] as Array<Statement>);
   }
 
   public readonly start = (opts?: {

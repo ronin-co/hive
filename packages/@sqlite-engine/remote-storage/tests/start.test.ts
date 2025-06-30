@@ -1,5 +1,4 @@
 import { describe, expect, test } from 'bun:test';
-import { RemoteStorage } from '@/index';
 import { StaticCredentials, StaticValidator } from '@sqlite-engine/auth';
 import { BunDriver } from '@sqlite-engine/bun-driver';
 import { MemoryStorage } from '@sqlite-engine/memory-storage';
@@ -7,6 +6,7 @@ import { InvalidCredentialsError, MissingCredentialsError } from '@sqlite-engine
 import { Server } from '@sqlite-engine/server';
 import getPort from 'get-port';
 import { Engine } from 'sqlite-engine';
+import { RemoteStorage } from '@/index';
 
 describe('RemoteStorage', () => {
   test('start()', async () => {
@@ -108,7 +108,7 @@ describe('RemoteStorage', () => {
     }
   });
 
-  // biome-ignore lint/suspicious/noSkippedTests: TODO: Implement with auth.
+  // TODO (@juriadams): Implement with auth.
   test.skip('start() (missing credentials)', async () => {
     // Setup -----------------------------------------------------------------
     const port = await getPort();
@@ -160,7 +160,7 @@ describe('RemoteStorage', () => {
     }
   });
 
-  // biome-ignore lint/suspicious/noSkippedTests: TODO: Implement with auth.
+  // TODO (@juriadams): Implement with auth.
   test.skip('start() (invalid credentials)', async () => {
     // Setup -----------------------------------------------------------------
     const port = await getPort();

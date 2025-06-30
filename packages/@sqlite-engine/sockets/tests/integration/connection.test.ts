@@ -1,11 +1,11 @@
 import { describe, expect, test } from 'bun:test';
+import { serve, sleep } from 'bun';
+import getPort from 'get-port';
 import {
   WebSocketClient,
   type WebSocketClientConnectionMetadata,
   WebSocketServer,
 } from '@/index';
-import { serve, sleep } from 'bun';
-import getPort from 'get-port';
 import { ARTIFICIAL_DELAY } from './lib/utils.ts';
 
 interface ClientSampleMessage {
@@ -43,7 +43,7 @@ describe('connection', () => {
       url: `ws://localhost:${port}`,
     });
 
-    const events = new Array<unknown>();
+    const events: Array<unknown> = [];
     wsClient.on('internal:handshake', (event) => events.push(event));
 
     // Test ------------------------------------------------------------------
@@ -113,11 +113,11 @@ describe('connection', () => {
       url: `ws://localhost:${port}`,
     });
 
-    const connectionEvents = new Array<'open' | 'close'>();
+    const connectionEvents: Array<'open' | 'close'> = [];
     wsClient.on('internal:open', () => connectionEvents.push('open'));
     wsClient.on('internal:close', () => connectionEvents.push('close'));
 
-    const handshakeEvents = new Array<unknown>();
+    const handshakeEvents: Array<unknown> = [];
     wsClient.on('internal:handshake', (event) => handshakeEvents.push(event));
 
     // Test ------------------------------------------------------------------

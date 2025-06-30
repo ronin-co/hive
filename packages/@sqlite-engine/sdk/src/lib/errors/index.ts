@@ -1,3 +1,4 @@
+import { z } from 'zod';
 import {
   ExpiredCredentialsError,
   InvalidCredentialsError,
@@ -15,7 +16,6 @@ import {
   ResourceNotFoundError,
 } from '@/lib/errors/lib/resource';
 import { InvalidBinaryContentsError } from '@/lib/errors/lib/sqlite';
-import { z } from 'zod';
 
 export * from '@/lib/errors/lib/auth';
 export * from '@/lib/errors/lib/feature';

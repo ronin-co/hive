@@ -1,4 +1,4 @@
-import { type LogPayload, Logger, type Trace } from '@sqlite-engine/sdk';
+import { Logger, type LogPayload, type Trace } from '@sqlite-engine/sdk';
 
 export class SplitLogger extends Logger {
   private readonly loggers: Array<Logger>;

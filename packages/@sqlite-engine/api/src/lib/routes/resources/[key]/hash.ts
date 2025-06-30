@@ -1,7 +1,7 @@
+import { endTime, startTime } from 'hono/timing';
 import { type ApiResponse, auth } from '@/index';
 import { factory } from '@/lib/factory';
 import { resource } from '@/lib/middleware/lib/resource';
-import { endTime, startTime } from 'hono/timing';
 
 /**
  * Endpoint for retrieving the hash of a Resource.

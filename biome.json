@@ -1,8 +1,14 @@
 {
-  "$schema": "https://biomejs.dev/schemas/1.9.4/schema.json",
+  "$schema": "https://biomejs.dev/schemas/2.0.6/schema.json",
   "files": {
-    "include": ["./**/*.ts", "./**/*.json"],
-    "ignore": ["node_modules/", "dist/"]
+    "includes": [
+      "**/*.ts",
+      "**/*.tsx",
+      "**/*.json",
+      "!**/node_modules/**",
+      "!**/dist/**",
+      "!**/.turbo/**"
+    ]
   },
   "formatter": {
     "enabled": true,
@@ -12,9 +18,7 @@
     "lineEnding": "lf",
     "lineWidth": 90
   },
-  "organizeImports": {
-    "enabled": true
-  },
+  "assist": { "actions": { "source": { "organizeImports": "on" } } },
   "vcs": {
     "clientKind": "git",
     "defaultBranch": "main",
@@ -42,40 +46,27 @@
     "enabled": true,
     "rules": {
       "recommended": true,
-      "a11y": {
-        "all": true
-      },
+      "a11y": {},
       "complexity": {
-        "all": true,
         "useOptionalChain": "off"
       },
       "correctness": {
-        "all": true,
         "noUnusedImports": "warn",
         "noUnusedVariables": "warn",
         "noUndeclaredDependencies": "off",
         "noNodejsModules": "off"
       },
       "nursery": {
-        "all": true,
         "useSortedClasses": "warn",
-        "useConsistentMemberAccessibility": "off",
-        "noNestedTernary": "off",
         "noSecrets": "off",
-        "useExplicitType": "off",
-        "noProcessEnv": "off",
-        "useImportRestrictions": "off"
+        "useExplicitType": "off"
       },
       "performance": {
-        "all": true,
         "noBarrelFile": "off",
         "noReExportAll": "off"
       },
-      "security": {
-        "all": true
-      },
+      "security": {},
       "style": {
-        "all": true,
         "noDefaultExport": "off",
         "useBlockStatements": "off",
         "noNonNullAssertion": "off",
@@ -87,10 +78,22 @@
         },
         "useFilenamingConvention": "off",
         "useNamingConvention": "off",
-        "useShorthandArrayType": "off"
+        "noParameterAssign": "error",
+        "useAsConstAssertion": "error",
+        "useDefaultParameterLast": "error",
+        "useEnumInitializers": "error",
+        "useSelfClosingElements": "error",
+        "useSingleVarDeclarator": "error",
+        "noUnusedTemplateLiteral": "error",
+        "useNumberNamespace": "error",
+        "noInferrableTypes": "error",
+        "noUselessElse": "error",
+        "useConsistentMemberAccessibility": "off",
+        "noNestedTernary": "off",
+        "noProcessEnv": "off",
+        "useArrayLiterals": "off"
       },
       "suspicious": {
-        "all": true,
         "noConsole": "off"
       }
     }

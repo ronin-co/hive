@@ -1,9 +1,9 @@
 import { describe, expect, test } from 'bun:test';
 import { rm } from 'node:fs/promises';
 import { resolve } from 'node:path';
-import { DiskStorage } from '@/index';
 import { BunDriver } from '@sqlite-engine/bun-driver';
-import { Resource, SQLITE_FIXTURE, Selector } from '@sqlite-engine/sdk';
+import { Resource, Selector, SQLITE_FIXTURE } from '@sqlite-engine/sdk';
+import { DiskStorage } from '@/index';
 
 describe('DiskStorage', () => {
   test('free(Selector)', async () => {

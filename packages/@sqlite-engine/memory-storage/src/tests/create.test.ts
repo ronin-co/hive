@@ -1,14 +1,14 @@
 import { describe, expect, test } from 'bun:test';
-import { MemoryStorage } from '@/index';
 import { BunDriver } from '@sqlite-engine/bun-driver';
 import {
   Resource,
   ResourceExistsError,
   ResourceNotFoundError,
-  SQLITE_FIXTURE,
   Selector,
+  SQLITE_FIXTURE,
 } from '@sqlite-engine/sdk';
 import { binaryToByteStream, byteStreamToBinary } from '@sqlite-engine/streams';
+import { MemoryStorage } from '@/index';
 
 describe('MemoryStorage', () => {
   test('create(Selector, ByteStream)', async () => {

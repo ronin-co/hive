@@ -1,14 +1,14 @@
+import { type Logger, Operation, serializeError, type Trace } from '@sqlite-engine/sdk';
+import { formatBytes, formatDuration } from '@sqlite-engine/sdk/format';
+import { ByteStream, trackProgress } from '@sqlite-engine/streams';
+import { AwsClient } from 'aws4fetch';
+import { XMLParser } from 'fast-xml-parser';
 import { BucketNotAccessibleError, BucketNotFoundError } from '@/lib/client/lib/bucket';
 import {
   ObjectNotAccessibleError,
   ObjectNotFoundError,
   type ObjectSelector,
 } from '@/lib/client/lib/object';
-import { type Logger, Operation, type Trace, serializeError } from '@sqlite-engine/sdk';
-import { formatBytes, formatDuration } from '@sqlite-engine/sdk/format';
-import { ByteStream, trackProgress } from '@sqlite-engine/streams';
-import { AwsClient } from 'aws4fetch';
-import { XMLParser } from 'fast-xml-parser';
 
 export * from '@/lib/client/lib/bucket';
 export * from '@/lib/client/lib/object';
@@ -227,7 +227,6 @@ export class S3Client {
     prefix: string | null,
     delimiter: string | null,
     opts?: { trace?: Trace | null | undefined },
-    // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: Negligible.
   ): Promise<Array<string>> => {
     const trace = opts?.trace ?? crypto.randomUUID();
     const operation = new Operation({ trace });

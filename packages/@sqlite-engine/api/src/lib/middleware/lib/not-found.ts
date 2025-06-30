@@ -1,5 +1,5 @@
-import type { Bindings, Variables } from '@/lib/factory';
 import type { Context } from 'hono';
+import type { Bindings, Variables } from '@/lib/factory';
 
 export const NotFoundHandler = (
   c: Context<{ Bindings: Bindings; Variables: Variables }>,

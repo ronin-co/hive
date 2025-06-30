@@ -4,6 +4,7 @@ import {
   ErrorEvent,
   type EventEmitter,
   type EventMap,
+  isWrite,
   type Logger,
   NetworkError,
   Operation,
@@ -33,9 +34,8 @@ import {
   StorageListEvent,
   StorageStartEvent,
   StorageStopEvent,
-  type Trace,
-  isWrite,
   serializeError,
+  type Trace,
 } from '@sqlite-engine/sdk';
 import { formatDuration } from '@sqlite-engine/sdk/format';
 import { WebSocketClient } from '@sqlite-engine/sockets';
@@ -1180,7 +1180,6 @@ export class RemoteStorage extends Storage {
     return contents;
   }
 
-  // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: Negligible.
   public async setContents(
     selector: Selector | Resource,
     contents: ByteStream | Uint8Array | Selector | Resource,
@@ -1485,7 +1484,6 @@ export class RemoteStorage extends Storage {
     );
   }
 
-  // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: Negligible.
   public async query<T extends Array<Row>>(
     selector: Selector | Resource,
     query: Query,

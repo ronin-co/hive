@@ -1,6 +1,6 @@
-import { factory } from '@/lib/factory';
 import { Operation } from '@sqlite-engine/sdk';
 import { formatDuration } from '@sqlite-engine/sdk/format';
+import { factory } from '@/lib/factory';
 
 /**
  * Middleware used to log basic information about a request.

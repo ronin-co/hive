@@ -1,6 +1,6 @@
+import type { ByteStream } from '@sqlite-engine/streams';
 import type { Trace } from '@/lib/operation';
 import type { Query, Row, StatementResult } from '@/lib/query';
-import type { ByteStream } from '@sqlite-engine/streams';
 
 /**
  * A `Connection` wraps a runtime-specific implementation of an open

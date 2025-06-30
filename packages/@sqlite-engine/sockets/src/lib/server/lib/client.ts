@@ -1,9 +1,9 @@
 import { EventEmitter } from 'node:events';
+import type { Logger } from '@sqlite-engine/sdk';
+import type { ServerWebSocket } from 'bun';
 import type { WebSocketClientConnectionMetadata } from '@/lib/client';
 import type { Message } from '@/lib/message';
 import { PingMessage } from '@/lib/server/lib/messages';
-import type { Logger } from '@sqlite-engine/sdk';
-import type { ServerWebSocket } from 'bun';
 
 export type ClientConfig = {
   /**

@@ -26,19 +26,19 @@ export class MockStorage extends Storage {
    * invoked with.
    */
   public readonly invocations = {
-    start: new Array<Parameters<Storage['start']>>(),
-    stop: new Array<Parameters<Storage['stop']>>(),
-    create: new Array<Parameters<Storage['create']>>(),
-    list: new Array<Parameters<Storage['list']>>(),
-    has: new Array<Parameters<Storage['has']>>(),
-    get: new Array<Parameters<Storage['get']>>(),
-    getSize: new Array<Parameters<Storage['getSize']>>(),
-    getHash: new Array<Parameters<Storage['getHash']>>(),
-    getContents: new Array<Parameters<Storage['getContents']>>(),
-    setContents: new Array<Parameters<Storage['setContents']>>(),
-    query: new Array<Parameters<Storage['query']>>(),
-    free: new Array<Parameters<Storage['free']>>(),
-    delete: new Array<Parameters<Storage['delete']>>(),
+    start: [] as Array<Parameters<Storage['start']>>,
+    stop: [] as Array<Parameters<Storage['stop']>>,
+    create: [] as Array<Parameters<Storage['create']>>,
+    list: [] as Array<Parameters<Storage['list']>>,
+    has: [] as Array<Parameters<Storage['has']>>,
+    get: [] as Array<Parameters<Storage['get']>>,
+    getSize: [] as Array<Parameters<Storage['getSize']>>,
+    getHash: [] as Array<Parameters<Storage['getHash']>>,
+    getContents: [] as Array<Parameters<Storage['getContents']>>,
+    setContents: [] as Array<Parameters<Storage['setContents']>>,
+    query: [] as Array<Parameters<Storage['query']>>,
+    free: [] as Array<Parameters<Storage['free']>>,
+    delete: [] as Array<Parameters<Storage['delete']>>,
   };
 
   public get totalInvocations() {

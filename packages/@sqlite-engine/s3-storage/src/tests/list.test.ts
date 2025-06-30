@@ -1,15 +1,15 @@
 import { describe, expect, test } from 'bun:test';
-import { S3Storage } from '@/index';
 import { BunDriver } from '@sqlite-engine/bun-driver';
 import { MemoryStorage } from '@sqlite-engine/memory-storage';
 import {
   Resource,
   ResourceNotFoundError,
-  SQLITE_FIXTURE,
   Selector,
+  SQLITE_FIXTURE,
 } from '@sqlite-engine/sdk';
 import { XMLBuilder } from 'fast-xml-parser';
 import mock from 'fetch-mock';
+import { S3Storage } from '@/index';
 
 const MOCK_S3_STORAGE = {
   host: 'https://s3.acme.co/state',

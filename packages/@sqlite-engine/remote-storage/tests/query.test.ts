@@ -1,5 +1,4 @@
 import { describe, expect, test } from 'bun:test';
-import { RemoteStorage } from '@/index';
 import { BunDriver } from '@sqlite-engine/bun-driver';
 import { MemoryStorage } from '@sqlite-engine/memory-storage';
 import { Resource, ResourceNotFoundError, SQLITE_FIXTURE } from '@sqlite-engine/sdk';
@@ -8,6 +7,7 @@ import { byteStreamToBinary } from '@sqlite-engine/streams';
 import { sleep } from 'bun';
 import getPort from 'get-port';
 import { Engine, Selector } from 'sqlite-engine';
+import { RemoteStorage } from '@/index';
 import { ARTIFICIAL_DELAY } from './replication/lib/util.ts';
 
 describe('RemoteStorage', () => {

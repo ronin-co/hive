@@ -1,4 +1,10 @@
 import { EventEmitter } from 'node:events';
+import {
+  type Credentials,
+  deserializeError,
+  ENGINE_ERRORS,
+  NetworkError,
+} from '@sqlite-engine/sdk';
 import type { WebSocketClient } from '@/lib/client';
 import {
   ClientEnvelopeMessage,
@@ -7,12 +13,6 @@ import {
 } from '@/lib/client/lib/messages';
 import type { Message } from '@/lib/message';
 import type { SerializedServerMessage } from '@/lib/server/lib/messages';
-import {
-  type Credentials,
-  ENGINE_ERRORS,
-  NetworkError,
-  deserializeError,
-} from '@sqlite-engine/sdk';
 
 export interface ChannelConfig<TPayloadSend, TPayloadReceive> {
   /**
@@ -159,7 +159,6 @@ export class Channel<TPayloadSend = unknown, TPayloadReceive = unknown> {
    *
    * @returns Promise resolving the `Channel`.
    */
-  // biome-ignore lint/suspicious/useAwait: Convenience.
   public readonly leave = async (): Promise<Channel<TPayloadSend, TPayloadReceive>> => {
     // If the `Channel` is not active, return.
     if (!this.active) return this;

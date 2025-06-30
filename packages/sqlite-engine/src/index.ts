@@ -1,6 +1,5 @@
 export * from '@/lib/index';
 
-import { Index } from '@/lib/index';
 import {
   EngineStartEvent,
   EngineStopEvent,
@@ -10,14 +9,15 @@ import {
   type Logger,
   Operation,
   type Resource,
-  SQLITE_FIXTURE,
   Selector,
   type SelectorInput,
+  SQLITE_FIXTURE,
   type Storage,
-  type Trace,
   serializeError,
+  type Trace,
 } from '@sqlite-engine/sdk';
 import { formatDuration } from '@sqlite-engine/sdk/format';
+import { Index } from '@/lib/index';
 
 export { Selector, type SelectorInput } from '@sqlite-engine/sdk';
 
@@ -246,9 +246,7 @@ export class Engine {
    *
    * @returns Promise resolving the `Engine` instance once it has stopped.
    */
-  public readonly stop = (opts?: {
-    trace?: Trace | null | undefined;
-  }): Promise<this> => {
+  public readonly stop = (opts?: { trace?: Trace | null | undefined }): Promise<this> => {
     if (this.stopping) return this.stopping as ReturnType<typeof this.stop>;
 
     // biome-ignore lint/suspicious/noAsyncPromiseExecutor: Negligible.

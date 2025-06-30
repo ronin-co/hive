@@ -81,9 +81,7 @@ export class MemoryStorage extends Storage {
     this.storage = new Map<string, Connection>();
   }
 
-  public start(opts?: {
-    trace?: Trace | null | undefined;
-  }): Promise<this> {
+  public start(opts?: { trace?: Trace | null | undefined }): Promise<this> {
     const trace = opts?.trace ?? crypto.randomUUID();
     const operation = new Operation({
       type: StorageStartEvent.type,
@@ -112,9 +110,7 @@ export class MemoryStorage extends Storage {
     return Promise.resolve(this);
   }
 
-  public async stop(opts?: {
-    trace?: Trace | null | undefined;
-  }): Promise<this> {
+  public async stop(opts?: { trace?: Trace | null | undefined }): Promise<this> {
     const trace = opts?.trace ?? crypto.randomUUID();
     const operation = new Operation({
       type: StorageStopEvent.type,
@@ -222,7 +218,7 @@ export class MemoryStorage extends Storage {
   }): Promise<Array<Selector>> {
     const trace = opts?.trace ?? crypto.randomUUID();
 
-    const results = new Array<Selector>();
+    const results: Array<Selector> = [];
 
     const parent =
       opts?.parent instanceof Resource ? opts?.parent.selector : opts?.parent;
@@ -250,7 +246,6 @@ export class MemoryStorage extends Storage {
     return results;
   }
 
-  // biome-ignore lint/suspicious/useAwait: Intentional.
   public async has(
     selector: Selector | Resource,
     opts?: {
@@ -291,7 +286,6 @@ export class MemoryStorage extends Storage {
     return res;
   }
 
-  // biome-ignore lint/suspicious/useAwait: Intentional.
   public async get(
     selector: Selector | Resource,
     opts?: {
@@ -559,7 +553,6 @@ export class MemoryStorage extends Storage {
     return result as StatementResult<T>;
   }
 
-  // biome-ignore lint/suspicious/useAwait: Intentional.
   public async free(
     selector: Selector | Resource,
     opts?: {

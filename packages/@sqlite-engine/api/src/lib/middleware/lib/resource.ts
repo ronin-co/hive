@@ -1,5 +1,5 @@
-import { factory } from '@/lib/factory';
 import { Selector } from '@sqlite-engine/sdk';
+import { factory } from '@/lib/factory';
 
 /**
  * Middleware to use for extracting a `Selector` from a `key` contained in the

@@ -303,7 +303,6 @@ export class S3Storage extends Storage {
           metadata: {
             trace_id: trace,
             s3_host: this.client.host,
-            s3_bucket: this.client.bucket,
             s3_object: key,
           },
         },
@@ -347,7 +346,6 @@ export class S3Storage extends Storage {
                   metadata: {
                     trace_id: trace,
                     s3_host: this.client.host,
-                    s3_bucket: this.client.bucket,
                     s3_object: `${selector.path}/db.sqlite`,
                   },
                 },
@@ -388,7 +386,6 @@ export class S3Storage extends Storage {
             metadata: {
               trace_id: trace,
               s3_host: this.client.host,
-              s3_bucket: this.client.bucket,
             },
           },
         );
@@ -422,7 +419,6 @@ export class S3Storage extends Storage {
         metadata: {
           trace_id: trace,
           s3_host: this.client.host,
-          s3_bucket: this.client.bucket,
         },
       },
     );
@@ -463,7 +459,6 @@ export class S3Storage extends Storage {
         metadata: {
           trace_id: trace,
           s3_host: this.client.host,
-          s3_bucket: this.client.bucket,
         },
       },
     );
@@ -699,7 +694,6 @@ export class S3Storage extends Storage {
         metadata: {
           trace_id: trace,
           s3_host: this.client.host,
-          s3_bucket: this.client.bucket,
         },
       },
     );
@@ -1131,6 +1125,7 @@ export class S3Storage extends Storage {
         metadata: {
           trace_id: trace,
           s3_host: this.client.host,
+          s3_object: `${selector.path}/db.sqlite`,
         },
       },
     );

@@ -1,0 +1,85 @@
+---
+title: "Memory Storage"
+description: "For testing, development and scripts."
+---
+
+Learn how to use the `MemoryStorage` class to manage Resource state in memory.
+
+<Steps>
+  <Step title="Install Dependencies">
+    The `MemoryStorage` class is exported by the `@sqlite-engine/memory-storage` package and requires a [Driver](/docs/concepts/drivers) to function since it has to manage state locally.
+
+    ```bash {3}
+    bun add sqlite-engine \
+      @sqlite-engine/bun-driver \
+      @sqlite-engine/memory-storage
+    ```
+
+    <Tip>
+      `@sqlite-engine/bun-driver` can be replaced with any other [Driver](/docs/concepts/drivers) implementation.
+    </Tip>
+  </Step>
+
+  <Step title="Minimal Configuration">
+    The most minimal configuration requires only a [Driver](/docs/concepts/drivers).
+
+    ```ts
+    import { BunDriver } from '@sqlite-engine/bun-driver';
+    import { MemoryStorage } from '@sqlite-engine/memory-storage';
+    import { Engine } from 'sqlite-engine';
+
+    const engine = new Engine({
+      storage: new MemoryStorage({
+        driver: new BunDriver(),
+      }),
+    });
+    ```
+  </Step>
+
+  <Step title="Advanced Configuration">
+    A [Logger](/docs/concepts/logging) can be passed to the `MemoryStorage` instance to collect internal logs.
+
+    ```ts {6,11}
+    import { BunDriver } from '@sqlite-engine/bun-driver';
+    import { MemoryStorage } from '@sqlite-engine/memory-storage';
+    import { ConsoleLogger } from '@sqlite-engine/console-logger';
+    import { Engine } from 'sqlite-engine';
+
+    const logger = new ConsoleLogger();
+
+    const engine = new Engine({
+      storage: new MemoryStorage({
+        driver: new BunDriver(),
+        logger,
+      }),
+    });
+    ```
+
+    Additionally, if another component needs to be notified of events emitted by the `Storage` instance, you can forward the `Engine`s internal `events` property to the `MemoryStorage` instance.
+
+    ```ts {10,13,19}
+    import { BunDriver } from '@sqlite-engine/bun-driver';
+    import { ConsoleLogger } from '@sqlite-engine/console-logger';
+    import { MemoryStorage } from '@sqlite-engine/memory-storage';
+    import { Server } from '@sqlite-engine/server';
+    import { Engine } from 'sqlite-engine';
+
+    const logger = new ConsoleLogger();
+
+    const engine = new Engine({
+      storage: ({ events }) => new MemoryStorage({
+        driver: new BunDriver(),
+        logger,
+        events,
+      }),
+    });
+
+    const server = new Server({
+      storage: engine.storage,
+      events: engine.events,
+    });
+
+    server.start();
+    ```
+  </Step>
+</Steps>

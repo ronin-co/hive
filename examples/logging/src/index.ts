@@ -16,17 +16,17 @@ const engine = new Engine({
   logger,
   storage: new MemoryStorage({
     logger,
-    driver: new BunDriver({
-      logger,
-    }),
+    driver: new BunDriver(),
   }),
 });
 
-await engine.create({ type: 'database', id: crypto.randomUUID() });
-
-process.on('SIGINT', async () => {
-  await engine.stop();
-  await logger.stop();
-
-  process.exit(0);
+const db = await engine.create({
+  type: 'database',
+  id: 'my-database',
 });
+
+await db.query({
+  statements: ['SELECT 1;'],
+});
+
+await db.getHash();

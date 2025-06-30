@@ -1,0 +1,41 @@
+---
+title: "Introduction"
+---
+
+The `sqlite-engine` library offers a modular toolkit for managing and replicating SQLite databases at scale.
+
+- **Engine** – A single interface for managing state both locally and remotely.
+- **Resource Index** – Accelerate Resource lookups from slow third party storage.
+- **Storage Adapters** – Out of the box support for in-memory, file system and S3 storage.
+- **Drivers** – Interface with SQLite directly from different JavaScript runtimes.
+- **Snapshots** – Periodically snapshot Databases and restore them instantly.
+- **Branches** – Instantly create and merge Branches for development and testing.
+- **API, Server & Client** – Serve a lightweight restful API for remote access, control local and remote instances through the same `Engine` interface.
+- **Replication** – Efficiently handle the replication of multiple Resources through a single multiplexed WebSocket connection.
+- **Authentication & Authorization** – Enforce request authentication and validate access to specific Resources.
+- **Tracing & Metrics** – Easily trace requests across instances and collect various performance metrics.
+- **Event System** – Strongly-typed lifecycle and mutation events allowing to react to changes to Resources and their state.
+
+## Get Started
+
+<CardGroup cols={2}>
+  <Card icon="rabbit-running" title="Quickstart" href="/docs/quickstart">
+    A simple introduction to the library.
+  </Card>
+
+  <Card icon="folder-closed" title="Examples" href="/docs/examples">
+    Explore a variety of practical examples.
+  </Card>
+</CardGroup>
+
+## Frequently Accessed
+
+<CardGroup cols={2}>
+  <Card icon="book-open" title="Persisting State" href="/docs/concepts/storage">
+    Learn how to persist state using different Storage implementations.
+  </Card>
+
+  <Card icon="book-open" title="Replication" href="/docs/concepts/replication">
+    Learn how to replicate state across multiple instances.
+  </Card>
+</CardGroup>

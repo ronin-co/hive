@@ -19,13 +19,3 @@ export class ResourceExistsError extends Error {
     this.name = 'ResourceExistsError';
   }
 }
-
-export class ResourceNotAccessibleError extends Error {
-  static override readonly name = 'ResourceNotAccessibleError';
-
-  constructor(resource?: Selector) {
-    super(`${resource?.name ?? 'Resource'} is not accessible.`);
-
-    this.name = 'ResourceNotAccessibleError';
-  }
-}

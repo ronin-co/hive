@@ -31,13 +31,13 @@
 
 #### Logging
 
-- [`@sqlite-engine/console-logger`](/packages/console-logger/readme.md)
-- [`@sqlite-engine/loki-logger`](/packages/loki-logger/readme.md)
-- [`@sqlite-engine/split-logger`](/packages/split-logger/readme.md)
+- [`@sqlite-engine/console-logger`](/packages/@sqlite-engine/console-logger/readme.md)
+- [`@sqlite-engine/loki-logger`](/packages/@sqlite-engine/loki-logger/readme.md)
+- [`@sqlite-engine/split-logger`](/packages/@sqlite-engine/split-logger/readme.md)
 
 #### Features
 
-- [`@sqlite-engine/snapshots`](/packages/snapshots/readme.md)
+- [`@sqlite-engine/snapshots`](/packages/@sqlite-engine/snapshots/readme.md)
 
 ### Examples
 

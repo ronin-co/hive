@@ -1,0 +1,129 @@
+---
+title: "Logging"
+description: "Forward logs to multiple destinations."
+---
+
+Learn how to configure different kinds of loggers and how to forward logs to multiple destinations.
+
+<Steps>
+  <Step title="Install Dependencies">
+    In this example, we will use the `@sqlite-engine/console-logger`, `@sqlite-engine/loki-logger` and `@sqlite-engine/split-logger` packages to forward logs to both the console and a Loki instance.
+
+    ```bash {4-6}
+    bun add sqlite-engine \
+      @sqlite-engine/bun-driver \
+      @sqlite-engine/memory-storage \
+      @sqlite-engine/console-logger \
+      @sqlite-engine/loki-logger \
+      @sqlite-engine/split-logger
+    ```
+
+    <Tip>
+      `@sqlite-engine/memory-storage` and `@sqlite-engine/bun-driver` can be replaced with any other [Storage](/docs/concepts/storage) and [Driver](/docs/concepts/drivers) implementation.
+    </Tip>
+  </Step>
+
+  <Step title="Set up Engine">
+    This example uses a simple in-memory Storage to manage state.
+
+    ```ts
+    import { BunDriver } from '@sqlite-engine/bun-driver';
+    import { MemoryStorage } from '@sqlite-engine/memory-storage';
+    import { Engine } from 'sqlite-engine';
+
+    const engine = new Engine({
+      storage: new MemoryStorage({
+        driver: new BunDriver(),
+      }),
+    });
+    ```
+  </Step>
+
+  <Step title="Configure Loggers">
+    We will begin by configuring a `ConsoleLogger`, which is the most simple logger and will output logs to the console. We will then pass this logger to all components that we want to collect logs from.
+
+    ```ts {2,6,9,11}
+    import { BunDriver } from '@sqlite-engine/bun-driver';
+    import { ConsoleLogger } from '@sqlite-engine/console-logger';
+    import { MemoryStorage } from '@sqlite-engine/memory-storage';
+    import { Engine } from 'sqlite-engine';
+
+    const logger = new ConsoleLogger();
+
+    const engine = new Engine({
+      logger,
+      storage: new MemoryStorage({
+        logger,
+        driver: new BunDriver(),
+      }),
+    });
+    ```
+
+    Now, when we create a new Resource and perform some actions on it, we should see logs similar to the following in the console.
+
+    ```
+    [engine] [0.13ms] instance started {
+      trace_id: "cc35d5de-678b-4af9-846e-03d36413420d",
+    }
+    [memory-storage] [0.01ms] started memory-storage instance {
+      trace_id: "cc35d5de-678b-4af9-846e-03d36413420d",
+    }
+    [memory-storage] [0.39ms] created database `my-database` {
+      trace_id: "f110b8d3-cedf-48af-bbdd-3c1598b61f8e",
+    }
+    [memory-storage] [0.22ms] queried database `my-database` {
+      trace_id: "1974a41d-ffaa-498b-8949-edd8d61be2a4",
+    }
+    [memory-storage] [0.89ms] retrieved hash of database `my-database` {
+      trace_id: "489a65c4-e98a-4398-a009-76bcf105aed0",
+    }
+    ```
+
+    Since logging to the console is not very useful in production, we can configure a `LokiLogger`, which will forward logs to a Loki instance.
+
+    ```ts {2,5-8,11,13}
+    import { BunDriver } from '@sqlite-engine/bun-driver';
+    import { LokiLogger } from '@sqlite-engine/loki-logger';
+    import { MemoryStorage } from '@sqlite-engine/memory-storage';
+    import { Engine } from 'sqlite-engine';
+
+    const logger = new LokiLogger({
+      host: 'https://loki.acme.co',
+    });
+
+    const engine = new Engine({
+      logger,
+      storage: new MemoryStorage({
+        logger,
+        driver: new BunDriver(),
+      }),
+    });
+    ```
+
+    We can also combine multiple loggers and forward logs to multiple destinations by making use of the `SplitLogger` class. This is useful when we want to forward logs to multiple destinations, such as the console and a Loki instance.
+
+    ```ts {2-3,5,8-13,16,18}
+    import { BunDriver } from '@sqlite-engine/bun-driver';
+    import { ConsoleLogger } from '@sqlite-engine/console-logger';
+    import { LokiLogger } from '@sqlite-engine/loki-logger';
+    import { MemoryStorage } from '@sqlite-engine/memory-storage';
+    import { SplitLogger } from '@sqlite-engine/split-logger';
+    import { Engine } from 'sqlite-engine';
+
+    const logger = new SplitLogger([
+      new ConsoleLogger(),
+      new LokiLogger({
+        host: 'https://loki.acme.co',
+      }),
+    ]);
+
+    const engine = new Engine({
+      logger,
+      storage: new MemoryStorage({
+        logger,
+        driver: new BunDriver(),
+      }),
+    });
+    ```
+  </Step>
+</Steps>

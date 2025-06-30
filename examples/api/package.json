@@ -1,0 +1,31 @@
+{
+  "name": "@examples/api",
+  "private": true,
+  "module": "src/index.ts",
+  "type": "module",
+  "scripts": {
+    "start": "bun run src/index.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "bun test"
+  },
+  "dependencies": {
+    "@sqlite-engine/sdk": "workspace:*",
+    "@sqlite-engine/server": "workspace:*",
+    "@sqlite-engine/memory-storage": "workspace:*",
+    "@sqlite-engine/bun-driver": "workspace:*",
+    "@sqlite-engine/api": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/bun": "latest"
+  },
+  "peerDependencies": {
+    "typescript": "^5"
+  },
+  "exports": {
+    "./package.json": "./package.json",
+    ".": {
+      "import": "./dist/index.js",
+      "types": "./dist/index.d.ts"
+    }
+  }
+}

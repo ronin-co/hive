@@ -1,0 +1,23 @@
+---
+title: "sqlite-engine"
+---
+
+The `sqlite-engine` package is the main entrypoint for the `sqlite-engine` library. It exports the `Engine` class, which is used to orchestrate components and features.
+
+## Installation
+
+```bash
+bun add sqlite-engine
+```
+
+## Usage
+
+```ts
+import { Engine } from 'sqlite-engine';
+
+const engine = await new Engine({
+  // ...
+}).start();
+
+const db = await engine.create({ type: 'database', id: crypto.randomUUID() });
+```

@@ -10,11 +10,7 @@ import {
   StatementExecutionError,
   StatementPreparationError,
 } from '@/lib/errors/lib/query';
-import {
-  ResourceExistsError,
-  ResourceNotAccessibleError,
-  ResourceNotFoundError,
-} from '@/lib/errors/lib/resource';
+import { ResourceExistsError, ResourceNotFoundError } from '@/lib/errors/lib/resource';
 import { InvalidBinaryContentsError } from '@/lib/errors/lib/sqlite';
 
 export * from '@/lib/errors/lib/auth';
@@ -53,7 +49,6 @@ export const ENGINE_ERRORS = new Map<string, new (...args: Array<any>) => Error>
   // @/lib/errors/lib/resource
   [ResourceNotFoundError.name, ResourceNotFoundError],
   [ResourceExistsError.name, ResourceExistsError],
-  [ResourceNotAccessibleError.name, ResourceNotAccessibleError],
 
   // @/lib/errors/lib/sqlite
   [InvalidBinaryContentsError.name, InvalidBinaryContentsError],

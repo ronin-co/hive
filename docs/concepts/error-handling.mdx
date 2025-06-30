@@ -1,0 +1,123 @@
+---
+title: "Error Handling"
+---
+
+The `sqlite-engine` library is designed to be used for both simple one-off scenarios like migration scripts as well as long-running scenarios such as when running it in a server.
+
+During both scenarios, both expected and unexpected errors may occur, which the `sqlite-engine` library is prepared to handle gracefully, so that the process is not killed unexpectedly.
+
+## Synchronous Errors
+
+Synchronous errors are errors that occur during the execution of a specific operation, such as when trying to load a Resource that does not exist.
+
+```ts
+// ✅: Returns `null` if the Database does not exist.
+const db = await engine.get({ type: 'database', id: 'my-database' })
+  .catch(err => {
+    if (err instanceof ResourceNotFoundError)
+      return null;
+
+    throw err;
+  });
+```
+
+<Tip>**Rule of thumb:** If you called `await`, handle errors directly; everything else goes to `onError`.</Tip>
+
+## Asynchronous Errors
+
+Asynchronous errors are errors that occur during a background task, which is not directly related to a specific operation, such as replicating modifications or performing interval based storage synchronization.
+
+```ts
+// ✅: Succeeds.
+await db.query({
+  statements: [{
+    statement: 'INSERT INTO users (id, name) VALUES (:id, :name)',
+    parameters: {
+      id: crypto.randomUUID(),
+      name: 'John Doe',
+    },
+  }],
+});
+
+// ⚠️: `NetworkError` occurrs in the background but does not bubble up.
+```
+
+Even though the above `NetworkError` is thrown internally, it will not bubble up and cause the process to crash. Instead, the error is caught internally and handed to an optionally configured `onError` callback.
+
+```ts
+const engine = new Engine({
+  onError: (err) => {
+    console.error(err);
+  },
+  storage: ({ onError }) => new S3Storage({
+    onError,
+    driver: new BunDriver(),
+    s3: { ... },
+  }),
+});
+
+// ✅: Succeeds.
+await db.query({
+  statements: [{
+    statement: 'INSERT INTO users (id, name) VALUES (:id, :name)',
+    parameters: { id: crypto.randomUUID(), name: 'John Doe' },
+  }],
+});
+
+// ⚠️: `NetworkError` occurs and is handed to the `onError` callback.
+```
+
+## Sentry
+
+After what we just learned, integrating with Sentry is as simple as forwarding errors received through the `onError` callback to Sentry.
+
+```ts
+const sentry = Sentry.init({
+  dsn: process.env.SENTRY_DSN!,
+});
+
+const engine = new Engine({
+  onError: (err) => {
+    console.error(err);
+    sentry.captureException(err);
+  },
+  storage: ({ onError }) => new S3Storage({
+    onError,
+    driver: new BunDriver(),
+    s3: { ... },
+  }),
+});
+```
+
+## Errors
+
+A variety of predefined errors are available through the [`@sqlite-engine/sdk`](/packages/@sqlite-engine/sdk) package, which components can import and throw as needed.
+
+### Authentication
+
+- `MissingCredentialsError`: Thrown when credentials are required but not provided.
+- `InvalidCredentialsError`: Thrown when provided credentials are invalid.
+- `ExpiredCredentialsError`: Thrown when provided credentials have expired.
+
+### Features
+
+- `FeatureNotImplementedError`: Thrown when the required feature is pending implementation.
+
+### Network
+
+- `NetworkError`: Thrown when e.g. network connection is lost during replication.
+- `RequestError`: Thrown when e.g. a component receives an invalid request.
+
+### Queries
+
+- `StatementPreparationError`: Thrown when a statement could not be prepared, e.g. due to incorrect syntax.
+- `StatementExecutionError`: Thrown when a statement could not be executed, e.g. due to unique constraint violations.
+
+### Resources
+
+- `ResourceNotFoundError`: Thrown when a Resource could not be found.
+- `ResourceExistsError`: Thrown when a Resource already exists.
+
+### SQLite
+
+- `InvalidBinaryContentsError`: Thrown when the provided binary contents of a Resource are invalid.

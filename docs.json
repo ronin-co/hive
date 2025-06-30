@@ -1,0 +1,74 @@
+{
+  "$schema": "https://mintlify.com/docs.json",
+  "theme": "mint",
+  "name": "engine",
+  "colors": {
+    "primary": "#27272a",
+    "light": "#fafafa",
+    "dark": "#09090b"
+  },
+  "navigation": {
+    "anchors": [
+      {
+        "anchor": "Overview",
+        "icon": "house",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": ["docs/index", "docs/quickstart", "docs/examples"]
+          },
+          {
+            "group": "Concepts",
+            "pages": [
+              "docs/concepts/resources",
+              "docs/concepts/storage",
+              "docs/concepts/drivers",
+              "docs/concepts/transactions",
+              "docs/concepts/operations",
+              "docs/concepts/events",
+              "docs/concepts/replication",
+              "docs/concepts/error-handling",
+              "docs/concepts/graceful-shutdown"
+            ]
+          },
+          {
+            "group": "Packages",
+            "pages": ["packages/sqlite-engine/docs/index"]
+          }
+        ]
+      },
+      {
+        "anchor": "Examples",
+        "icon": "folder-closed",
+        "groups": [
+          {
+            "group": "Resources",
+            "pages": ["docs/examples/snapshots", "docs/examples/branches"]
+          },
+          {
+            "group": "Storage",
+            "pages": [
+              "docs/examples/memory-storage",
+              "docs/examples/disk-storage",
+              "docs/examples/s3-storage",
+              "docs/examples/remote-storage"
+            ]
+          },
+          {
+            "group": "Remote Access",
+            "pages": ["docs/examples/server", "docs/examples/auth"]
+          },
+          {
+            "group": "Utility",
+            "pages": ["docs/examples/logging", "docs/examples/sentry"]
+          }
+        ]
+      }
+    ]
+  },
+  "footer": {
+    "socials": {
+      "github": "https://github.com/ronin-co/engine"
+    }
+  }
+}

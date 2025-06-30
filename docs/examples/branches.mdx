@@ -1,0 +1,163 @@
+---
+title: "Branches"
+description: "Create and manage Branches."
+---
+
+Learn how to create and merge Branches of Resources.
+
+<Steps>
+  <Step title="Install Dependencies">
+    While Branches can be created manually through the `Engine.create` method, the `@sqlite-engine/branches` package provides a convenient way to create and manage Branches.
+
+    ```bash {4}
+    bun add sqlite-engine \
+      @sqlite-engine/bun-driver \
+      @sqlite-engine/memory-storage \
+      @sqlite-engine/branches
+    ```
+
+    <Tip>
+      `@sqlite-engine/memory-storage` and `@sqlite-engine/bun-driver` can be replaced with any other [Storage](/docs/concepts/storage) and [Driver](/docs/concepts/drivers) implementation.
+    </Tip>
+  </Step>
+
+  <Step title="Set up Engine">
+    This example uses a simple in-memory Storage to manage state.
+
+    ```ts
+    import { BunDriver } from '@sqlite-engine/bun-driver';
+    import { MemoryStorage } from '@sqlite-engine/memory-storage';
+    import { Engine } from 'sqlite-engine';
+
+    const engine = new Engine({
+      storage: new MemoryStorage({
+        driver: new BunDriver(),
+      }),
+    });
+    ```
+  </Step>
+
+  <Step title="Create a new Branch Manager">
+    The `BranchManager` class facilitates multiple methods to create and manage Branches conveniently.
+
+    ```ts {3,12-15}
+    import { BunDriver } from '@sqlite-engine/bun-driver';
+    import { MemoryStorage } from '@sqlite-engine/memory-storage';
+    import { BranchManager } from '@sqlite-engine/branches';
+    import { Engine } from 'sqlite-engine';
+
+    const engine = new Engine({
+      storage: new MemoryStorage({
+        driver: new BunDriver(),
+      }),
+    });
+
+    const branches = new BranchManager({
+      storage: engine.storage,
+      events: engine.events,
+    });
+    ```
+  </Step>
+
+  <Step title="Create and Manage Branches">
+    Branches can be created by passing either a `Resource` or a `Selector` instance pointing to the Resource to branch from.
+
+    ```ts {13}
+    // From `Resource`:
+    const database = await engine.create({
+      type: 'database',
+      id: 'my-database',
+    });
+
+    // From `Selector`:
+    const database = new Selector({
+      type: 'database',
+      id: 'my-database',
+    });
+
+    const branch = await branches.create(database);
+    ```
+
+    To list all Branches of a Resource, pass a `Selector` pointing to the `Resource` to list Branches of.
+
+    ```ts {13}
+    // From `Resource`:
+    const database = await engine.get({
+      type: 'database',
+      id: 'my-database',
+    });
+
+    // From `Selector`:
+    const database = new Selector({
+      type: 'database',
+      id: 'my-database',
+    });
+
+    console.log(await branches.list(database));
+    ```
+
+    To merge a Branch back into a Database, replacing the contents of the Database with the contents of its Branch, pass a `Resource` or `Selector` pointing to the `Branch` to merge and a `Resource` or `Selector` pointing to the `Database` to merge the Branch into.
+
+    ```ts {33}
+    // Source: from `Resource`:
+    const branch = await branches.get({
+      type: 'branch',
+      id: 'my-branch',
+      parent: {
+        type: 'database',
+        id: 'my-database',
+      },
+    });
+
+    // Source: from `Selector`:
+    const branch = new Selector({
+      type: 'branch',
+      id: 'my-branch',
+      parent: {
+        type: 'database',
+        id: 'my-database',
+      },
+    });
+
+    // Target: from `Resource`:
+    const database = await engine.get({
+      type: 'database',
+      id: 'my-database',
+    });
+
+    // Target: from `Selector`:
+    const database = new Selector({
+      type: 'database',
+      id: 'my-database',
+    });
+
+    await branches.merge(branch, database);
+    ```
+
+    Once a Branch is no longer needed, it can be deleted by passing a `Resource` or `Selector` pointing to the `Branch` to delete.
+
+    ```ts {21}
+    // From `Resource`:
+    const branch = await engine.get({
+      type: 'branch',
+      id: 'my-branch',
+      parent: {
+        type: 'database',
+        id: 'my-database',
+      },
+    });
+
+    // From `Selector`:
+    const branch = new Selector({
+      type: 'branch',
+      id: 'my-branch',
+      parent: {
+        type: 'database',
+        id: 'my-database',
+      },
+    });
+
+    await branches.delete(branch);
+    ```
+  </Step>
+</Steps>

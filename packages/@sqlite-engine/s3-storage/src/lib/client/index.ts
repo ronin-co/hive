@@ -248,6 +248,9 @@ export class S3Client {
           params.delete('continuation-token');
         }
 
+        const url = new URL(this.host);
+        url.search = params.toString();
+
         const res = await this.aws
           .fetch(`${this.host}?${params.toString()}`)
           .then((res) => {

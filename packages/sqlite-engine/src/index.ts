@@ -14,6 +14,7 @@ import {
   type Storage,
   serializeError,
   type Trace,
+  type Database,
 } from '@sqlite-engine/sdk';
 import { formatDuration } from '@sqlite-engine/sdk/format';
 import { Index } from '@/lib/index';

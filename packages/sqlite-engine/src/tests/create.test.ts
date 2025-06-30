@@ -1,14 +1,14 @@
 import { describe, expect, test } from 'bun:test';
-import { Engine } from '@/index';
 import { BunDriver } from '@sqlite-engine/bun-driver';
 import { MemoryStorage } from '@sqlite-engine/memory-storage';
 import {
   Database,
   ResourceExistsError,
-  SQLITE_FIXTURE,
   Selector,
+  SQLITE_FIXTURE,
   StorageCreateEvent,
 } from '@sqlite-engine/sdk';
+import { Engine } from '@/index';
 import { MockStorage } from './lib/utils.ts';
 
 describe('engine.create()', () => {
@@ -21,7 +21,7 @@ describe('engine.create()', () => {
 
     const storage = engine.storage as MockStorage;
 
-    const events = new Array<StorageCreateEvent>();
+    const events: Array<StorageCreateEvent> = [];
     engine.events.on(StorageCreateEvent.type, (event) => events.push(event));
 
     expect(storage.invocations.start.shift()).toEqual([{ trace: expect.any(String) }]);
@@ -84,7 +84,7 @@ describe('engine.create()', () => {
 
     const storage = engine.storage as MockStorage;
 
-    const events = new Array<StorageCreateEvent>();
+    const events: Array<StorageCreateEvent> = [];
     engine.events.on(StorageCreateEvent.type, (event) => events.push(event));
 
     expect(storage.invocations.start.shift()).toEqual([{ trace: expect.any(String) }]);
@@ -145,7 +145,7 @@ describe('engine.create()', () => {
 
     const storage = engine.storage as MockStorage;
 
-    const events = new Array<StorageCreateEvent>();
+    const events: Array<StorageCreateEvent> = [];
     engine.events.on(StorageCreateEvent.type, (event) => events.push(event));
 
     expect(storage.invocations.start.shift()).toEqual([{ trace: expect.any(String) }]);
@@ -206,7 +206,7 @@ describe('engine.create()', () => {
 
     const storage = engine.storage as MockStorage;
 
-    const events = new Array<StorageCreateEvent>();
+    const events: Array<StorageCreateEvent> = [];
     engine.events.on(StorageCreateEvent.type, (event) => events.push(event));
 
     expect(storage.invocations.start.shift()).toEqual([{ trace: expect.any(String) }]);

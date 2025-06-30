@@ -1,5 +1,4 @@
 import { describe, expect, test } from 'bun:test';
-import { Index } from '@/lib/index';
 import { BunDriver } from '@sqlite-engine/bun-driver';
 import { MemoryStorage } from '@sqlite-engine/memory-storage';
 import {
@@ -7,10 +6,11 @@ import {
   type EventMap,
   INDEX_DB_NAME,
   IndexStartEvent,
-  SQLITE_FIXTURE,
   Selector,
+  SQLITE_FIXTURE,
 } from '@sqlite-engine/sdk';
 import { sleep } from 'bun';
+import { Index } from '@/lib/index';
 import { ARTIFICIAL_DELAY, MockStorage } from '../../tests/lib/utils.ts';
 
 describe('index.start()', () => {
@@ -24,7 +24,7 @@ describe('index.start()', () => {
       events,
     });
 
-    const log = new Array<IndexStartEvent>();
+    const log: Array<IndexStartEvent> = [];
     events.on(IndexStartEvent.type, (event) => log.push(event));
 
     // Test --------------------------------------------------------------------
@@ -80,7 +80,7 @@ describe('index.start()', () => {
       events,
     });
 
-    const log = new Array<IndexStartEvent>();
+    const log: Array<IndexStartEvent> = [];
     events.on(IndexStartEvent.type, (event) => log.push(event));
 
     const selector = new Selector({ type: 'database', id: INDEX_DB_NAME });

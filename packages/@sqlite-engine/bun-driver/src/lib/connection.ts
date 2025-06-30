@@ -89,9 +89,8 @@ export class BunDatabaseConnection extends Connection {
   ): Promise<StatementResult<T>> => {
     const { raw, statements, transaction } = query;
 
-    const results: StatementResult<T> = new Array() as StatementResult<T>;
+    const results: StatementResult<T> = [] as StatementResult<T>;
 
-    // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: Negligible.
     return new Promise((resolve, reject) => {
       // If `raw` is set to `true`, throw a `FeatureNotImplementedError`.
       // As of December 2024, this functionality is not yet implemented

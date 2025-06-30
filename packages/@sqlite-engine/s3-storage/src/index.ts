@@ -1,10 +1,10 @@
-import { ObjectNotFoundError, S3Client, type S3ClientConfig } from '@/lib/client';
 import {
   Database,
   type Driver,
   ErrorEvent,
   type EventEmitter,
   type EventMap,
+  isWrite,
   type Logger,
   Operation,
   type Query,
@@ -29,10 +29,10 @@ import {
   StorageStartEvent,
   StorageStopEvent,
   type Trace,
-  isWrite,
 } from '@sqlite-engine/sdk';
 import { formatDuration } from '@sqlite-engine/sdk/format';
 import { ByteStream, binaryToByteStream, splitStream } from '@sqlite-engine/streams';
+import { ObjectNotFoundError, S3Client, type S3ClientConfig } from '@/lib/client';
 
 export type S3StorageConfig = {
   /**
@@ -76,12 +76,7 @@ export type S3StorageConfig = {
    * });
    * ```
    */
-  cache:
-    | Storage
-    | ((props: {
-        logger: Logger | null;
-        driver: Driver;
-      }) => Storage);
+  cache: Storage | ((props: { logger: Logger | null; driver: Driver }) => Storage);
 
   /**
    * `Logger` instance to use for logging.
@@ -235,7 +230,6 @@ export class S3Storage extends Storage {
    *
    * @return Promise resolving when all Bindings have been synchronized.
    */
-  // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: Negligible.
   public async synchronize(opts?: {
     resource?: Selector | null | undefined;
     force?: boolean | null | undefined;
@@ -315,7 +309,7 @@ export class S3Storage extends Storage {
         },
       );
     } else {
-      const resources = new Array<Selector>();
+      const resources: Array<Selector> = [];
 
       for (const [key, state] of this.modifications.entries()) {
         // If `force` is `true`, always include the Resource.

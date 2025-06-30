@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
-import { MemoryStorage } from '@/index';
 import { BunDriver } from '@sqlite-engine/bun-driver';
+import { MemoryStorage } from '@/index';
 
 describe('MemoryStorage', () => {
   test('stop()', async () => {

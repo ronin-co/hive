@@ -1,4 +1,4 @@
-import { LogLevel, type LogPayload, Logger } from '@sqlite-engine/sdk';
+import { Logger, LogLevel, type LogPayload } from '@sqlite-engine/sdk';
 
 export type ConsoleLoggerConfig = {
   /**

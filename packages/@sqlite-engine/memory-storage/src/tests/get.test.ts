@@ -1,8 +1,12 @@
 import { describe, expect, test } from 'bun:test';
-import { MemoryStorage } from '@/index';
 import { BunDriver } from '@sqlite-engine/bun-driver';
-import { Database, ResourceNotFoundError, Selector } from '@sqlite-engine/sdk';
-import { SQLITE_FIXTURE } from '@sqlite-engine/sdk';
+import {
+  Database,
+  ResourceNotFoundError,
+  Selector,
+  SQLITE_FIXTURE,
+} from '@sqlite-engine/sdk';
+import { MemoryStorage } from '@/index';
 
 describe('MemoryStorage', () => {
   test('get(Selector)', async () => {

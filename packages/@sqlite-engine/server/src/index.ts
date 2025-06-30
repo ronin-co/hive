@@ -3,6 +3,7 @@ import {
   ErrorEvent,
   type EventEmitter,
   type EventMap,
+  isWrite,
   type Logger,
   NetworkError,
   ResourceQueryEvent,
@@ -14,15 +15,14 @@ import {
   type SerializedStorageDeleteEvent,
   type Storage,
   StorageDeleteEvent,
-  type Validator,
-  isWrite,
   serializeError,
+  type Validator,
 } from '@sqlite-engine/sdk';
 import {
   type WebSocketClientConnectionMetadata,
   WebSocketServer,
 } from '@sqlite-engine/sockets';
-import { type WebSocketHandler, serve } from 'bun';
+import { serve, type WebSocketHandler } from 'bun';
 
 export type AuthConfig = {
   /**

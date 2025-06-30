@@ -114,9 +114,7 @@ export class DiskStorage extends Storage {
     this.pending = new Map<string, Array<Promise<unknown>>>();
   }
 
-  public async start(opts?: {
-    trace?: Trace | null | undefined;
-  }): Promise<this> {
+  public async start(opts?: { trace?: Trace | null | undefined }): Promise<this> {
     const trace = opts?.trace ?? crypto.randomUUID();
     const operation = new Operation({
       type: StorageStartEvent.type,
@@ -175,9 +173,7 @@ export class DiskStorage extends Storage {
     return this;
   }
 
-  public async stop(opts?: {
-    trace?: Trace | null | undefined;
-  }): Promise<this> {
+  public async stop(opts?: { trace?: Trace | null | undefined }): Promise<this> {
     const trace = opts?.trace ?? crypto.randomUUID();
     const operation = new Operation({
       type: StorageStopEvent.type,
@@ -324,7 +320,6 @@ export class DiskStorage extends Storage {
     return res;
   }
 
-  // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: Negligible.
   public async list(opts?: {
     parent?: Selector | null | undefined;
     trace?: Trace | null | undefined;
@@ -341,7 +336,7 @@ export class DiskStorage extends Storage {
     if (parent && !(await exists(resolve(this.dir, parent.path))))
       throw new ResourceNotFoundError(parent);
 
-    const results = new Array<Selector>();
+    const results: Array<Selector> = [];
 
     // Utility to scan a directory and return all listed
     const scan = async (dir: string) =>

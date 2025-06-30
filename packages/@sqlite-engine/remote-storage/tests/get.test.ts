@@ -1,5 +1,4 @@
 import { describe, expect, test } from 'bun:test';
-import { RemoteStorage } from '@/index';
 import { BunDriver } from '@sqlite-engine/bun-driver';
 import { MemoryStorage } from '@sqlite-engine/memory-storage';
 import { Database, ResourceNotFoundError, SQLITE_FIXTURE } from '@sqlite-engine/sdk';
@@ -7,6 +6,7 @@ import { Server } from '@sqlite-engine/server';
 import { byteStreamToBinary } from '@sqlite-engine/streams';
 import getPort from 'get-port';
 import { Engine, Selector } from 'sqlite-engine';
+import { RemoteStorage } from '@/index';
 
 describe('RemoteStorage', () => {
   test('get(Selector)', async () => {

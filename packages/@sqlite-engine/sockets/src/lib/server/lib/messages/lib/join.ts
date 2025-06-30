@@ -1,5 +1,5 @@
-import { Message, type MessageInput, type SerializedMessage } from '@/lib/message';
 import type { SerializedError } from '@sqlite-engine/sdk';
+import { Message, type MessageInput, type SerializedMessage } from '@/lib/message';
 
 export interface JoinResponseMessageInput extends MessageInput {
   /**

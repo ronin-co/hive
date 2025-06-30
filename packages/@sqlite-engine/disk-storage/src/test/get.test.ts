@@ -1,10 +1,14 @@
 import { describe, expect, test } from 'bun:test';
 import { rm } from 'node:fs/promises';
 import { resolve } from 'node:path';
-import { DiskStorage } from '@/index';
 import { BunDriver } from '@sqlite-engine/bun-driver';
-import { Database, ResourceNotFoundError, Selector } from '@sqlite-engine/sdk';
-import { SQLITE_FIXTURE } from '@sqlite-engine/sdk';
+import {
+  Database,
+  ResourceNotFoundError,
+  Selector,
+  SQLITE_FIXTURE,
+} from '@sqlite-engine/sdk';
+import { DiskStorage } from '@/index';
 
 describe('DiskStorage', () => {
   test('get(Selector)', async () => {

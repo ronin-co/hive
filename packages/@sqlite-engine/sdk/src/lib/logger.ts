@@ -35,9 +35,7 @@ export abstract class Logger {
    *
    * @throws `Error` if an error prevents the `Logger` from starting.
    */
-  public abstract start(opts?: {
-    trace?: Trace | null | undefined;
-  }): Promise<Logger>;
+  public abstract start(opts?: { trace?: Trace | null | undefined }): Promise<Logger>;
 
   /**
    * Stop the `Logger` instance and finish any pending operations.
@@ -48,9 +46,7 @@ export abstract class Logger {
    *
    * @throws `Error` if an error prevents the `Logger` from stopping.
    */
-  public abstract stop(opts?: {
-    trace?: Trace | null | undefined;
-  }): Promise<Logger>;
+  public abstract stop(opts?: { trace?: Trace | null | undefined }): Promise<Logger>;
 
   /**
    * Log a message at the `debug` level.

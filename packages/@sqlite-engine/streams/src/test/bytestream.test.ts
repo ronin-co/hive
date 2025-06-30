@@ -16,7 +16,7 @@ describe('ByteStream', () => {
 
     // Assert that the `ByteStream` emits the correct chunks.
     const reader = stream.stream.getReader();
-    const chunks = new Array<Uint8Array>();
+    const chunks: Array<Uint8Array> = [];
 
     while (true) {
       const { value, done } = await reader.read();
@@ -45,7 +45,7 @@ describe('ByteStream', () => {
 
     // Assert that the `ByteStream` emits the correct chunks.
     const reader = stream.stream.getReader();
-    const chunks = new Array<Uint8Array>();
+    const chunks: Array<Uint8Array> = [];
 
     while (true) {
       const { value, done } = await reader.read();

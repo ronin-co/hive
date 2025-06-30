@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'bun:test';
-import { Engine } from '@/index';
 import { BunDriver } from '@sqlite-engine/bun-driver';
 import { MemoryStorage } from '@sqlite-engine/memory-storage';
 import { Selector, StorageFreeEvent } from '@sqlite-engine/sdk';
+import { Engine } from '@/index';
 import { MockStorage } from './lib/utils.ts';
 
 describe('engine.free()', () => {
@@ -15,7 +15,7 @@ describe('engine.free()', () => {
 
     const storage = engine.storage as MockStorage;
 
-    const events = new Array<StorageFreeEvent>();
+    const events: Array<StorageFreeEvent> = [];
     engine.events.on(StorageFreeEvent.type, (event) => events.push(event));
 
     expect(storage.invocations.start.shift()).toEqual([{ trace: expect.any(String) }]);

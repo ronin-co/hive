@@ -1,5 +1,4 @@
 import { describe, expect, test } from 'bun:test';
-import { Index } from '@/lib/index';
 import { BunDriver } from '@sqlite-engine/bun-driver';
 import { MemoryStorage } from '@sqlite-engine/memory-storage';
 import {
@@ -9,6 +8,7 @@ import {
   Selector,
 } from '@sqlite-engine/sdk';
 import { sleep } from 'bun';
+import { Index } from '@/lib/index';
 import { ARTIFICIAL_DELAY, MockStorage } from '../../tests/lib/utils.ts';
 
 describe('index.stop()', () => {
@@ -22,7 +22,7 @@ describe('index.stop()', () => {
       events,
     });
 
-    const log = new Array<IndexStopEvent>();
+    const log: Array<IndexStopEvent> = [];
     events.on(IndexStopEvent.type, (event) => log.push(event));
 
     await index.start();

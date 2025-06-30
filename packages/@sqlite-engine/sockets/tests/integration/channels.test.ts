@@ -1,12 +1,12 @@
 import { describe, expect, test } from 'bun:test';
+import { serve, sleep } from 'bun';
+import getPort from 'get-port';
 import {
   WebSocketClient,
   type WebSocketClientConnectionMetadata,
   WebSocketServer,
 } from '@/index';
 import { Client } from '@/lib/server/lib/client';
-import { serve, sleep } from 'bun';
-import getPort from 'get-port';
 import { ARTIFICIAL_DELAY } from './lib/utils.ts';
 
 interface ClientSampleMessage {
@@ -44,7 +44,7 @@ describe('channels', () => {
       url: `ws://localhost:${port}`,
     });
 
-    const events = new Array<unknown>();
+    const events: Array<unknown> = [];
     wsClient.on('join', (event) => events.push(event));
     wsClient.on('leave', (event) => events.push(event));
 
@@ -107,17 +107,17 @@ describe('channels', () => {
 
     await wsClient.connect();
 
-    const clientEvents = new Array<[string | null, ServerSampleMessage]>();
+    const clientEvents: Array<[string | null, ServerSampleMessage]> = [];
 
     wsClient.on('message', (channel, msg) => clientEvents.push([channel, msg]));
 
-    const serverEvents = new Array<
+    const serverEvents: Array<
       [
         Client<ServerSampleMessage, ClientSampleMessage>,
         string | null,
         ClientSampleMessage,
       ]
-    >();
+    > = [];
 
     wsServer.on('message', (client, channel, msg) =>
       serverEvents.push([client, channel, msg]),
@@ -125,15 +125,15 @@ describe('channels', () => {
 
     const clientChannel = await wsClient.join('test');
 
-    const clientChannelEvents = new Array<ClientSampleMessage>();
+    const clientChannelEvents: Array<ClientSampleMessage> = [];
 
     clientChannel.on('message', (msg) => clientChannelEvents.push(msg));
 
     const serverChannel = wsServer.channels.get('test')!;
 
-    const serverChannelEvents = new Array<
+    const serverChannelEvents: Array<
       [Client<ServerSampleMessage, ClientSampleMessage>, ClientSampleMessage]
-    >();
+    > = [];
 
     serverChannel.on('message', (client, msg) => serverChannelEvents.push([client, msg]));
 

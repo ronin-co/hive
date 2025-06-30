@@ -1,15 +1,15 @@
 import { describe, expect, test } from 'bun:test';
-import { Index } from '@/lib/index';
 import { BunDriver } from '@sqlite-engine/bun-driver';
 import { MemoryStorage } from '@sqlite-engine/memory-storage';
 import {
   EventEmitter,
   type EventMap,
   IndexUpdateEvent,
-  SQLITE_FIXTURE,
   Selector,
+  SQLITE_FIXTURE,
 } from '@sqlite-engine/sdk';
 import { sleep } from 'bun';
+import { Index } from '@/lib/index';
 import { ARTIFICIAL_DELAY, MockStorage } from '../../tests/lib/utils.ts';
 
 describe('index', () => {
@@ -23,7 +23,7 @@ describe('index', () => {
       events,
     });
 
-    const log = new Array<IndexUpdateEvent>();
+    const log: Array<IndexUpdateEvent> = [];
     events.on(IndexUpdateEvent.type, (event) => log.push(event));
 
     await index.start();

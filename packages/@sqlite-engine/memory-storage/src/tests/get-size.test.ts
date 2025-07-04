@@ -4,7 +4,7 @@ import { ResourceNotFoundError, Selector, SQLITE_FIXTURE } from '@sqlite-engine/
 import { MemoryStorage } from '@/index';
 
 describe('MemoryStorage', () => {
-  test('getSize(Selector)', async () => {
+  test('getSize(Database)', async () => {
     // Setup -------------------------------------------------------------------
 
     const storage = new MemoryStorage({
@@ -18,7 +18,7 @@ describe('MemoryStorage', () => {
       id: crypto.randomUUID(),
     });
 
-    await storage.create(selector, SQLITE_FIXTURE);
+    await storage.create(selector);
 
     // Test --------------------------------------------------------------------
 
@@ -29,7 +29,7 @@ describe('MemoryStorage', () => {
     expect(size).toBe(SQLITE_FIXTURE.length);
   });
 
-  test('getSize(Selector (non-existing))', async () => {
+  test('getSize(Database (non-existing))', async () => {
     // Setup -------------------------------------------------------------------
 
     const storage = new MemoryStorage({

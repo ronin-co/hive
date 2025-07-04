@@ -8,7 +8,7 @@ import { Engine, Selector } from 'sqlite-engine';
 import { RemoteStorage } from '@/index';
 
 describe('RemoteStorage', () => {
-  test('free(Selector)', async () => {
+  test('free(Database)', async () => {
     // Setup -----------------------------------------------------------------
     const port = await getPort();
 
@@ -51,9 +51,11 @@ describe('RemoteStorage', () => {
         id: crypto.randomUUID(),
       });
 
-      await remote.storage.create(selector, SQLITE_FIXTURE);
+      await remote.storage.create(selector, {
+        contents: SQLITE_FIXTURE,
+      });
 
-      // Assert that `.free(Selector)` resolves.
+      // Assert that `free` resolves.
       await local.storage.free(selector);
 
       // Assert that the Resource still exists on the remote instance.
@@ -69,7 +71,7 @@ describe('RemoteStorage', () => {
     }
   });
 
-  test('free(Selector (cached))', async () => {
+  test('free(Database (cached))', async () => {
     // Setup -----------------------------------------------------------------
     const port = await getPort();
 
@@ -112,9 +114,11 @@ describe('RemoteStorage', () => {
         id: crypto.randomUUID(),
       });
 
-      await local.storage.create(selector, SQLITE_FIXTURE);
+      await local.storage.create(selector, {
+        contents: SQLITE_FIXTURE,
+      });
 
-      // Assert that `.free(Selector)` resolves.
+      // Assert that `free` resolves.
       await local.storage.free(selector);
 
       // Assert that the Resource still exists on the remote instance.
@@ -130,7 +134,7 @@ describe('RemoteStorage', () => {
     }
   });
 
-  test('free(Selector (non-existent))', async () => {
+  test('free(Database (non-existent))', async () => {
     // Setup -----------------------------------------------------------------
     const port = await getPort();
 
@@ -173,7 +177,7 @@ describe('RemoteStorage', () => {
         id: crypto.randomUUID(),
       });
 
-      // Assert that `.free(Selector)` resolves.
+      // Assert that `free` resolves.
       await local.storage.free(selector);
     } finally {
       await local.stop();

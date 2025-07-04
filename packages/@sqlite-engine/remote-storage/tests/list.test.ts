@@ -54,7 +54,9 @@ describe('RemoteStorage', () => {
         id: crypto.randomUUID(),
       });
 
-      await remote.storage.create(parent, SQLITE_FIXTURE);
+      await remote.storage.create(parent, {
+        contents: SQLITE_FIXTURE,
+      });
 
       const resource = new Selector({
         type: 'database',
@@ -62,9 +64,11 @@ describe('RemoteStorage', () => {
         parent,
       });
 
-      await remote.storage.create(resource, SQLITE_FIXTURE);
+      await remote.storage.create(resource, {
+        contents: SQLITE_FIXTURE,
+      });
 
-      // Assert that `.list()` resolves only the parent Resource.
+      // Assert that `list` resolves only the parent Resource.
       expect(
         local.storage.list().then((res) => res.map((selector) => selector.key)),
       ).resolves.toEqual([parent.key]);
@@ -122,7 +126,9 @@ describe('RemoteStorage', () => {
         id: crypto.randomUUID(),
       });
 
-      await remote.storage.create(parent, SQLITE_FIXTURE);
+      await remote.storage.create(parent, {
+        contents: SQLITE_FIXTURE,
+      });
 
       const resource = new Selector({
         type: 'database',
@@ -130,9 +136,11 @@ describe('RemoteStorage', () => {
         parent,
       });
 
-      await remote.storage.create(resource, SQLITE_FIXTURE);
+      await remote.storage.create(resource, {
+        contents: SQLITE_FIXTURE,
+      });
 
-      // Assert that `.list({ parent: null })` resolves only the parent Resource.
+      // Assert that `list` resolves only the parent Resource.
       expect(
         local.storage
           .list({ parent: null })
@@ -146,7 +154,7 @@ describe('RemoteStorage', () => {
     }
   });
 
-  test('list({ parent: Selector })', async () => {
+  test('list({ parent: Database })', async () => {
     // Setup -----------------------------------------------------------------
     const port = await getPort();
 
@@ -189,9 +197,11 @@ describe('RemoteStorage', () => {
         id: crypto.randomUUID(),
       });
 
-      await remote.storage.create(parent, SQLITE_FIXTURE);
+      await remote.storage.create(parent, {
+        contents: SQLITE_FIXTURE,
+      });
 
-      // Assert that `.list({ parent: Selector })` resolves an empty array.
+      // Assert that `list` resolves an empty array.
       expect(local.storage.list({ parent })).resolves.toEqual([]);
 
       const resource = new Selector({
@@ -200,9 +210,11 @@ describe('RemoteStorage', () => {
         parent,
       });
 
-      await remote.storage.create(resource, SQLITE_FIXTURE);
+      await remote.storage.create(resource, {
+        contents: SQLITE_FIXTURE,
+      });
 
-      // Assert that `.list({ parent: Selector })` resolves only the child Resource.
+      // Assert that `list` resolves only the child Resource.
       expect(
         local.storage.list({ parent }).then((res) => res.map((selector) => selector.key)),
       ).resolves.toEqual([resource.key]);
@@ -214,7 +226,7 @@ describe('RemoteStorage', () => {
     }
   });
 
-  test('list({ parent: Selector (cached) })', async () => {
+  test('list({ parent: Database (cached) })', async () => {
     // Setup -----------------------------------------------------------------
     const port = await getPort();
 
@@ -257,9 +269,11 @@ describe('RemoteStorage', () => {
         id: crypto.randomUUID(),
       });
 
-      await local.storage.create(parent, SQLITE_FIXTURE);
+      await local.storage.create(parent, {
+        contents: SQLITE_FIXTURE,
+      });
 
-      // Assert that `.list({ parent: Selector })` resolves an empty array.
+      // Assert that `list` resolves an empty array.
       expect(local.storage.list({ parent })).resolves.toEqual([]);
 
       const resource = new Selector({
@@ -268,9 +282,11 @@ describe('RemoteStorage', () => {
         parent,
       });
 
-      await local.storage.create(resource, SQLITE_FIXTURE);
+      await local.storage.create(resource, {
+        contents: SQLITE_FIXTURE,
+      });
 
-      // Assert that `.list({ parent: Selector })` resolves only the child Resource.
+      // Assert that `list` resolves only the child Resource.
       expect(
         local.storage.list({ parent }).then((res) => res.map((selector) => selector.key)),
       ).resolves.toEqual([resource.key]);
@@ -282,7 +298,7 @@ describe('RemoteStorage', () => {
     }
   });
 
-  test('list({ parent: Selector (non-existing) })', async () => {
+  test('list({ parent: Database (non-existing) })', async () => {
     // Setup -----------------------------------------------------------------
     const port = await getPort();
 
@@ -325,8 +341,7 @@ describe('RemoteStorage', () => {
         id: crypto.randomUUID(),
       });
 
-      // Assert that `.list({ parent: Selector (non-existing) })` rejects with
-      // a `ResourceNotFoundError`.
+      // Assert that `list` rejects with a `ResourceNotFoundError`.
       expect(local.storage.list({ parent })).rejects.toThrow(ResourceNotFoundError);
     } finally {
       await local.stop();

@@ -18,7 +18,7 @@ const MOCK_S3_STORAGE = {
 };
 
 describe('S3Storage', () => {
-  test('get(Selector)', async () => {
+  test('get(Database)', async () => {
     try {
       // Setup -----------------------------------------------------------------
 
@@ -45,11 +45,17 @@ describe('S3Storage', () => {
         body: SQLITE_FIXTURE,
       });
 
+      mock.getOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/metadata.json`, {
+        body: JSON.stringify({
+          size: SQLITE_FIXTURE.length,
+        }),
+      });
+
       // Assert that `storage.get(selector)` returns a `Resource` instance.
       expect(await storage.get(selector)).toBeInstanceOf(Database);
 
       // Assert that all expected requests were made.
-      expect(mock.callHistory.calls()).toHaveLength(2);
+      expect(mock.callHistory.calls()).toHaveLength(3);
     } finally {
       // Cleanup ---------------------------------------------------------------
 
@@ -57,7 +63,7 @@ describe('S3Storage', () => {
     }
   });
 
-  test('get(Selector (cached))', async () => {
+  test('get(Database (cached))', async () => {
     try {
       // Setup -----------------------------------------------------------------
 
@@ -82,11 +88,23 @@ describe('S3Storage', () => {
 
       mock.headOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/db.sqlite`, 404);
 
-      mock.putOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/db.sqlite`, {
+      mock.putOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/db.sqlite`, 200);
+
+      mock.putOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/metadata.json`, 200);
+
+      // TODO (@juriadams): Remove with proper staleness-check.
+      mock.getOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/db.sqlite`, {
         body: SQLITE_FIXTURE,
       });
 
-      await storage.create(selector, SQLITE_FIXTURE);
+      mock.getOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/metadata.json`, {
+        body: JSON.stringify({}),
+      });
+
+      await storage.create(selector, {
+        contents: SQLITE_FIXTURE,
+        metadata: null,
+      });
 
       mock.headOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/db.sqlite`, {
         headers: {
@@ -99,7 +117,7 @@ describe('S3Storage', () => {
       expect(await storage.get(selector)).toBeInstanceOf(Database);
 
       // Assert that all expected requests were made.
-      expect(mock.callHistory.calls()).toHaveLength(4);
+      expect(mock.callHistory.calls()).toHaveLength(6);
     } finally {
       // Cleanup ---------------------------------------------------------------
 
@@ -107,7 +125,7 @@ describe('S3Storage', () => {
     }
   });
 
-  test('get(Selector (cached but stale))', async () => {
+  test('get(Database (cached but stale))', async () => {
     try {
       // Setup -----------------------------------------------------------------
 
@@ -136,24 +154,26 @@ describe('S3Storage', () => {
         body: SQLITE_FIXTURE,
       });
 
-      await storage.create(selector, SQLITE_FIXTURE);
+      mock.putOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/metadata.json`, 200);
 
-      mock.headOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/db.sqlite`, {
-        headers: {
-          'content-length': SQLITE_FIXTURE.length.toString(),
-          etag: `"${crypto.randomUUID()}"`,
-        },
+      await storage.create(selector, {
+        contents: SQLITE_FIXTURE,
+        metadata: null,
       });
 
       mock.getOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/db.sqlite`, {
         body: SQLITE_FIXTURE,
       });
 
+      mock.getOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/metadata.json`, {
+        body: JSON.stringify({}),
+      });
+
       // Assert that `storage.get(selector)` returns a `Resource` instance.
       expect(await storage.get(selector)).toBeInstanceOf(Database);
 
       // Assert that all expected requests were made.
-      expect(mock.callHistory.calls()).toHaveLength(5);
+      expect(mock.callHistory.calls()).toHaveLength(6);
     } finally {
       // Cleanup ---------------------------------------------------------------
 
@@ -161,7 +181,7 @@ describe('S3Storage', () => {
     }
   });
 
-  test('get(Selector (non-existing))', async () => {
+  test('get(Database (non-existing))', async () => {
     try {
       // Setup -----------------------------------------------------------------
 
@@ -186,11 +206,13 @@ describe('S3Storage', () => {
 
       mock.getOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/db.sqlite`, 404);
 
+      mock.getOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/metadata.json`, 404);
+
       // Assert that `storage.get(selector)` rejects with a `ResourceNotFoundError`.
       expect(storage.get(selector)).rejects.toThrow(ResourceNotFoundError);
 
       // Assert that all expected requests were made.
-      expect(mock.callHistory.calls()).toHaveLength(2);
+      expect(mock.callHistory.calls()).toHaveLength(3);
     } finally {
       // Cleanup ---------------------------------------------------------------
 

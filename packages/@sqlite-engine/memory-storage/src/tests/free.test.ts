@@ -1,10 +1,10 @@
 import { describe, expect, test } from 'bun:test';
 import { BunDriver } from '@sqlite-engine/bun-driver';
-import { Selector, SQLITE_FIXTURE } from '@sqlite-engine/sdk';
+import { Selector } from '@sqlite-engine/sdk';
 import { MemoryStorage } from '@/index';
 
 describe('MemoryStorage', () => {
-  test('free(Selector)', async () => {
+  test('free(Database)', async () => {
     // Setup -------------------------------------------------------------------
 
     const storage = new MemoryStorage({
@@ -18,7 +18,7 @@ describe('MemoryStorage', () => {
       id: crypto.randomUUID(),
     });
 
-    await storage.create(selector, SQLITE_FIXTURE);
+    await storage.create(selector);
 
     // Test --------------------------------------------------------------------
 
@@ -29,7 +29,7 @@ describe('MemoryStorage', () => {
     expect(storage.has(selector)).resolves.toBe(true);
   });
 
-  test('free(Selector (non-existing))', async () => {
+  test('free(Database (non-existing))', async () => {
     // Setup -------------------------------------------------------------------
 
     const storage = new MemoryStorage({

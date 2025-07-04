@@ -9,7 +9,7 @@ import { Engine, Selector } from 'sqlite-engine';
 import { RemoteStorage } from '@/index';
 
 describe('RemoteStorage', () => {
-  test('getContents(Selector)', async () => {
+  test('getContents(Database)', async () => {
     // Setup -----------------------------------------------------------------
     const port = await getPort();
 
@@ -52,7 +52,9 @@ describe('RemoteStorage', () => {
         id: crypto.randomUUID(),
       });
 
-      await remote.storage.create(selector, SQLITE_FIXTURE);
+      await remote.storage.create(selector, {
+        contents: SQLITE_FIXTURE,
+      });
 
       await remote.storage.query(selector, {
         statements: ['CREATE TABLE samples (sample TEXT);'],
@@ -60,7 +62,7 @@ describe('RemoteStorage', () => {
         raw: false,
       });
 
-      // Assert that `.getContents(Selector)` resolves the expected contents.
+      // Assert that `getContents` resolves the expected contents.
       expect(
         local.storage.getContents(selector).then(byteStreamToBinary),
       ).resolves.not.toEqual(SQLITE_FIXTURE);
@@ -72,7 +74,7 @@ describe('RemoteStorage', () => {
     }
   });
 
-  test('getContents(Selector (cached))', async () => {
+  test('getContents(Database (cached))', async () => {
     // Setup -----------------------------------------------------------------
     const port = await getPort();
 
@@ -115,7 +117,9 @@ describe('RemoteStorage', () => {
         id: crypto.randomUUID(),
       });
 
-      await local.storage.create(selector, SQLITE_FIXTURE);
+      await local.storage.create(selector, {
+        contents: SQLITE_FIXTURE,
+      });
 
       await local.storage.query(selector, {
         statements: ['CREATE TABLE samples (sample TEXT);'],
@@ -123,7 +127,7 @@ describe('RemoteStorage', () => {
         raw: false,
       });
 
-      // Assert that `.getContents(Selector (cached))` resolves the expected contents.
+      // Assert that `getContents` resolves the expected contents.
       expect(
         (local.storage as RemoteStorage)
           .cache!.getContents(selector)
@@ -137,7 +141,7 @@ describe('RemoteStorage', () => {
     }
   });
 
-  test('getContents(Selector (non-existent))', async () => {
+  test('getContents(Database (non-existent))', async () => {
     // Setup -----------------------------------------------------------------
     const port = await getPort();
 
@@ -180,8 +184,7 @@ describe('RemoteStorage', () => {
         id: crypto.randomUUID(),
       });
 
-      // Assert that `.getContents(Selector (non-existent))` rejects with
-      // a `ResourceNotFoundError`.
+      // Assert that `getContents` rejects with a `ResourceNotFoundError`.
       expect(local.storage.getContents(selector)).rejects.toThrow(ResourceNotFoundError);
     } finally {
       await local.stop();

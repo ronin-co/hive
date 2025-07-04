@@ -22,7 +22,9 @@ describe('RemoteStorage', () => {
           // Test ------------------------------------------------------------------
 
           // Create a Resource on the target instance.
-          await instances.l1A.storage.create(selector, SQLITE_FIXTURE);
+          await instances.l1A.storage.create(selector, {
+            contents: SQLITE_FIXTURE,
+          });
 
           // Assert that a `StorageCreateEvent` was emitted on
           // affected instances.
@@ -58,7 +60,9 @@ describe('RemoteStorage', () => {
           // Test ------------------------------------------------------------------
 
           // Create a Resource on the target instance.
-          await instances.l2A.storage.create(selector, SQLITE_FIXTURE);
+          await instances.l2A.storage.create(selector, {
+            contents: SQLITE_FIXTURE,
+          });
 
           // Assert that a `StorageCreateEvent` was emitted on
           // affected instances.
@@ -94,7 +98,9 @@ describe('RemoteStorage', () => {
           // Test ------------------------------------------------------------------
 
           // Create a Resource on the target instance.
-          await instances.l2B.storage.create(selector, SQLITE_FIXTURE);
+          await instances.l2B.storage.create(selector, {
+            contents: SQLITE_FIXTURE,
+          });
 
           // Assert that a `StorageCreateEvent` was emitted on
           // affected instances.
@@ -130,7 +136,9 @@ describe('RemoteStorage', () => {
           // Test ------------------------------------------------------------------
 
           // Create a Resource on the target instance.
-          await instances.l3AA.storage.create(selector, SQLITE_FIXTURE);
+          await instances.l3AA.storage.create(selector, {
+            contents: SQLITE_FIXTURE,
+          });
 
           // Assert that a `StorageCreateEvent` was emitted on
           // affected instances.
@@ -166,7 +174,9 @@ describe('RemoteStorage', () => {
           // Test ------------------------------------------------------------------
 
           // Create a Resource on the target instance.
-          await instances.l3AB.storage.create(selector, SQLITE_FIXTURE);
+          await instances.l3AB.storage.create(selector, {
+            contents: SQLITE_FIXTURE,
+          });
 
           // Assert that a `StorageCreateEvent` was emitted on
           // affected instances.
@@ -202,7 +212,9 @@ describe('RemoteStorage', () => {
           // Test ------------------------------------------------------------------
 
           // Create a Resource on the target instance.
-          await instances.l3BA.storage.create(selector, SQLITE_FIXTURE);
+          await instances.l3BA.storage.create(selector, {
+            contents: SQLITE_FIXTURE,
+          });
 
           // Assert that a `StorageCreateEvent` was emitted on
           // affected instances.

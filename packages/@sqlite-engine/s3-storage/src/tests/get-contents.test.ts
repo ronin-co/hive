@@ -14,7 +14,7 @@ const MOCK_S3_STORAGE = {
 };
 
 describe('S3Storage', () => {
-  test('getContents(Selector)', async () => {
+  test('getContents(Database)', async () => {
     try {
       // Setup -----------------------------------------------------------------
 
@@ -55,7 +55,7 @@ describe('S3Storage', () => {
     }
   });
 
-  test('getContents(Selector (cached))', async () => {
+  test('getContents(Database (cached))', async () => {
     try {
       // Setup -----------------------------------------------------------------
 
@@ -79,9 +79,15 @@ describe('S3Storage', () => {
       });
 
       mock.headOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/db.sqlite`, 404);
+
       mock.putOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/db.sqlite`, 200);
 
-      await storage.create(selector, SQLITE_FIXTURE);
+      mock.putOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/metadata.json`, 200);
+
+      await storage.create(selector, {
+        contents: SQLITE_FIXTURE,
+        metadata: null,
+      });
 
       mock.getOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/db.sqlite`, {
         body: SQLITE_FIXTURE,
@@ -93,7 +99,7 @@ describe('S3Storage', () => {
       );
 
       // Assert that all expected requests were made.
-      expect(mock.callHistory.calls()).toHaveLength(3);
+      expect(mock.callHistory.calls()).toHaveLength(4);
     } finally {
       // Cleanup ---------------------------------------------------------------
 
@@ -101,7 +107,7 @@ describe('S3Storage', () => {
     }
   });
 
-  test('getContents(Selector (non-existing))', async () => {
+  test('getContents(Database (non-existing))', async () => {
     try {
       // Setup -----------------------------------------------------------------
 

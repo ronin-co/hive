@@ -32,7 +32,9 @@ describe('RemoteStorage', () => {
         });
 
         // Create a Resource on the L1-A instance.
-        await instances.l1A.storage.create(selector, SQLITE_FIXTURE);
+        await instances.l1A.storage.create(selector, {
+          contents: SQLITE_FIXTURE,
+        });
 
         // Modify the Resource on the L1-A instance.
         await instances.l1A.storage.query(selector, {
@@ -85,7 +87,9 @@ describe('RemoteStorage', () => {
         });
 
         // Create a Resource on the L1-A instance.
-        await instances.l1A.storage.create(selector, SQLITE_FIXTURE);
+        await instances.l1A.storage.create(selector, {
+          contents: SQLITE_FIXTURE,
+        });
 
         // Modify the Resource on the L1-A instance.
         await instances.l1A.storage.query(selector, {
@@ -137,7 +141,9 @@ describe('RemoteStorage', () => {
         });
 
         // Create a Resource on the L1-A instance.
-        await instances.l1A.storage.create(selector, SQLITE_FIXTURE);
+        await instances.l1A.storage.create(selector, {
+          contents: SQLITE_FIXTURE,
+        });
 
         // Modify the Resource on the L1-A instance.
         await instances.l1A.storage.query(selector, {
@@ -190,7 +196,9 @@ describe('RemoteStorage', () => {
         });
 
         // Create a Resource on the L1-A instance.
-        await instances.l1A.storage.create(selector, SQLITE_FIXTURE);
+        await instances.l1A.storage.create(selector, {
+          contents: SQLITE_FIXTURE,
+        });
 
         // Modify the Resource on the L1-A instance.
         await instances.l1A.storage.query(selector, {
@@ -243,7 +251,9 @@ describe('RemoteStorage', () => {
         });
 
         // Create a Resource on the L1-A instance.
-        await instances.l1A.storage.create(selector, SQLITE_FIXTURE);
+        await instances.l1A.storage.create(selector, {
+          contents: SQLITE_FIXTURE,
+        });
 
         // Modify the Resource on the L1-A instance.
         await instances.l1A.storage.query(selector, {
@@ -296,7 +306,9 @@ describe('RemoteStorage', () => {
         });
 
         // Create a Resource on the L1-A instance.
-        await instances.l1A.storage.create(selector, SQLITE_FIXTURE);
+        await instances.l1A.storage.create(selector, {
+          contents: SQLITE_FIXTURE,
+        });
 
         // Modify the Resource on the L1-A instance.
         await instances.l1A.storage.query(selector, {

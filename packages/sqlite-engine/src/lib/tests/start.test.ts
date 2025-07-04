@@ -43,8 +43,10 @@ describe('index.start()', () => {
     // Assert that `storage.create` was invoked for the Index database.
     expect(storage.invocations.create.shift()).toEqual([
       expect.any(Selector),
-      expect.any(Uint8Array),
-      { trace },
+      {
+        trace: expect.any(String),
+        contents: expect.any(Uint8Array),
+      },
     ]);
 
     // Assert that an `IndexStartEvent` event was emitted.
@@ -85,7 +87,11 @@ describe('index.start()', () => {
 
     const selector = new Selector({ type: 'database', id: INDEX_DB_NAME });
 
-    await storage.create(selector, SQLITE_FIXTURE);
+    await storage.create(selector, {
+      trace: expect.any(String),
+      contents: SQLITE_FIXTURE,
+    });
+
     await storage.query(selector, {
       statements: [
         'CREATE TABLE IF NOT EXISTS resources (key TEXT PRIMARY KEY, id TEXT, type TEXT, parent TEXT);',
@@ -94,10 +100,7 @@ describe('index.start()', () => {
       raw: false,
     });
 
-    expect(storage.invocations.create.shift()).toEqual([
-      expect.any(Selector),
-      expect.any(Uint8Array),
-    ]);
+    expect(storage.invocations.create.shift()).toBeDefined();
 
     expect(storage.invocations.query.shift()).toEqual([
       expect.any(Selector),

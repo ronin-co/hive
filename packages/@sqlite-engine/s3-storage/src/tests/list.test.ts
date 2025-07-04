@@ -33,6 +33,20 @@ describe('S3Storage', () => {
       // Test ------------------------------------------------------------------
 
       mock.getOnce(
+        `${MOCK_S3_STORAGE.host}?list-type=2&prefix=namespaces%2F&delimiter=%2F`,
+        {
+          body: new XMLBuilder().build({
+            ListBucketResult: {
+              Name: MOCK_S3_STORAGE.bucket,
+              Prefix: 'namespaces/',
+              KeyCount: 0,
+              IsTruncated: false,
+            },
+          }),
+        },
+      );
+
+      mock.getOnce(
         `${MOCK_S3_STORAGE.host}?list-type=2&prefix=databases%2F&delimiter=%2F`,
         {
           body: new XMLBuilder().build({
@@ -86,8 +100,13 @@ describe('S3Storage', () => {
 
       mock.putOnce(`${MOCK_S3_STORAGE.host}/${parent.path}/db.sqlite`, 200);
 
+      mock.putOnce(`${MOCK_S3_STORAGE.host}/${parent.path}/metadata.json`, 200);
+
       // Create a new parent Resource.
-      await storage.create(parent, SQLITE_FIXTURE);
+      await storage.create(parent, {
+        contents: SQLITE_FIXTURE,
+        metadata: null,
+      });
 
       const resource = new Selector({
         type: 'database',
@@ -101,8 +120,27 @@ describe('S3Storage', () => {
 
       mock.putOnce(`${MOCK_S3_STORAGE.host}/${resource.path}/db.sqlite`, 200);
 
+      mock.putOnce(`${MOCK_S3_STORAGE.host}/${resource.path}/metadata.json`, 200);
+
       // Create a new child Resource.
-      await storage.create(resource, SQLITE_FIXTURE);
+      await storage.create(resource, {
+        contents: SQLITE_FIXTURE,
+        metadata: null,
+      });
+
+      mock.getOnce(
+        `${MOCK_S3_STORAGE.host}?list-type=2&prefix=namespaces%2F&delimiter=%2F`,
+        {
+          body: new XMLBuilder().build({
+            ListBucketResult: {
+              Name: MOCK_S3_STORAGE.bucket,
+              Prefix: 'namespaces/',
+              KeyCount: 0,
+              IsTruncated: false,
+            },
+          }),
+        },
+      );
 
       mock.getOnce(
         `${MOCK_S3_STORAGE.host}?list-type=2&prefix=databases%2F&delimiter=%2F`,
@@ -160,7 +198,7 @@ describe('S3Storage', () => {
       expect(storage.list()).resolves.toEqual([expect.any(Selector)]);
 
       // Assert that all expected requests were made.
-      expect(mock.callHistory.calls()).toHaveLength(13);
+      expect(mock.callHistory.calls()).toHaveLength(17);
     } finally {
       // Cleanup ---------------------------------------------------------------
 
@@ -185,6 +223,20 @@ describe('S3Storage', () => {
       await storage.start();
 
       // Test ------------------------------------------------------------------
+
+      mock.getOnce(
+        `${MOCK_S3_STORAGE.host}?list-type=2&prefix=namespaces%2F&delimiter=%2F`,
+        {
+          body: new XMLBuilder().build({
+            ListBucketResult: {
+              Name: MOCK_S3_STORAGE.bucket,
+              Prefix: 'namespaces/',
+              KeyCount: 0,
+              IsTruncated: false,
+            },
+          }),
+        },
+      );
 
       mock.getOnce(
         `${MOCK_S3_STORAGE.host}?list-type=2&prefix=databases%2F&delimiter=%2F`,
@@ -240,8 +292,13 @@ describe('S3Storage', () => {
 
       mock.putOnce(`${MOCK_S3_STORAGE.host}/${parent.path}/db.sqlite`, 200);
 
+      mock.putOnce(`${MOCK_S3_STORAGE.host}/${parent.path}/metadata.json`, 200);
+
       // Create a new parent Resource.
-      await storage.create(parent, SQLITE_FIXTURE);
+      await storage.create(parent, {
+        contents: SQLITE_FIXTURE,
+        metadata: null,
+      });
 
       const resource = new Selector({
         type: 'database',
@@ -255,15 +312,34 @@ describe('S3Storage', () => {
 
       mock.putOnce(`${MOCK_S3_STORAGE.host}/${resource.path}/db.sqlite`, 200);
 
+      mock.putOnce(`${MOCK_S3_STORAGE.host}/${resource.path}/metadata.json`, 200);
+
       // Create a new child Resource.
-      await storage.create(resource, SQLITE_FIXTURE);
+      await storage.create(resource, {
+        contents: SQLITE_FIXTURE,
+        metadata: null,
+      });
+
+      mock.getOnce(
+        `${MOCK_S3_STORAGE.host}?list-type=2&prefix=namespaces%2F&delimiter=%2F`,
+        {
+          body: new XMLBuilder().build({
+            ListBucketResult: {
+              Name: MOCK_S3_STORAGE.bucket,
+              Prefix: 'namespaces/',
+              KeyCount: 0,
+              IsTruncated: false,
+            },
+          }),
+        },
+      );
 
       mock.getOnce(
         `${MOCK_S3_STORAGE.host}?list-type=2&prefix=databases%2F&delimiter=%2F`,
         {
           body: new XMLBuilder().build({
             ListBucketResult: {
-              Name: 'bucket',
+              Name: MOCK_S3_STORAGE.bucket,
               Prefix: '',
               KeyCount: 1,
               IsTruncated: false,
@@ -314,7 +390,7 @@ describe('S3Storage', () => {
       expect(storage.list({ parent: null })).resolves.toEqual([expect.any(Selector)]);
 
       // Assert that all expected requests were made.
-      expect(mock.callHistory.calls()).toHaveLength(13);
+      expect(mock.callHistory.calls()).toHaveLength(17);
     } finally {
       // Cleanup ---------------------------------------------------------------
 
@@ -322,7 +398,7 @@ describe('S3Storage', () => {
     }
   });
 
-  test('list({ parent: Selector })', async () => {
+  test('list({ parent: Database })', async () => {
     try {
       // Setup -----------------------------------------------------------------
 
@@ -352,6 +428,20 @@ describe('S3Storage', () => {
       });
 
       mock.headOnce(`${MOCK_S3_STORAGE.host}/${parent.path}/db.sqlite`, 200);
+
+      mock.getOnce(
+        `${MOCK_S3_STORAGE.host}?list-type=2&prefix=${encodeURIComponent(parent.path)}%2Fnamespaces%2F&delimiter=%2F`,
+        {
+          body: new XMLBuilder().build({
+            ListBucketResult: {
+              Name: MOCK_S3_STORAGE.bucket,
+              Prefix: 'namespaces/',
+              KeyCount: 0,
+              IsTruncated: false,
+            },
+          }),
+        },
+      );
 
       mock.getOnce(
         `${MOCK_S3_STORAGE.host}?list-type=2&prefix=${encodeURIComponent(parent.path)}%2Fdatabases%2F&delimiter=%2F`,
@@ -409,7 +499,7 @@ describe('S3Storage', () => {
       expect(storage.list({ parent })).resolves.toEqual([expect.any(Selector)]);
 
       // Assert that all expected requests were made.
-      expect(mock.callHistory.calls()).toHaveLength(6);
+      expect(mock.callHistory.calls()).toHaveLength(7);
     } finally {
       // Cleanup ---------------------------------------------------------------
 
@@ -417,7 +507,7 @@ describe('S3Storage', () => {
     }
   });
 
-  test('list({ parent: Selector (cached)})', async () => {
+  test('list({ parent: Database (cached)})', async () => {
     try {
       // Setup -----------------------------------------------------------------
 
@@ -444,8 +534,13 @@ describe('S3Storage', () => {
 
       mock.putOnce(`${MOCK_S3_STORAGE.host}/${parent.path}/db.sqlite`, 200);
 
+      mock.putOnce(`${MOCK_S3_STORAGE.host}/${parent.path}/metadata.json`, 200);
+
       // Create a new parent Resource.
-      await storage.create(parent, SQLITE_FIXTURE);
+      await storage.create(parent, {
+        contents: SQLITE_FIXTURE,
+        metadata: null,
+      });
 
       const resource = new Selector({
         type: 'database',
@@ -459,10 +554,29 @@ describe('S3Storage', () => {
 
       mock.putOnce(`${MOCK_S3_STORAGE.host}/${resource.path}/db.sqlite`, 200);
 
+      mock.putOnce(`${MOCK_S3_STORAGE.host}/${resource.path}/metadata.json`, 200);
+
       // Create a new child Resource.
-      await storage.create(resource, SQLITE_FIXTURE);
+      await storage.create(resource, {
+        contents: SQLITE_FIXTURE,
+        metadata: null,
+      });
 
       mock.headOnce(`${MOCK_S3_STORAGE.host}/${parent.path}/db.sqlite`, 200);
+
+      mock.getOnce(
+        `${MOCK_S3_STORAGE.host}?list-type=2&prefix=${encodeURIComponent(parent.path)}%2Fnamespaces%2F&delimiter=%2F`,
+        {
+          body: new XMLBuilder().build({
+            ListBucketResult: {
+              Name: MOCK_S3_STORAGE.bucket,
+              Prefix: 'namespaces/',
+              KeyCount: 0,
+              IsTruncated: false,
+            },
+          }),
+        },
+      );
 
       mock.getOnce(
         `${MOCK_S3_STORAGE.host}?list-type=2&prefix=${encodeURIComponent(parent.path)}%2Fdatabases%2F&delimiter=%2F`,
@@ -520,7 +634,7 @@ describe('S3Storage', () => {
       expect(storage.list({ parent })).resolves.toEqual([expect.any(Selector)]);
 
       // Assert that all expected requests were made.
-      expect(mock.callHistory.calls()).toHaveLength(11);
+      expect(mock.callHistory.calls()).toHaveLength(14);
     } finally {
       // Cleanup ---------------------------------------------------------------
 
@@ -528,7 +642,7 @@ describe('S3Storage', () => {
     }
   });
 
-  test('list({ parent: Selector (non-existing)})', async () => {
+  test('list({ parent: Database (non-existing)})', async () => {
     try {
       // Setup -----------------------------------------------------------------
 

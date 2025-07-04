@@ -251,7 +251,9 @@ export class Index {
         });
 
         // Add all listed Resources to the internal queue.
-        for (const resource of resources) this.queue.push(resource);
+        for (const resource of resources)
+          if (['namespace', 'database'].includes(resource.type))
+            this.queue.push(resource);
 
         // Import child Resources for each Resource in batches.
         while (this.queue.length > 0) {
@@ -259,20 +261,22 @@ export class Index {
 
           await Promise.all(
             batch.map((resource) => [
-              this.storage.list({ parent: resource, trace }).then((children) => {
-                return this.db?.query({
-                  statements: children.map(({ id }) => ({
-                    sql: 'INSERT OR IGNORE INTO resources (key, id, type, parent) VALUES (?, ?, ?, ?);',
-                    params: [
-                      resource.key,
-                      id,
-                      resource.type,
-                      resource.parent?.key ?? null,
-                    ],
-                  })),
-                  trace,
-                });
-              }),
+              this.storage
+                .list({ parent: resource as Selector<'namespace' | 'database'>, trace })
+                .then((children) => {
+                  return this.db?.query({
+                    statements: children.map(({ id }) => ({
+                      sql: 'INSERT OR IGNORE INTO resources (key, id, type, parent) VALUES (?, ?, ?, ?);',
+                      params: [
+                        resource.key,
+                        id,
+                        resource.type,
+                        resource.parent?.key ?? null,
+                      ],
+                    })),
+                    trace,
+                  });
+                }),
             ]),
           );
         }
@@ -342,7 +346,10 @@ export class Index {
     if (!this.db) {
       this.db = await this.storage.get(this.selector, { trace }).catch((err) => {
         if (err instanceof ResourceNotFoundError)
-          return this.storage.create(this.selector, SQLITE_FIXTURE, { trace });
+          return this.storage.create(this.selector, {
+            contents: SQLITE_FIXTURE,
+            trace,
+          });
 
         throw err;
       });

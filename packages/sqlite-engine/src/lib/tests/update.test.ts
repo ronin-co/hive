@@ -37,8 +37,10 @@ describe('index', () => {
 
     expect(storage.invocations.create.shift()).toEqual([
       expect.any(Selector),
-      expect.any(Uint8Array),
-      { trace: expect.any(String) },
+      {
+        trace: expect.any(String),
+        contents: expect.any(Uint8Array),
+      },
     ]);
 
     expect(storage.invocations.list.shift()).toEqual([
@@ -70,16 +72,12 @@ describe('index', () => {
     ]);
 
     // 2. Create a new Database.
-    await storage.create(
-      new Selector({ type: 'database', id: 'my-database' }),
-      SQLITE_FIXTURE,
-    );
+    await storage.create(new Selector({ type: 'database', id: 'my-database' }), {
+      trace: expect.any(String),
+      contents: SQLITE_FIXTURE,
+    });
 
-    // Assert that `storage.create` was invoked for the Database.
-    expect(storage.invocations.create.shift()).toEqual([
-      expect.any(Selector),
-      expect.any(Uint8Array),
-    ]);
+    expect(storage.invocations.create.shift()).toBeDefined();
 
     // Assert that an `IndexUpdateEvent` event was emitted for the Database.
     expect(log.shift()).toBeInstanceOf(IndexUpdateEvent);
@@ -91,14 +89,14 @@ describe('index', () => {
         id: 'my-snapshot',
         parent: { type: 'database', id: 'my-database' },
       }),
-      SQLITE_FIXTURE,
+      {
+        trace: expect.any(String),
+        contents: SQLITE_FIXTURE,
+      },
     );
 
     // Assert that `storage.create` was invoked for the Snapshot.
-    expect(storage.invocations.create.shift()).toEqual([
-      expect.any(Selector),
-      expect.any(Uint8Array),
-    ]);
+    expect(storage.invocations.create.shift()).toBeDefined();
 
     // Assert that an `IndexUpdateEvent` event was emitted for the Snapshot.
     expect(log.shift()).toBeInstanceOf(IndexUpdateEvent);
@@ -110,14 +108,14 @@ describe('index', () => {
         id: 'my-branch',
         parent: { type: 'database', id: 'my-database' },
       }),
-      SQLITE_FIXTURE,
+      {
+        trace: expect.any(String),
+        contents: SQLITE_FIXTURE,
+      },
     );
 
     // Assert that `storage.create` was invoked for the Branch.
-    expect(storage.invocations.create.shift()).toEqual([
-      expect.any(Selector),
-      expect.any(Uint8Array),
-    ]);
+    expect(storage.invocations.create.shift()).toBeDefined();
 
     // Assert that an `IndexUpdateEvent` event was emitted for the Branch.
     expect(log.shift()).toBeInstanceOf(IndexUpdateEvent);

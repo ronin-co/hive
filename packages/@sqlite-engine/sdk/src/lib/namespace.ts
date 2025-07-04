@@ -1,0 +1,64 @@
+import { Selector, type SelectorInput } from '@/lib/selector';
+import type { Storage } from '@/lib/storage';
+import type { Trace } from './operation';
+
+export type NamespaceMetadata = Record<string, string | number | boolean | null>;
+
+export type NamespaceConfig = Omit<SelectorInput, 'type' | 'id'> & {
+  /**
+   * Unique identifier of the Namespace within the scope of its parent.
+   *
+   * @default `'main'`
+   */
+  id?: string | null | undefined;
+
+  /**
+   * `Storage` instance managing the Namespace.
+   */
+  storage: Storage;
+};
+
+export class Namespace extends Selector<'namespace'> {
+  /**
+   * `Storage` instance managing the Namespace.
+   */
+  private readonly storage: Storage;
+
+  constructor(config: NamespaceConfig) {
+    super({
+      type: 'namespace',
+      id: config.id ?? crypto.randomUUID(),
+      parent: config.parent ?? null,
+    });
+
+    this.storage = config.storage;
+  }
+
+  /**
+   * Get the metadata of the Namespace.
+   *
+   * @param opts Options for getting the metadata of the Namespace.
+   *
+   * @returns Promise resolving with the metadata of the Namespace.
+   */
+  public readonly getMetadata = (opts?: {
+    trace?: Trace | null | undefined;
+  }): Promise<NamespaceMetadata> =>
+    this.storage.getMetadata(this, { trace: opts?.trace });
+
+  /**
+   * Set the metadata of the Namespace.
+   *
+   * @param metadata Metadata to set.
+   * @param opts Options for setting the metadata of the Namespace.
+   *
+   * @returns Promise resolving when the metadata of the Namespace has been set.
+   */
+  public readonly setMetadata = (
+    metadata: Partial<NamespaceMetadata>,
+    opts?: { trace?: Trace | null | undefined },
+  ): Promise<NamespaceMetadata> =>
+    this.storage.setMetadata(this as Selector<'namespace'>, metadata, {
+      trace: opts?.trace,
+    }) as Promise<NamespaceMetadata>;
+}

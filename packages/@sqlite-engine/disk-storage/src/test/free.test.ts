@@ -6,7 +6,7 @@ import { Selector, SQLITE_FIXTURE } from '@sqlite-engine/sdk';
 import { DiskStorage } from '@/index';
 
 describe('DiskStorage', () => {
-  test('free(Selector)', async () => {
+  test('free(Database)', async () => {
     const storage = new DiskStorage({
       driver: new BunDriver(),
       dir: resolve('.test', crypto.randomUUID()),
@@ -22,7 +22,10 @@ describe('DiskStorage', () => {
         id: crypto.randomUUID(),
       });
 
-      await storage.create(selector, SQLITE_FIXTURE);
+      await storage.create(selector, {
+        contents: SQLITE_FIXTURE,
+        metadata: null,
+      });
 
       // Test --------------------------------------------------------------------
 
@@ -38,7 +41,7 @@ describe('DiskStorage', () => {
     }
   });
 
-  test('free(Selector (non-existing))', async () => {
+  test('free(Database (non-existing))', async () => {
     const storage = new DiskStorage({
       driver: new BunDriver(),
       dir: resolve('.test', crypto.randomUUID()),

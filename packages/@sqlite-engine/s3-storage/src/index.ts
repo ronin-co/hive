@@ -1,21 +1,26 @@
 import {
   Database,
+  type DatabaseMetadata,
   type Driver,
   ErrorEvent,
   type EventEmitter,
   type EventMap,
+  type InstanceFor,
   isWrite,
   type Logger,
+  Namespace,
+  type NamespaceMetadata,
   Operation,
   type Query,
   RESOURCE_TYPES,
   ResourceExistsError,
   ResourceGetContentsEvent,
-  ResourceGetHashEvent,
+  ResourceGetMetadataEvent,
   ResourceGetSizeEvent,
   ResourceNotFoundError,
   ResourceQueryEvent,
   ResourceSetContentsEvent,
+  ResourceSetMetadataEvent,
   type Row,
   Selector,
   type StatementResult,
@@ -31,7 +36,12 @@ import {
   type Trace,
 } from '@sqlite-engine/sdk';
 import { formatDuration } from '@sqlite-engine/sdk/format';
-import { ByteStream, binaryToByteStream, splitStream } from '@sqlite-engine/streams';
+import {
+  ByteStream,
+  binaryToByteStream,
+  byteStreamToBinary,
+  splitStream,
+} from '@sqlite-engine/streams';
 import { ObjectNotFoundError, S3Client, type S3ClientConfig } from '@/lib/client';
 
 export type S3StorageConfig = {
@@ -258,37 +268,57 @@ export class S3Storage extends Storage {
         if (!(modificationsExceeded || durationExceeded)) return;
       }
 
-      const contents = await this.cache.getContents(selector).catch((err) => {
-        if (err instanceof ResourceNotFoundError) return null;
+      // If the Resource is a Database, Snapshot, or Branch, synchronize
+      // the contents.
+      if (selector.type !== 'namespace') {
+        const contents = await this.cache
+          .getContents(selector as Selector<'database' | 'snapshot' | 'branch'>)
+          .catch((err) => {
+            if (err instanceof ResourceNotFoundError) return null;
+            throw err;
+          });
 
+        // If the Resource is not replicated locally, return early.
+        if (!contents) {
+          this.modifications.delete(selector.key);
+
+          this.logger?.debug(
+            `[${S3Storage.name}] [${formatDuration(operation.duration)}] resource \`${selector.name}\` is not replicated locally, skipping synchronization`,
+            {
+              labels: {
+                component_name: S3Storage.name,
+                resource_key: selector.key,
+              },
+              metadata: {
+                trace_id: trace,
+                s3_host: this.client.host,
+                s3_bucket: this.client.bucket,
+              },
+            },
+          );
+
+          return;
+        }
+
+        await this.client.putObject({ key: `${selector.path}/db.sqlite` }, contents, {
+          trace,
+        });
+      }
+
+      const metadata = await this.cache.getMetadata(selector).catch((err) => {
+        if (err instanceof ResourceNotFoundError) return null;
         throw err;
       });
 
-      // If the Resource is not replicated locally, return early.
-      if (!contents) {
-        this.modifications.delete(selector.key);
-
-        this.logger?.debug(
-          `[${S3Storage.name}] [${formatDuration(operation.duration)}] resource \`${selector.name}\` is not replicated locally, skipping synchronization`,
+      // If the Resource has metadata, synchronize it.
+      if (metadata)
+        await this.client.putObject(
+          { key: `${selector.path}/metadata.json` },
+          binaryToByteStream(new TextEncoder().encode(JSON.stringify(metadata))),
           {
-            labels: {
-              component_name: S3Storage.name,
-              resource_key: selector.key,
-            },
-            metadata: {
-              trace_id: trace,
-              s3_host: this.client.host,
-              s3_bucket: this.client.bucket,
-            },
+            trace,
           },
         );
-
-        return;
-      }
-
-      const key = `${selector.path}/db.sqlite`;
-
-      await this.client.putObject({ key }, contents, { trace });
 
       // Reset the modification state for the Resource.
       this.modifications.delete(selector.key);
@@ -304,7 +334,7 @@ export class S3Storage extends Storage {
             trace_id: trace,
             s3_host: this.client.host,
             s3_bucket: this.client.bucket,
-            s3_object: key,
+            s3_object: `${selector.path}/db.sqlite`,
           },
         },
       );
@@ -364,35 +394,19 @@ export class S3Storage extends Storage {
         ),
       );
 
-      if (resources.length > 0) {
-        this.logger?.info(
-          `[${S3Storage.name}] [${formatDuration(operation.duration)}] synchronized ${resources.length} resources`,
-          {
-            labels: {
-              component_name: S3Storage.name,
-            },
-            metadata: {
-              trace_id: trace,
-              s3_host: this.client.host,
-              s3_bucket: this.client.bucket,
-            },
+      this.logger?.info(
+        `[${S3Storage.name}] [${formatDuration(operation.duration)}] ${resources.length > 0 ? `synchronized ${resources.length} resources` : 'no resources to synchronize'}`,
+        {
+          labels: {
+            component_name: S3Storage.name,
           },
-        );
-      } else {
-        this.logger?.debug(
-          `[${S3Storage.name}] [${formatDuration(operation.duration)}] no resources to synchronize`,
-          {
-            labels: {
-              component_name: S3Storage.name,
-            },
-            metadata: {
-              trace_id: trace,
-              s3_host: this.client.host,
-              s3_bucket: this.client.bucket,
-            },
+          metadata: {
+            trace_id: trace,
+            s3_host: this.client.host,
+            s3_bucket: this.client.bucket,
           },
-        );
-      }
+        },
+      );
     }
   }
 
@@ -440,16 +454,27 @@ export class S3Storage extends Storage {
     const trace = opts?.trace ?? crypto.randomUUID();
     const operation = new Operation({ trace });
 
-    // Synchronize all Resources that have unsynchronized modifications.
-    await Promise.all(
-      Array.from(this.modifications.keys()).map((key) => {
-        const selector = Selector.fromKey(key);
+    const promises: Array<Promise<void>> = [];
 
-        return this.synchronize({ resource: selector, force: true, trace }).then(() =>
-          this.free(selector, { trace }),
+    for (const key of this.modifications.keys()) {
+      const selector = Selector.fromKey(key);
+
+      if (selector.type !== 'namespace') {
+        promises.push(
+          this.synchronize({
+            resource: selector as Selector<'database' | 'snapshot' | 'branch'>,
+            force: true,
+            trace,
+          }).then(() =>
+            this.free(selector as Selector<'database' | 'snapshot' | 'branch'>, {
+              trace,
+            }),
+          ),
         );
-      }),
-    );
+      }
+    }
+
+    await Promise.all(promises);
 
     // Stop the internal DiskStorage instance.
     await this.cache.stop({ trace });
@@ -474,14 +499,25 @@ export class S3Storage extends Storage {
     return this;
   }
 
-  public async create(
-    selector: Selector,
-    contents: ByteStream | Uint8Array | Selector,
+  public async create<const S extends Selector>(
+    selector: S,
     opts?: {
       trace?: Trace | null | undefined;
       emit?: boolean | null | undefined;
-    },
-  ): Promise<Database> {
+    } & (S['type'] extends 'namespace'
+      ? {
+          metadata?: NamespaceMetadata | null | undefined;
+        }
+      : {
+          metadata?: Omit<DatabaseMetadata, 'size'> | null | undefined;
+          contents?:
+            | ByteStream
+            | Uint8Array
+            | Selector<'database' | 'snapshot' | 'branch'>
+            | null
+            | undefined;
+        }),
+  ): Promise<InstanceFor<S>> {
     const trace = opts?.trace ?? crypto.randomUUID();
     const operation = new Operation({ trace });
 
@@ -493,88 +529,177 @@ export class S3Storage extends Storage {
     if (await this.has(selector, { trace, emit: false }))
       throw new ResourceExistsError(selector);
 
-    switch (true) {
-      case contents instanceof ByteStream: {
-        // Split the ByteStream into two.
-        const [cacheStream, s3Stream] = splitStream(contents);
+    // If the Resource is a Database, Snapshot, or Branch, create the contents.
+    if (selector.type !== 'namespace') {
+      const contents =
+        (
+          opts as {
+            contents?:
+              | ByteStream
+              | Uint8Array
+              | Selector<'database' | 'branch' | 'snapshot'>
+              | null
+              | undefined;
+          }
+        )?.contents ?? null;
 
-        // Create the Resource in the local cache and in S3.
-        await Promise.all([
-          this.cache.create(selector, cacheStream, { trace }),
-          this.client.putObject({ key: `${selector.path}/db.sqlite` }, s3Stream, {
-            trace,
-          }),
-        ]);
+      const metadata =
+        (
+          opts as {
+            metadata?: Omit<DatabaseMetadata, 'size'> | null | undefined;
+          }
+        )?.metadata ?? null;
 
-        break;
-      }
+      switch (true) {
+        case contents instanceof ByteStream: {
+          // Split the ByteStream into two.
+          const [cacheStream, s3Stream] = splitStream(contents);
 
-      case contents instanceof Uint8Array: {
-        const stream = binaryToByteStream(contents);
+          // Create the Resource in the local cache and in S3.
+          await Promise.all([
+            this.cache.create(selector, {
+              trace,
+              contents: cacheStream,
+              metadata,
+            }),
 
-        // Split the ByteStream into two.
-        const [cacheStream, s3Stream] = splitStream(stream);
+            this.client.putObject({ key: `${selector.path}/db.sqlite` }, s3Stream, {
+              trace,
+            }),
 
-        // Create the Resource in the local cache and in S3.
-        await Promise.all([
-          this.cache.create(selector, cacheStream, { trace }),
-          this.client.putObject({ key: `${selector.path}/db.sqlite` }, s3Stream, {
-            trace,
-          }),
-        ]);
+            this.client.putObject(
+              { key: `${selector.path}/metadata.json` },
+              binaryToByteStream(new TextEncoder().encode(JSON.stringify(metadata))),
+              { trace },
+            ),
+          ]);
 
-        break;
-      }
+          break;
+        }
 
-      case contents instanceof Selector: {
-        // If the source Resource is replicated locally, use the local state,
-        // which might be more up to date.
-        if (await this.cache.has(contents, { trace })) {
-          const stream = await this.cache.getContents(contents, { trace });
+        case contents instanceof Uint8Array: {
+          const stream = binaryToByteStream(contents);
 
+          // Split the ByteStream into two.
           const [cacheStream, s3Stream] = splitStream(stream);
 
           // Create the Resource in the local cache and in S3.
           await Promise.all([
-            this.cache.create(selector, cacheStream, { trace }),
+            this.cache.create(selector, {
+              trace,
+              contents: cacheStream,
+              metadata,
+            }),
+
             this.client.putObject({ key: `${selector.path}/db.sqlite` }, s3Stream, {
               trace,
             }),
-          ]);
-        } else {
-          // Clone the source Resource onto the target Resource in S3.
-          await this.client
-            .copyObject(
-              { key: `${contents.path}/db.sqlite` },
-              { key: `${selector.path}/db.sqlite` },
+
+            this.client.putObject(
+              { key: `${selector.path}/metadata.json` },
+              binaryToByteStream(new TextEncoder().encode(JSON.stringify(metadata))),
               { trace },
-            )
-            .catch((err) => {
-              if (err instanceof ObjectNotFoundError)
-                throw new ResourceNotFoundError(contents);
+            ),
+          ]);
 
-              throw err;
-            });
-
-          // Replicate the created Resource locally.
-          await this.get(selector, { trace, emit: false });
+          break;
         }
 
-        break;
-      }
+        case contents instanceof Selector: {
+          // If the source Resource is replicated locally, use the local state,
+          // which might be more up to date.
+          if (await this.cache.has(contents, { trace })) {
+            const stream = await this.cache.getContents(contents, { trace });
 
-      default:
-        throw new Error(
-          'Contents must be provided either as `ByteStream`, `Uint8Array`, or `Selector`',
-        );
+            const [cacheStream, s3Stream] = splitStream(stream);
+
+            const meta = metadata ?? (await this.cache.getMetadata(contents, { trace }));
+
+            // Create the Resource in the local cache and in S3.
+            await Promise.all([
+              this.cache.create(selector, {
+                trace,
+                contents: cacheStream,
+                metadata: meta,
+              }),
+
+              this.client.putObject({ key: `${selector.path}/db.sqlite` }, s3Stream, {
+                trace,
+              }),
+
+              this.client.putObject(
+                { key: `${selector.path}/metadata.json` },
+                binaryToByteStream(new TextEncoder().encode(JSON.stringify(meta))),
+                {
+                  trace,
+                },
+              ),
+            ]);
+          } else {
+            // Clone the source Resource onto the target Resource in S3.
+            await this.client
+              .copyObject(
+                { key: `${contents.path}/db.sqlite` },
+                { key: `${selector.path}/db.sqlite` },
+                { trace },
+              )
+              .catch((err) => {
+                if (err instanceof ObjectNotFoundError)
+                  throw new ResourceNotFoundError(contents);
+
+                throw err;
+              });
+
+            if (metadata) {
+              await this.client.putObject(
+                { key: `${selector.path}/metadata.json` },
+                binaryToByteStream(new TextEncoder().encode(JSON.stringify(metadata))),
+                { trace },
+              );
+            } else {
+              await this.client
+                .copyObject(
+                  { key: `${contents.path}/metadata.json` },
+                  { key: `${selector.path}/metadata.json` },
+                  { trace },
+                )
+                .catch((err) => {
+                  if (err instanceof ObjectNotFoundError) return;
+                  throw err;
+                });
+            }
+
+            // Replicate the created Resource locally.
+            await this.get(selector, { trace, emit: false });
+          }
+
+          break;
+        }
+
+        default:
+          throw new Error(
+            'Contents must be provided either as `ByteStream`, `Uint8Array`, or `Selector`',
+          );
+      }
     }
 
-    const res = new Database({
-      id: selector.id,
-      parent: selector.parent,
-      type: selector.type,
-      storage: this,
-    });
+    const res =
+      selector instanceof Namespace
+        ? selector
+        : selector.type === 'namespace'
+          ? new Namespace({
+              id: selector.id,
+              parent: selector.parent,
+              storage: this,
+            })
+          : selector instanceof Database
+            ? selector
+            : new Database({
+                type: selector.type,
+                id: selector.id,
+                parent: selector.parent,
+                storage: this,
+              });
 
     this.logger?.info(
       `[${S3Storage.name}] [${formatDuration(operation.duration)}] created ${selector.name}`,
@@ -601,11 +726,11 @@ export class S3Storage extends Storage {
         }),
       );
 
-    return res;
+    return res as InstanceFor<S>;
   }
 
   public async list(opts?: {
-    parent?: Selector | null | undefined;
+    parent?: Selector<'namespace' | 'database'> | null | undefined;
     trace?: Trace | null | undefined;
     emit?: boolean | null | undefined;
   }): Promise<Array<Selector>> {
@@ -694,7 +819,10 @@ export class S3Storage extends Storage {
     const exists = await this.client
       .headObject(
         {
-          key: `${selector.path}/db.sqlite`,
+          key:
+            selector.type === 'namespace'
+              ? `${selector.path}/metadata.json`
+              : `${selector.path}/db.sqlite`,
         },
         { trace },
       )
@@ -730,56 +858,85 @@ export class S3Storage extends Storage {
     return exists;
   }
 
-  public async get(
+  public async get<const S extends Selector>(
     selector: Selector,
     opts?: {
       trace?: Trace | null | undefined;
       emit?: boolean | null | undefined;
     },
-  ): Promise<Database> {
+  ): Promise<InstanceFor<S>> {
     const trace = opts?.trace ?? crypto.randomUUID();
     const operation = new Operation({ trace });
 
-    // If the Resource is replicated, check its hash. If it is not replicated,
-    // replicate it first.
     if (await this.cache.has(selector, { trace })) {
-      const local = await this.cache.getHash(selector, { trace });
-      const remote = await this.client
-        .headObject({ key: `${selector.path}/db.sqlite` }, { trace })
-        .then((head) => head.etag.replace(/"/g, ''))
-        .then((hash) => `md5:${hash}`)
-        .catch((err) => {
-          if (err instanceof ObjectNotFoundError)
-            throw new ResourceNotFoundError(selector);
+      // TODO (@juriadams): Only pull fresh if the locally replicated Resource
+      // is stale.
+      await this.cache.delete(selector, { trace });
 
-          throw err;
-        });
+      const [contents, metadata] = await Promise.all([
+        this.client
+          .getObject({ key: `${selector.path}/db.sqlite` }, { trace })
+          .catch((err) => {
+            if (err instanceof ObjectNotFoundError)
+              throw new ResourceNotFoundError(selector);
 
-      // If the hashes differ, delete the stale Resource and pull it fresh.
-      if (local !== remote) {
-        await this.cache.delete(selector, { trace });
-        await this.get(selector, { trace, emit: false });
-      }
+            throw err;
+          }),
+
+        this.client
+          .getObject({ key: `${selector.path}/metadata.json` }, { trace })
+          .then(byteStreamToBinary)
+          .then((binary) => JSON.parse(new TextDecoder().decode(binary)))
+          .catch((err) => {
+            if (err instanceof ObjectNotFoundError) return null;
+
+            throw err;
+          }),
+      ]);
+
+      await this.cache.create(selector, { trace, contents, metadata });
     } else {
-      // If the Resource is not replicated, pull it fresh.
-      const contents = await this.client
-        .getObject({ key: `${selector.path}/db.sqlite` }, { trace })
-        .catch((err) => {
-          if (err instanceof ObjectNotFoundError)
-            throw new ResourceNotFoundError(selector);
+      const [contents, metadata] = await Promise.all([
+        this.client
+          .getObject({ key: `${selector.path}/db.sqlite` }, { trace })
+          .catch((err) => {
+            if (err instanceof ObjectNotFoundError)
+              throw new ResourceNotFoundError(selector);
 
-          throw err;
-        });
+            throw err;
+          }),
 
-      await this.cache.create(selector, contents, { trace });
+        this.client
+          .getObject({ key: `${selector.path}/metadata.json` }, { trace })
+          .then(byteStreamToBinary)
+          .then((binary) => JSON.parse(new TextDecoder().decode(binary)))
+          .catch((err) => {
+            if (err instanceof ObjectNotFoundError) return null;
+
+            throw err;
+          }),
+      ]);
+
+      await this.cache.create(selector, { trace, contents, metadata });
     }
 
-    const res = new Database({
-      id: selector.id,
-      parent: selector.parent,
-      type: selector.type,
-      storage: this,
-    });
+    const res =
+      selector instanceof Namespace
+        ? selector
+        : selector.type === 'namespace'
+          ? new Namespace({
+              id: selector.id,
+              parent: selector.parent,
+              storage: this,
+            })
+          : selector instanceof Database
+            ? selector
+            : new Database({
+                type: selector.type,
+                id: selector.id,
+                parent: selector.parent,
+                storage: this,
+              });
 
     this.logger?.info(
       `[${S3Storage.name}] [${formatDuration(operation.duration)}] retrieved ${selector.name}`,
@@ -803,11 +960,158 @@ export class S3Storage extends Storage {
       }),
     );
 
-    return res;
+    return res as InstanceFor<S>;
+  }
+
+  public async getMetadata<const S extends Selector>(
+    selector: S,
+    opts?: { trace?: Trace | null | undefined; emit?: boolean | null | undefined },
+  ): Promise<S['type'] extends 'namespace' ? NamespaceMetadata : DatabaseMetadata> {
+    const trace = opts?.trace ?? crypto.randomUUID();
+    const operation = new Operation({ trace });
+
+    const raw = (await this.cache.has(selector, { trace }))
+      ? await this.cache.getMetadata(selector, { trace })
+      : await this.client
+          .getObject({ key: `${selector.path}/metadata.json` }, { trace })
+          .then(byteStreamToBinary)
+          .then(
+            (binary) =>
+              JSON.parse(new TextDecoder().decode(binary)) as
+                | NamespaceMetadata
+                | Omit<DatabaseMetadata, 'size'>,
+          )
+          .catch((err) => {
+            if (err instanceof ObjectNotFoundError) return null;
+
+            throw err;
+          });
+
+    // If no metadata was found for a Namespace, consider it non-existing.
+    if (selector.type === 'namespace' && raw === null)
+      throw new ResourceNotFoundError(selector);
+
+    const metadata =
+      selector.type === 'namespace'
+        ? raw
+        : {
+            ...(raw ?? {}),
+            size: await this.getSize(
+              selector as Selector<'database' | 'snapshot' | 'branch'>,
+              {
+                trace,
+              },
+            ),
+          };
+
+    this.logger?.info(
+      `[${S3Storage.name}] [${formatDuration(operation.duration)}] retrieved metadata of ${selector.name}`,
+      {
+        labels: {
+          component_name: S3Storage.name,
+          resource_key: selector.key,
+        },
+        metadata: {
+          trace_id: trace,
+          s3_host: this.client.host,
+        },
+      },
+    );
+
+    if (opts?.emit !== false)
+      this.events?.emit(
+        ResourceGetMetadataEvent.type,
+        new ResourceGetMetadataEvent({
+          resource: selector,
+          trace,
+        }),
+      );
+
+    return metadata as S['type'] extends 'namespace'
+      ? NamespaceMetadata
+      : DatabaseMetadata;
+  }
+
+  public async setMetadata<const S extends Selector>(
+    selector: S,
+    metadata: Partial<
+      S['type'] extends 'namespace' ? NamespaceMetadata : Omit<DatabaseMetadata, 'size'>
+    >,
+    opts?: { trace?: Trace | null | undefined; emit?: boolean | null | undefined },
+  ): Promise<S['type'] extends 'namespace' ? NamespaceMetadata : DatabaseMetadata> {
+    const trace = opts?.trace ?? crypto.randomUUID();
+    const operation = new Operation({ trace });
+
+    // Check if the Resource exists.
+    if (!(await this.has(selector, { trace, emit: false })))
+      throw new ResourceNotFoundError(selector);
+
+    const updated =
+      selector.type === 'namespace'
+        ? (metadata as NamespaceMetadata)
+        : ({ ...metadata, size: undefined } as Omit<DatabaseMetadata, 'size'>);
+
+    // If the Resource is replicated locally, update the metadata in the cache.
+    if (await this.cache.has(selector, { trace })) {
+      await this.cache.setMetadata(selector, updated, { trace });
+
+      const modifications = this.modifications.get(selector.key);
+
+      if (modifications) {
+        modifications.modifications++;
+      } else {
+        this.modifications.set(selector.key, {
+          modifications: 1,
+          firstModification: Date.now(),
+        });
+      }
+    } else {
+      await this.client.putObject(
+        { key: `${selector.path}/metadata.json` },
+        binaryToByteStream(new TextEncoder().encode(JSON.stringify(updated))),
+        { trace },
+      );
+    }
+
+    const res =
+      selector.type === 'namespace'
+        ? (updated satisfies NamespaceMetadata)
+        : ({
+            ...updated,
+            size: await this.getSize(
+              selector as Selector<'database' | 'snapshot' | 'branch'>,
+              {
+                trace,
+              },
+            ),
+          } satisfies DatabaseMetadata);
+
+    this.logger?.info(
+      `[${S3Storage.name}] [${formatDuration(operation.duration)}] set metadata of ${selector.name}`,
+      {
+        labels: {
+          component_name: S3Storage.name,
+          resource_key: selector.key,
+        },
+        metadata: {
+          trace_id: trace,
+          s3_host: this.client.host,
+          s3_object: `${selector.path}/metadata.json`,
+        },
+      },
+    );
+
+    if (opts?.emit !== false)
+      this.events?.emit(
+        ResourceSetMetadataEvent.type,
+        new ResourceSetMetadataEvent({ resource: selector, metadata: res, trace }),
+      );
+
+    return res as S['type'] extends 'namespace' ? NamespaceMetadata : DatabaseMetadata;
   }
 
   public async getSize(
-    selector: Selector,
+    selector: Selector<'database' | 'snapshot' | 'branch'>,
     opts?: {
       trace?: Trace | null | undefined;
       emit?: boolean | null | undefined;
@@ -838,6 +1142,7 @@ export class S3Storage extends Storage {
         metadata: {
           trace_id: trace,
           s3_host: this.client.host,
+          s3_object: `${selector.path}/db.sqlite`,
         },
       },
     );
@@ -854,54 +1159,8 @@ export class S3Storage extends Storage {
     return size;
   }
 
-  public async getHash(
-    selector: Selector,
-    opts?: {
-      trace?: Trace | null | undefined;
-      emit?: boolean | null | undefined;
-    },
-  ): Promise<string> {
-    const trace = opts?.trace ?? crypto.randomUUID();
-    const operation = new Operation({ trace });
-
-    const hash = (await this.cache.has(selector, { trace }))
-      ? await this.cache.getHash(selector, { trace })
-      : await this.client
-          .headObject({ key: `${selector.path}/db.sqlite` }, { trace })
-          .then((head) => head.etag.replace(/"/g, ''))
-          .then((hash) => `md5:${hash}`)
-          .catch((err) => {
-            if (err instanceof ObjectNotFoundError)
-              throw new ResourceNotFoundError(selector);
-
-            throw err;
-          });
-
-    this.logger?.info(
-      `[${S3Storage.name}] [${formatDuration(operation.duration)}] retrieved hash of ${selector.name}`,
-      {
-        labels: {
-          component_name: S3Storage.name,
-          resource_key: selector.key,
-        },
-        metadata: {
-          trace_id: trace,
-          s3_host: this.client.host,
-        },
-      },
-    );
-
-    if (opts?.emit !== false)
-      this.events?.emit(
-        ResourceGetHashEvent.type,
-        new ResourceGetHashEvent({ resource: selector, trace }),
-      );
-
-    return hash;
-  }
-
   public async getContents(
-    selector: Selector,
+    selector: Selector<'database' | 'snapshot' | 'branch'>,
     opts?: {
       trace?: Trace | null | undefined;
       emit?: boolean | null | undefined;
@@ -931,6 +1190,7 @@ export class S3Storage extends Storage {
         metadata: {
           trace_id: trace,
           s3_host: this.client.host,
+          s3_object: `${selector.path}/db.sqlite`,
         },
       },
     );
@@ -945,8 +1205,8 @@ export class S3Storage extends Storage {
   }
 
   public async setContents(
-    selector: Selector,
-    contents: ByteStream | Uint8Array | Selector,
+    selector: Selector<'database' | 'snapshot' | 'branch'>,
+    contents: ByteStream | Uint8Array | Selector<'database' | 'snapshot' | 'branch'>,
     opts?: {
       trace?: Trace | null | undefined;
       emit?: boolean | null | undefined;
@@ -1047,6 +1307,7 @@ export class S3Storage extends Storage {
         metadata: {
           trace_id: trace,
           s3_host: this.client.host,
+          s3_object: `${selector.path}/db.sqlite`,
         },
       },
     );
@@ -1059,7 +1320,7 @@ export class S3Storage extends Storage {
   }
 
   public async query<T extends Array<Row>>(
-    selector: Selector,
+    selector: Selector<'database' | 'snapshot' | 'branch'>,
     query: Query,
     opts?: {
       trace?: Trace | null | undefined;
@@ -1104,6 +1365,7 @@ export class S3Storage extends Storage {
           metadata: {
             trace_id: trace,
             s3_host: this.client.host,
+            s3_object: `${selector.path}/db.sqlite`,
           },
         },
       );
@@ -1170,6 +1432,7 @@ export class S3Storage extends Storage {
         metadata: {
           trace_id: trace,
           s3_host: this.client.host,
+          s3_object: `${selector.path}/db.sqlite`,
         },
       },
     );
@@ -1206,7 +1469,10 @@ export class S3Storage extends Storage {
     });
 
     // Delete the Resource from S3.
-    await this.client.deleteObject({ key: `${selector.path}/db.sqlite` }, { trace });
+    await Promise.all([
+      this.client.deleteObject({ key: `${selector.path}/db.sqlite` }, { trace }),
+      this.client.deleteObject({ key: `${selector.path}/metadata.json` }, { trace }),
+    ]);
 
     this.modifications.delete(selector.key);
 
@@ -1220,6 +1486,7 @@ export class S3Storage extends Storage {
         metadata: {
           trace_id: trace,
           s3_host: this.client.host,
+          s3_object: `${selector.path}/db.sqlite`,
         },
       },
     );

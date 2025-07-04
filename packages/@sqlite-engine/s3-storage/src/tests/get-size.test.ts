@@ -13,7 +13,7 @@ const MOCK_S3_STORAGE = {
 };
 
 describe('S3Storage', () => {
-  test('getSize(Selector)', async () => {
+  test('getSize(Database)', async () => {
     try {
       // Setup -----------------------------------------------------------------
 
@@ -79,15 +79,21 @@ describe('S3Storage', () => {
       });
 
       mock.headOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/db.sqlite`, 404);
+
       mock.putOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/db.sqlite`, 200);
 
-      await storage.create(selector, SQLITE_FIXTURE);
+      mock.putOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/metadata.json`, 200);
+
+      await storage.create(selector, {
+        contents: SQLITE_FIXTURE,
+        metadata: null,
+      });
 
       // Assert that `storage.getSize(selector)` returns the expected size.
       expect(await storage.getSize(selector)).toEqual(SQLITE_FIXTURE.length);
 
       // Assert that all expected requests were made.
-      expect(mock.callHistory.calls()).toHaveLength(3);
+      expect(mock.callHistory.calls()).toHaveLength(4);
     } finally {
       // Cleanup --------------------------------------------------------------
 
@@ -95,7 +101,7 @@ describe('S3Storage', () => {
     }
   });
 
-  test('getSize(Selector (non-existing))', async () => {
+  test('getSize(Database (non-existing))', async () => {
     try {
       // Setup -----------------------------------------------------------------
 

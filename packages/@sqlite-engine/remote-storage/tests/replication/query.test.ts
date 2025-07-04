@@ -32,7 +32,9 @@ describe('RemoteStorage', () => {
         });
 
         // Create a Resource on the L1-A instance.
-        await instances.l1A.storage.create(selector, SQLITE_FIXTURE);
+        await instances.l1A.storage.create(selector, {
+          contents: SQLITE_FIXTURE,
+        });
 
         // Propagate the Resource to the L2-A and L3-AA instances.
         await instances.l2A.storage.get(selector);
@@ -79,7 +81,9 @@ describe('RemoteStorage', () => {
         });
 
         // Create a Resource on the L1-A instance.
-        await instances.l1A.storage.create(selector, SQLITE_FIXTURE);
+        await instances.l1A.storage.create(selector, {
+          contents: SQLITE_FIXTURE,
+        });
 
         // Propagate the Resource to the L2-A and L3-AA instances.
         await instances.l2A.storage.get(selector);
@@ -128,7 +132,9 @@ describe('RemoteStorage', () => {
         });
 
         // Create a Resource on the L1-A instance.
-        await instances.l1A.storage.create(selector, SQLITE_FIXTURE);
+        await instances.l1A.storage.create(selector, {
+          contents: SQLITE_FIXTURE,
+        });
 
         // Propagate the Resource to the L2-A and L3-AA instances.
         await instances.l2A.storage.get(selector);
@@ -175,7 +181,9 @@ describe('RemoteStorage', () => {
         });
 
         // Create a Resource on the L1-A instance.
-        await instances.l1A.storage.create(selector, SQLITE_FIXTURE);
+        await instances.l1A.storage.create(selector, {
+          contents: SQLITE_FIXTURE,
+        });
 
         // Propagate the Resource to the L2-A and L3-AA instances.
         await instances.l2A.storage.get(selector);
@@ -222,7 +230,9 @@ describe('RemoteStorage', () => {
         });
 
         // Create a Resource on the L1-A instance.
-        await instances.l1A.storage.create(selector, SQLITE_FIXTURE);
+        await instances.l1A.storage.create(selector, {
+          contents: SQLITE_FIXTURE,
+        });
 
         // Propagate the Resource to the L2-A and L3-AA instances.
         await instances.l2A.storage.get(selector);
@@ -269,7 +279,9 @@ describe('RemoteStorage', () => {
         });
 
         // Create a Resource on the L1-A instance.
-        await instances.l1A.storage.create(selector, SQLITE_FIXTURE);
+        await instances.l1A.storage.create(selector, {
+          contents: SQLITE_FIXTURE,
+        });
 
         // Propagate the Resource to the L2-A and L3-AA instances.
         await instances.l2A.storage.get(selector);
@@ -318,7 +330,9 @@ describe('RemoteStorage', () => {
         });
 
         // Create a Resource on the L1-A instance.
-        await instances.l1A.storage.create(selector, SQLITE_FIXTURE);
+        await instances.l1A.storage.create(selector, {
+          contents: SQLITE_FIXTURE,
+        });
 
         // Propagate the Resource to the L2-A and L3-AA instances.
         await instances.l2A.storage.get(selector);
@@ -368,7 +382,9 @@ describe('RemoteStorage', () => {
         });
 
         // Create a Resource on the L1-A instance.
-        await instances.l1A.storage.create(selector, SQLITE_FIXTURE);
+        await instances.l1A.storage.create(selector, {
+          contents: SQLITE_FIXTURE,
+        });
 
         // Propagate the Resource to the L2-A and L3-AA instances.
         await instances.l2A.storage.get(selector);
@@ -418,7 +434,9 @@ describe('RemoteStorage', () => {
         });
 
         // Create a Resource on the L1-A instance.
-        await instances.l1A.storage.create(selector, SQLITE_FIXTURE);
+        await instances.l1A.storage.create(selector, {
+          contents: SQLITE_FIXTURE,
+        });
 
         // Propagate the Resource to the L2-A and L3-AA instances.
         await instances.l2A.storage.get(selector);
@@ -467,7 +485,9 @@ describe('RemoteStorage', () => {
         });
 
         // Create a Resource on the L1-A instance.
-        await instances.l1A.storage.create(selector, SQLITE_FIXTURE);
+        await instances.l1A.storage.create(selector, {
+          contents: SQLITE_FIXTURE,
+        });
 
         // Propagate the Resource to the L2-A and L3-AA instances.
         await instances.l2A.storage.get(selector);
@@ -516,7 +536,9 @@ describe('RemoteStorage', () => {
         });
 
         // Create a Resource on the L1-A instance.
-        await instances.l1A.storage.create(selector, SQLITE_FIXTURE);
+        await instances.l1A.storage.create(selector, {
+          contents: SQLITE_FIXTURE,
+        });
 
         // Propagate the Resource to the L2-A and L3-AA instances.
         await instances.l2A.storage.get(selector);
@@ -565,7 +587,9 @@ describe('RemoteStorage', () => {
         });
 
         // Create a Resource on the L1-A instance.
-        await instances.l1A.storage.create(selector, SQLITE_FIXTURE);
+        await instances.l1A.storage.create(selector, {
+          contents: SQLITE_FIXTURE,
+        });
 
         // Propagate the Resource to the L2-A and L3-AA instances.
         await instances.l2A.storage.get(selector);

@@ -71,7 +71,7 @@ export const evs = (
 
 export const contents = (
   context: Context,
-  selector: Selector,
+  selector: Selector<'database' | 'snapshot' | 'branch'>,
 ): Promise<Array<{ name: string; binary: Uint8Array }>> =>
   Promise.all([
     context.instances.l1A.storage

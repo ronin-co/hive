@@ -6,7 +6,7 @@ import { ResourceNotFoundError, Selector, SQLITE_FIXTURE } from '@sqlite-engine/
 import { DiskStorage } from '@/index';
 
 describe('DiskStorage', () => {
-  test('getSize(Selector)', async () => {
+  test('getSize(Database)', async () => {
     const storage = new DiskStorage({
       driver: new BunDriver(),
       dir: resolve('.test', crypto.randomUUID()),
@@ -22,7 +22,10 @@ describe('DiskStorage', () => {
         id: crypto.randomUUID(),
       });
 
-      await storage.create(selector, SQLITE_FIXTURE);
+      await storage.create(selector, {
+        contents: SQLITE_FIXTURE,
+        metadata: null,
+      });
 
       // Test --------------------------------------------------------------------
 
@@ -38,7 +41,7 @@ describe('DiskStorage', () => {
     }
   });
 
-  test('getSize(Selector (non-existing))', async () => {
+  test('getSize(Database (non-existing))', async () => {
     const storage = new DiskStorage({
       driver: new BunDriver(),
       dir: resolve('.test', crypto.randomUUID()),

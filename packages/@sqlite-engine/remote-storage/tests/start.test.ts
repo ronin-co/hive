@@ -29,7 +29,7 @@ describe('RemoteStorage', () => {
       },
     }).start();
 
-    const local = await new Engine({
+    const local = new Engine({
       storage: ({ events }) =>
         new RemoteStorage({
           events,
@@ -77,7 +77,7 @@ describe('RemoteStorage', () => {
       },
     }).start();
 
-    const local = await new Engine({
+    const local = new Engine({
       storage: ({ events }) =>
         new RemoteStorage({
           events,

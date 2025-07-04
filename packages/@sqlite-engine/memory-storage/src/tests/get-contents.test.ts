@@ -5,7 +5,7 @@ import { ByteStream, byteStreamToBinary } from '@sqlite-engine/streams';
 import { MemoryStorage } from '@/index';
 
 describe('MemoryStorage', () => {
-  test('getContents(Selector)', async () => {
+  test('getContents(Database)', async () => {
     // Setup -------------------------------------------------------------------
 
     const storage = new MemoryStorage({
@@ -19,7 +19,7 @@ describe('MemoryStorage', () => {
       id: crypto.randomUUID(),
     });
 
-    await storage.create(selector, SQLITE_FIXTURE);
+    await storage.create(selector);
 
     await storage.query(selector, {
       statements: ['CREATE TABLE samples (sample TEXT);'],
@@ -39,7 +39,7 @@ describe('MemoryStorage', () => {
     expect(await byteStreamToBinary(contents)).not.toEqual(SQLITE_FIXTURE);
   });
 
-  test('getContents(Selector (non-existing))', async () => {
+  test('getContents(Database (non-existing))', async () => {
     // Setup -------------------------------------------------------------------
 
     const storage = new MemoryStorage({

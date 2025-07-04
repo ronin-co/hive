@@ -28,7 +28,10 @@ describe('DiskStorage', () => {
           type: 'database',
           id: crypto.randomUUID(),
         }),
-        SQLITE_FIXTURE,
+        {
+          contents: SQLITE_FIXTURE,
+          metadata: null,
+        },
       );
 
       // Create a new Subresource.
@@ -38,7 +41,10 @@ describe('DiskStorage', () => {
           id: crypto.randomUUID(),
           parent,
         }),
-        SQLITE_FIXTURE,
+        {
+          contents: SQLITE_FIXTURE,
+          metadata: null,
+        },
       );
 
       // Assert that `storage.list()` resolves only the root Resource.
@@ -72,7 +78,10 @@ describe('DiskStorage', () => {
           type: 'database',
           id: crypto.randomUUID(),
         }),
-        SQLITE_FIXTURE,
+        {
+          contents: SQLITE_FIXTURE,
+          metadata: null,
+        },
       );
 
       // Assert that `storage.list()` resolves with the expected Selector.
@@ -84,7 +93,7 @@ describe('DiskStorage', () => {
     }
   });
 
-  test('list({ parent: Selector })', async () => {
+  test('list({ parent: Database })', async () => {
     const storage = new DiskStorage({
       driver: new BunDriver(),
       dir: resolve('.test', crypto.randomUUID()),
@@ -101,7 +110,10 @@ describe('DiskStorage', () => {
           type: 'database',
           id: crypto.randomUUID(),
         }),
-        SQLITE_FIXTURE,
+        {
+          contents: SQLITE_FIXTURE,
+          metadata: null,
+        },
       );
 
       // Test --------------------------------------------------------------------
@@ -116,7 +128,10 @@ describe('DiskStorage', () => {
           id: crypto.randomUUID(),
           parent,
         }),
-        SQLITE_FIXTURE,
+        {
+          contents: SQLITE_FIXTURE,
+          metadata: null,
+        },
       );
 
       // Assert that `storage.list()` resolves with the expected Selector.
@@ -128,7 +143,7 @@ describe('DiskStorage', () => {
     }
   });
 
-  test('list({ parent: Selector (non-existing) })', async () => {
+  test('list({ parent: Database (non-existing) })', async () => {
     const storage = new DiskStorage({
       driver: new BunDriver(),
       dir: resolve('.test', crypto.randomUUID()),

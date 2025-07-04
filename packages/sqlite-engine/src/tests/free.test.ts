@@ -29,8 +29,10 @@ describe('engine.free()', () => {
 
     expect(storage.invocations.create.shift()).toEqual([
       expect.any(Selector),
-      expect.any(Uint8Array),
-      { trace: expect.any(String) },
+      {
+        trace: expect.any(String),
+        contents: expect.any(Uint8Array),
+      },
     ]);
 
     // Test --------------------------------------------------------------------

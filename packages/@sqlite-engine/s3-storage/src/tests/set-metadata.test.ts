@@ -1,0 +1,104 @@
+import { describe, expect, test } from 'bun:test';
+import { BunDriver } from '@sqlite-engine/bun-driver';
+import { MemoryStorage } from '@sqlite-engine/memory-storage';
+import { ResourceNotFoundError, Selector } from '@sqlite-engine/sdk';
+import mock from 'fetch-mock';
+import { S3Storage } from '@/index';
+
+const MOCK_S3_STORAGE = {
+  host: 'https://s3.acme.co/state',
+  bucket: 'state',
+  accessKeyId: crypto.randomUUID(),
+  secretAccessKey: crypto.randomUUID(),
+};
+
+describe('S3Storage', () => {
+  test('setMetadata(Database, DatabaseMetadata)', async () => {
+    try {
+      // Setup -----------------------------------------------------------------
+
+      mock.mockGlobal();
+
+      const storage = new S3Storage({
+        driver: new BunDriver(),
+        s3: MOCK_S3_STORAGE,
+        cache: ({ driver }) => new MemoryStorage({ driver }),
+      });
+
+      mock.headOnce(MOCK_S3_STORAGE.host, 200);
+
+      await storage.start();
+
+      const selector = new Selector({
+        type: 'database',
+        id: crypto.randomUUID(),
+      });
+
+      // Test ------------------------------------------------------------------
+
+      mock.headOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/db.sqlite`, 200);
+
+      mock.putOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/metadata.json`, 200);
+
+      mock.headOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/db.sqlite`, 200);
+
+      // Assert that `setMetadata()` resolves the updated metadata.
+      expect(
+        storage.setMetadata(selector, {
+          createdAt: new Date().toISOString(),
+        }),
+      ).resolves.toEqual({
+        size: expect.any(Number),
+        createdAt: expect.any(String),
+      });
+
+      // Assert that the correct requests were made.
+      expect(mock.callHistory.calls()).toHaveLength(4);
+    } finally {
+      // Cleanup ---------------------------------------------------------------
+
+      mock.hardReset();
+    }
+  });
+
+  test('setMetadata(Database (non-existing), DatabaseMetadata)', async () => {
+    try {
+      // Setup -----------------------------------------------------------------
+
+      mock.mockGlobal();
+
+      const storage = new S3Storage({
+        driver: new BunDriver(),
+        s3: MOCK_S3_STORAGE,
+        cache: ({ driver }) => new MemoryStorage({ driver }),
+      });
+
+      mock.headOnce(MOCK_S3_STORAGE.host, 200);
+
+      await storage.start();
+
+      const selector = new Selector({
+        type: 'database',
+        id: crypto.randomUUID(),
+      });
+
+      // Test ------------------------------------------------------------------
+
+      mock.headOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/db.sqlite`, 404);
+
+      // Assert that `setMetadata()` rejects with a `ResourceNotFoundError`.
+      expect(
+        storage.setMetadata(selector, {
+          createdAt: new Date().toISOString(),
+        }),
+      ).rejects.toThrow(ResourceNotFoundError);
+
+      // Assert that the correct requests were made.
+      expect(mock.callHistory.calls()).toHaveLength(2);
+    } finally {
+      // Cleanup ---------------------------------------------------------------
+
+      mock.hardReset();
+    }
+  });
+});

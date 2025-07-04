@@ -8,7 +8,7 @@ import { Engine, Selector } from 'sqlite-engine';
 import { RemoteStorage } from '@/index';
 
 describe('RemoteStorage', () => {
-  test('has(Selector)', async () => {
+  test('has(Database)', async () => {
     // Setup -----------------------------------------------------------------
     const port = await getPort();
 
@@ -51,9 +51,11 @@ describe('RemoteStorage', () => {
         id: crypto.randomUUID(),
       });
 
-      await remote.storage.create(selector, SQLITE_FIXTURE);
+      await remote.storage.create(selector, {
+        contents: SQLITE_FIXTURE,
+      });
 
-      // Assert that `.has(Selector)` resolves `true`.
+      // Assert that `has` resolves `true`.
       expect(local.storage.has(selector)).resolves.toEqual(true);
 
       // Assert that the Resource is not replicated locally.
@@ -68,7 +70,7 @@ describe('RemoteStorage', () => {
     }
   });
 
-  test('has(Selector (cached))', async () => {
+  test('has(Database (cached))', async () => {
     // Setup -----------------------------------------------------------------
     const port = await getPort();
 
@@ -111,9 +113,11 @@ describe('RemoteStorage', () => {
         id: crypto.randomUUID(),
       });
 
-      await local.storage.create(selector, SQLITE_FIXTURE);
+      await local.storage.create(selector, {
+        contents: SQLITE_FIXTURE,
+      });
 
-      // Assert that `.has(Selector (cached))` resolves `true`.
+      // Assert that `has` resolves `true`.
       expect(local.storage.has(selector)).resolves.toEqual(true);
 
       // Assert that the Resource is replicated locally.
@@ -128,7 +132,7 @@ describe('RemoteStorage', () => {
     }
   });
 
-  test('has(Selector (non-existent))', async () => {
+  test('has(Database (non-existent))', async () => {
     // Setup -----------------------------------------------------------------
     const port = await getPort();
 
@@ -171,7 +175,7 @@ describe('RemoteStorage', () => {
         id: crypto.randomUUID(),
       });
 
-      // Assert that `.has(Selector (non-existent))` resolves `false`.
+      // Assert that `has` resolves `false`.
       expect(local.storage.has(selector)).resolves.toEqual(false);
     } finally {
       await local.stop();

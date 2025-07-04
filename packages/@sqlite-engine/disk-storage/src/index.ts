@@ -4,6 +4,7 @@ import {
   exists,
   mkdir,
   readdir,
+  readFile,
   rename,
   stat,
   unlink,
@@ -15,20 +16,25 @@ import { pipeline } from 'node:stream/promises';
 import type { ReadableStream as WebReadableStream } from 'node:stream/web';
 import {
   Database,
+  type DatabaseMetadata,
   type Driver,
   type EventEmitter,
   type EventMap,
+  type InstanceFor,
   type Logger,
+  Namespace,
+  type NamespaceMetadata,
   Operation,
   type Query,
   RESOURCE_TYPES,
   ResourceExistsError,
   ResourceGetContentsEvent,
-  ResourceGetHashEvent,
+  ResourceGetMetadataEvent,
   ResourceGetSizeEvent,
   ResourceNotFoundError,
   ResourceQueryEvent,
   ResourceSetContentsEvent,
+  ResourceSetMetadataEvent,
   type Row,
   Selector,
   type StatementResult,
@@ -199,13 +205,24 @@ export class DiskStorage extends Storage {
     return this;
   }
 
-  public async create(
-    selector: Selector,
-    contents: ByteStream | Uint8Array | Selector,
+  public async create<const S extends Selector>(
+    selector: S,
     opts?: {
       trace?: Trace | null | undefined;
-    },
-  ): Promise<Database> {
+    } & (S['type'] extends 'namespace'
+      ? {
+          metadata?: NamespaceMetadata | null | undefined;
+        }
+      : {
+          metadata?: Omit<DatabaseMetadata, 'size'> | null | undefined;
+          contents?:
+            | ByteStream
+            | Uint8Array
+            | Selector<'database' | 'snapshot' | 'branch'>
+            | null
+            | undefined;
+        }),
+  ): Promise<InstanceFor<S>> {
     const trace = opts?.trace ?? crypto.randomUUID();
     const operation = new Operation({
       type: StorageCreateEvent.type,
@@ -225,57 +242,91 @@ export class DiskStorage extends Storage {
     // Create the directory for the Resource.
     await mkdir(dir, { recursive: true });
 
-    switch (true) {
-      case contents instanceof ByteStream: {
-        await writeFile(file, new Uint8Array());
+    if (selector.type === 'namespace') {
+      const metadata = opts?.metadata ?? {};
 
-        const writer = createWriteStream(file);
+      await writeFile(resolve(dir, 'metadata.json'), JSON.stringify(metadata));
+    } else {
+      const contents =
+        (
+          opts as {
+            contents?:
+              | ByteStream
+              | Uint8Array
+              | Selector<'database' | 'snapshot' | 'branch'>
+              | null
+              | undefined;
+          }
+        )?.contents ?? null;
 
-        const stream = trackProgress(contents, {
-          progress: ({ processed, total, percent, duration, eta }) => {
-            this.logger?.info(
-              `[${DiskStorage.name}] [${formatDuration(duration)}] wrote ${formatBytes(processed)}/${formatBytes(total)} to disk (${percent.toFixed(2)}%${eta ? `, ${formatDuration(eta)} remaining` : ''})`,
-              {
-                labels: {
-                  component_name: DiskStorage.name,
-                  resource_key: selector.key,
+      const metadata =
+        opts?.metadata ??
+        (contents instanceof Selector ? await this.getMetadata(contents, { trace }) : {});
+
+      switch (true) {
+        case contents instanceof ByteStream: {
+          // Stream the contents into their file.
+          await writeFile(file, new Uint8Array());
+
+          const writer = createWriteStream(file);
+
+          const stream = trackProgress(contents, {
+            progress: ({ processed, total, percent, duration, eta }) => {
+              this.logger?.info(
+                `[${DiskStorage.name}] [${formatDuration(duration)}] wrote ${formatBytes(processed)}/${formatBytes(total)} to disk (${percent.toFixed(2)}%${eta ? `, ${formatDuration(eta)} remaining` : ''})`,
+                {
+                  labels: {
+                    component_name: DiskStorage.name,
+                    resource_key: selector.key,
+                  },
+                  metadata: {
+                    trace_id: trace,
+                  },
                 },
-                metadata: {
-                  trace_id: trace,
-                },
-              },
-            );
-          },
-        });
+              );
+            },
+          });
 
-        await pipeline(
-          Readable.fromWeb(stream.stream as unknown as WebReadableStream),
-          writer,
-        );
+          await pipeline(
+            Readable.fromWeb(stream.stream as unknown as WebReadableStream),
+            writer,
+          );
 
-        break;
+          // Write the metadata to the file.
+          await writeFile(resolve(dir, 'metadata.json'), JSON.stringify(metadata));
+
+          break;
+        }
+
+        case contents instanceof Uint8Array: {
+          // Write the contents to the file.
+          await writeFile(file, contents);
+
+          // Write the metadata to the file.
+          await writeFile(resolve(dir, 'metadata.json'), JSON.stringify(metadata));
+
+          break;
+        }
+
+        case contents instanceof Selector: {
+          // Copy the contents from the source file.
+          const sourcePath = resolve(this.dir, contents.path, 'db.sqlite');
+
+          if (!(await exists(sourcePath))) throw new ResourceNotFoundError(contents);
+
+          await copyFile(sourcePath, file);
+
+          // Write the metadata to the file.
+          await writeFile(resolve(dir, 'metadata.json'), JSON.stringify(metadata));
+
+          break;
+        }
+
+        default:
+          throw new Error(
+            'Contents must be provided either as `ByteStream`, `Uint8Array`, or `Selector`',
+          );
       }
-
-      case contents instanceof Uint8Array: {
-        await writeFile(file, contents);
-
-        break;
-      }
-
-      case contents instanceof Selector: {
-        const sourcePath = resolve(this.dir, contents.path, 'db.sqlite');
-
-        if (!(await exists(sourcePath))) throw new ResourceNotFoundError(contents);
-
-        await copyFile(sourcePath, file);
-
-        break;
-      }
-
-      default:
-        throw new Error(
-          'Contents must be provided either as `ByteStream`, `Uint8Array`, or `Selector`',
-        );
     }
 
     // Open a `Connection` instance for the Resource to check if the provided
@@ -289,12 +340,23 @@ export class DiskStorage extends Storage {
 
     await connection.close();
 
-    const res = new Database({
-      type: selector.type,
-      id: selector.id,
-      parent: selector.parent,
-      storage: this,
-    });
+    const res =
+      selector instanceof Namespace
+        ? selector
+        : selector.type === 'namespace'
+          ? new Namespace({
+              id: selector.id,
+              parent: selector.parent,
+              storage: this,
+            })
+          : selector instanceof Database
+            ? selector
+            : new Database({
+                type: selector.type,
+                id: selector.id,
+                parent: selector.parent,
+                storage: this,
+              });
 
     this.logger?.info(
       `[${DiskStorage.name}] [${formatDuration(operation.duration)}] created ${selector.name}`,
@@ -317,11 +379,11 @@ export class DiskStorage extends Storage {
       }),
     );
 
-    return res;
+    return res as InstanceFor<S>;
   }
 
   public async list(opts?: {
-    parent?: Selector | null | undefined;
+    parent?: Selector<'namespace'> | Selector<'database'> | null | undefined;
     trace?: Trace | null | undefined;
   }): Promise<Array<Selector>> {
     const trace = opts?.trace ?? crypto.randomUUID();
@@ -332,7 +394,7 @@ export class DiskStorage extends Storage {
 
     const parent = opts?.parent;
 
-    // Check if the parent exists.
+    // Check if the parent Resource exists.
     if (parent && !(await exists(resolve(this.dir, parent.path))))
       throw new ResourceNotFoundError(parent);
 
@@ -356,7 +418,11 @@ export class DiskStorage extends Storage {
       const resources = await scan(resolve(this.dir, prefix));
 
       for (const resource of resources) {
-        if (!(await exists(resolve(this.dir, prefix, resource, 'db.sqlite')))) continue;
+        // For Namespaces, check if their metadata file exists, for Databases,
+        // check if their database file exists.
+        const file = segment === 'namespaces' ? 'metadata.json' : 'db.sqlite';
+
+        if (!(await exists(resolve(this.dir, prefix, resource, file)))) continue;
 
         results.push(new Selector({ type, id: resource, parent: opts?.parent }));
       }
@@ -422,27 +488,42 @@ export class DiskStorage extends Storage {
     return res;
   }
 
-  public async get(
-    selector: Selector,
+  public async get<const S extends Selector>(
+    selector: S,
     opts?: { trace?: Trace | null | undefined },
-  ): Promise<Database> {
+  ): Promise<InstanceFor<S>> {
     const trace = opts?.trace ?? crypto.randomUUID();
     const operation = new Operation({
       type: StorageGetEvent.type,
       trace,
     });
 
-    const file = resolve(this.dir, selector.path, 'db.sqlite');
+    const file = resolve(
+      this.dir,
+      selector.path,
+      selector.type === 'namespace' ? 'metadata.json' : 'db.sqlite',
+    );
 
     // Check if the Resource exists.
     if (!(await exists(file))) throw new ResourceNotFoundError(selector);
 
-    const res = new Database({
-      type: selector.type,
-      id: selector.id,
-      parent: selector.parent,
-      storage: this,
-    });
+    const res =
+      selector instanceof Namespace
+        ? selector
+        : selector.type === 'namespace'
+          ? new Namespace({
+              id: selector.id,
+              parent: selector.parent,
+              storage: this,
+            })
+          : selector instanceof Database
+            ? selector
+            : new Database({
+                type: selector.type,
+                id: selector.id,
+                parent: selector.parent,
+                storage: this,
+              });
 
     this.logger?.info(
       `[${DiskStorage.name}] [${formatDuration(operation.duration)}] retrieved ${selector.name}`,
@@ -465,11 +546,130 @@ export class DiskStorage extends Storage {
       }),
     );
 
-    return res;
+    return res as InstanceFor<S>;
+  }
+
+  public async getMetadata<const S extends Selector>(
+    selector: S,
+    opts?: { trace?: Trace | null | undefined },
+  ): Promise<S['type'] extends 'namespace' ? NamespaceMetadata : DatabaseMetadata> {
+    const trace = opts?.trace ?? crypto.randomUUID();
+    const operation = new Operation({
+      type: ResourceGetMetadataEvent.type,
+      trace,
+    });
+
+    // Check if the Resource exists.
+    if (!(await this.has(selector, { trace }))) throw new ResourceNotFoundError(selector);
+
+    const file = resolve(this.dir, selector.path, 'metadata.json');
+
+    const raw = JSON.parse(await readFile(file, 'utf-8').catch(() => '{}'));
+
+    const metadata =
+      selector.type === 'namespace'
+        ? raw
+        : {
+            ...raw,
+            size: await this.getSize(
+              selector as Selector<'database' | 'snapshot' | 'branch'>,
+              {
+                trace,
+              },
+            ),
+          };
+
+    this.logger?.info(
+      `[${DiskStorage.name}] [${formatDuration(operation.duration)}] retrieved metadata of ${selector.name}`,
+      {
+        labels: {
+          component_name: DiskStorage.name,
+          resource_key: selector.key,
+        },
+        metadata: {
+          trace_id: trace,
+        },
+      },
+    );
+
+    this.events?.emit(
+      ResourceGetMetadataEvent.type,
+      new ResourceGetMetadataEvent({
+        trace,
+        resource: selector,
+      }),
+    );
+
+    return metadata as S['type'] extends 'namespace'
+      ? NamespaceMetadata
+      : DatabaseMetadata;
+  }
+
+  public async setMetadata<const S extends Selector>(
+    selector: S,
+    metadata: Partial<
+      S['type'] extends 'namespace' ? NamespaceMetadata : Omit<DatabaseMetadata, 'size'>
+    >,
+    opts?: { trace?: Trace | null | undefined },
+  ): Promise<S['type'] extends 'namespace' ? NamespaceMetadata : DatabaseMetadata> {
+    const trace = opts?.trace ?? crypto.randomUUID();
+    const _operation = new Operation({
+      type: ResourceSetMetadataEvent.type,
+      trace,
+    });
+
+    // Check if the Resource exists.
+    if (!(await this.has(selector, { trace }))) throw new ResourceNotFoundError(selector);
+
+    const file = resolve(this.dir, selector.path, 'metadata.json');
+
+    const updated =
+      selector.type === 'namespace'
+        ? (metadata as NamespaceMetadata)
+        : ({ ...metadata, size: undefined } as Omit<DatabaseMetadata, 'size'>);
+
+    await writeFile(file, JSON.stringify(updated));
+
+    const res =
+      selector.type === 'namespace'
+        ? (updated satisfies NamespaceMetadata)
+        : ({
+            ...updated,
+            size: await this.getSize(
+              selector as Selector<'database' | 'snapshot' | 'branch'>,
+              {
+                trace,
+              },
+            ),
+          } satisfies DatabaseMetadata);
+
+    this.logger?.info(
+      `[${DiskStorage.name}] [${formatDuration(_operation.duration)}] updated metadata of ${selector.name}`,
+      {
+        labels: {
+          component_name: DiskStorage.name,
+          resource_key: selector.key,
+        },
+        metadata: {
+          trace_id: trace,
+        },
+      },
+    );
+
+    this.events?.emit(
+      ResourceSetMetadataEvent.type,
+      new ResourceSetMetadataEvent({
+        trace,
+        resource: selector,
+        metadata: res,
+      }),
+    );
+
+    return res as S['type'] extends 'namespace' ? NamespaceMetadata : DatabaseMetadata;
   }
 
   public async getSize(
-    selector: Selector,
+    selector: Selector<'database' | 'snapshot' | 'branch'>,
     opts?: { trace?: Trace | null | undefined },
   ): Promise<number> {
     const trace = opts?.trace ?? crypto.randomUUID();
@@ -507,53 +707,8 @@ export class DiskStorage extends Storage {
     return size;
   }
 
-  public async getHash(
-    selector: Selector,
-    opts?: { trace?: Trace | null | undefined },
-  ): Promise<string> {
-    const trace = opts?.trace ?? crypto.randomUUID();
-    const operation = new Operation({
-      type: ResourceGetHashEvent.type,
-      trace,
-    });
-
-    const file = resolve(this.dir, selector.path, 'db.sqlite');
-
-    // Check if the Resource exists.
-    if (!(await exists(file))) throw new ResourceNotFoundError(selector);
-
-    const connection = await this.driver.open(file, { trace });
-
-    const hash = await connection.getHash();
-
-    await connection.close();
-
-    this.logger?.info(
-      `[${DiskStorage.name}] [${formatDuration(operation.duration)}] retrieved hash of ${selector.name}`,
-      {
-        labels: {
-          component_name: DiskStorage.name,
-          resource_key: selector.key,
-        },
-        metadata: {
-          trace_id: trace,
-        },
-      },
-    );
-
-    this.events?.emit(
-      ResourceGetHashEvent.type,
-      new ResourceGetHashEvent({
-        trace,
-        resource: selector,
-      }),
-    );
-
-    return hash;
-  }
-
   public async getContents(
-    selector: Selector,
+    selector: Selector<'database' | 'snapshot' | 'branch'>,
     opts?: { trace?: Trace | null | undefined },
   ): Promise<ByteStream> {
     const trace = opts?.trace ?? crypto.randomUUID();
@@ -595,8 +750,8 @@ export class DiskStorage extends Storage {
   }
 
   public async setContents(
-    selector: Selector,
-    contents: ByteStream | Uint8Array | Selector,
+    selector: Selector<'database' | 'snapshot' | 'branch'>,
+    contents: ByteStream | Uint8Array | Selector<'database' | 'snapshot' | 'branch'>,
     opts?: { trace?: Trace | null | undefined },
   ): Promise<void> {
     const trace = opts?.trace ?? crypto.randomUUID();
@@ -708,7 +863,7 @@ export class DiskStorage extends Storage {
   }
 
   public async query<T extends Array<Row>>(
-    selector: Selector,
+    selector: Selector<'database' | 'snapshot' | 'branch'>,
     query: Query,
     opts?: { trace?: Trace | null | undefined },
   ): Promise<StatementResult<T>> {

@@ -9,7 +9,7 @@ import { Engine, Selector } from 'sqlite-engine';
 import { RemoteStorage } from '@/index';
 
 describe('RemoteStorage', () => {
-  test('get(Selector)', async () => {
+  test('get(Database)', async () => {
     // Setup -----------------------------------------------------------------
     const port = await getPort();
 
@@ -52,9 +52,11 @@ describe('RemoteStorage', () => {
         id: crypto.randomUUID(),
       });
 
-      await remote.storage.create(selector, SQLITE_FIXTURE);
+      await remote.storage.create(selector, {
+        contents: SQLITE_FIXTURE,
+      });
 
-      // Assert that `.get(Selector)` resolves the expected Database.
+      // Assert that `get` resolves the expected Database.
       expect(local.storage.get(selector)).resolves.toBeInstanceOf(Database);
 
       // Assert that the Database is replicated locally.
@@ -69,7 +71,7 @@ describe('RemoteStorage', () => {
     }
   });
 
-  test('get(Selector (cached))', async () => {
+  test('get(Database (cached))', async () => {
     // Setup -----------------------------------------------------------------
     const port = await getPort();
 
@@ -112,9 +114,11 @@ describe('RemoteStorage', () => {
         id: crypto.randomUUID(),
       });
 
-      await local.storage.create(selector, SQLITE_FIXTURE);
+      await local.storage.create(selector, {
+        contents: SQLITE_FIXTURE,
+      });
 
-      // Assert that `.get(Selector (cached))` resolves the expected Database.
+      // Assert that `get` resolves the expected Database.
       expect(local.storage.get(selector)).resolves.toBeInstanceOf(Database);
 
       // Assert that the Database is replicated locally.
@@ -129,7 +133,7 @@ describe('RemoteStorage', () => {
     }
   });
 
-  test('get(Selector (cached but stale))', async () => {
+  test('get(Database (cached but stale))', async () => {
     // Setup -----------------------------------------------------------------
     const port = await getPort();
 
@@ -172,7 +176,9 @@ describe('RemoteStorage', () => {
         id: crypto.randomUUID(),
       });
 
-      await local.storage.create(selector, SQLITE_FIXTURE);
+      await local.storage.create(selector, {
+        contents: SQLITE_FIXTURE,
+      });
 
       // Modify the Resource in the cache so that its contents differ.
       await (local.storage as RemoteStorage).cache!.query(selector, {
@@ -181,7 +187,7 @@ describe('RemoteStorage', () => {
         raw: false,
       });
 
-      // Assert that `.get(Selector (cached but stale))` resolves the expected Resource.
+      // Assert that `get` resolves the expected Resource.
       expect(local.storage.get(selector)).resolves.toBeInstanceOf(Database);
 
       // Assert that the Database is replicated locally.
@@ -203,7 +209,7 @@ describe('RemoteStorage', () => {
     }
   });
 
-  test('get(Selector (non-existent))', async () => {
+  test('get(Database (non-existent))', async () => {
     // Setup -----------------------------------------------------------------
     const port = await getPort();
 
@@ -246,7 +252,7 @@ describe('RemoteStorage', () => {
         id: crypto.randomUUID(),
       });
 
-      // Assert that `.get(Selector (non-existent))` rejects with a `ResourceNotFoundError`.
+      // Assert that `get` rejects with a `ResourceNotFoundError`.
       expect(local.storage.get(selector)).rejects.toThrow(ResourceNotFoundError);
     } finally {
       await local.stop();

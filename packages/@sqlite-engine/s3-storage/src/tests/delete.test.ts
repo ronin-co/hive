@@ -13,7 +13,7 @@ const MOCK_S3_STORAGE = {
 };
 
 describe('S3Storage', () => {
-  test('delete(Selector)', async () => {
+  test('delete(Database)', async () => {
     try {
       // Setup -----------------------------------------------------------------
 
@@ -40,11 +40,13 @@ describe('S3Storage', () => {
 
       mock.deleteOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/db.sqlite`, 200);
 
+      mock.deleteOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/metadata.json`, 200);
+
       // Assert that `storage.delete(selector)` resolves.
       await storage.delete(selector);
 
       // Assert that all expected requests were made.
-      expect(mock.callHistory.calls()).toHaveLength(3);
+      expect(mock.callHistory.calls()).toHaveLength(4);
     } finally {
       // Cleanup ---------------------------------------------------------------
 
@@ -52,7 +54,7 @@ describe('S3Storage', () => {
     }
   });
 
-  test('delete(Selector (cached))', async () => {
+  test('delete(Database (cached))', async () => {
     try {
       // Setup -----------------------------------------------------------------
 
@@ -74,9 +76,15 @@ describe('S3Storage', () => {
       });
 
       mock.headOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/db.sqlite`, 404);
+
       mock.putOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/db.sqlite`, 200);
 
-      await storage.create(selector, SQLITE_FIXTURE);
+      mock.putOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/metadata.json`, 200);
+
+      await storage.create(selector, {
+        contents: SQLITE_FIXTURE,
+        metadata: null,
+      });
 
       // Test ------------------------------------------------------------------
 
@@ -84,11 +92,13 @@ describe('S3Storage', () => {
 
       mock.deleteOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/db.sqlite`, 200);
 
+      mock.deleteOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/metadata.json`, 200);
+
       // Assert that `storage.delete(selector)` resolves.
       await storage.delete(selector);
 
       // Assert that all expected requests were made.
-      expect(mock.callHistory.calls()).toHaveLength(5);
+      expect(mock.callHistory.calls()).toHaveLength(7);
     } finally {
       // Cleanup ---------------------------------------------------------------
 
@@ -96,7 +106,7 @@ describe('S3Storage', () => {
     }
   });
 
-  test('delete(Selector (non-existing))', async () => {
+  test('delete(Database (non-existing))', async () => {
     try {
       // Setup -----------------------------------------------------------------
 

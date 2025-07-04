@@ -15,6 +15,7 @@ import {
   ResourceNotAccessibleError,
   ResourceNotFoundError,
 } from '@/lib/errors/lib/resource';
+import { InvalidSelectorError } from '@/lib/errors/lib/selector';
 import { InvalidBinaryContentsError } from '@/lib/errors/lib/sqlite';
 
 export * from '@/lib/errors/lib/auth';
@@ -22,6 +23,7 @@ export * from '@/lib/errors/lib/feature';
 export * from '@/lib/errors/lib/network';
 export * from '@/lib/errors/lib/query';
 export * from '@/lib/errors/lib/resource';
+export * from '@/lib/errors/lib/selector';
 export * from '@/lib/errors/lib/sqlite';
 
 export const SerializedErrorSchema = z.object({
@@ -54,6 +56,9 @@ export const ENGINE_ERRORS = new Map<string, new (...args: Array<any>) => Error>
   [ResourceNotFoundError.name, ResourceNotFoundError],
   [ResourceExistsError.name, ResourceExistsError],
   [ResourceNotAccessibleError.name, ResourceNotAccessibleError],
+
+  // @/lib/errors/lib/selector
+  [InvalidSelectorError.name, InvalidSelectorError],
 
   // @/lib/errors/lib/sqlite
   [InvalidBinaryContentsError.name, InvalidBinaryContentsError],

@@ -1,8 +1,9 @@
 import type { ByteStream } from '@sqlite-engine/streams';
-import type { Database } from '@/lib/database';
+import type { DatabaseMetadata } from '@/lib/database';
 import type { Trace } from '@/lib/operation';
 import type { Query, Row, StatementResult } from '@/lib/query';
-import type { Selector } from '@/lib/selector';
+import type { InstanceFor, Selector } from '@/lib/selector';
+import type { NamespaceMetadata } from './namespace';
 
 export type DatabaseFilter = {
   type: 'database';
@@ -97,13 +98,24 @@ export abstract class Storage {
    *
    * @emits `StorageCreateEvent` when the Resource has been created.
    */
-  public abstract create(
-    selector: Selector,
-    contents: ByteStream | Uint8Array | Selector | Database,
+  public abstract create<const S extends Selector>(
+    selector: S,
     opts?: {
       trace?: Trace | null | undefined;
-    },
-  ): Promise<Database>;
+    } & (S['type'] extends 'namespace'
+      ? {
+          metadata?: NamespaceMetadata | null | undefined;
+        }
+      : {
+          metadata?: Omit<DatabaseMetadata, 'size'> | null | undefined;
+          contents?:
+            | ByteStream
+            | Uint8Array
+            | Selector<'database' | 'snapshot' | 'branch'>
+            | null
+            | undefined;
+        }),
+  ): Promise<InstanceFor<S>>;
 
   /**
    * List Resources managed by the `Storage` instance.
@@ -132,7 +144,7 @@ export abstract class Storage {
    * @emits `StorageListEvent` when Resources have been listed.
    */
   public abstract list(opts?: {
-    parent?: Selector | null | undefined;
+    parent?: Selector<'namespace' | 'database'> | null | undefined;
     trace?: Trace | null | undefined;
   }): Promise<Array<Selector>>;
 
@@ -166,12 +178,56 @@ export abstract class Storage {
    *
    * @emits `StorageGetEvent` when the Resource has been retrieved.
    */
-  public abstract get(
-    selector: Selector,
+  public abstract get<const S extends Selector>(
+    selector: S,
     opts?: {
       trace?: Trace | null | undefined;
     },
-  ): Promise<Database>;
+  ): Promise<InstanceFor<S>>;
+
+  /**
+   * Get the metadata of a specific Resource.
+   *
+   * @param selector Selector of the Resource to get the metadata of.
+   * @param opts Options for getting the metadata of the Resource.
+   *
+   * @returns Promise resolving with the metadata of the Resource.
+   *
+   * @throws `ResourceNotFoundError` if the Resource was not found.
+   *
+   * @emits `StorageGetMetadataEvent` when the metadata of the Resource has
+   * been retrieved.
+   */
+  public abstract getMetadata<const S extends Selector>(
+    selector: S,
+    opts?: {
+      trace?: Trace | null | undefined;
+    },
+  ): Promise<S['type'] extends 'namespace' ? NamespaceMetadata : DatabaseMetadata>;
+
+  /**
+   * Set the metadata of a specific Resource.
+   *
+   * @param selector Selector of the Resource to set the metadata of.
+   * @param metadata Metadata to set.
+   * @param opts Options for setting the metadata of the Resource.
+   *
+   * @returns Promise resolving when the metadata of the Resource has been set.
+   *
+   * @throws `ResourceNotFoundError` if the Resource was not found.
+   *
+   * @emits `StorageSetMetadataEvent` when the metadata of the Resource has
+   * been set.
+   */
+  public abstract setMetadata<const S extends Selector>(
+    selector: S,
+    metadata: Partial<
+      S['type'] extends 'namespace' ? NamespaceMetadata : Omit<DatabaseMetadata, 'size'>
+    >,
+    opts?: {
+      trace?: Trace | null | undefined;
+    },
+  ): Promise<S['type'] extends 'namespace' ? NamespaceMetadata : DatabaseMetadata>;
 
   /**
    * Get the size of a specific Resource in bytes.
@@ -187,31 +243,11 @@ export abstract class Storage {
    * been retrieved.
    */
   public abstract getSize(
-    selector: Selector,
+    selector: Selector<'database' | 'snapshot' | 'branch'>,
     opts?: {
       trace?: Trace | null | undefined;
     },
   ): Promise<number>;
-
-  /**
-   * Get the hash of a specific Resource.
-   *
-   * @param selector Selector of the Resource to get the hash of.
-   * @param opts Options for getting the hash of the Resource.
-   *
-   * @returns Promise resolving with the hash of the Resource.
-   *
-   * @throws `ResourceNotFoundError` if the Resource was not found.
-   *
-   * @emits `StorageGetHashEvent` when the hash of the Resource has
-   * been retrieved.
-   */
-  public abstract getHash(
-    selector: Selector,
-    opts?: {
-      trace?: Trace | null | undefined;
-    },
-  ): Promise<string>;
 
   /**
    * Get the binary contents of a specific Resource.
@@ -227,7 +263,7 @@ export abstract class Storage {
    * been retrieved.
    */
   public abstract getContents(
-    selector: Selector,
+    selector: Selector<'database' | 'snapshot' | 'branch'>,
     opts?: {
       trace?: Trace | null | undefined;
     },
@@ -274,8 +310,8 @@ export abstract class Storage {
    * been set.
    */
   public abstract setContents(
-    selector: Selector,
-    contents: ByteStream | Uint8Array | Selector | Database,
+    selector: Selector<'database' | 'snapshot' | 'branch'>,
+    contents: ByteStream | Uint8Array | Selector<'database' | 'snapshot' | 'branch'>,
     opts?: {
       trace?: Trace | null | undefined;
     },
@@ -337,7 +373,7 @@ export abstract class Storage {
    * @emits `ResourceQueryEvent` when the Resource has been queried.
    */
   public abstract query<T extends Array<Row>>(
-    selector: Selector,
+    selector: Selector<'database' | 'snapshot' | 'branch'>,
     query: Query,
     opts?: {
       trace?: Trace | null | undefined;

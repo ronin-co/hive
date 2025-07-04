@@ -1,4 +1,6 @@
 import {
+  type DatabaseMetadata,
+  type NamespaceMetadata,
   RequestError,
   Selector,
   type SerializedSelector,
@@ -45,6 +47,7 @@ export const CreateResource = factory.createHandlers(async (c) => {
   let body: {
     resource: Selector;
     contents?: Selector | File;
+    metadata?: Omit<DatabaseMetadata, 'size'> | NamespaceMetadata;
   };
 
   if (contentType.includes('application/json')) {
@@ -55,6 +58,11 @@ export const CreateResource = factory.createHandlers(async (c) => {
           .string()
           .transform((val) => Selector.fromKey(val))
           .optional(),
+        metadata: z
+          .string()
+          .nullable()
+          .default(null)
+          .transform((val) => (val ? JSON.parse(val) : null)),
       })
       .parse(await c.req.json());
   } else if (contentType.includes('multipart/form-data')) {
@@ -70,6 +78,11 @@ export const CreateResource = factory.createHandlers(async (c) => {
             z.string().transform((val) => Selector.fromKey(val)),
           ])
           .optional(),
+        metadata: z
+          .string()
+          .nullable()
+          .default(null)
+          .transform((val) => (val ? JSON.parse(val) : null)),
       })
       .parse(parsed);
   } else {
@@ -87,10 +100,14 @@ export const CreateResource = factory.createHandlers(async (c) => {
   const contents = body.contents
     ? body.contents instanceof File
       ? new Uint8Array(await body.contents.arrayBuffer())
-      : new Selector(body.contents)
+      : (new Selector(body.contents) as Selector<'database' | 'snapshot' | 'branch'>)
     : SQLITE_FIXTURE;
 
-  await c.env.storage.create(resource, contents, { trace });
+  await c.env.storage.create(resource, {
+    contents,
+    metadata: body.metadata,
+    trace,
+  });
 
   endTime(c, 'processing');
 

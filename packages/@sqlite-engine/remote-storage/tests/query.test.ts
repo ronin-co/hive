@@ -11,7 +11,7 @@ import { RemoteStorage } from '@/index';
 import { ARTIFICIAL_DELAY } from './replication/lib/util.ts';
 
 describe('RemoteStorage', () => {
-  test('query(Selector, Query (read))', async () => {
+  test('query(Database, Query (read))', async () => {
     // Setup -----------------------------------------------------------------
     const port = await getPort();
 
@@ -54,9 +54,11 @@ describe('RemoteStorage', () => {
         id: crypto.randomUUID(),
       });
 
-      await remote.storage.create(selector, SQLITE_FIXTURE);
+      await remote.storage.create(selector, {
+        contents: SQLITE_FIXTURE,
+      });
 
-      // Assert that `.query(Selector, Query (read))` resolves the expected results.
+      // Assert that `query` resolves the expected results.
       expect(
         local.storage.query<[{ 1: number }]>(selector, {
           statements: ['SELECT 1'],
@@ -85,7 +87,7 @@ describe('RemoteStorage', () => {
     }
   });
 
-  test('query(Selector, Query (write))', async () => {
+  test('query(Database, Query (write))', async () => {
     // Setup -----------------------------------------------------------------
     const port = await getPort();
 
@@ -128,9 +130,11 @@ describe('RemoteStorage', () => {
         id: crypto.randomUUID(),
       });
 
-      await remote.storage.create(selector, SQLITE_FIXTURE);
+      await remote.storage.create(selector, {
+        contents: SQLITE_FIXTURE,
+      });
 
-      // Assert that `.query(Selector, Query (write))` resolves the expected results.
+      // Assert that `query` resolves the expected results.
       expect(
         local.storage.query<[{ 1: number }]>(selector, {
           statements: ['CREATE TABLE samples (sample TEXT);'],
@@ -161,7 +165,7 @@ describe('RemoteStorage', () => {
     }
   });
 
-  test('query(Selector (cached), Query (read))', async () => {
+  test('query(Database (cached), Query (read))', async () => {
     // Setup -----------------------------------------------------------------
     const port = await getPort();
 
@@ -204,9 +208,11 @@ describe('RemoteStorage', () => {
         id: crypto.randomUUID(),
       });
 
-      await local.storage.create(selector, SQLITE_FIXTURE);
+      await local.storage.create(selector, {
+        contents: SQLITE_FIXTURE,
+      });
 
-      // Assert that `.query(Selector (cached), Query (read))` resolves the expected results.
+      // Assert that `query` resolves the expected results.
       expect(
         local.storage.query<[{ 1: number }]>(selector, {
           statements: ['SELECT 1'],
@@ -232,7 +238,7 @@ describe('RemoteStorage', () => {
     }
   });
 
-  test('query(Selector (cached), Query (write))', async () => {
+  test('query(Database (cached), Query (write))', async () => {
     // Setup -----------------------------------------------------------------
     const port = await getPort();
 
@@ -275,9 +281,11 @@ describe('RemoteStorage', () => {
         id: crypto.randomUUID(),
       });
 
-      await local.storage.create(selector, SQLITE_FIXTURE);
+      await local.storage.create(selector, {
+        contents: SQLITE_FIXTURE,
+      });
 
-      // Assert that `.query(Selector, Query (write))` resolves the expected results.
+      // Assert that `query` resolves the expected results.
       expect(
         local.storage.query<[{ 1: number }]>(selector, {
           statements: ['CREATE TABLE samples (sample TEXT);'],
@@ -308,7 +316,7 @@ describe('RemoteStorage', () => {
     }
   });
 
-  test('query(Selector, Query)', async () => {
+  test('query(Database (non-existent), Query (read))', async () => {
     // Setup -----------------------------------------------------------------
     const port = await getPort();
 
@@ -351,7 +359,66 @@ describe('RemoteStorage', () => {
         id: crypto.randomUUID(),
       });
 
-      // Assert that `.query(Selector, Query)` rejects with a `ResourceNotFoundError`.
+      // Assert that `query` rejects with a `ResourceNotFoundError`.
+      expect(
+        local.storage.query<[{ 1: number }]>(selector, {
+          statements: ['SELECT 1'],
+          transaction: 'DEFERRED',
+          raw: false,
+        }),
+      ).rejects.toThrow(ResourceNotFoundError);
+    } finally {
+      await local.stop();
+
+      server.stop();
+      await remote.stop();
+    }
+  });
+
+  test('query(Database (non-existent), Query (write))', async () => {
+    // Setup -----------------------------------------------------------------
+    const port = await getPort();
+
+    const remote = await new Engine({
+      storage: ({ events }) =>
+        new MemoryStorage({
+          events,
+          driver: new BunDriver(),
+        }),
+    }).start();
+
+    const server = new Server({
+      port,
+      storage: remote.storage,
+      sockets: {
+        events: remote.events,
+      },
+    }).start();
+
+    const local = await new Engine({
+      storage: ({ events }) =>
+        new RemoteStorage({
+          events,
+          remote: {
+            host: `http://localhost:${port}`,
+          },
+          cache: ({ logger }) =>
+            new MemoryStorage({
+              logger,
+              driver: new BunDriver(),
+            }),
+        }),
+    }).start();
+
+    try {
+      // Test ------------------------------------------------------------------
+
+      const selector = new Selector({
+        type: 'database',
+        id: crypto.randomUUID(),
+      });
+
+      // Assert that `query` rejects with a `ResourceNotFoundError`.
       expect(
         local.storage.query<[{ 1: number }]>(selector, {
           statements: ['CREATE TABLE samples (sample TEXT);'],

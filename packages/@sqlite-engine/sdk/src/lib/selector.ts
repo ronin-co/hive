@@ -1,4 +1,12 @@
+import type { Database } from '@/lib/database';
+import type { Namespace } from '@/lib/namespace';
+
 export const RESOURCE_TYPES = [
+  {
+    name: 'namespace',
+    abbreviation: 'ns',
+    path: 'namespaces',
+  },
   {
     name: 'database',
     abbreviation: 'db',
@@ -31,10 +39,18 @@ const PATH_SEGMENTS: Map<ResourceType, string> = new Map(
   RESOURCE_TYPES.map((type) => [type.name, type.path]),
 );
 
-export type SelectorInput = {
-  type: ResourceType;
+export type InstanceFor<S extends Selector> = S['type'] extends 'namespace'
+  ? Namespace
+  : S['type'] extends 'snapshot'
+    ? Database<'snapshot'>
+    : S['type'] extends 'branch'
+      ? Database<'branch'>
+      : Database<'database'>;
+
+export type SelectorInput<T extends ResourceType = ResourceType> = {
+  type: T;
   id: string;
-  parent?: Selector | SelectorInput | null | undefined;
+  parent?: Selector<ResourceType> | SelectorInput<ResourceType> | null | undefined;
 };
 
 export interface SerializedSelector {
@@ -43,11 +59,11 @@ export interface SerializedSelector {
   parent: SerializedSelector | null;
 }
 
-export class Selector {
+export class Selector<T extends ResourceType = ResourceType> {
   /**
    * Type of the Resource.
    */
-  public readonly type: ResourceType;
+  public readonly type: T;
 
   /**
    * Unique identifier of the Resource.
@@ -105,7 +121,7 @@ export class Selector {
    */
   public readonly name: string;
 
-  constructor(input: SelectorInput) {
+  constructor(input: SelectorInput<T>) {
     this.type = input.type;
     this.id = input.id;
 
@@ -135,7 +151,9 @@ export class Selector {
    *
    * @throws `Error` if the provided key is invalid.
    */
-  public static fromKey = (key: string): Selector => {
+  public static fromKey = <T extends ResourceType = ResourceType>(
+    key: string,
+  ): Selector<T> => {
     const segments = key.split('/');
     if (segments.length === 0) throw new Error(`Unable to parse key \`${key}\`.`);
 
@@ -155,10 +173,10 @@ export class Selector {
       current = new Selector({ type, id, parent: current });
     }
 
-    return current!;
+    return current! as Selector<T>;
   };
 
-  public get parent(): Selector | null {
+  public get parent(): Selector<T> | null {
     const parent = this.key.split('/').slice(0, -1).join('/');
     if (!parent) return null;
 

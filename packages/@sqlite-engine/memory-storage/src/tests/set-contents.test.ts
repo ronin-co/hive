@@ -5,7 +5,7 @@ import { binaryToByteStream, byteStreamToBinary } from '@sqlite-engine/streams';
 import { MemoryStorage } from '@/index';
 
 describe('MemoryStorage', () => {
-  test('setContents(Selector, ByteStream)', async () => {
+  test('setContents(Database, ByteStream)', async () => {
     // Setup -------------------------------------------------------------------
 
     const storage = new MemoryStorage({
@@ -19,7 +19,7 @@ describe('MemoryStorage', () => {
       id: crypto.randomUUID(),
     });
 
-    await storage.create(selector, SQLITE_FIXTURE);
+    await storage.create(selector);
 
     await storage.query(selector, {
       statements: ['CREATE TABLE samples (sample TEXT);'],
@@ -38,7 +38,7 @@ describe('MemoryStorage', () => {
     );
   });
 
-  test('setContents(Selector, Uint8Array)', async () => {
+  test('setContents(Database, Uint8Array)', async () => {
     // Setup -------------------------------------------------------------------
 
     const storage = new MemoryStorage({
@@ -52,7 +52,7 @@ describe('MemoryStorage', () => {
       id: crypto.randomUUID(),
     });
 
-    await storage.create(selector, SQLITE_FIXTURE);
+    await storage.create(selector);
 
     await storage.query(selector, {
       statements: ['CREATE TABLE samples (sample TEXT);'],
@@ -71,7 +71,7 @@ describe('MemoryStorage', () => {
     );
   });
 
-  test('setContents(Selector, Selector)', async () => {
+  test('setContents(Database, Database)', async () => {
     // Setup -------------------------------------------------------------------
 
     const storage = new MemoryStorage({
@@ -85,7 +85,7 @@ describe('MemoryStorage', () => {
       id: crypto.randomUUID(),
     });
 
-    await storage.create(selector, SQLITE_FIXTURE);
+    await storage.create(selector);
 
     await storage.query(selector, {
       statements: ['CREATE TABLE samples (sample TEXT);'],
@@ -99,7 +99,7 @@ describe('MemoryStorage', () => {
       parent: selector,
     });
 
-    await storage.create(source, SQLITE_FIXTURE);
+    await storage.create(source);
 
     // Test --------------------------------------------------------------------
 
@@ -112,7 +112,7 @@ describe('MemoryStorage', () => {
     );
   });
 
-  test('setContents(Selector, Selector (non-existing))', async () => {
+  test('setContents(Database, Database (non-existing))', async () => {
     // Setup -------------------------------------------------------------------
 
     const storage = new MemoryStorage({
@@ -126,7 +126,7 @@ describe('MemoryStorage', () => {
       id: crypto.randomUUID(),
     });
 
-    await storage.create(selector, SQLITE_FIXTURE);
+    await storage.create(selector);
 
     await storage.query(selector, {
       statements: ['CREATE TABLE samples (sample TEXT);'],
@@ -146,7 +146,7 @@ describe('MemoryStorage', () => {
     expect(storage.setContents(selector, source)).rejects.toThrow(ResourceNotFoundError);
   });
 
-  test('setContents(Selector (non-existing), ByteStream)', async () => {
+  test('setContents(Database (non-existing), ByteStream)', async () => {
     // Setup -------------------------------------------------------------------
 
     const storage = new MemoryStorage({
@@ -169,7 +169,7 @@ describe('MemoryStorage', () => {
     ).rejects.toThrow(ResourceNotFoundError);
   });
 
-  test('setContents(Selector (non-existing), Uint8Array)', async () => {
+  test('setContents(Database (non-existing), Uint8Array)', async () => {
     // Setup -------------------------------------------------------------------
 
     const storage = new MemoryStorage({
@@ -192,7 +192,7 @@ describe('MemoryStorage', () => {
     );
   });
 
-  test('setContents(Selector (non-existing), Selector)', async () => {
+  test('setContents(Database (non-existing), Database)', async () => {
     // Setup -------------------------------------------------------------------
 
     const storage = new MemoryStorage({

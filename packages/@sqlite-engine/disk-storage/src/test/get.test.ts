@@ -11,7 +11,7 @@ import {
 import { DiskStorage } from '@/index';
 
 describe('DiskStorage', () => {
-  test('get(Selector)', async () => {
+  test('get(Database)', async () => {
     const storage = new DiskStorage({
       driver: new BunDriver(),
       dir: resolve('.test', crypto.randomUUID()),
@@ -27,7 +27,10 @@ describe('DiskStorage', () => {
         id: crypto.randomUUID(),
       });
 
-      await storage.create(selector, SQLITE_FIXTURE);
+      await storage.create(selector, {
+        contents: SQLITE_FIXTURE,
+        metadata: null,
+      });
 
       // Test --------------------------------------------------------------------
 
@@ -46,7 +49,7 @@ describe('DiskStorage', () => {
     }
   });
 
-  test('get(Selector (non-existing))', async () => {
+  test('get(Database (non-existing))', async () => {
     const storage = new DiskStorage({
       driver: new BunDriver(),
       dir: resolve('.test', crypto.randomUUID()),

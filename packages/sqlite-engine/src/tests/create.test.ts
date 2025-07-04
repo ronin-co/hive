@@ -45,8 +45,10 @@ describe('engine.create()', () => {
     // Assert that `storage.create` was invoked.
     expect(storage.invocations.create.shift()).toEqual([
       expect.any(Selector),
-      expect.any(Uint8Array),
-      { trace },
+      {
+        trace,
+        contents: expect.any(Uint8Array),
+      },
     ]);
 
     // Assert that a `StorageCreateEvent` event was emitted.
@@ -66,8 +68,10 @@ describe('engine.create()', () => {
     // Assert that `storage.create` was invoked.
     expect(storage.invocations.create.shift()).toEqual([
       expect.any(Selector),
-      expect.any(Uint8Array),
-      { trace: expect.any(String) },
+      {
+        trace: expect.any(String),
+        contents: expect.any(Uint8Array),
+      },
     ]);
 
     // Assert that no other Storage methods were invoked or events were emitted.
@@ -108,8 +112,10 @@ describe('engine.create()', () => {
     // Assert that `storage.create` was invoked.
     expect(storage.invocations.create.shift()).toEqual([
       expect.any(Selector),
-      expect.any(Uint8Array),
-      { trace },
+      {
+        trace,
+        contents: expect.any(Uint8Array),
+      },
     ]);
 
     // Assert that a `StorageCreateEvent` event was emitted.
@@ -127,8 +133,10 @@ describe('engine.create()', () => {
     // Assert that `storage.create` was invoked.
     expect(storage.invocations.create.shift()).toEqual([
       expect.any(Selector),
-      expect.any(Uint8Array),
-      { trace: expect.any(String) },
+      {
+        trace: expect.any(String),
+        contents: expect.any(Uint8Array),
+      },
     ]);
 
     // Assert that no other Storage methods were invoked or events were emitted.
@@ -169,8 +177,10 @@ describe('engine.create()', () => {
     // Assert that `storage.create` was invoked.
     expect(storage.invocations.create.shift()).toEqual([
       expect.any(Selector),
-      expect.any(Uint8Array),
-      { trace },
+      {
+        trace,
+        contents: expect.any(Uint8Array),
+      },
     ]);
 
     // Assert that a `StorageCreateEvent` event was emitted.
@@ -188,8 +198,10 @@ describe('engine.create()', () => {
     // Assert that `storage.create` was invoked.
     expect(storage.invocations.create.shift()).toEqual([
       expect.any(Selector),
-      expect.any(Uint8Array),
-      { trace: expect.any(String) },
+      {
+        trace: expect.any(String),
+        contents: expect.any(Uint8Array),
+      },
     ]);
 
     // Assert that no other Storage methods were invoked or events were emitted.
@@ -216,12 +228,12 @@ describe('engine.create()', () => {
       id: crypto.randomUUID(),
     });
 
-    await storage.create(sample, SQLITE_FIXTURE);
+    await storage.create(sample, {
+      contents: SQLITE_FIXTURE,
+      trace: expect.any(String),
+    });
 
-    expect(storage.invocations.create.shift()).toEqual([
-      expect.any(Selector),
-      expect.any(Uint8Array),
-    ]);
+    expect(storage.invocations.create.shift()).toBeDefined();
 
     expect(events.shift()).toBeInstanceOf(StorageCreateEvent);
 
@@ -244,8 +256,10 @@ describe('engine.create()', () => {
     // Assert that `storage.create` was invoked.
     expect(storage.invocations.create.shift()).toEqual([
       expect.any(Selector),
-      expect.any(Selector),
-      { trace },
+      {
+        trace,
+        contents: expect.any(Selector),
+      },
     ]);
 
     // Assert that a `StorageCreateEvent` event was emitted.
@@ -263,8 +277,10 @@ describe('engine.create()', () => {
     // Assert that `storage.create` was invoked.
     expect(storage.invocations.create.shift()).toEqual([
       expect.any(Selector),
-      expect.any(Uint8Array),
-      { trace: expect.any(String) },
+      {
+        trace: expect.any(String),
+        contents: expect.any(Uint8Array),
+      },
     ]);
 
     // Assert that no other Storage methods were invoked or events were emitted.

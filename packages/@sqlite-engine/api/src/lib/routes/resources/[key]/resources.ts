@@ -1,4 +1,8 @@
-import type { SerializedSelector } from '@sqlite-engine/sdk';
+import {
+  InvalidSelectorError,
+  type Selector,
+  type SerializedSelector,
+} from '@sqlite-engine/sdk';
 import { endTime, startTime } from 'hono/timing';
 import { type ApiResponse, auth } from '@/index';
 import { factory } from '@/lib/factory';
@@ -14,7 +18,12 @@ export const ListChildResources = factory.createHandlers(
 
     startTime(c, 'processing');
 
-    const resources = await c.env.storage.list({ parent: selector });
+    if (!['namespace', 'database'].includes(selector.type))
+      throw new InvalidSelectorError(selector);
+
+    const resources = await c.env.storage.list({
+      parent: selector as Selector<'namespace' | 'database'>,
+    });
 
     endTime(c, 'processing');
 

@@ -1,21 +1,27 @@
 import {
-  type Connection,
+  Connection,
   Database,
+  type DatabaseMetadata,
   type Driver,
   type EventEmitter,
   type EventMap,
+  type InstanceFor,
   type Logger,
+  Namespace,
+  type NamespaceMetadata,
   Operation,
   type Query,
   ResourceExistsError,
   ResourceGetContentsEvent,
-  ResourceGetHashEvent,
+  ResourceGetMetadataEvent,
   ResourceGetSizeEvent,
   ResourceNotFoundError,
   ResourceQueryEvent,
   ResourceSetContentsEvent,
+  ResourceSetMetadataEvent,
   type Row,
   Selector,
+  SQLITE_FIXTURE,
   type StatementResult,
   Storage,
   StorageCreateEvent,
@@ -30,6 +36,11 @@ import {
 } from '@sqlite-engine/sdk';
 import { formatDuration } from '@sqlite-engine/sdk/format';
 import { ByteStream, byteStreamToBinary } from '@sqlite-engine/streams';
+
+/**
+ * Symbol representing a Namespace in the internal in-memory storage.
+ */
+const NAMESPACE_SYMBOL = Symbol('namespace');
 
 export type MemoryStorageConfig = {
   /**dam
@@ -67,9 +78,17 @@ export class MemoryStorage extends Storage {
   private readonly logger: Logger | null = null;
 
   /**
-   * Map keeping track of all `Connection` instances for created Resources.
+   * Map keeping track of all `Connection` instances for created Databases and a Symbol for the Namespace.
    */
-  private readonly storage: Map<string, Connection>;
+  private readonly resources: Map<string, Connection | typeof NAMESPACE_SYMBOL>;
+
+  /**
+   * Map keeping track of the metadata of all created Resources.
+   */
+  private readonly metadata: Map<
+    string,
+    NamespaceMetadata | Omit<DatabaseMetadata, 'size'>
+  >;
 
   constructor(config: MemoryStorageConfig) {
     super();
@@ -78,7 +97,8 @@ export class MemoryStorage extends Storage {
     this.events = config.events ?? null;
     this.logger = config.logger ?? null;
 
-    this.storage = new Map<string, Connection>();
+    this.resources = new Map<string, Connection | typeof NAMESPACE_SYMBOL>();
+    this.metadata = new Map<string, NamespaceMetadata | DatabaseMetadata>();
   }
 
   public start(opts?: { trace?: Trace | null | undefined }): Promise<this> {
@@ -118,10 +138,9 @@ export class MemoryStorage extends Storage {
     });
 
     await Promise.all(
-      this.storage
-        .keys()
-        .map((key) => Selector.fromKey(key))
-        .map((selector) => this.free(selector, opts)),
+      Array.from(this.resources.values()).map((resource) =>
+        resource instanceof Connection ? resource.close() : Promise.resolve(),
+      ),
     );
 
     this.logger?.info(
@@ -146,47 +165,103 @@ export class MemoryStorage extends Storage {
     return this;
   }
 
-  public async create(
-    selector: Selector,
-    contents: ByteStream | Uint8Array | Selector,
+  public async create<const S extends Selector>(
+    selector: S,
     opts?: {
       trace?: Trace | null | undefined;
-    },
-  ): Promise<Database> {
+    } & (S['type'] extends 'namespace'
+      ? {
+          metadata?: NamespaceMetadata | null | undefined;
+        }
+      : {
+          metadata?: Omit<DatabaseMetadata, 'size'> | null | undefined;
+          contents?:
+            | ByteStream
+            | Uint8Array
+            | Selector<'database' | 'snapshot' | 'branch'>
+            | null
+            | undefined;
+        }),
+  ): Promise<InstanceFor<S>> {
     const trace = opts?.trace ?? crypto.randomUUID();
     const operation = new Operation({
       type: StorageCreateEvent.type,
       trace,
     });
 
-    // Check if the Resource already exists.
-    if (this.storage.has(selector.key)) throw new ResourceExistsError(selector);
-
     // If the Resource has a parent, check if the parent exists.
-    if (selector.parent && !this.storage.has(selector.parent.key))
+    if (selector.parent && !this.resources.has(selector.parent.key))
       throw new ResourceNotFoundError(selector.parent);
 
-    const binary =
-      contents instanceof Uint8Array
-        ? contents
-        : contents instanceof ByteStream
-          ? await byteStreamToBinary(contents)
-          : await this.getContents(contents, { trace }).then(byteStreamToBinary);
+    // Check if the Resource already exists.
+    if (this.resources.has(selector.key)) throw new ResourceExistsError(selector);
 
-    // Create a `Connection` instance for the Resource.
-    const connection = await this.driver.open(binary, {
-      trace,
-    });
+    if (selector.type === 'namespace') {
+      const metadata = opts?.metadata ?? null;
 
-    // Keep the `Connection` instance in memory.
-    this.storage.set(selector.key, connection);
+      // Register the Namespace and its metadata.
+      this.resources.set(selector.key, NAMESPACE_SYMBOL);
+      this.metadata.set(selector.key, metadata ?? {});
+    } else {
+      const contents =
+        (
+          opts as {
+            contents?:
+              | ByteStream
+              | Uint8Array
+              | Database<'database' | 'branch' | 'snapshot'>
+              | null
+              | undefined;
+          }
+        )?.contents ?? null;
 
-    const res = new Database({
-      type: selector.type,
-      id: selector.id,
-      parent: selector.parent,
-      storage: this,
-    });
+      const binary =
+        contents instanceof Uint8Array
+          ? contents
+          : contents instanceof ByteStream
+            ? await byteStreamToBinary(contents)
+            : contents instanceof Selector
+              ? await this.getContents(contents, { trace }).then(byteStreamToBinary)
+              : SQLITE_FIXTURE;
+
+      const metadata =
+        opts?.metadata ??
+        (contents instanceof Selector
+          ? await this.getMetadata(
+              contents as Selector<'database' | 'snapshot' | 'branch'>,
+              {
+                trace,
+              },
+            )
+          : {});
+
+      // Create a `Connection` instance for the Resource.
+      const connection = await this.driver.open(binary, {
+        trace,
+      });
+
+      // Register the Database and its metadata.
+      this.resources.set(selector.key, connection);
+      this.metadata.set(selector.key, metadata);
+    }
+
+    const res =
+      selector instanceof Namespace
+        ? selector
+        : selector.type === 'namespace'
+          ? new Namespace({
+              id: selector.id,
+              parent: selector.parent,
+              storage: this,
+            })
+          : selector instanceof Database
+            ? selector
+            : new Database({
+                type: selector.type,
+                id: selector.id,
+                parent: selector.parent,
+                storage: this,
+              });
 
     this.logger?.info(
       `[${MemoryStorage.name}] [${formatDuration(operation.duration)}] created ${selector.name}`,
@@ -209,11 +284,11 @@ export class MemoryStorage extends Storage {
       }),
     );
 
-    return res;
+    return res as InstanceFor<S>;
   }
 
   public async list(opts?: {
-    parent?: Selector | null | undefined;
+    parent?: Selector<'namespace' | 'database'> | null | undefined;
     trace?: Trace | null | undefined;
   }): Promise<Array<Selector>> {
     const trace = opts?.trace ?? crypto.randomUUID();
@@ -222,11 +297,11 @@ export class MemoryStorage extends Storage {
 
     const parent = opts?.parent;
 
-    // Check if the parent exists.
+    // Check if the parent Resource exists.
     if (parent && !(await this.has(parent, { trace })))
       throw new ResourceNotFoundError(parent);
 
-    for (const key of this.storage.keys()) {
+    for (const key of this.resources.keys()) {
       const selector = Selector.fromKey(key);
       if ((parent?.key ?? null) !== (selector.parent?.key ?? null)) continue;
 
@@ -257,7 +332,7 @@ export class MemoryStorage extends Storage {
       trace,
     });
 
-    const res = this.storage.has(selector.key);
+    const res = this.resources.has(selector.key);
 
     this.logger?.info(
       `[${MemoryStorage.name}] [${formatDuration(operation.duration)}] checked if ${selector.name} exists`,
@@ -283,27 +358,38 @@ export class MemoryStorage extends Storage {
     return res;
   }
 
-  public async get(
-    selector: Selector,
+  public async get<const S extends Selector>(
+    selector: S,
     opts?: {
       trace?: Trace | null | undefined;
     },
-  ): Promise<Database> {
+  ): Promise<InstanceFor<S>> {
     const trace = opts?.trace ?? crypto.randomUUID();
     const operation = new Operation({
       type: StorageGetEvent.type,
       trace,
     });
 
-    const connection = this.storage.get(selector.key);
+    const connection = this.resources.has(selector.key);
     if (!connection) throw new ResourceNotFoundError(selector);
 
-    const res = new Database({
-      type: selector.type,
-      id: selector.id,
-      parent: selector.parent,
-      storage: this,
-    });
+    const res =
+      selector instanceof Namespace
+        ? selector
+        : selector.type === 'namespace'
+          ? new Namespace({
+              id: selector.id,
+              parent: selector.parent,
+              storage: this,
+            })
+          : selector instanceof Database
+            ? selector
+            : new Database({
+                type: selector.type,
+                id: selector.id,
+                parent: selector.parent,
+                storage: this,
+              });
 
     this.logger?.info(
       `[${MemoryStorage.name}] [${formatDuration(operation.duration)}] retrieved ${selector.name}`,
@@ -326,11 +412,126 @@ export class MemoryStorage extends Storage {
       }),
     );
 
-    return res;
+    return res as InstanceFor<S>;
+  }
+
+  public async getMetadata<const S extends Selector>(
+    selector: S,
+    opts?: { trace?: Trace | null | undefined },
+  ): Promise<S['type'] extends 'namespace' ? NamespaceMetadata : DatabaseMetadata> {
+    const trace = opts?.trace ?? crypto.randomUUID();
+    const operation = new Operation({
+      type: ResourceGetMetadataEvent.type,
+      trace,
+    });
+
+    // Check if the Resource exists.
+    const resource = this.resources.get(selector.key);
+    if (!resource) throw new ResourceNotFoundError(selector);
+
+    const metadata =
+      resource instanceof Connection
+        ? {
+            ...this.metadata.get(selector.key),
+            size: await resource.getSize(),
+          }
+        : this.metadata.get(selector.key);
+
+    this.logger?.info(
+      `[${MemoryStorage.name}] [${formatDuration(operation.duration)}] retrieved metadata of ${selector.name}`,
+      {
+        labels: {
+          component_name: MemoryStorage.name,
+          resource_key: selector.key,
+        },
+        metadata: {
+          trace_id: trace,
+        },
+      },
+    );
+
+    this.events?.emit(
+      ResourceGetMetadataEvent.type,
+      new ResourceGetMetadataEvent({
+        trace,
+        resource: selector,
+      }),
+    );
+
+    return metadata as S['type'] extends 'namespace'
+      ? NamespaceMetadata
+      : DatabaseMetadata;
+  }
+
+  public async setMetadata<const S extends Selector>(
+    selector: S,
+    metadata: Partial<
+      S['type'] extends 'namespace' ? NamespaceMetadata : Omit<DatabaseMetadata, 'size'>
+    >,
+    opts?: { trace?: Trace | null | undefined },
+  ): Promise<S['type'] extends 'namespace' ? NamespaceMetadata : DatabaseMetadata> {
+    const trace = opts?.trace ?? crypto.randomUUID();
+    const operation = new Operation({
+      type: ResourceSetMetadataEvent.type,
+      trace,
+    });
+
+    const current = this.metadata.get(selector.key) as S['type'] extends 'namespace'
+      ? NamespaceMetadata
+      : DatabaseMetadata;
+
+    if (!current) throw new ResourceNotFoundError(selector);
+
+    const updated =
+      selector.type === 'namespace'
+        ? (metadata as NamespaceMetadata)
+        : ({
+            ...metadata,
+            size: undefined,
+          } as Omit<DatabaseMetadata, 'size'>);
+
+    this.metadata.set(selector.key, updated);
+
+    const res =
+      selector.type === 'namespace'
+        ? (updated satisfies NamespaceMetadata)
+        : ({
+            ...updated,
+            size: await this.getSize(
+              selector as Selector<'database' | 'snapshot' | 'branch'>,
+              {
+                trace,
+              },
+            ),
+          } satisfies DatabaseMetadata);
+
+    this.logger?.info(
+      `[${MemoryStorage.name}] [${formatDuration(operation.duration)}] updated metadata of ${selector.name}`,
+      {
+        labels: {
+          component_name: MemoryStorage.name,
+          resource_key: selector.key,
+        },
+        metadata: {
+          trace_id: trace,
+        },
+      },
+    );
+
+    this.events?.emit(
+      ResourceSetMetadataEvent.type,
+      new ResourceSetMetadataEvent({
+        trace,
+        resource: selector,
+        metadata: res,
+      }),
+    );
+
+    return res as S['type'] extends 'namespace' ? NamespaceMetadata : DatabaseMetadata;
   }
 
   public async getSize(
-    selector: Selector,
+    selector: Selector<'database' | 'snapshot' | 'branch'>,
     opts?: { trace?: Trace | null | undefined },
   ): Promise<number> {
     const trace = opts?.trace ?? crypto.randomUUID();
@@ -339,7 +540,7 @@ export class MemoryStorage extends Storage {
       trace,
     });
 
-    const connection = this.storage.get(selector.key);
+    const connection = this.resources.get(selector.key) as Connection | null;
     if (!connection) throw new ResourceNotFoundError(selector);
 
     const res = await connection.getSize();
@@ -368,47 +569,8 @@ export class MemoryStorage extends Storage {
     return res;
   }
 
-  public async getHash(
-    selector: Selector,
-    opts?: { trace?: Trace | null | undefined },
-  ): Promise<string> {
-    const trace = opts?.trace ?? crypto.randomUUID();
-    const operation = new Operation({
-      type: ResourceGetHashEvent.type,
-      trace,
-    });
-
-    const connection = this.storage.get(selector.key);
-    if (!connection) throw new ResourceNotFoundError(selector);
-
-    const res = await connection.getHash();
-
-    this.logger?.info(
-      `[${MemoryStorage.name}] [${formatDuration(operation.duration)}] retrieved hash of ${selector.name}`,
-      {
-        labels: {
-          component_name: MemoryStorage.name,
-          resource_key: selector.key,
-        },
-        metadata: {
-          trace_id: trace,
-        },
-      },
-    );
-
-    this.events?.emit(
-      ResourceGetHashEvent.type,
-      new ResourceGetHashEvent({
-        trace,
-        resource: selector,
-      }),
-    );
-
-    return res;
-  }
-
   public async getContents(
-    selector: Selector,
+    selector: Selector<'database' | 'snapshot' | 'branch'>,
     opts?: { trace?: Trace | null | undefined },
   ): Promise<ByteStream> {
     const trace = opts?.trace ?? crypto.randomUUID();
@@ -417,7 +579,7 @@ export class MemoryStorage extends Storage {
       trace,
     });
 
-    const connection = this.storage.get(selector.key);
+    const connection = this.resources.get(selector.key) as Connection | null;
     if (!connection) throw new ResourceNotFoundError(selector);
 
     const res = await connection.getContents();
@@ -447,8 +609,8 @@ export class MemoryStorage extends Storage {
   }
 
   public async setContents(
-    selector: Selector,
-    contents: ByteStream | Uint8Array | Selector,
+    selector: Selector<'database' | 'snapshot' | 'branch'>,
+    contents: ByteStream | Uint8Array | Selector<'database' | 'snapshot' | 'branch'>,
     opts?: { trace?: Trace | null | undefined },
   ): Promise<void> {
     const trace = opts?.trace ?? crypto.randomUUID();
@@ -457,7 +619,7 @@ export class MemoryStorage extends Storage {
       trace,
     });
 
-    const connection = this.storage.get(selector.key);
+    const connection = this.resources.get(selector.key) as Connection | null;
     if (!connection) throw new ResourceNotFoundError(selector);
 
     const binary =
@@ -470,7 +632,7 @@ export class MemoryStorage extends Storage {
     const updated = await this.driver.open(binary, { trace });
 
     // Replace the existing `Connection` with the updated one.
-    this.storage.set(selector.key, updated);
+    this.resources.set(selector.key, updated);
 
     // Close the previous `Connection`.
     await connection.close();
@@ -498,7 +660,7 @@ export class MemoryStorage extends Storage {
   }
 
   public async query<T extends Array<Row>>(
-    selector: Selector,
+    selector: Selector<'database' | 'snapshot' | 'branch'>,
     query: Query,
     opts?: { trace?: Trace | null | undefined },
   ): Promise<StatementResult<T>> {
@@ -508,7 +670,7 @@ export class MemoryStorage extends Storage {
       trace,
     });
 
-    const connection = this.storage.get(selector.key);
+    const connection = this.resources.get(selector.key) as Connection | null;
     if (!connection) throw new ResourceNotFoundError(selector);
 
     const result = await connection.query(query, {
@@ -590,14 +752,15 @@ export class MemoryStorage extends Storage {
       trace,
     });
 
-    const connection = this.storage.get(selector.key);
-    if (!connection) throw new ResourceNotFoundError(selector);
+    const resource = this.resources.get(selector.key);
+    if (!resource) throw new ResourceNotFoundError(selector);
 
-    // Close the `Connection`.
-    await connection.close();
+    // If the Resource is a Database, close the `Connection`.
+    if (resource instanceof Connection) await resource.close();
 
-    // Remove the `Connection` from the storage.
-    this.storage.delete(selector.key);
+    // Remove the Resource and its metadata from the storage.
+    this.resources.delete(selector.key);
+    this.metadata.delete(selector.key);
 
     this.logger?.info(
       `[${MemoryStorage.name}] [${formatDuration(operation.duration)}] deleted ${selector.name}`,

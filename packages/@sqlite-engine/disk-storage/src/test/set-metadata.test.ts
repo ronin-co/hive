@@ -6,7 +6,7 @@ import { ResourceNotFoundError, Selector, SQLITE_FIXTURE } from '@sqlite-engine/
 import { DiskStorage } from '@/index';
 
 describe('DiskStorage', () => {
-  test('getHash(Selector)', async () => {
+  test('setMetadata(Database, DatabaseMetadata)', async () => {
     const storage = new DiskStorage({
       driver: new BunDriver(),
       dir: resolve('.test', crypto.randomUUID()),
@@ -22,28 +22,29 @@ describe('DiskStorage', () => {
         id: crypto.randomUUID(),
       });
 
-      await storage.create(selector, SQLITE_FIXTURE);
+      await storage.create(selector, {
+        contents: SQLITE_FIXTURE,
+        metadata: null,
+      });
 
-      // Test --------------------------------------------------------------------
-
-      // Assert that `storage.getHash(selector)` resolves.
-      const hash = await storage.getHash(selector);
-
-      // Assert that the expected hash is returned.
-      expect(hash).toBe('md5:1094b9d9d14d2e8d4ce01cfabb82b645');
-
-      // Update the contents of the Database.
       await storage.query(selector, {
         statements: ['CREATE TABLE samples (sample TEXT);'],
         transaction: 'DEFERRED',
         raw: false,
       });
 
-      // Assert that getting the updated hash resolves.
-      const updated = await storage.getHash(selector);
+      // Test --------------------------------------------------------------------
 
-      // Assert that the expected hash is returned.
-      expect(updated).not.toBe(hash);
+      // Assert that `setMetadata()` resolves.
+      await storage.setMetadata(selector, {
+        createdAt: new Date().toISOString(),
+      });
+
+      // Assert that the updated metadata is returned.
+      expect(await storage.getMetadata(selector)).toEqual({
+        size: expect.any(Number),
+        createdAt: expect.any(String),
+      });
     } finally {
       await storage.stop();
 
@@ -51,7 +52,7 @@ describe('DiskStorage', () => {
     }
   });
 
-  test('getHash(Selector (non-existing))', async () => {
+  test('setMetadata(Database (non-existing), DatabaseMetadata)', async () => {
     const storage = new DiskStorage({
       driver: new BunDriver(),
       dir: resolve('.test', crypto.randomUUID()),
@@ -69,8 +70,12 @@ describe('DiskStorage', () => {
 
       // Test --------------------------------------------------------------------
 
-      // Assert that `storage.getHash(selector)` throws a `ResourceNotFoundError`.
-      expect(storage.getHash(selector)).rejects.toThrow(ResourceNotFoundError);
+      // Assert that `setMetadata()` rejects.
+      expect(
+        storage.setMetadata(selector, {
+          createdAt: new Date().toISOString(),
+        }),
+      ).rejects.toThrow(ResourceNotFoundError);
     } finally {
       await storage.stop();
 

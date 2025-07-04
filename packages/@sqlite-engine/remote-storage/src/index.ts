@@ -2,16 +2,20 @@ import { apiClient, convertBinaryResponse, convertResponse } from '@sqlite-engin
 import {
   type Credentials,
   Database,
+  type DatabaseMetadata,
   ErrorEvent,
   type EventEmitter,
   type EventMap,
+  type InstanceFor,
   isWrite,
   type Logger,
+  Namespace,
+  type NamespaceMetadata,
   NetworkError,
   Operation,
   type Query,
   ResourceGetContentsEvent,
-  ResourceGetHashEvent,
+  ResourceGetMetadataEvent,
   ResourceGetSizeEvent,
   ResourceNotFoundError,
   ResourceQueryEvent,
@@ -39,12 +43,7 @@ import {
 } from '@sqlite-engine/sdk';
 import { formatDuration } from '@sqlite-engine/sdk/format';
 import { WebSocketClient } from '@sqlite-engine/sockets';
-import {
-  ByteStream,
-  binaryToByteStream,
-  byteStreamToBinary,
-  splitStream,
-} from '@sqlite-engine/streams';
+import { ByteStream, byteStreamToBinary, splitStream } from '@sqlite-engine/streams';
 
 export type AuthConfig = {
   /**
@@ -356,7 +355,7 @@ export class RemoteStorage extends Storage {
 
         // Apply the query to the locally replicated Resource.
         await this.cache
-          .query(selector, event.query, {
+          .query(selector as Selector<'database' | 'snapshot' | 'branch'>, event.query, {
             trace,
           })
           .catch((err) => {
@@ -461,12 +460,15 @@ export class RemoteStorage extends Storage {
       case ResourceSetMetadataEvent.type: {
         const selector = new Selector(payload.resource);
 
-        // TODO (@juriadams): Implement together with full metadata support.
+        // If cached, update the locally replicated metadata.
+        if (this.cache?.has(selector, { trace }))
+          await this.cache.setMetadata(selector, payload.metadata, { trace });
 
         const event = new ResourceSetMetadataEvent({
           id: payload.id,
           trace,
           resource: selector,
+          metadata: payload.metadata,
         });
 
         // Propagate the event through the configured `EventEmitter` instance.
@@ -613,14 +615,25 @@ export class RemoteStorage extends Storage {
     return this.stopping;
   }
 
-  public async create(
-    selector: Selector,
-    contents: ByteStream | Uint8Array | Selector,
+  public async create<const S extends Selector>(
+    selector: S,
     opts?: {
       trace?: Trace | null | undefined;
       emit?: boolean | null | undefined;
-    },
-  ): Promise<Database> {
+    } & (S['type'] extends 'namespace'
+      ? {
+          metadata?: NamespaceMetadata | null | undefined;
+        }
+      : {
+          metadata?: Omit<DatabaseMetadata, 'size'> | null | undefined;
+          contents?:
+            | ByteStream
+            | Uint8Array
+            | Selector<'database' | 'snapshot' | 'branch'>
+            | null
+            | undefined;
+        }),
+  ): Promise<InstanceFor<S>> {
     const trace = opts?.trace ?? crypto.randomUUID();
     const operation = new Operation({ trace });
 
@@ -635,100 +648,149 @@ export class RemoteStorage extends Storage {
         : {}),
     };
 
-    switch (true) {
-      case contents instanceof ByteStream: {
-        const [cacheStream, remoteStream] = splitStream(contents);
+    if (selector.type === 'namespace') {
+      const metadata =
+        (
+          opts as {
+            metadata?: NamespaceMetadata | null | undefined;
+          }
+        )?.metadata ?? null;
 
-        const form = new FormData();
-        form.append('resource', selector.key);
-        form.append(
-          'contents',
-          new File([await byteStreamToBinary(remoteStream)], selector.id),
-        );
+      const form = new FormData();
+      form.append('resource', selector.key);
+      form.append('metadata', JSON.stringify(metadata ?? {}));
 
-        // Create the Resource on the remote instance.
-        await this.api.resources
-          .$put(
-            {},
-            {
-              headers,
-              init: {
-                body: form,
-              },
+      // Create the Resource on the remote instance.
+      await this.api.resources
+        .$put(
+          {},
+          {
+            headers,
+            init: {
+              body: form,
             },
-          )
-          .then((res) => convertResponse(res));
+          },
+        )
+        .then((res) => convertResponse(res));
 
-        // If configured, add the Resource to the local cache.
-        if (this.cache) await this.cache.create(selector, cacheStream, { trace });
+      // If configured, add the Resource to the local cache.
+      if (this.cache) await this.cache.create(selector, { trace });
+    } else {
+      const metadata =
+        (
+          opts as {
+            metadata?: NamespaceMetadata | null | undefined;
+          }
+        )?.metadata ?? null;
 
-        break;
-      }
+      const contents =
+        (
+          opts as {
+            contents?:
+              | ByteStream
+              | Uint8Array
+              | Selector<'database' | 'branch' | 'snapshot'>
+              | null
+              | undefined;
+          }
+        )?.contents ?? null;
 
-      case contents instanceof Uint8Array: {
-        const remoteStream = binaryToByteStream(contents);
+      switch (true) {
+        case contents instanceof ByteStream: {
+          const binary = await byteStreamToBinary(contents);
 
-        const form = new FormData();
-        form.append('resource', selector.key);
-        form.append('contents', new File([contents], selector.id));
+          const form = new FormData();
+          form.append('resource', selector.key);
+          form.append('contents', new File([binary], selector.id));
+          if (metadata) form.append('metadata', JSON.stringify(metadata));
 
-        // Create the Resource on the remote instance.
-        await this.api.resources
-          .$put(
-            {},
-            {
-              headers,
-              init: {
-                body: form,
+          // Create the Resource on the remote instance.
+          await this.api.resources
+            .$put(
+              {},
+              {
+                headers,
+                init: {
+                  body: form,
+                },
               },
-            },
-          )
-          .then((res) => convertResponse(res));
+            )
+            .then((res) => convertResponse(res));
 
-        // If configured, add the Resource to the local cache.
-        if (this.cache) await this.cache.create(selector, remoteStream, { trace });
+          break;
+        }
 
-        break;
-      }
+        case contents instanceof Uint8Array: {
+          const form = new FormData();
+          form.append('resource', selector.key);
+          form.append('contents', new File([contents], selector.id));
+          if (metadata) form.append('metadata', JSON.stringify(metadata));
 
-      case contents instanceof Selector: {
-        const form = new FormData();
-        form.append('resource', selector.key);
-        form.append('contents', contents.key);
-
-        // Create the Resource on the remote instance.
-        await this.api.resources
-          .$put(
-            {},
-            {
-              headers,
-              init: {
-                body: form,
+          // Create the Resource on the remote instance.
+          await this.api.resources
+            .$put(
+              {},
+              {
+                headers,
+                init: {
+                  body: form,
+                },
               },
-            },
-          )
-          .then((res) => convertResponse(res));
+            )
+            .then((res) => convertResponse(res));
 
-        // If a cache is configured, the Resource will automatically be
-        // added to it.
+          break;
+        }
 
-        break;
+        case contents instanceof Selector: {
+          const form = new FormData();
+          form.append('resource', selector.key);
+          form.append('contents', contents.key);
+          if (metadata) form.append('metadata', JSON.stringify(metadata));
+
+          // Create the Resource on the remote instance.
+          await this.api.resources
+            .$put(
+              {},
+              {
+                headers,
+                init: {
+                  body: form,
+                },
+              },
+            )
+            .then((res) => convertResponse(res));
+
+          break;
+        }
+
+        default:
+          throw new Error(
+            'Contents must be provided either as `ByteStream`, `Uint8Array` or `Selector`',
+          );
       }
-
-      default:
-        throw new Error(
-          'Contents must be provided either as `ByteStream`, `Uint8Array` or `Selector`',
-        );
     }
 
-    const res = this.cache
-      ? await this.get(selector, { trace, emit: false })
-      : new Database({
-          id: selector.id,
-          type: selector.type,
-          parent: selector.parent,
-          storage: this,
-        });
+    // If a cache is configured, replicate the created Resource.
+    if (this.cache) await this.get(selector, { trace, emit: false });
+
+    const res =
+      selector instanceof Namespace
+        ? selector
+        : selector.type === 'namespace'
+          ? new Namespace({
+              id: selector.id,
+              parent: selector.parent,
+              storage: this,
+            })
+          : selector instanceof Database
+            ? selector
+            : new Database({
+                type: selector.type,
+                id: selector.id,
+                parent: selector.parent,
+                storage: this,
+              });
 
     this.logger?.info(
       `[${RemoteStorage.name}] [${formatDuration(operation.duration)}] created ${selector.name}`,
@@ -752,11 +814,11 @@ export class RemoteStorage extends Storage {
         }),
       );
 
-    return res;
+    return res as InstanceFor<S>;
   }
 
   public async list(opts?: {
-    parent?: Selector | null | undefined;
+    parent?: Selector<'namespace' | 'database'> | null | undefined;
     trace?: Trace | null | undefined;
     emit?: boolean | null | undefined;
   }): Promise<Array<Selector>> {
@@ -871,71 +933,93 @@ export class RemoteStorage extends Storage {
     return exists;
   }
 
-  public async get(
-    selector: Selector,
+  public async get<const S extends Selector>(
+    selector: S,
     opts?: {
       trace?: Trace | null | undefined;
       emit?: boolean | null | undefined;
     },
-  ): Promise<Database> {
+  ): Promise<InstanceFor<S>> {
     const trace = opts?.trace ?? crypto.randomUUID();
     const operation = new Operation({ trace });
-
-    const headers = {
-      'X-Trace-Id': trace,
-      ...(this.remote.auth
-        ? { Authorization: `Bearer ${await this.remote.auth.credentials.serialize()}` }
-        : {}),
-    };
 
     if (this.cache) {
       // If not already joined, join the replication Channel for the Resource.
       if (!this.ws?.channels.has(selector.key)) await this.ws?.join(selector.key);
 
       // TODO (@juriadams): Buffer received updates in-memory and apply them on
-      // the `Binding` instance once it has been created.
+      // the Database instance once it has been replicated.
 
       // Check if the Resource is already cached and if it is, check if it has
       // become stale.
       if (await this.cache.has(selector, { trace })) {
-        const local = await this.cache.getHash(selector, { trace });
+        // TODO (@juriadams): Only pull fresh if the locally replicated Resource
+        // is stale.
+        await this.cache.delete(selector, { trace });
 
-        const remote = await this.api.resources[':key{.*?}'].hash
-          .$get(
-            {
-              param: {
-                key: selector.key,
-              },
-            },
-            {
-              headers,
-            },
-          )
-          .then((res) => convertResponse<{ hash: string }>(res))
-          .then(({ hash }) => hash);
+        if (selector.type === 'namespace') {
+          const metadata = await this.getMetadata(selector, { trace, emit: false });
 
-        // If the hashes differ, delete the stale Resource from the cache and pull it fresh.
-        if (local !== remote) {
-          await this.cache.delete(selector, { trace });
+          await this.cache.create(selector, { trace, metadata });
+        } else {
+          const [contents, metadata] = await Promise.all([
+            this.getContents(selector as Selector<'database' | 'snapshot' | 'branch'>, {
+              trace,
+              emit: false,
+            }),
+            this.getMetadata(selector, { trace, emit: false }),
+          ]);
 
-          const contents = await this.getContents(selector, { trace, emit: false });
-
-          this.cache.create(selector, contents, { trace });
+          await this.cache.create(selector, {
+            trace,
+            contents,
+            metadata,
+          });
         }
       } else {
-        // If the Resource is not cached, pull it fresh.
-        const contents = await this.getContents(selector, { trace, emit: false });
+        if (selector.type === 'namespace') {
+          const metadata = await this.getMetadata(selector, { trace, emit: false });
 
-        await this.cache.create(selector, contents, { trace });
+          await this.cache.create(selector, { trace, metadata });
+        } else {
+          const [contents, metadata] = await Promise.all([
+            this.getContents(selector as Selector<'database' | 'snapshot' | 'branch'>, {
+              trace,
+              emit: false,
+            }),
+            this.getMetadata(selector, { trace, emit: false }),
+          ]);
+
+          await this.cache.create(selector, {
+            trace,
+            contents,
+            metadata,
+          });
+        }
       }
+    } else {
+      // Check if the Resource exists on the remote instance.
+      if (!(await this.has(selector, { trace, emit: false })))
+        throw new ResourceNotFoundError(selector);
     }
 
-    const res = new Database({
-      id: selector.id,
-      type: selector.type,
-      parent: selector.parent,
-      storage: this,
-    });
+    const res =
+      selector instanceof Namespace
+        ? selector
+        : selector.type === 'namespace'
+          ? new Namespace({
+              id: selector.id,
+              parent: selector.parent,
+              storage: this,
+            })
+          : selector instanceof Database
+            ? selector
+            : new Database({
+                type: selector.type,
+                id: selector.id,
+                parent: selector.parent,
+                storage: this,
+              });
 
     this.logger?.info(
       `[${RemoteStorage.name}] [${formatDuration(operation.duration)}] retrieved ${selector.name}`,
@@ -958,11 +1042,149 @@ export class RemoteStorage extends Storage {
         }),
       );
 
-    return res;
+    return res as InstanceFor<S>;
+  }
+
+  public async getMetadata<const S extends Selector>(
+    selector: S,
+    opts?: { trace?: Trace | null | undefined; emit?: boolean | null | undefined },
+  ): Promise<S['type'] extends 'namespace' ? NamespaceMetadata : DatabaseMetadata> {
+    const trace = opts?.trace ?? crypto.randomUUID();
+    const operation = new Operation({ trace });
+
+    let metadata: S['type'] extends 'namespace' ? NamespaceMetadata : DatabaseMetadata;
+
+    if (this.cache && (await this.cache.has(selector, { trace }))) {
+      metadata = await this.cache!.getMetadata(selector, { trace });
+    } else {
+      const _headers = {
+        'X-Trace-Id': trace,
+        ...(this.remote.auth
+          ? { Authorization: `Bearer ${await this.remote.auth.credentials.serialize()}` }
+          : {}),
+      };
+
+      metadata = await this.api.resources[':key{.*?}'].metadata
+        .$get(
+          {
+            param: {
+              key: selector.key,
+            },
+          },
+          {
+            headers: _headers,
+          },
+        )
+        .then((res) =>
+          convertResponse<{
+            metadata: S['type'] extends 'namespace'
+              ? NamespaceMetadata
+              : DatabaseMetadata;
+          }>(res),
+        )
+        .then(({ metadata }) => metadata);
+    }
+
+    this.logger?.info(
+      `[${RemoteStorage.name}] [${formatDuration(operation.duration)}] retrieved metadata of ${selector.name}`,
+      {
+        labels: {
+          component_name: RemoteStorage.name,
+          resource_key: selector.key,
+        },
+        metadata: {
+          trace_id: trace,
+        },
+      },
+    );
+
+    if (opts?.emit !== false)
+      this.events?.emit(
+        ResourceGetMetadataEvent.type,
+        new ResourceGetMetadataEvent({ resource: selector, trace }),
+      );
+
+    return metadata;
+  }
+
+  public async setMetadata<const S extends Selector>(
+    selector: S,
+    metadata: Partial<
+      S['type'] extends 'namespace' ? NamespaceMetadata : DatabaseMetadata
+    >,
+    opts?: { trace?: Trace | null | undefined; emit?: boolean | null | undefined },
+  ): Promise<S['type'] extends 'namespace' ? NamespaceMetadata : DatabaseMetadata> {
+    const trace = opts?.trace ?? crypto.randomUUID();
+    const operation = new Operation({ trace });
+
+    const headers = {
+      'X-Trace-Id': trace,
+      ...(this.remote.auth
+        ? { Authorization: `Bearer ${await this.remote.auth.credentials.serialize()}` }
+        : {}),
+    };
+
+    const updated =
+      selector.type === 'namespace'
+        ? (metadata as NamespaceMetadata)
+        : ({ ...metadata, size: undefined } as Omit<DatabaseMetadata, 'size'>);
+
+    const form = new FormData();
+    form.append('metadata', JSON.stringify(updated));
+
+    // Update the metadata on the remote instance.
+    this.api.resources[':key{.*?}'].metadata.$put(
+      {
+        param: {
+          key: selector.key,
+        },
+      },
+      {
+        headers,
+        init: {
+          body: form,
+        },
+      },
+    );
+
+    // If replicated, the metadata will be updated once the `StorageSetMetadataEvent`
+    // is received from the remote instance.
+
+    const res =
+      selector.type === 'namespace'
+        ? (updated satisfies NamespaceMetadata)
+        : ({
+            ...updated,
+            size: await this.getSize(
+              selector as Selector<'database' | 'snapshot' | 'branch'>,
+              { trace },
+            ),
+          } satisfies DatabaseMetadata);
+
+    this.logger?.info(
+      `[${RemoteStorage.name}] [${formatDuration(operation.duration)}] updated metadata of ${selector.name}`,
+      {
+        labels: {
+          component_name: RemoteStorage.name,
+          resource_key: selector.key,
+        },
+        metadata: {
+          trace_id: trace,
+        },
+      },
+    );
+
+    if (opts?.emit !== false)
+      this.events?.emit(
+        ResourceSetMetadataEvent.type,
+        new ResourceSetMetadataEvent({ resource: selector, trace, metadata: res }),
+      );
+
+    return res as S['type'] extends 'namespace' ? NamespaceMetadata : DatabaseMetadata;
   }
 
   public async getSize(
-    selector: Selector,
+    selector: Selector<'database' | 'snapshot' | 'branch'>,
     opts?: {
       trace?: Trace | null | undefined;
       emit?: boolean | null | undefined;
@@ -1023,72 +1245,8 @@ export class RemoteStorage extends Storage {
     return size;
   }
 
-  public async getHash(
-    selector: Selector,
-    opts?: {
-      trace?: Trace | null | undefined;
-      emit?: boolean | null | undefined;
-    },
-  ): Promise<string> {
-    const trace = opts?.trace ?? crypto.randomUUID();
-    const operation = new Operation({ trace });
-
-    let hash: string;
-
-    if (this.cache && (await this.cache.has(selector, { trace }))) {
-      hash = await this.cache.getHash(selector, { trace });
-    } else {
-      const headers = {
-        'X-Trace-Id': trace,
-        ...(this.remote.auth
-          ? {
-              Authorization: `Bearer ${await this.remote.auth.credentials.serialize()}`,
-            }
-          : {}),
-      };
-
-      hash = await this.api.resources[':key{.*?}'].hash
-        .$get(
-          {
-            param: {
-              key: selector.key,
-            },
-          },
-          {
-            headers,
-          },
-        )
-        .then((res) => convertResponse<{ hash: string }>(res))
-        .then(({ hash }) => hash);
-    }
-
-    this.logger?.info(
-      `[${RemoteStorage.name}] [${formatDuration(operation.duration)}] retrieved hash of ${selector.name} (${hash})`,
-      {
-        labels: {
-          component_name: RemoteStorage.name,
-          resource_key: selector.key,
-        },
-        metadata: {
-          trace_id: trace,
-        },
-      },
-    );
-
-    if (opts?.emit !== false)
-      this.events?.emit(
-        ResourceGetHashEvent.type,
-        new ResourceGetHashEvent({
-          resource: selector,
-          trace,
-        }),
-      );
-
-    return hash;
-  }
-
   public async getContents(
-    selector: Selector,
+    selector: Selector<'database' | 'snapshot' | 'branch'>,
     opts?: {
       trace?: Trace | null | undefined;
       emit?: boolean | null | undefined;
@@ -1148,8 +1306,8 @@ export class RemoteStorage extends Storage {
   }
 
   public async setContents(
-    selector: Selector,
-    contents: ByteStream | Uint8Array | Selector,
+    selector: Selector<'database' | 'snapshot' | 'branch'>,
+    contents: ByteStream | Uint8Array | Selector<'database' | 'snapshot' | 'branch'>,
     opts?: {
       trace?: Trace | null | undefined;
       emit?: boolean | null | undefined;
@@ -1201,7 +1359,7 @@ export class RemoteStorage extends Storage {
           });
 
           // Create the Resource on the cache.
-          await this.cache.create(selector, cacheStream, { trace });
+          await this.cache.create(selector, { trace, contents: cacheStream });
         } else {
           const form = new FormData();
           form.append('resource', selector.key);
@@ -1267,7 +1425,7 @@ export class RemoteStorage extends Storage {
           });
 
           // Create the Resource on the cache.
-          await this.cache.create(selector, contents, { trace });
+          await this.cache.create(selector, { trace, contents });
         } else {
           const form = new FormData();
           form.append('resource', selector.key);
@@ -1385,7 +1543,7 @@ export class RemoteStorage extends Storage {
   }
 
   public async query<T extends Array<Row>>(
-    selector: Selector,
+    selector: Selector<'database' | 'snapshot' | 'branch'>,
     query: Query,
     opts?: {
       trace?: Trace | null | undefined;
@@ -1605,7 +1763,6 @@ export class RemoteStorage extends Storage {
     if (this.cache && (await this.cache.has(selector, { trace })))
       await this.cache.delete(selector, { trace }).catch((err) => {
         if (err instanceof ResourceNotFoundError) return;
-
         throw err;
       });
 

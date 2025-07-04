@@ -4,40 +4,45 @@ import type { Query, QueryInput, Row, StatementResult } from '@/lib/query';
 import { Selector, type SelectorInput } from '@/lib/selector';
 import type { Storage } from '@/lib/storage';
 
-export type DatabaseMetadata = Record<string, string | number | boolean | null>;
+export type DatabaseMetadata = {
+  size: number;
+} & Record<string, string | number | boolean | null>;
 
-export type DatabaseConfig = Omit<SelectorInput, 'type' | 'id'> & {
-  /**
-   * Type of the Database.
-   *
-   * Either `'database'`, `'snapshot'`, or `'branch'`.
-   *
-   * @default `'database'`
-   */
-  type?: SelectorInput['type'] | null | undefined;
+export type DatabaseConfig<T extends 'database' | 'branch' | 'snapshot' = 'database'> =
+  Omit<SelectorInput<T>, 'type' | 'id'> & {
+    /**
+     * Type of the Database.
+     *
+     * Either `'database'`, `'snapshot'`, or `'branch'`.
+     *
+     * @default `'database'`
+     */
+    type?: T | null | undefined;
 
-  /**
-   * Unique identifier of the Database within the scope of its parent.
-   *
-   * @default `'main'`
-   */
-  id?: string | null | undefined;
+    /**
+     * Unique identifier of the Database within the scope of its parent.
+     *
+     * @default `'main'`
+     */
+    id?: string | null | undefined;
 
-  /**
-   * `Storage` instance managing the Database.
-   */
-  storage: Storage;
-};
+    /**
+     * `Storage` instance managing the Database.
+     */
+    storage: Storage;
+  };
 
-export class Database extends Selector {
+export class Database<
+  T extends 'database' | 'branch' | 'snapshot' = 'database',
+> extends Selector<T> {
   /**
    * `Storage` instance managing the Database.
    */
   private readonly storage: Storage;
 
-  constructor(config: DatabaseConfig) {
+  constructor(config: DatabaseConfig<T>) {
     super({
-      type: config.type ?? 'database',
+      type: config.type ?? ('database' as T),
       id: config.id ?? crypto.randomUUID(),
       parent: config.parent ?? null,
     });
@@ -45,20 +50,53 @@ export class Database extends Selector {
     this.storage = config.storage;
   }
 
+  /**
+   * Get the metadata of the Database.
+   *
+   * @param opts Options for getting the metadata of the Database.
+   *
+   * @returns Promise resolving with the metadata of the Database.
+   */
+  public readonly getMetadata = (opts?: {
+    trace?: Trace | null | undefined;
+  }): Promise<DatabaseMetadata> =>
+    this.storage.getMetadata(this as Selector<'database'>, {
+      trace: opts?.trace,
+    });
+
+  /**
+   * Set the metadata of the Database.
+   *
+   * @param metadata Metadata to set.
+   * @param opts Options for setting the metadata of the Database.
+   *
+   * @returns Promise resolving when the metadata of the Database has been set.
+   */
+  public readonly setMetadata = (
+    metadata: Partial<DatabaseMetadata>,
+    opts?: {
+      trace?: Trace | null | undefined;
+    },
+  ): Promise<DatabaseMetadata> =>
+    this.storage.setMetadata(this as Selector<'database'>, metadata, {
+      trace: opts?.trace,
+    });
+
   public readonly getSize = (opts?: {
     trace?: Trace | null | undefined;
   }): Promise<number> => this.storage.getSize(this, { trace: opts?.trace });
-
-  public readonly getHash = (opts?: {
-    trace?: Trace | null | undefined;
-  }): Promise<string> => this.storage.getHash(this, { trace: opts?.trace });
 
   public readonly getContents = (opts?: {
     trace?: Trace | null | undefined;
   }): Promise<ByteStream> => this.storage.getContents(this, { trace: opts?.trace });
 
   public readonly setContents = async (
-    contents: ByteStream | Uint8Array | Selector,
+    contents:
+      | ByteStream
+      | Uint8Array
+      | Selector<'database'>
+      | Selector<'snapshot'>
+      | Selector<'branch'>,
     opts?: {
       trace?: Trace | null | undefined;
     },

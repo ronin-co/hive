@@ -1,4 +1,10 @@
-import { type Query, QuerySchema, RequestError } from '@sqlite-engine/sdk';
+import {
+  InvalidSelectorError,
+  type Query,
+  QuerySchema,
+  RequestError,
+  type Selector,
+} from '@sqlite-engine/sdk';
 import { endTime, startTime } from 'hono/timing';
 import { z } from 'zod';
 import { type ApiResponse, auth } from '@/index';
@@ -15,6 +21,10 @@ export const QueryResource = factory.createHandlers(
     const selector = c.get('resource')!;
 
     startTime(c, 'processing');
+
+    // Throw an `InvalidSelectorError` if an invalid Selector was provided.
+    if (!['database', 'snapshot', 'branch'].includes(selector.type))
+      throw new InvalidSelectorError(selector);
 
     const contentType = (c.req.header('content-type') ?? '').toLowerCase();
 
@@ -45,7 +55,11 @@ export const QueryResource = factory.createHandlers(
       );
     }
 
-    const results = await c.env.storage.query(selector, body.query, { trace });
+    const results = await c.env.storage.query(
+      selector as Selector<'database' | 'snapshot' | 'branch'>,
+      body.query,
+      { trace },
+    );
 
     endTime(c, 'processing');
 

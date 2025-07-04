@@ -13,7 +13,7 @@ const MOCK_S3_STORAGE = {
 };
 
 describe('S3Storage', () => {
-  test('query(Selector, Query (read))', async () => {
+  test('query(Database, Query (read))', async () => {
     try {
       // Setup -----------------------------------------------------------------
 
@@ -40,111 +40,9 @@ describe('S3Storage', () => {
         body: SQLITE_FIXTURE,
       });
 
-      // Assert that querying the Resource returns the expected results.
-      expect(
-        storage.query<[{ 1: number }]>(selector, {
-          statements: ['SELECT 1'],
-          transaction: 'DEFERRED',
-          raw: false,
-        }),
-      ).resolves.toEqual([{ statement: 'SELECT 1', rows: [{ 1: 1 }] }]);
-
-      // Assert that no modification was recorded.
-      expect(storage.modifications.has(selector.key)).toBe(false);
-
-      // Assert that all expected requests were made.
-      expect(mock.callHistory.calls()).toHaveLength(2);
-    } finally {
-      // Cleanup ---------------------------------------------------------------
-
-      mock.hardReset();
-    }
-  });
-
-  test('query(Selector, Query (write))', async () => {
-    try {
-      // Setup -----------------------------------------------------------------
-
-      mock.mockGlobal();
-
-      const storage = new S3Storage({
-        driver: new BunDriver(),
-        s3: MOCK_S3_STORAGE,
-        cache: ({ driver }) => new MemoryStorage({ driver }),
+      mock.getOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/metadata.json`, {
+        body: JSON.stringify({}),
       });
-
-      mock.headOnce(MOCK_S3_STORAGE.host, 200);
-
-      await storage.start();
-
-      const selector = new Selector({
-        type: 'database',
-        id: crypto.randomUUID(),
-      });
-
-      mock.headOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/db.sqlite`, 404);
-
-      mock.putOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/db.sqlite`, {
-        body: SQLITE_FIXTURE,
-      });
-
-      await storage.create(selector, SQLITE_FIXTURE);
-
-      // Test ------------------------------------------------------------------
-
-      // Assert that querying the Resource returns the expected results.
-      expect(
-        storage.query<[{ 1: number }]>(selector, {
-          statements: ['CREATE TABLE samples (sample TEXT);'],
-          transaction: 'DEFERRED',
-          raw: false,
-        }),
-      ).resolves.toEqual([
-        { statement: 'CREATE TABLE samples (sample TEXT);', rows: [] },
-      ]);
-
-      // Assert that the modification was recorded.
-      expect(storage.modifications.has(selector.key)).toBe(true);
-
-      // Assert that all expected requests were made.
-      expect(mock.callHistory.calls()).toHaveLength(3);
-    } finally {
-      // Cleanup ---------------------------------------------------------------
-
-      mock.hardReset();
-    }
-  });
-
-  test('query(Selector (cached), Query (read))', async () => {
-    try {
-      // Setup -----------------------------------------------------------------
-
-      mock.mockGlobal();
-
-      const storage = new S3Storage({
-        driver: new BunDriver(),
-        s3: MOCK_S3_STORAGE,
-        cache: ({ driver }) => new MemoryStorage({ driver }),
-      });
-
-      mock.headOnce(MOCK_S3_STORAGE.host, 200);
-
-      await storage.start();
-
-      const selector = new Selector({
-        type: 'database',
-        id: crypto.randomUUID(),
-      });
-
-      mock.headOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/db.sqlite`, 404);
-
-      mock.putOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/db.sqlite`, {
-        body: SQLITE_FIXTURE,
-      });
-
-      await storage.create(selector, SQLITE_FIXTURE);
-
-      // Test ------------------------------------------------------------------
 
       // Assert that querying the Resource returns the expected results.
       expect(
@@ -167,7 +65,7 @@ describe('S3Storage', () => {
     }
   });
 
-  test('query(Selector (cached), Query (write))', async () => {
+  test('query(Database, Query (write))', async () => {
     try {
       // Setup -----------------------------------------------------------------
 
@@ -194,7 +92,14 @@ describe('S3Storage', () => {
         body: SQLITE_FIXTURE,
       });
 
-      await storage.create(selector, SQLITE_FIXTURE);
+      mock.putOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/metadata.json`, {
+        body: JSON.stringify({}),
+      });
+
+      await storage.create(selector, {
+        contents: SQLITE_FIXTURE,
+        metadata: null,
+      });
 
       // Test ------------------------------------------------------------------
 
@@ -213,7 +118,7 @@ describe('S3Storage', () => {
       expect(storage.modifications.has(selector.key)).toBe(true);
 
       // Assert that all expected requests were made.
-      expect(mock.callHistory.calls()).toHaveLength(3);
+      expect(mock.callHistory.calls()).toHaveLength(4);
     } finally {
       // Cleanup ---------------------------------------------------------------
 
@@ -221,7 +126,127 @@ describe('S3Storage', () => {
     }
   });
 
-  test('query(Selector (non-existing), Query)', async () => {
+  test('query(Database (cached), Query (read))', async () => {
+    try {
+      // Setup -----------------------------------------------------------------
+
+      mock.mockGlobal();
+
+      const storage = new S3Storage({
+        driver: new BunDriver(),
+        s3: MOCK_S3_STORAGE,
+        cache: ({ driver }) => new MemoryStorage({ driver }),
+      });
+
+      mock.headOnce(MOCK_S3_STORAGE.host, 200);
+
+      await storage.start();
+
+      const selector = new Selector({
+        type: 'database',
+        id: crypto.randomUUID(),
+      });
+
+      mock.headOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/db.sqlite`, 404);
+
+      mock.putOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/db.sqlite`, {
+        body: SQLITE_FIXTURE,
+      });
+
+      mock.putOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/metadata.json`, {
+        body: JSON.stringify({}),
+      });
+
+      await storage.create(selector, {
+        contents: SQLITE_FIXTURE,
+        metadata: null,
+      });
+
+      // Test ------------------------------------------------------------------
+
+      // Assert that querying the Resource returns the expected results.
+      expect(
+        storage.query<[{ 1: number }]>(selector, {
+          statements: ['SELECT 1'],
+          transaction: 'DEFERRED',
+          raw: false,
+        }),
+      ).resolves.toEqual([{ statement: 'SELECT 1', rows: [{ 1: 1 }] }]);
+
+      // Assert that no modification was recorded.
+      expect(storage.modifications.has(selector.key)).toBe(false);
+
+      // Assert that all expected requests were made.
+      expect(mock.callHistory.calls()).toHaveLength(4);
+    } finally {
+      // Cleanup ---------------------------------------------------------------
+
+      mock.hardReset();
+    }
+  });
+
+  test('query(Database (cached), Query (write))', async () => {
+    try {
+      // Setup -----------------------------------------------------------------
+
+      mock.mockGlobal();
+
+      const storage = new S3Storage({
+        driver: new BunDriver(),
+        s3: MOCK_S3_STORAGE,
+        cache: ({ driver }) => new MemoryStorage({ driver }),
+      });
+
+      mock.headOnce(MOCK_S3_STORAGE.host, 200);
+
+      await storage.start();
+
+      const selector = new Selector({
+        type: 'database',
+        id: crypto.randomUUID(),
+      });
+
+      mock.headOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/db.sqlite`, 404);
+
+      mock.putOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/db.sqlite`, {
+        body: SQLITE_FIXTURE,
+      });
+
+      mock.putOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/metadata.json`, {
+        body: JSON.stringify({}),
+      });
+
+      await storage.create(selector, {
+        contents: SQLITE_FIXTURE,
+        metadata: null,
+      });
+
+      // Test ------------------------------------------------------------------
+
+      // Assert that querying the Resource returns the expected results.
+      expect(
+        storage.query<[{ 1: number }]>(selector, {
+          statements: ['CREATE TABLE samples (sample TEXT);'],
+          transaction: 'DEFERRED',
+          raw: false,
+        }),
+      ).resolves.toEqual([
+        { statement: 'CREATE TABLE samples (sample TEXT);', rows: [] },
+      ]);
+
+      // Assert that the modification was recorded.
+      expect(storage.modifications.has(selector.key)).toBe(true);
+
+      // Assert that all expected requests were made.
+      expect(mock.callHistory.calls()).toHaveLength(4);
+    } finally {
+      // Cleanup ---------------------------------------------------------------
+
+      mock.hardReset();
+    }
+  });
+
+  test('query(Database (non-existing), Query)', async () => {
     try {
       // Setup -----------------------------------------------------------------
 

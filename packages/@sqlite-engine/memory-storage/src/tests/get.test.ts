@@ -1,15 +1,10 @@
 import { describe, expect, test } from 'bun:test';
 import { BunDriver } from '@sqlite-engine/bun-driver';
-import {
-  Database,
-  ResourceNotFoundError,
-  Selector,
-  SQLITE_FIXTURE,
-} from '@sqlite-engine/sdk';
+import { Database, ResourceNotFoundError, Selector } from '@sqlite-engine/sdk';
 import { MemoryStorage } from '@/index';
 
 describe('MemoryStorage', () => {
-  test('get(Selector)', async () => {
+  test('get(Database)', async () => {
     // Setup -------------------------------------------------------------------
 
     const storage = new MemoryStorage({
@@ -23,7 +18,7 @@ describe('MemoryStorage', () => {
       id: crypto.randomUUID(),
     });
 
-    await storage.create(selector, SQLITE_FIXTURE);
+    await storage.create(selector);
 
     // Test --------------------------------------------------------------------
 
@@ -37,7 +32,7 @@ describe('MemoryStorage', () => {
     expect(resource.key).toEqual(selector.key);
   });
 
-  test('get(Selector (non-existing))', async () => {
+  test('get(Database (non-existing))', async () => {
     // Setup -------------------------------------------------------------------
 
     const storage = new MemoryStorage({

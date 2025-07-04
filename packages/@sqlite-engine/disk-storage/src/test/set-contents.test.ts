@@ -7,7 +7,7 @@ import { binaryToByteStream, byteStreamToBinary } from '@sqlite-engine/streams';
 import { DiskStorage } from '@/index';
 
 describe('DiskStorage', () => {
-  test('setContents(Selector, ByteStream)', async () => {
+  test('setContents(Database, ByteStream)', async () => {
     const storage = new DiskStorage({
       driver: new BunDriver(),
       dir: resolve('.test', crypto.randomUUID()),
@@ -23,7 +23,10 @@ describe('DiskStorage', () => {
         id: crypto.randomUUID(),
       });
 
-      await storage.create(selector, SQLITE_FIXTURE);
+      await storage.create(selector, {
+        contents: SQLITE_FIXTURE,
+        metadata: null,
+      });
 
       await storage.query(selector, {
         statements: ['CREATE TABLE samples (sample TEXT);'],
@@ -47,7 +50,7 @@ describe('DiskStorage', () => {
     }
   });
 
-  test('setContents(Selector, Uint8Array)', async () => {
+  test('setContents(Database, Uint8Array)', async () => {
     const storage = new DiskStorage({
       driver: new BunDriver(),
       dir: resolve('.test', crypto.randomUUID()),
@@ -63,7 +66,10 @@ describe('DiskStorage', () => {
         id: crypto.randomUUID(),
       });
 
-      await storage.create(selector, SQLITE_FIXTURE);
+      await storage.create(selector, {
+        contents: SQLITE_FIXTURE,
+        metadata: null,
+      });
 
       await storage.query(selector, {
         statements: ['CREATE TABLE samples (sample TEXT);'],
@@ -87,7 +93,7 @@ describe('DiskStorage', () => {
     }
   });
 
-  test('setContents(Selector, Selector)', async () => {
+  test('setContents(Database, Database)', async () => {
     const storage = new DiskStorage({
       driver: new BunDriver(),
       dir: resolve('.test', crypto.randomUUID()),
@@ -103,7 +109,10 @@ describe('DiskStorage', () => {
         id: crypto.randomUUID(),
       });
 
-      await storage.create(selector, SQLITE_FIXTURE);
+      await storage.create(selector, {
+        contents: SQLITE_FIXTURE,
+        metadata: null,
+      });
 
       await storage.query(selector, {
         statements: ['CREATE TABLE samples (sample TEXT);'],
@@ -117,7 +126,10 @@ describe('DiskStorage', () => {
         parent: selector,
       });
 
-      await storage.create(source, SQLITE_FIXTURE);
+      await storage.create(source, {
+        contents: SQLITE_FIXTURE,
+        metadata: null,
+      });
 
       // Test --------------------------------------------------------------------
 
@@ -135,7 +147,7 @@ describe('DiskStorage', () => {
     }
   });
 
-  test('setContents(Selector, Selector (non-existing))', async () => {
+  test('setContents(Database, Database (non-existing))', async () => {
     const storage = new DiskStorage({
       driver: new BunDriver(),
       dir: resolve('.test', crypto.randomUUID()),
@@ -151,7 +163,10 @@ describe('DiskStorage', () => {
         id: crypto.randomUUID(),
       });
 
-      await storage.create(selector, SQLITE_FIXTURE);
+      await storage.create(selector, {
+        contents: SQLITE_FIXTURE,
+        metadata: null,
+      });
 
       await storage.query(selector, {
         statements: ['CREATE TABLE samples (sample TEXT);'],
@@ -177,7 +192,7 @@ describe('DiskStorage', () => {
     }
   });
 
-  test('setContents(Selector (non-existing), ByteStream)', async () => {
+  test('setContents(Database (non-existing), ByteStream)', async () => {
     const storage = new DiskStorage({
       driver: new BunDriver(),
       dir: resolve('.test', crypto.randomUUID()),
@@ -206,7 +221,7 @@ describe('DiskStorage', () => {
     }
   });
 
-  test('setContents(Selector (non-existing), Uint8Array)', async () => {
+  test('setContents(Database (non-existing), Uint8Array)', async () => {
     const storage = new DiskStorage({
       driver: new BunDriver(),
       dir: resolve('.test', crypto.randomUUID()),
@@ -235,7 +250,7 @@ describe('DiskStorage', () => {
     }
   });
 
-  test('setContents(Selector (non-existing), Selector)', async () => {
+  test('setContents(Database (non-existing), Database)', async () => {
     const storage = new DiskStorage({
       driver: new BunDriver(),
       dir: resolve('.test', crypto.randomUUID()),

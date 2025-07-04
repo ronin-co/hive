@@ -1,8 +1,10 @@
+import type { DatabaseMetadata } from '@/lib/database';
 import {
   BaseEvent,
   type BaseEventConfig,
   type SerializedBaseEvent,
 } from '@/lib/events/lib/base';
+import type { NamespaceMetadata } from '@/lib/namespace';
 import type { Query } from '@/lib/query';
 import type { Selector, SerializedSelector } from '@/lib/selector';
 
@@ -32,31 +34,6 @@ export class ResourceGetSizeEvent extends BaseEvent {
 
 export type SerializedResourceGetSizeEvent = SerializedBaseEvent & {
   type: typeof ResourceGetSizeEvent.type;
-  resource: SerializedSelector;
-};
-
-export class ResourceGetHashEvent extends BaseEvent {
-  public static readonly type = 'resource:get-hash' as const;
-  public readonly type = ResourceGetHashEvent.type;
-
-  public readonly resource: Selector;
-
-  constructor(config: BaseEventConfig & { resource: Selector }) {
-    super(config);
-
-    this.resource = config.resource;
-  }
-
-  public readonly serialize = (): SerializedResourceGetHashEvent => ({
-    id: this.id,
-    type: this.type,
-    trace: this.trace,
-    resource: this.resource.toJSON(),
-  });
-}
-
-export type SerializedResourceGetHashEvent = SerializedBaseEvent & {
-  type: typeof ResourceGetHashEvent.type;
   resource: SerializedSelector;
 };
 
@@ -90,11 +67,18 @@ export class ResourceSetMetadataEvent extends BaseEvent {
   public readonly type = ResourceSetMetadataEvent.type;
 
   public readonly resource: Selector;
+  public readonly metadata: NamespaceMetadata | DatabaseMetadata;
 
-  constructor(config: BaseEventConfig & { resource: Selector }) {
+  constructor(
+    config: BaseEventConfig & {
+      resource: Selector;
+      metadata: NamespaceMetadata | DatabaseMetadata;
+    },
+  ) {
     super(config);
 
     this.resource = config.resource;
+    this.metadata = config.metadata;
   }
 
   public readonly serialize = (): SerializedResourceSetMetadataEvent => ({
@@ -102,12 +86,14 @@ export class ResourceSetMetadataEvent extends BaseEvent {
     type: this.type,
     trace: this.trace,
     resource: this.resource.toJSON(),
+    metadata: this.metadata,
   });
 }
 
 export type SerializedResourceSetMetadataEvent = SerializedBaseEvent & {
   type: typeof ResourceSetMetadataEvent.type;
   resource: SerializedSelector;
+  metadata: NamespaceMetadata | DatabaseMetadata;
 };
 
 export class ResourceGetContentsEvent extends BaseEvent {
@@ -216,7 +202,6 @@ export type SerializedResourceCloseEvent = SerializedBaseEvent & {
 
 export type SerializedResourceEvent =
   | SerializedResourceGetSizeEvent
-  | SerializedResourceGetHashEvent
   | SerializedResourceGetMetadataEvent
   | SerializedResourceSetMetadataEvent
   | SerializedResourceGetContentsEvent
@@ -226,7 +211,6 @@ export type SerializedResourceEvent =
 
 export type ResourceEventType =
   | typeof ResourceGetSizeEvent.type
-  | typeof ResourceGetHashEvent.type
   | typeof ResourceGetMetadataEvent.type
   | typeof ResourceSetMetadataEvent.type
   | typeof ResourceGetContentsEvent.type
@@ -236,7 +220,6 @@ export type ResourceEventType =
 
 export interface ResourceEventMap {
   [ResourceGetSizeEvent.type]: (event: ResourceGetSizeEvent) => void;
-  [ResourceGetHashEvent.type]: (event: ResourceGetHashEvent) => void;
   [ResourceGetMetadataEvent.type]: (event: ResourceGetMetadataEvent) => void;
   [ResourceSetMetadataEvent.type]: (event: ResourceSetMetadataEvent) => void;
   [ResourceGetContentsEvent.type]: (event: ResourceGetContentsEvent) => void;

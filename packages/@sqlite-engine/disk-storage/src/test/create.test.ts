@@ -13,7 +13,7 @@ import { binaryToByteStream, byteStreamToBinary } from '@sqlite-engine/streams';
 import { DiskStorage } from '@/index';
 
 describe('DiskStorage', () => {
-  test('create(Selector, ByteStream)', async () => {
+  test('create(Database, { contents: ByteStream, metadata: null })', async () => {
     const storage = new DiskStorage({
       driver: new BunDriver(),
       dir: resolve('.test', crypto.randomUUID()),
@@ -33,12 +33,20 @@ describe('DiskStorage', () => {
 
       const stream = binaryToByteStream(SQLITE_FIXTURE);
 
-      expect(storage.create(selector, stream)).resolves.toBeInstanceOf(Database);
+      // Assert that `.create(Database, { contents: ByteStream, metadata: null })` returns a Database.
+      expect(
+        storage.create(selector, { contents: stream, metadata: null }),
+      ).resolves.toBeInstanceOf(Database);
 
       // Ensure the contents were taken from the stream.
       expect(byteStreamToBinary(await storage.getContents(selector))).resolves.toEqual(
         SQLITE_FIXTURE,
       );
+
+      // Assert that the expected metadata is returned.
+      expect(await storage.getMetadata(selector)).toEqual({
+        size: expect.any(Number),
+      });
     } finally {
       await storage.stop();
 
@@ -46,7 +54,7 @@ describe('DiskStorage', () => {
     }
   });
 
-  test('create(Selector, Uint8Array)', async () => {
+  test('create(Database, { contents: ByteStream, metadata: null })', async () => {
     const storage = new DiskStorage({
       driver: new BunDriver(),
       dir: resolve('.test', crypto.randomUUID()),
@@ -64,7 +72,28 @@ describe('DiskStorage', () => {
         id: crypto.randomUUID(),
       });
 
-      expect(storage.create(selector, SQLITE_FIXTURE)).resolves.toBeInstanceOf(Database);
+      const stream = binaryToByteStream(SQLITE_FIXTURE);
+
+      // Assert that `.create(Database, { contents: ByteStream, metadata: DatabaseMetadata })` returns a Database.
+      expect(
+        storage.create(selector, {
+          contents: stream,
+          metadata: {
+            createdAt: new Date().toISOString(),
+          },
+        }),
+      ).resolves.toBeInstanceOf(Database);
+
+      // Ensure the contents were taken from the stream.
+      expect(byteStreamToBinary(await storage.getContents(selector))).resolves.toEqual(
+        SQLITE_FIXTURE,
+      );
+
+      // Assert that the expected metadata is returned.
+      expect(await storage.getMetadata(selector)).toEqual({
+        size: expect.any(Number),
+        createdAt: expect.any(String),
+      });
     } finally {
       await storage.stop();
 
@@ -72,7 +101,49 @@ describe('DiskStorage', () => {
     }
   });
 
-  test('create(Selector, Selector)', async () => {
+  test('create(Database, { contents: Uint8Array, metadata: null })', async () => {
+    const storage = new DiskStorage({
+      driver: new BunDriver(),
+      dir: resolve('.test', crypto.randomUUID()),
+    });
+
+    try {
+      // Setup -------------------------------------------------------------------
+
+      await storage.start();
+
+      // Test --------------------------------------------------------------------
+
+      const selector = new Selector({
+        type: 'database',
+        id: crypto.randomUUID(),
+      });
+
+      // Assert that `.create(Database, { contents: Uint8Array, metadata: null })` returns a Database.
+      expect(
+        storage.create(selector, {
+          contents: SQLITE_FIXTURE,
+          metadata: null,
+        }),
+      ).resolves.toBeInstanceOf(Database);
+
+      // Ensure the contents were taken from the Uint8Array.
+      expect(byteStreamToBinary(await storage.getContents(selector))).resolves.toEqual(
+        SQLITE_FIXTURE,
+      );
+
+      // Assert that the expected metadata is returned.
+      expect(await storage.getMetadata(selector)).toEqual({
+        size: expect.any(Number),
+      });
+    } finally {
+      await storage.stop();
+
+      await rm(storage.dir, { recursive: true });
+    }
+  });
+
+  test('create(Database, { contents: Database, metadata: null })', async () => {
     const storage = new DiskStorage({
       driver: new BunDriver(),
       dir: resolve('.test', crypto.randomUUID()),
@@ -88,7 +159,12 @@ describe('DiskStorage', () => {
         id: crypto.randomUUID(),
       });
 
-      const sourceResource = await storage.create(sourceSelector, SQLITE_FIXTURE);
+      const sourceResource = await storage.create(sourceSelector, {
+        contents: SQLITE_FIXTURE,
+        metadata: {
+          createdAt: new Date().toISOString(),
+        },
+      });
 
       await storage.query(sourceSelector, {
         statements: ['CREATE TABLE samples (sample TEXT);'],
@@ -103,12 +179,24 @@ describe('DiskStorage', () => {
         id: crypto.randomUUID(),
       });
 
-      expect(storage.create(selector, sourceSelector)).resolves.toBeInstanceOf(Database);
+      // Assert that `.create(Database, { contents: Database, metadata: null })` returns a Database.
+      expect(
+        storage.create(selector, {
+          contents: sourceSelector,
+          metadata: null,
+        }),
+      ).resolves.toBeInstanceOf(Database);
 
       // Ensure the contents were taken from the source Resource.
       expect(await byteStreamToBinary(await storage.getContents(selector))).toEqual(
         await byteStreamToBinary(await sourceResource.getContents()),
       );
+
+      // Assert that the expected metadata is returned.
+      expect(await storage.getMetadata(selector)).toEqual({
+        size: expect.any(Number),
+        createdAt: expect.any(String),
+      });
     } finally {
       await storage.stop();
 
@@ -116,7 +204,68 @@ describe('DiskStorage', () => {
     }
   });
 
-  test('create(Selector, Selector (non-existing))', async () => {
+  test('create(Database, { contents: Database, metadata: DatabaseMetadata })', async () => {
+    const storage = new DiskStorage({
+      driver: new BunDriver(),
+      dir: resolve('.test', crypto.randomUUID()),
+    });
+
+    try {
+      // Setup -------------------------------------------------------------------
+
+      await storage.start();
+
+      const sourceSelector = new Selector({
+        type: 'database',
+        id: crypto.randomUUID(),
+      });
+
+      const sourceResource = await storage.create(sourceSelector, {
+        contents: SQLITE_FIXTURE,
+        metadata: null,
+      });
+
+      await storage.query(sourceSelector, {
+        statements: ['CREATE TABLE samples (sample TEXT);'],
+        transaction: 'DEFERRED',
+        raw: false,
+      });
+
+      // Test --------------------------------------------------------------------
+
+      const selector = new Selector({
+        type: 'database',
+        id: crypto.randomUUID(),
+      });
+
+      // Assert that `.create(Database, { contents: Database, metadata: DatabaseMetadata })` returns a Database.
+      expect(
+        storage.create(selector, {
+          contents: sourceSelector,
+          metadata: {
+            createdAt: new Date().toISOString(),
+          },
+        }),
+      ).resolves.toBeInstanceOf(Database);
+
+      // Ensure the contents were taken from the source Resource.
+      expect(await byteStreamToBinary(await storage.getContents(selector))).toEqual(
+        await byteStreamToBinary(await sourceResource.getContents()),
+      );
+
+      // Assert that the expected metadata is returned.
+      expect(await storage.getMetadata(selector)).toEqual({
+        size: expect.any(Number),
+        createdAt: expect.any(String),
+      });
+    } finally {
+      await storage.stop();
+
+      await rm(storage.dir, { recursive: true });
+    }
+  });
+
+  test('create(Database, { contents: Database (non-existing), metadata: null })', async () => {
     const storage = new DiskStorage({
       driver: new BunDriver(),
       dir: resolve('.test', crypto.randomUUID()),
@@ -140,9 +289,12 @@ describe('DiskStorage', () => {
       });
 
       // Ensure that `.create` rejects with a `ResourceNotFoundError`.
-      expect(storage.create(selector, sourceSelector)).rejects.toThrow(
-        ResourceNotFoundError,
-      );
+      expect(
+        storage.create(selector, {
+          contents: sourceSelector,
+          metadata: null,
+        }),
+      ).rejects.toThrow(ResourceNotFoundError);
     } finally {
       await storage.stop();
 
@@ -150,7 +302,7 @@ describe('DiskStorage', () => {
     }
   });
 
-  test('create(Selector (existing), ByteStream)', async () => {
+  test('create(Database (existing), { contents: ByteStream, metadata: null })', async () => {
     const storage = new DiskStorage({
       driver: new BunDriver(),
       dir: resolve('.test', crypto.randomUUID()),
@@ -166,14 +318,22 @@ describe('DiskStorage', () => {
         id: crypto.randomUUID(),
       });
 
-      await storage.create(selector, SQLITE_FIXTURE);
+      await storage.create(selector, {
+        contents: SQLITE_FIXTURE,
+        metadata: null,
+      });
 
       // Test --------------------------------------------------------------------
 
       const stream = binaryToByteStream(SQLITE_FIXTURE);
 
       // Ensure that `.create` rejects with a `ResourceExistsError`.
-      expect(storage.create(selector, stream)).rejects.toThrow(ResourceExistsError);
+      expect(
+        storage.create(selector, {
+          contents: stream,
+          metadata: null,
+        }),
+      ).rejects.toThrow(ResourceExistsError);
     } finally {
       await storage.stop();
 
@@ -181,7 +341,7 @@ describe('DiskStorage', () => {
     }
   });
 
-  test('create(Selector (existing), Uint8Array)', async () => {
+  test('create(Database (existing), { contents: Uint8Array, metadata: null })', async () => {
     const storage = new DiskStorage({
       driver: new BunDriver(),
       dir: resolve('.test', crypto.randomUUID()),
@@ -197,14 +357,20 @@ describe('DiskStorage', () => {
         id: crypto.randomUUID(),
       });
 
-      await storage.create(selector, SQLITE_FIXTURE);
+      await storage.create(selector, {
+        contents: SQLITE_FIXTURE,
+        metadata: null,
+      });
 
       // Test --------------------------------------------------------------------
 
       // Ensure that `.create` rejects with a `ResourceExistsError`.
-      expect(storage.create(selector, SQLITE_FIXTURE)).rejects.toThrow(
-        ResourceExistsError,
-      );
+      expect(
+        storage.create(selector, {
+          contents: SQLITE_FIXTURE,
+          metadata: null,
+        }),
+      ).rejects.toThrow(ResourceExistsError);
     } finally {
       await storage.stop();
 
@@ -212,7 +378,7 @@ describe('DiskStorage', () => {
     }
   });
 
-  test('create(Selector (existing), Selector)', async () => {
+  test('create(Database (existing), { contents: Database, metadata: null })', async () => {
     const storage = new DiskStorage({
       driver: new BunDriver(),
       dir: resolve('.test', crypto.randomUUID()),
@@ -228,7 +394,10 @@ describe('DiskStorage', () => {
         id: crypto.randomUUID(),
       });
 
-      await storage.create(sourceSelector, SQLITE_FIXTURE);
+      await storage.create(sourceSelector, {
+        contents: SQLITE_FIXTURE,
+        metadata: null,
+      });
 
       await storage.query(sourceSelector, {
         statements: ['CREATE TABLE samples (sample TEXT);'],
@@ -241,14 +410,20 @@ describe('DiskStorage', () => {
         id: crypto.randomUUID(),
       });
 
-      await storage.create(selector, SQLITE_FIXTURE);
+      await storage.create(selector, {
+        contents: SQLITE_FIXTURE,
+        metadata: null,
+      });
 
       // Test --------------------------------------------------------------------
 
       // Ensure that `.create` rejects with a `ResourceExistsError`.
-      expect(storage.create(selector, sourceSelector)).rejects.toThrow(
-        ResourceExistsError,
-      );
+      expect(
+        storage.create(selector, {
+          contents: sourceSelector,
+          metadata: null,
+        }),
+      ).rejects.toThrow(ResourceExistsError);
     } finally {
       await storage.stop();
 
@@ -256,7 +431,7 @@ describe('DiskStorage', () => {
     }
   });
 
-  test('create(Selector (non-existing parent), ByteStream)', async () => {
+  test('create(Database (non-existing parent), { contents: ByteStream, metadata: null })', async () => {
     const storage = new DiskStorage({
       driver: new BunDriver(),
       dir: resolve('.test', crypto.randomUUID()),
@@ -282,7 +457,12 @@ describe('DiskStorage', () => {
       const stream = binaryToByteStream(SQLITE_FIXTURE);
 
       // Ensure that `.create` rejects with a `ResourceNotFoundError`.
-      expect(storage.create(selector, stream)).rejects.toThrow(ResourceNotFoundError);
+      expect(
+        storage.create(selector, {
+          contents: stream,
+          metadata: null,
+        }),
+      ).rejects.toThrow(ResourceNotFoundError);
     } finally {
       await storage.stop();
 
@@ -290,7 +470,7 @@ describe('DiskStorage', () => {
     }
   });
 
-  test('create(Selector (non-existing parent), Uint8Array)', async () => {
+  test('create(Database (non-existing parent), { contents: Uint8Array, metadata: null })', async () => {
     const storage = new DiskStorage({
       driver: new BunDriver(),
       dir: resolve('.test', crypto.randomUUID()),
@@ -315,9 +495,12 @@ describe('DiskStorage', () => {
       // Test --------------------------------------------------------------------
 
       // Ensure that `.create` rejects with a `ResourceNotFoundError`.
-      expect(storage.create(selector, SQLITE_FIXTURE)).rejects.toThrow(
-        ResourceNotFoundError,
-      );
+      expect(
+        storage.create(selector, {
+          contents: SQLITE_FIXTURE,
+          metadata: null,
+        }),
+      ).rejects.toThrow(ResourceNotFoundError);
     } finally {
       await storage.stop();
 
@@ -325,7 +508,7 @@ describe('DiskStorage', () => {
     }
   });
 
-  test('create(Selector (non-existing parent), Selector)', async () => {
+  test('create(Database (non-existing parent), { contents: Database, metadata: null })', async () => {
     const storage = new DiskStorage({
       driver: new BunDriver(),
       dir: resolve('.test', crypto.randomUUID()),
@@ -341,7 +524,10 @@ describe('DiskStorage', () => {
         id: crypto.randomUUID(),
       });
 
-      await storage.create(sourceSelector, SQLITE_FIXTURE);
+      await storage.create(sourceSelector, {
+        contents: SQLITE_FIXTURE,
+        metadata: null,
+      });
 
       await storage.query(sourceSelector, {
         statements: ['CREATE TABLE samples (sample TEXT);'],
@@ -363,9 +549,12 @@ describe('DiskStorage', () => {
       // Test --------------------------------------------------------------------
 
       // Ensure that `.create` rejects with a `ResourceNotFoundError`.
-      expect(storage.create(selector, sourceSelector)).rejects.toThrow(
-        ResourceNotFoundError,
-      );
+      expect(
+        storage.create(selector, {
+          contents: sourceSelector,
+          metadata: null,
+        }),
+      ).rejects.toThrow(ResourceNotFoundError);
     } finally {
       await storage.stop();
 

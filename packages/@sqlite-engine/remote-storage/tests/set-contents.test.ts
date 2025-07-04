@@ -9,7 +9,7 @@ import { Engine, Selector } from 'sqlite-engine';
 import { RemoteStorage } from '@/index';
 
 describe('RemoteStorage', () => {
-  test('setContents(Selector, ByteStream)', async () => {
+  test('setContents(Database, ByteStream)', async () => {
     // Setup -----------------------------------------------------------------
     const port = await getPort();
 
@@ -52,7 +52,9 @@ describe('RemoteStorage', () => {
         id: crypto.randomUUID(),
       });
 
-      await remote.storage.create(selector, SQLITE_FIXTURE);
+      await remote.storage.create(selector, {
+        contents: SQLITE_FIXTURE,
+      });
 
       await remote.storage.query(selector, {
         statements: ['CREATE TABLE samples (sample TEXT);'],
@@ -60,7 +62,7 @@ describe('RemoteStorage', () => {
         raw: false,
       });
 
-      // Assert that `setContents(Selector, ByteStream)` resolves.
+      // Assert that `setContents` resolves.
       await local.storage.setContents(selector, binaryToByteStream(SQLITE_FIXTURE));
 
       // Assert that the contents of the Resource were updated on the remote instance.
@@ -80,7 +82,7 @@ describe('RemoteStorage', () => {
     }
   });
 
-  test('setContents(Selector, Uint8Array)', async () => {
+  test('setContents(Database, Uint8Array)', async () => {
     // Setup -----------------------------------------------------------------
     const port = await getPort();
 
@@ -123,7 +125,9 @@ describe('RemoteStorage', () => {
         id: crypto.randomUUID(),
       });
 
-      await remote.storage.create(selector, SQLITE_FIXTURE);
+      await remote.storage.create(selector, {
+        contents: SQLITE_FIXTURE,
+      });
 
       await remote.storage.query(selector, {
         statements: ['CREATE TABLE samples (sample TEXT);'],
@@ -131,7 +135,7 @@ describe('RemoteStorage', () => {
         raw: false,
       });
 
-      // Assert that `setContents(Selector, Uint8Array)` resolves.
+      // Assert that `setContents` resolves.
       await local.storage.setContents(selector, SQLITE_FIXTURE);
 
       // Assert that the contents of the Resource were updated on the remote instance.
@@ -151,7 +155,7 @@ describe('RemoteStorage', () => {
     }
   });
 
-  test('setContents(Selector, Selector)', async () => {
+  test('setContents(Database, Database)', async () => {
     // Setup -----------------------------------------------------------------
     const port = await getPort();
 
@@ -194,14 +198,18 @@ describe('RemoteStorage', () => {
         id: crypto.randomUUID(),
       });
 
-      await remote.storage.create(source, SQLITE_FIXTURE);
+      await remote.storage.create(source, {
+        contents: SQLITE_FIXTURE,
+      });
 
       const resource = new Selector({
         type: 'database',
         id: crypto.randomUUID(),
       });
 
-      await remote.storage.create(resource, SQLITE_FIXTURE);
+      await remote.storage.create(resource, {
+        contents: SQLITE_FIXTURE,
+      });
 
       await remote.storage.query(resource, {
         statements: ['CREATE TABLE samples (sample TEXT);'],
@@ -209,7 +217,7 @@ describe('RemoteStorage', () => {
         raw: false,
       });
 
-      // Assert that `setContents(Selector, Selector)` resolves.
+      // Assert that `setContents` resolves.
       await local.storage.setContents(resource, source);
 
       // Assert that the contents of the Resource were updated on the remote instance.
@@ -229,7 +237,7 @@ describe('RemoteStorage', () => {
     }
   });
 
-  test('setContents(Selector, Selector (cached))', async () => {
+  test('setContents(Database (cached), Database)', async () => {
     // Setup -----------------------------------------------------------------
     const port = await getPort();
 
@@ -272,14 +280,18 @@ describe('RemoteStorage', () => {
         id: crypto.randomUUID(),
       });
 
-      await local.storage.create(source, SQLITE_FIXTURE);
+      await local.storage.create(source, {
+        contents: SQLITE_FIXTURE,
+      });
 
       const resource = new Selector({
         type: 'database',
         id: crypto.randomUUID(),
       });
 
-      await remote.storage.create(resource, SQLITE_FIXTURE);
+      await remote.storage.create(resource, {
+        contents: SQLITE_FIXTURE,
+      });
 
       await remote.storage.query(resource, {
         statements: ['CREATE TABLE samples (sample TEXT);'],
@@ -287,7 +299,7 @@ describe('RemoteStorage', () => {
         raw: false,
       });
 
-      // Assert that `setContents(Selector, Selector)` resolves.
+      // Assert that `setContents` resolves.
       await local.storage.setContents(resource, source);
 
       // Assert that the contents of the Resource were updated on the remote instance.
@@ -307,7 +319,7 @@ describe('RemoteStorage', () => {
     }
   });
 
-  test('setContents(Selector, Selector (non-existing))', async () => {
+  test('setContents(Database, Database (non-existent))', async () => {
     // Setup -----------------------------------------------------------------
     const port = await getPort();
 
@@ -355,7 +367,9 @@ describe('RemoteStorage', () => {
         id: crypto.randomUUID(),
       });
 
-      await remote.storage.create(resource, SQLITE_FIXTURE);
+      await remote.storage.create(resource, {
+        contents: SQLITE_FIXTURE,
+      });
 
       await remote.storage.query(resource, {
         statements: ['CREATE TABLE samples (sample TEXT);'],
@@ -363,7 +377,7 @@ describe('RemoteStorage', () => {
         raw: false,
       });
 
-      // Assert that `setContents(Selector, Selector)` rejects with a `ResourceNotFoundError`.
+      // Assert that `setContents` rejects with a `ResourceNotFoundError`.
       expect(local.storage.setContents(resource, source)).rejects.toThrow(
         ResourceNotFoundError,
       );
@@ -375,7 +389,7 @@ describe('RemoteStorage', () => {
     }
   });
 
-  test('setContents(Selector (cached), ByteStream)', async () => {
+  test('setContents(Database (cached), ByteStream)', async () => {
     // Setup -----------------------------------------------------------------
     const port = await getPort();
 
@@ -418,7 +432,9 @@ describe('RemoteStorage', () => {
         id: crypto.randomUUID(),
       });
 
-      await local.storage.create(resource, SQLITE_FIXTURE);
+      await local.storage.create(resource, {
+        contents: SQLITE_FIXTURE,
+      });
 
       await local.storage.query(resource, {
         statements: ['CREATE TABLE samples (sample TEXT);'],
@@ -426,7 +442,7 @@ describe('RemoteStorage', () => {
         raw: false,
       });
 
-      // Assert that `setContents(Selector (cached), ByteStream)` resolves.
+      // Assert that `setContents` resolves.
       await local.storage.setContents(resource, binaryToByteStream(SQLITE_FIXTURE));
 
       // Assert that the contents of the Resource were updated on the remote instance.
@@ -446,7 +462,7 @@ describe('RemoteStorage', () => {
     }
   });
 
-  test('setContents(Selector (cached), Uint8Array)', async () => {
+  test('setContents(Database (cached), Uint8Array)', async () => {
     // Setup -----------------------------------------------------------------
     const port = await getPort();
 
@@ -489,7 +505,9 @@ describe('RemoteStorage', () => {
         id: crypto.randomUUID(),
       });
 
-      await local.storage.create(resource, SQLITE_FIXTURE);
+      await local.storage.create(resource, {
+        contents: SQLITE_FIXTURE,
+      });
 
       await local.storage.query(resource, {
         statements: ['CREATE TABLE samples (sample TEXT);'],
@@ -517,7 +535,7 @@ describe('RemoteStorage', () => {
     }
   });
 
-  test('setContents(Selector (cached), Selector)', async () => {
+  test('setContents(Database (cached), Database)', async () => {
     // Setup -----------------------------------------------------------------
     const port = await getPort();
 
@@ -560,14 +578,18 @@ describe('RemoteStorage', () => {
         id: crypto.randomUUID(),
       });
 
-      await remote.storage.create(source, SQLITE_FIXTURE);
+      await remote.storage.create(source, {
+        contents: SQLITE_FIXTURE,
+      });
 
       const resource = new Selector({
         type: 'database',
         id: crypto.randomUUID(),
       });
 
-      await local.storage.create(resource, SQLITE_FIXTURE);
+      await local.storage.create(resource, {
+        contents: SQLITE_FIXTURE,
+      });
 
       await local.storage.query(resource, {
         statements: ['CREATE TABLE samples (sample TEXT);'],
@@ -575,7 +597,7 @@ describe('RemoteStorage', () => {
         raw: false,
       });
 
-      // Assert that `setContents(Selector (cached), Selector)` resolves.
+      // Assert that `setContents` resolves.
       await local.storage.setContents(resource, source);
 
       // Assert that the contents of the Resource were updated on the remote instance.
@@ -595,7 +617,7 @@ describe('RemoteStorage', () => {
     }
   });
 
-  test('setContents(Selector (cached), Selector (cached))', async () => {
+  test('setContents(Database (cached), Database (cached))', async () => {
     // Setup -----------------------------------------------------------------
     const port = await getPort();
 
@@ -638,14 +660,18 @@ describe('RemoteStorage', () => {
         id: crypto.randomUUID(),
       });
 
-      await local.storage.create(source, SQLITE_FIXTURE);
+      await local.storage.create(source, {
+        contents: SQLITE_FIXTURE,
+      });
 
       const resource = new Selector({
         type: 'database',
         id: crypto.randomUUID(),
       });
 
-      await local.storage.create(resource, SQLITE_FIXTURE);
+      await local.storage.create(resource, {
+        contents: SQLITE_FIXTURE,
+      });
 
       await local.storage.query(resource, {
         statements: ['CREATE TABLE samples (sample TEXT);'],
@@ -653,7 +679,7 @@ describe('RemoteStorage', () => {
         raw: false,
       });
 
-      // Assert that `setContents(Selector (cached), Selector (cached))` resolves.
+      // Assert that `setContents` resolves.
       await local.storage.setContents(resource, source);
 
       // Assert that the contents of the Resource were updated on the remote instance.
@@ -673,7 +699,7 @@ describe('RemoteStorage', () => {
     }
   });
 
-  test('setContents(Selector (cached), Selector (non-existing))', async () => {
+  test('setContents(Database (cached), Database (non-existent))', async () => {
     // Setup -----------------------------------------------------------------
     const port = await getPort();
 
@@ -721,7 +747,9 @@ describe('RemoteStorage', () => {
         id: crypto.randomUUID(),
       });
 
-      await local.storage.create(resource, SQLITE_FIXTURE);
+      await local.storage.create(resource, {
+        contents: SQLITE_FIXTURE,
+      });
 
       await local.storage.query(resource, {
         statements: ['CREATE TABLE samples (sample TEXT);'],
@@ -729,8 +757,7 @@ describe('RemoteStorage', () => {
         raw: false,
       });
 
-      // Assert that `setContents(Selector (cached), Selector (non-existing))`
-      // rejects with a `ResourceNotFoundError`.
+      // Assert that `setContents` rejects with a `ResourceNotFoundError`.
       expect(local.storage.setContents(resource, source)).rejects.toThrow(
         ResourceNotFoundError,
       );

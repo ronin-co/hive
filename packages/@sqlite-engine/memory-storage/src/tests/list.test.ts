@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { BunDriver } from '@sqlite-engine/bun-driver';
-import { ResourceNotFoundError, Selector, SQLITE_FIXTURE } from '@sqlite-engine/sdk';
+import { ResourceNotFoundError, Selector } from '@sqlite-engine/sdk';
 import { MemoryStorage } from '@/index';
 
 describe('MemoryStorage', () => {
@@ -24,7 +24,6 @@ describe('MemoryStorage', () => {
         type: 'database',
         id: crypto.randomUUID(),
       }),
-      SQLITE_FIXTURE,
     );
 
     // Create a new Subresource.
@@ -34,7 +33,6 @@ describe('MemoryStorage', () => {
         id: crypto.randomUUID(),
         parent,
       }),
-      SQLITE_FIXTURE,
     );
 
     // Assert that `storage.list()` resolves only the root Resource.
@@ -61,14 +59,13 @@ describe('MemoryStorage', () => {
         type: 'database',
         id: crypto.randomUUID(),
       }),
-      SQLITE_FIXTURE,
     );
 
     // Assert that `storage.list()` resolves with the expected Selector.
     expect(storage.list({ parent: null })).resolves.toEqual([expect.any(Selector)]);
   });
 
-  test('list({ parent: Selector })', async () => {
+  test('list({ parent: Database })', async () => {
     // Setup -------------------------------------------------------------------
 
     const storage = new MemoryStorage({
@@ -83,7 +80,6 @@ describe('MemoryStorage', () => {
         type: 'database',
         id: crypto.randomUUID(),
       }),
-      SQLITE_FIXTURE,
     );
 
     // Test --------------------------------------------------------------------
@@ -98,14 +94,13 @@ describe('MemoryStorage', () => {
         id: crypto.randomUUID(),
         parent,
       }),
-      SQLITE_FIXTURE,
     );
 
     // Assert that `storage.list()` resolves with the expected Selector.
     expect(storage.list({ parent })).resolves.toEqual([expect.any(Selector)]);
   });
 
-  test('list({ parent: Selector (non-existing) })', async () => {
+  test('list({ parent: Database (non-existing) })', async () => {
     // Setup -------------------------------------------------------------------
 
     const storage = new MemoryStorage({

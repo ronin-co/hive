@@ -8,7 +8,7 @@ import { Engine, Selector } from 'sqlite-engine';
 import { RemoteStorage } from '@/index';
 
 describe('RemoteStorage', () => {
-  test('delete(Selector)', async () => {
+  test('delete(Database)', async () => {
     // Setup -----------------------------------------------------------------
     const port = await getPort();
 
@@ -51,9 +51,11 @@ describe('RemoteStorage', () => {
         id: crypto.randomUUID(),
       });
 
-      await remote.storage.create(selector, SQLITE_FIXTURE);
+      await remote.storage.create(selector, {
+        contents: SQLITE_FIXTURE,
+      });
 
-      // Assert that `.delete(Selector)` resolves.
+      // Assert that `delete` resolves.
       await local.storage.delete(selector);
 
       // Assert that the Database was deleted on the remote instance.
@@ -69,7 +71,7 @@ describe('RemoteStorage', () => {
     }
   });
 
-  test('delete(Selector (cached))', async () => {
+  test('delete(Database (cached))', async () => {
     // Setup -----------------------------------------------------------------
     const port = await getPort();
 
@@ -112,9 +114,11 @@ describe('RemoteStorage', () => {
         id: crypto.randomUUID(),
       });
 
-      await remote.storage.create(selector, SQLITE_FIXTURE);
+      await remote.storage.create(selector, {
+        contents: SQLITE_FIXTURE,
+      });
 
-      // Assert that `.delete(Selector (cached))` resolves.
+      // Assert that `delete` resolves.
       await local.storage.delete(selector);
 
       // Assert that the Database was deleted on the remote instance.
@@ -130,7 +134,7 @@ describe('RemoteStorage', () => {
     }
   });
 
-  test('delete(Selector (non-existent))', async () => {
+  test('delete(Database (non-existent))', async () => {
     // Setup -----------------------------------------------------------------
     const port = await getPort();
 
@@ -173,8 +177,7 @@ describe('RemoteStorage', () => {
         id: crypto.randomUUID(),
       });
 
-      // Assert that `.delete(Selector (non-existent))` rejects with
-      // a `ResourceNotFoundError`.
+      // Assert that `delete` rejects with a `ResourceNotFoundError`.
       expect(local.storage.delete(selector)).rejects.toThrow(ResourceNotFoundError);
     } finally {
       await local.stop();

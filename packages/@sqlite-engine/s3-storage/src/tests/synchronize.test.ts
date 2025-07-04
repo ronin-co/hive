@@ -14,7 +14,7 @@ const MOCK_S3_STORAGE = {
 };
 
 describe('S3Storage', () => {
-  test('synchronize(Selector (not due yet))', async () => {
+  test('synchronize(Database (not due yet))', async () => {
     try {
       // Setup ---------------------------------------------------------------
 
@@ -36,9 +36,15 @@ describe('S3Storage', () => {
       });
 
       mock.headOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/db.sqlite`, 404);
+
       mock.putOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/db.sqlite`, 200);
 
-      await storage.create(selector, SQLITE_FIXTURE);
+      mock.putOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/metadata.json`, 200);
+
+      await storage.create(selector, {
+        contents: SQLITE_FIXTURE,
+        metadata: null,
+      });
 
       await storage.query(selector, {
         statements: ['CREATE TABLE samples (sample TEXT);'],
@@ -51,7 +57,7 @@ describe('S3Storage', () => {
       await storage.synchronize({ resource: selector });
 
       // Assert that all expected requests were made.
-      expect(mock.callHistory.calls()).toHaveLength(3);
+      expect(mock.callHistory.calls()).toHaveLength(4);
     } finally {
       // Cleanup -------------------------------------------------------------
 
@@ -59,7 +65,7 @@ describe('S3Storage', () => {
     }
   });
 
-  test('synchronize(Selector (not due yet), { force: true })', async () => {
+  test('synchronize(Database (not due yet), { force: true })', async () => {
     try {
       // Setup ---------------------------------------------------------------
 
@@ -81,9 +87,15 @@ describe('S3Storage', () => {
       });
 
       mock.headOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/db.sqlite`, 404);
+
       mock.putOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/db.sqlite`, 200);
 
-      await storage.create(selector, SQLITE_FIXTURE);
+      mock.putOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/metadata.json`, 200);
+
+      await storage.create(selector, {
+        contents: SQLITE_FIXTURE,
+        metadata: null,
+      });
 
       await storage.query(selector, {
         statements: ['CREATE TABLE samples (sample TEXT);'],
@@ -95,6 +107,8 @@ describe('S3Storage', () => {
 
       mock.putOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/db.sqlite`, 200);
 
+      mock.putOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/metadata.json`, 200);
+
       // Assert that `synchronize` resolves.
       await storage.synchronize({ resource: selector, force: true });
 
@@ -104,7 +118,7 @@ describe('S3Storage', () => {
       ).toEqual(SQLITE_FIXTURE);
 
       // Assert that all expected requests were made.
-      expect(mock.callHistory.calls()).toHaveLength(4);
+      expect(mock.callHistory.calls()).toHaveLength(6);
     } finally {
       // Cleanup -------------------------------------------------------------
 
@@ -112,7 +126,7 @@ describe('S3Storage', () => {
     }
   });
 
-  test('synchronize(Selector (not due yet), { force: true }) (error)', async () => {
+  test('synchronize(Database (not due yet), { force: true }) (error)', async () => {
     try {
       // Setup ---------------------------------------------------------------
 
@@ -134,9 +148,15 @@ describe('S3Storage', () => {
       });
 
       mock.headOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/db.sqlite`, 404);
+
       mock.putOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/db.sqlite`, 200);
 
-      await storage.create(selector, SQLITE_FIXTURE);
+      mock.putOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/metadata.json`, 200);
+
+      await storage.create(selector, {
+        contents: SQLITE_FIXTURE,
+        metadata: null,
+      });
 
       await storage.query(selector, {
         statements: ['CREATE TABLE samples (sample TEXT);'],
@@ -154,7 +174,7 @@ describe('S3Storage', () => {
       );
 
       // Assert that all expected requests were made.
-      expect(mock.callHistory.calls()).toHaveLength(4);
+      expect(mock.callHistory.calls()).toHaveLength(5);
     } finally {
       // Cleanup -------------------------------------------------------------
 
@@ -162,7 +182,7 @@ describe('S3Storage', () => {
     }
   });
 
-  test('synchronize(null)', async () => {
+  test('synchronize(null (none due yet))', async () => {
     try {
       // Setup ---------------------------------------------------------------
 
@@ -184,9 +204,15 @@ describe('S3Storage', () => {
       });
 
       mock.headOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/db.sqlite`, 404);
+
       mock.putOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/db.sqlite`, 200);
 
-      await storage.create(selector, SQLITE_FIXTURE);
+      mock.putOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/metadata.json`, 200);
+
+      await storage.create(selector, {
+        contents: SQLITE_FIXTURE,
+        metadata: null,
+      });
 
       await storage.query(selector, {
         statements: ['CREATE TABLE samples (sample TEXT);'],
@@ -199,7 +225,7 @@ describe('S3Storage', () => {
       await storage.synchronize();
 
       // Assert that all expected requests were made.
-      expect(mock.callHistory.calls()).toHaveLength(3);
+      expect(mock.callHistory.calls()).toHaveLength(4);
     } finally {
       // Cleanup -------------------------------------------------------------
 
@@ -229,9 +255,15 @@ describe('S3Storage', () => {
       });
 
       mock.headOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/db.sqlite`, 404);
+
       mock.putOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/db.sqlite`, 200);
 
-      await storage.create(selector, SQLITE_FIXTURE);
+      mock.putOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/metadata.json`, 200);
+
+      await storage.create(selector, {
+        contents: SQLITE_FIXTURE,
+        metadata: null,
+      });
 
       await storage.query(selector, {
         statements: ['CREATE TABLE samples (sample TEXT);'],
@@ -251,7 +283,7 @@ describe('S3Storage', () => {
       ).toEqual(SQLITE_FIXTURE);
 
       // Assert that all expected requests were made.
-      expect(mock.callHistory.calls()).toHaveLength(4);
+      expect(mock.callHistory.calls()).toHaveLength(6);
     } finally {
       // Cleanup -------------------------------------------------------------
 
@@ -286,9 +318,15 @@ describe('S3Storage', () => {
       });
 
       mock.headOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/db.sqlite`, 404);
+
       mock.putOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/db.sqlite`, 200);
 
-      await storage.create(selector, SQLITE_FIXTURE);
+      mock.putOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/metadata.json`, 200);
+
+      await storage.create(selector, {
+        contents: SQLITE_FIXTURE,
+        metadata: null,
+      });
 
       await storage.query(selector, {
         statements: ['CREATE TABLE samples (sample TEXT);'],
@@ -308,7 +346,7 @@ describe('S3Storage', () => {
       expect(errors[0]).toBeInstanceOf(ObjectNotAccessibleError);
 
       // Assert that all expected requests were made.
-      expect(mock.callHistory.calls()).toHaveLength(4);
+      expect(mock.callHistory.calls()).toHaveLength(5);
     } finally {
       // Cleanup -------------------------------------------------------------
 

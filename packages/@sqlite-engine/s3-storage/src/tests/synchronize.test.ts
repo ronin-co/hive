@@ -112,10 +112,13 @@ describe('S3Storage', () => {
       // Assert that `synchronize` resolves.
       await storage.synchronize({ resource: selector, force: true });
 
+      const req = [
+        mock.callHistory.calls()[2]?.request,
+        mock.callHistory.calls()[3]?.request,
+      ].find((req) => req?.url.includes('db.sqlite'))!;
+
       // Assert that the binary contents were uploaded.
-      expect(
-        new Uint8Array((await mock.callHistory.calls()[2]?.request?.arrayBuffer())!),
-      ).toEqual(SQLITE_FIXTURE);
+      expect(new Uint8Array((await req.arrayBuffer())!)).toEqual(SQLITE_FIXTURE);
 
       // Assert that all expected requests were made.
       expect(mock.callHistory.calls()).toHaveLength(6);
@@ -277,10 +280,13 @@ describe('S3Storage', () => {
 
       await storage.synchronize({ force: true });
 
+      const req = [
+        mock.callHistory.calls()[2]?.request,
+        mock.callHistory.calls()[3]?.request,
+      ].find((req) => req?.url.includes('db.sqlite'))!;
+
       // Assert that the binary contents were uploaded.
-      expect(
-        new Uint8Array((await mock.callHistory.calls()[2]?.request?.arrayBuffer())!),
-      ).toEqual(SQLITE_FIXTURE);
+      expect(new Uint8Array((await req.arrayBuffer())!)).toEqual(SQLITE_FIXTURE);
 
       // Assert that all expected requests were made.
       expect(mock.callHistory.calls()).toHaveLength(6);

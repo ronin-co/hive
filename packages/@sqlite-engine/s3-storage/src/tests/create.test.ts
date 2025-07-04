@@ -62,10 +62,13 @@ describe('S3Storage', () => {
         size: expect.any(Number),
       });
 
+      const req = [
+        mock.callHistory.calls()[2]?.request,
+        mock.callHistory.calls()[3]?.request,
+      ].find((req) => req?.url.includes('db.sqlite'))!;
+
       // Assert that the expected contents were uploaded.
-      expect(
-        new Uint8Array((await mock.callHistory.calls()[2]?.request?.arrayBuffer())!),
-      ).toEqual(SQLITE_FIXTURE);
+      expect(new Uint8Array((await req.arrayBuffer())!)).toEqual(SQLITE_FIXTURE);
 
       // Assert that the correct requests were made.
       expect(mock.callHistory.calls()).toHaveLength(4);
@@ -121,10 +124,13 @@ describe('S3Storage', () => {
         createdAt: expect.any(String),
       });
 
+      const req = [
+        mock.callHistory.calls()[2]?.request,
+        mock.callHistory.calls()[3]?.request,
+      ].find((req) => req?.url.includes('db.sqlite'))!;
+
       // Assert that the expected contents were uploaded.
-      expect(
-        new Uint8Array((await mock.callHistory.calls()[2]?.request?.arrayBuffer())!),
-      ).toEqual(SQLITE_FIXTURE);
+      expect(new Uint8Array((await req.arrayBuffer())!)).toEqual(SQLITE_FIXTURE);
 
       // Assert that the correct requests were made.
       expect(mock.callHistory.calls()).toHaveLength(4);
@@ -177,10 +183,13 @@ describe('S3Storage', () => {
         size: expect.any(Number),
       });
 
+      const req = [
+        mock.callHistory.calls()[2]?.request,
+        mock.callHistory.calls()[3]?.request,
+      ].find((req) => req?.url.includes('db.sqlite'))!;
+
       // Assert that the expected contents were uploaded.
-      expect(
-        new Uint8Array((await mock.callHistory.calls()[2]?.request?.arrayBuffer())!),
-      ).toEqual(SQLITE_FIXTURE);
+      expect(new Uint8Array((await req.arrayBuffer())!)).toEqual(SQLITE_FIXTURE);
 
       // Assert that the correct requests were made.
       expect(mock.callHistory.calls()).toHaveLength(4);
@@ -236,10 +245,13 @@ describe('S3Storage', () => {
         createdAt: expect.any(String),
       });
 
+      const req = [
+        mock.callHistory.calls()[2]?.request,
+        mock.callHistory.calls()[3]?.request,
+      ].find((req) => req?.url.includes('db.sqlite'))!;
+
       // Assert that the expected contents were uploaded.
-      expect(
-        new Uint8Array((await mock.callHistory.calls()[2]?.request?.arrayBuffer())!),
-      ).toEqual(SQLITE_FIXTURE);
+      expect(new Uint8Array((await req.arrayBuffer())!)).toEqual(SQLITE_FIXTURE);
 
       // Assert that the correct requests were made.
       expect(mock.callHistory.calls()).toHaveLength(4);
@@ -461,10 +473,13 @@ describe('S3Storage', () => {
         createdAt: expect.any(String),
       });
 
+      const req = [
+        mock.callHistory.calls()[5]?.request,
+        mock.callHistory.calls()[6]?.request,
+      ].find((req) => req?.url.includes('db.sqlite'))!;
+
       // Assert that the expected contents were uploaded.
-      expect(
-        new Uint8Array((await mock.callHistory.calls()[5]?.request?.arrayBuffer())!),
-      ).toEqual(SQLITE_FIXTURE);
+      expect(new Uint8Array((await req.arrayBuffer())!)).toEqual(SQLITE_FIXTURE);
 
       // Assert that the correct requests were made.
       expect(mock.callHistory.calls()).toHaveLength(7);
@@ -540,10 +555,13 @@ describe('S3Storage', () => {
         createdAt: expect.any(String),
       });
 
+      const req = [
+        mock.callHistory.calls()[5]?.request,
+        mock.callHistory.calls()[6]?.request,
+      ].find((req) => req?.url.includes('db.sqlite'))!;
+
       // Assert that the expected contents were uploaded.
-      expect(
-        new Uint8Array((await mock.callHistory.calls()[5]?.request?.arrayBuffer())!),
-      ).toEqual(SQLITE_FIXTURE);
+      expect(new Uint8Array((await req.arrayBuffer())!)).toEqual(SQLITE_FIXTURE);
 
       // Assert that the correct requests were made.
       expect(mock.callHistory.calls()).toHaveLength(7);

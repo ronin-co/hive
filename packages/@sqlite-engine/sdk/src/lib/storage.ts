@@ -1,9 +1,9 @@
 import type { ByteStream } from '@sqlite-engine/streams';
 import type { DatabaseMetadata } from '@/lib/database';
+import type { NamespaceMetadata } from '@/lib/namespace';
 import type { Trace } from '@/lib/operation';
 import type { Query, Row, StatementResult } from '@/lib/query';
 import type { InstanceFor, Selector } from '@/lib/selector';
-import type { NamespaceMetadata } from './namespace';
 
 export type DatabaseFilter = {
   type: 'database';

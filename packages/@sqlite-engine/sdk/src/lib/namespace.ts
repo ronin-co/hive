@@ -1,6 +1,6 @@
+import type { Trace } from '@/lib/operation';
 import { Selector, type SelectorInput } from '@/lib/selector';
 import type { Storage } from '@/lib/storage';
-import type { Trace } from './operation';
 
 export type NamespaceMetadata = Record<string, string | number | boolean | null>;
 

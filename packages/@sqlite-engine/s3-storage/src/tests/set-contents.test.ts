@@ -191,6 +191,7 @@ describe('S3Storage', () => {
       // Test ------------------------------------------------------------------
 
       mock.headOnce(`${MOCK_S3_STORAGE.host}/${resource.path}/db.sqlite`, 200);
+
       mock.putOnce(`${MOCK_S3_STORAGE.host}/${resource.path}/db.sqlite`, 200);
 
       // Assert that `setContents()` resolves.
@@ -346,6 +347,7 @@ describe('S3Storage', () => {
       // Test ------------------------------------------------------------------
 
       mock.headOnce(`${MOCK_S3_STORAGE.host}/${resource.path}/db.sqlite`, 200);
+
       mock.putOnce(`${MOCK_S3_STORAGE.host}/${resource.path}/db.sqlite`, 200);
 
       // Assert that `setContents()` resolves.
@@ -484,7 +486,7 @@ describe('S3Storage', () => {
 
       // Assert that the binary contents were uploaded.
       expect(
-        new Uint8Array((await mock.callHistory.calls()[5]?.request?.arrayBuffer())!),
+        new Uint8Array((await mock.callHistory.calls()[8]?.request?.arrayBuffer())!),
       ).toEqual(SQLITE_FIXTURE);
 
       // Assert that the correct requests were made.

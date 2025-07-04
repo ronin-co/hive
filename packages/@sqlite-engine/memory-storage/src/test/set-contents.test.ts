@@ -29,7 +29,7 @@ describe('MemoryStorage', () => {
 
     // Test --------------------------------------------------------------------
 
-    // Assert that `.setContents(Selector, ByteStream)` resolves.
+    // Assert that `setContents` resolves.
     await storage.setContents(selector, binaryToByteStream(SQLITE_FIXTURE));
 
     // Assert that the contents were updated.
@@ -62,7 +62,7 @@ describe('MemoryStorage', () => {
 
     // Test --------------------------------------------------------------------
 
-    // Assert that `.setContents(Selector, Uint8Array)` resolves.
+    // Assert that `setContents` resolves.
     await storage.setContents(selector, SQLITE_FIXTURE);
 
     // Assert that the contents were updated.
@@ -103,7 +103,7 @@ describe('MemoryStorage', () => {
 
     // Test --------------------------------------------------------------------
 
-    // Assert that `.setContents(Selector, Selector)` resolves.
+    // Assert that `setContents` resolves.
     await storage.setContents(selector, source);
 
     // Assert that the contents were updated.
@@ -141,8 +141,7 @@ describe('MemoryStorage', () => {
 
     // Test --------------------------------------------------------------------
 
-    // Assert that `.setContents(Selector, Selector (non-existing))` rejects
-    // with a `ResourceNotFoundError`.
+    // Assert that `setContents` rejects with a `ResourceNotFoundError`.
     expect(storage.setContents(selector, source)).rejects.toThrow(ResourceNotFoundError);
   });
 
@@ -162,8 +161,7 @@ describe('MemoryStorage', () => {
 
     // Test --------------------------------------------------------------------
 
-    // Assert that `.setContents(Selector (non-existing), ByteStream)` rejects
-    // with a `ResourceNotFoundError`.
+    // Assert that `setContents` rejects with a `ResourceNotFoundError`.
     expect(
       storage.setContents(selector, binaryToByteStream(SQLITE_FIXTURE)),
     ).rejects.toThrow(ResourceNotFoundError);
@@ -185,8 +183,7 @@ describe('MemoryStorage', () => {
 
     // Test --------------------------------------------------------------------
 
-    // Assert that `.setContents(Selector (non-existing), Uint8Array)` rejects
-    // with a `ResourceNotFoundError`.
+    // Assert that `setContents` rejects with a `ResourceNotFoundError`.
     expect(storage.setContents(selector, SQLITE_FIXTURE)).rejects.toThrow(
       ResourceNotFoundError,
     );
@@ -213,8 +210,7 @@ describe('MemoryStorage', () => {
 
     // Test --------------------------------------------------------------------
 
-    // Assert that `.setContents(Selector (non-existing), Selector)` rejects
-    // with a `ResourceNotFoundError`.
+    // Assert that `setContents` rejects with a `ResourceNotFoundError`.
     expect(storage.setContents(selector, source)).rejects.toThrow(ResourceNotFoundError);
   });
 });

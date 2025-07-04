@@ -22,7 +22,7 @@ describe('MemoryStorage', () => {
 
     // Test --------------------------------------------------------------------
 
-    // Assert that `.getSize(Selector)` resolves.
+    // Assert that `getSize` resolves.
     const size = await storage.getSize(selector);
 
     // Assert that the expected size is returned.
@@ -45,8 +45,7 @@ describe('MemoryStorage', () => {
 
     // Test --------------------------------------------------------------------
 
-    // Assert that `.getSize(Selector (non-existing))` throws a
-    // `ResourceNotFoundError`.
+    // Assert that `getSize` rejects with a `ResourceNotFoundError`.
     expect(storage.getSize(selector)).rejects.toThrow(ResourceNotFoundError);
   });
 });

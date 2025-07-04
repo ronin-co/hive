@@ -22,11 +22,8 @@ describe('MemoryStorage', () => {
 
     // Test --------------------------------------------------------------------
 
-    // Assert that `.has(Selector)` resolves.
-    const has = await storage.has(selector);
-
-    // Assert that the expected result is returned.
-    expect(has).toBe(true);
+    // Assert that `has` resolves.
+    expect(storage.has(selector)).resolves.toBe(true);
   });
 
   test('has(Database (non-existing))', async () => {
@@ -45,10 +42,49 @@ describe('MemoryStorage', () => {
 
     // Test --------------------------------------------------------------------
 
-    // Assert that `.has(Selector (non-existing))` resolves.
-    const has = await storage.has(selector);
+    // Assert that `has` resolves.
+    expect(storage.has(selector)).resolves.toBe(false);
+  });
 
-    // Assert that the expected result is returned.
-    expect(has).toBe(false);
+  test('has(Namespace)', async () => {
+    // Setup -------------------------------------------------------------------
+
+    const storage = new MemoryStorage({
+      driver: new BunDriver(),
+    });
+
+    await storage.start();
+
+    const selector = new Selector({
+      type: 'namespace',
+      id: crypto.randomUUID(),
+    });
+
+    await storage.create(selector);
+
+    // Test --------------------------------------------------------------------
+
+    // Assert that `has` resolves.
+    expect(storage.has(selector)).resolves.toBe(true);
+  });
+
+  test('has(Namespace (non-existing))', async () => {
+    // Setup -------------------------------------------------------------------
+
+    const storage = new MemoryStorage({
+      driver: new BunDriver(),
+    });
+
+    await storage.start();
+
+    const selector = new Selector({
+      type: 'namespace',
+      id: crypto.randomUUID(),
+    });
+
+    // Test --------------------------------------------------------------------
+
+    // Assert that `has` resolves.
+    expect(storage.has(selector)).resolves.toBe(false);
   });
 });

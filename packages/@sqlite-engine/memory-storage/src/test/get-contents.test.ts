@@ -29,7 +29,7 @@ describe('MemoryStorage', () => {
 
     // Test --------------------------------------------------------------------
 
-    // Assert that `.getContents(Selector)` resolves.
+    // Assert that `getContents` resolves.
     const contents = await storage.getContents(selector);
 
     // Assert that `storage.getContents(selector)` resolves a `ByteStream`.
@@ -55,8 +55,7 @@ describe('MemoryStorage', () => {
 
     // Test --------------------------------------------------------------------
 
-    // Assert that `.getContents(Selector (non-existing))` throws a
-    // `ResourceNotFoundError`.
+    // Assert that `getContents` rejects with a `ResourceNotFoundError`.
     expect(storage.getContents(selector)).rejects.toThrow(ResourceNotFoundError);
   });
 });

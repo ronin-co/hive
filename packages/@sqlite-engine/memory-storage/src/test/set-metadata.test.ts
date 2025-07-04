@@ -20,27 +20,21 @@ describe('MemoryStorage', () => {
 
     await storage.create(selector);
 
-    await storage.query(selector, {
-      statements: ['CREATE TABLE samples (sample TEXT);'],
-      transaction: 'DEFERRED',
-      raw: false,
-    });
-
     // Test --------------------------------------------------------------------
 
-    // Assert that `.setMetadata(Selector, DatabaseMetadata)` resolves.
-    const metadata = await storage.setMetadata(selector, {
-      createdAt: new Date().toISOString(),
-    });
+    // Assert that `setMetadata` resolves the updated metadata.
 
-    // Assert that the updated metadata is returned.
-    expect(metadata).toEqual({
+    expect(
+      storage.setMetadata(selector, {
+        createdAt: new Date().toISOString(),
+      }),
+    ).resolves.toEqual({
       size: expect.any(Number),
       createdAt: expect.any(String),
     });
 
     // Assert that the expected metadata is returned.
-    expect(await storage.getMetadata(selector)).toEqual({
+    expect(storage.getMetadata(selector)).resolves.toEqual({
       size: expect.any(Number),
       createdAt: expect.any(String),
     });
@@ -62,8 +56,64 @@ describe('MemoryStorage', () => {
 
     // Test --------------------------------------------------------------------
 
-    // Assert that `.setMetadata(Selector (non-existing), DatabaseMetadata)`
-    // rejects with a `ResourceNotFoundError`.
+    // Assert that `setMetadata` rejects with a `ResourceNotFoundError`.
+    expect(
+      storage.setMetadata(selector, {
+        createdAt: new Date().toISOString(),
+      }),
+    ).rejects.toThrow(ResourceNotFoundError);
+  });
+
+  test('setMetadata(Namespace, NamespaceMetadata)', async () => {
+    // Setup -------------------------------------------------------------------
+
+    const storage = new MemoryStorage({
+      driver: new BunDriver(),
+    });
+
+    await storage.start();
+
+    const selector = new Selector({
+      type: 'namespace',
+      id: crypto.randomUUID(),
+    });
+
+    await storage.create(selector);
+
+    // Test --------------------------------------------------------------------
+
+    // Assert that `setMetadata` resolves the updated metadata.
+    expect(
+      storage.setMetadata(selector, {
+        createdAt: new Date().toISOString(),
+      }),
+    ).resolves.toEqual({
+      createdAt: expect.any(String),
+    });
+
+    // Assert that the expected metadata is returned.
+    expect(storage.getMetadata(selector)).resolves.toEqual({
+      createdAt: expect.any(String),
+    });
+  });
+
+  test('setMetadata(Namespace (non-existing), NamespaceMetadata)', async () => {
+    // Setup -------------------------------------------------------------------
+
+    const storage = new MemoryStorage({
+      driver: new BunDriver(),
+    });
+
+    await storage.start();
+
+    const selector = new Selector({
+      type: 'namespace',
+      id: crypto.randomUUID(),
+    });
+
+    // Test --------------------------------------------------------------------
+
+    // Assert that `setMetadata` rejects with a `ResourceNotFoundError`.
     expect(
       storage.setMetadata(selector, {
         createdAt: new Date().toISOString(),

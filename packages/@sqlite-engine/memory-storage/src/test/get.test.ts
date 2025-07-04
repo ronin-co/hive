@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { BunDriver } from '@sqlite-engine/bun-driver';
-import { Database, ResourceNotFoundError, Selector } from '@sqlite-engine/sdk';
+import { Database, Namespace, ResourceNotFoundError, Selector } from '@sqlite-engine/sdk';
 import { MemoryStorage } from '@/index';
 
 describe('MemoryStorage', () => {
@@ -22,7 +22,7 @@ describe('MemoryStorage', () => {
 
     // Test --------------------------------------------------------------------
 
-    // Assert that `storage.get(selector)` resolves.
+    // Assert that `get` resolves.
     const resource = await storage.get(selector);
 
     // Assert that a Database is resolved.
@@ -48,8 +48,55 @@ describe('MemoryStorage', () => {
 
     // Test --------------------------------------------------------------------
 
-    // Assert that `.get(Selector (non-existing))` throws a
-    // `ResourceNotFoundError`.
+    // Assert that `get` rejects with a `ResourceNotFoundError`.
+    expect(storage.get(selector)).rejects.toThrow(ResourceNotFoundError);
+  });
+
+  test('get(Namespace)', async () => {
+    // Setup -------------------------------------------------------------------
+
+    const storage = new MemoryStorage({
+      driver: new BunDriver(),
+    });
+
+    await storage.start();
+
+    const selector = new Selector({
+      type: 'namespace',
+      id: crypto.randomUUID(),
+    });
+
+    await storage.create(selector);
+
+    // Test --------------------------------------------------------------------
+
+    // Assert that `get` resolves.
+    const resource = await storage.get(selector);
+
+    // Assert that a Namespace is resolved.
+    expect(resource).toBeInstanceOf(Namespace);
+
+    // Assert that the key of the resolved Resource matches the expected key.
+    expect(resource.key).toEqual(selector.key);
+  });
+
+  test('get(Namespace (non-existing))', async () => {
+    // Setup -------------------------------------------------------------------
+
+    const storage = new MemoryStorage({
+      driver: new BunDriver(),
+    });
+
+    await storage.start();
+
+    const selector = new Selector({
+      type: 'namespace',
+      id: crypto.randomUUID(),
+    });
+
+    // Test --------------------------------------------------------------------
+
+    // Assert that `get` rejects with a `ResourceNotFoundError`.
     expect(storage.get(selector)).rejects.toThrow(ResourceNotFoundError);
   });
 });

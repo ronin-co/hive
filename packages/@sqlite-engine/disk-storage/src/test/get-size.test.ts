@@ -29,7 +29,7 @@ describe('DiskStorage', () => {
 
       // Test --------------------------------------------------------------------
 
-      // Assert that `storage.getSize(selector)` resolves.
+      // Assert that `getSize` resolves.
       const size = await storage.getSize(selector);
 
       // Assert that the expected size is returned.
@@ -59,7 +59,7 @@ describe('DiskStorage', () => {
 
       // Test --------------------------------------------------------------------
 
-      // Assert that `storage.getSize(selector)` throws a `ResourceNotFoundError`.
+      // Assert that `getSize` throws a `ResourceNotFoundError`.
       expect(storage.getSize(selector)).rejects.toThrow(ResourceNotFoundError);
     } finally {
       await storage.stop();

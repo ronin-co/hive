@@ -16,7 +16,7 @@ describe('DiskStorage', () => {
 
       // Test --------------------------------------------------------------------
 
-      // Assert that `storage.start()` resolves.
+      // Assert that `start` resolves.
       expect(storage.start()).resolves.toBe(storage);
     } finally {
       await rm(storage.dir, { recursive: true });
@@ -36,7 +36,7 @@ describe('DiskStorage', () => {
 
       // Test --------------------------------------------------------------------
 
-      // Assert that `storage.start()` resolves.
+      // Assert that `start` resolves.
       expect(storage.start()).resolves.toBe(storage);
     } finally {
       await storage.stop();
@@ -56,7 +56,7 @@ describe('DiskStorage', () => {
     try {
       // Test --------------------------------------------------------------------
 
-      // Assert that `storage.start()` resolves.
+      // Assert that `start` resolves.
       expect(storage.start()).resolves.toBe(storage);
     } finally {
       await storage.stop();

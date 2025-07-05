@@ -29,7 +29,7 @@ describe('DiskStorage', () => {
 
       // Test --------------------------------------------------------------------
 
-      // Assert that querying the Resource returns the expected results.
+      // Assert that `query` returns the expected results.
       expect(
         storage.query<[{ 1: number }]>(selector, {
           statements: ['SELECT 1'],
@@ -62,7 +62,7 @@ describe('DiskStorage', () => {
 
       // Test --------------------------------------------------------------------
 
-      // Assert that querying the Resource rejects with a `ResourceNotFoundError`.
+      // Assert that `query` rejects with a `ResourceNotFoundError`.
       expect(
         storage.query<[{ 1: number }]>(selector, {
           statements: ['SELECT 1'],

@@ -6,7 +6,7 @@ import { ResourceNotFoundError, Selector, SQLITE_FIXTURE } from '@sqlite-engine/
 import { ByteStream, byteStreamToBinary } from '@sqlite-engine/streams';
 import { DiskStorage } from '@/index';
 
-describe('MemoryStorage', () => {
+describe('DiskStorage', () => {
   test('getContents(Database)', async () => {
     const storage = new DiskStorage({
       driver: new BunDriver(),
@@ -36,10 +36,10 @@ describe('MemoryStorage', () => {
 
       // Test --------------------------------------------------------------------
 
-      // Assert that `storage.getContents(selector)` resolves.
+      // Assert that `getContents` resolves.
       const contents = await storage.getContents(selector);
 
-      // Assert that `storage.getContents(selector)` resolves a `ByteStream`.
+      // Assert that `getContents` resolves a `ByteStream`.
       expect(contents).toBeInstanceOf(ByteStream);
 
       // Assert that the current contents of the Database are returned.
@@ -69,7 +69,7 @@ describe('MemoryStorage', () => {
 
       // Test --------------------------------------------------------------------
 
-      // Assert that `storage.getContents(selector)` throws a `ResourceNotFoundError`.
+      // Assert that `getContents` throws a `ResourceNotFoundError`.
       expect(storage.getContents(selector)).rejects.toThrow(ResourceNotFoundError);
     } finally {
       await storage.stop();

@@ -37,6 +37,7 @@ import {
   ResourceSetMetadataEvent,
   type Row,
   Selector,
+  SQLITE_FIXTURE,
   type StatementResult,
   Storage,
   StorageCreateEvent,
@@ -234,19 +235,25 @@ export class DiskStorage extends Storage {
       throw new ResourceNotFoundError(selector.parent);
 
     const dir = resolve(this.dir, selector.path);
-    const file = resolve(dir, 'db.sqlite');
-
-    // Check if the Resource already exists.
-    if (await exists(file)) throw new ResourceExistsError(selector);
 
     // Create the directory for the Resource.
     await mkdir(dir, { recursive: true });
 
     if (selector.type === 'namespace') {
+      // Check if the Resource already exists.
+      if (await exists(resolve(dir, 'metadata.json')))
+        throw new ResourceExistsError(selector);
+
       const metadata = opts?.metadata ?? {};
 
       await writeFile(resolve(dir, 'metadata.json'), JSON.stringify(metadata));
     } else {
+      const file = resolve(dir, 'db.sqlite');
+
+      if (await exists(file))
+        // Check if the Resource already exists.
+        throw new ResourceExistsError(selector);
+
       const contents =
         (
           opts as {
@@ -257,7 +264,7 @@ export class DiskStorage extends Storage {
               | null
               | undefined;
           }
-        )?.contents ?? null;
+        )?.contents ?? SQLITE_FIXTURE;
 
       const metadata =
         opts?.metadata ??
@@ -327,18 +334,18 @@ export class DiskStorage extends Storage {
             'Contents must be provided either as `ByteStream`, `Uint8Array`, or `Selector`',
           );
       }
+
+      // Open a `Connection` instance for the Resource to check if the provided
+      // contents are valid.
+      const connection = await this.driver.open(file, { trace }).catch((err) => {
+        // Remove the file if it cannot be opened.
+        unlink(file);
+
+        throw err;
+      });
+
+      await connection.close();
     }
-
-    // Open a `Connection` instance for the Resource to check if the provided
-    // contents are valid.
-    const connection = await this.driver.open(file, { trace }).catch((err) => {
-      // Remove the file if it cannot be opened.
-      unlink(file);
-
-      throw err;
-    });
-
-    await connection.close();
 
     const res =
       selector instanceof Namespace
@@ -462,7 +469,13 @@ export class DiskStorage extends Storage {
       trace,
     });
 
-    const res = await exists(resolve(this.dir, selector.path, 'db.sqlite'));
+    const res = await exists(
+      resolve(
+        this.dir,
+        selector.path,
+        selector.type === 'namespace' ? 'metadata.json' : 'db.sqlite',
+      ),
+    );
 
     this.logger?.info(
       `[${DiskStorage.name}] [${formatDuration(operation.duration)}] checked if ${selector.name} exists`,
@@ -954,11 +967,14 @@ export class DiskStorage extends Storage {
       trace,
     });
 
-    // Check if the Resource exists.
-    if (!(await exists(resolve(this.dir, selector.path, 'db.sqlite'))))
-      throw new ResourceNotFoundError(selector);
+    const file = resolve(
+      this.dir,
+      selector.path,
+      selector.type === 'namespace' ? 'metadata.json' : 'db.sqlite',
+    );
 
-    const file = resolve(this.dir, selector.path, 'db.sqlite');
+    // Check if the Resource exists.
+    if (!(await exists(file))) throw new ResourceNotFoundError(selector);
 
     // Await pending operations for the Resource.
     await Promise.all(this.pending.get(selector.key) ?? []);

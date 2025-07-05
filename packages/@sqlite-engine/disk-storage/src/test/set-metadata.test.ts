@@ -27,15 +27,9 @@ describe('DiskStorage', () => {
         metadata: null,
       });
 
-      await storage.query(selector, {
-        statements: ['CREATE TABLE samples (sample TEXT);'],
-        transaction: 'DEFERRED',
-        raw: false,
-      });
-
       // Test --------------------------------------------------------------------
 
-      // Assert that `setMetadata()` resolves.
+      // Assert that `setMetadata` resolves.
       await storage.setMetadata(selector, {
         createdAt: new Date().toISOString(),
       });
@@ -70,7 +64,76 @@ describe('DiskStorage', () => {
 
       // Test --------------------------------------------------------------------
 
-      // Assert that `setMetadata()` rejects.
+      // Assert that `setMetadata` rejects.
+      expect(
+        storage.setMetadata(selector, {
+          createdAt: new Date().toISOString(),
+        }),
+      ).rejects.toThrow(ResourceNotFoundError);
+    } finally {
+      await storage.stop();
+
+      await rm(storage.dir, { recursive: true });
+    }
+  });
+
+  test('setMetadata(Namespace, NamespaceMetadata)', async () => {
+    const storage = new DiskStorage({
+      driver: new BunDriver(),
+      dir: resolve('.test', crypto.randomUUID()),
+    });
+
+    try {
+      // Setup -------------------------------------------------------------------
+
+      await storage.start();
+
+      const selector = new Selector({
+        type: 'namespace',
+        id: crypto.randomUUID(),
+      });
+
+      await storage.create(selector, {
+        metadata: null,
+      });
+
+      // Test --------------------------------------------------------------------
+
+      // Assert that `setMetadata` resolves.
+      await storage.setMetadata(selector, {
+        createdAt: new Date().toISOString(),
+      });
+
+      // Assert that the updated metadata is returned.
+      expect(await storage.getMetadata(selector)).toEqual({
+        createdAt: expect.any(String),
+      });
+    } finally {
+      await storage.stop();
+
+      await rm(storage.dir, { recursive: true });
+    }
+  });
+
+  test('setMetadata(Namespace (non-existing), NamespaceMetadata)', async () => {
+    const storage = new DiskStorage({
+      driver: new BunDriver(),
+      dir: resolve('.test', crypto.randomUUID()),
+    });
+
+    try {
+      // Setup -------------------------------------------------------------------
+
+      await storage.start();
+
+      const selector = new Selector({
+        type: 'namespace',
+        id: crypto.randomUUID(),
+      });
+
+      // Test --------------------------------------------------------------------
+
+      // Assert that `setMetadata` rejects.
       expect(
         storage.setMetadata(selector, {
           createdAt: new Date().toISOString(),

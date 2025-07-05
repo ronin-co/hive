@@ -29,7 +29,7 @@ describe('DiskStorage', () => {
 
       // Test --------------------------------------------------------------------
 
-      // Ensure that `storage.free(selector)` resolves.
+      // Ensure that `free` resolves.
       await storage.free(selector);
 
       // Ensure that the Resource still exists.
@@ -59,7 +59,68 @@ describe('DiskStorage', () => {
 
       // Test --------------------------------------------------------------------
 
-      // Ensure that `storage.free(selector)` resolves.
+      // Ensure that `free` resolves.
+      await storage.free(selector);
+    } finally {
+      await storage.stop();
+
+      await rm(storage.dir, { recursive: true });
+    }
+  });
+
+  test('free(Namespace)', async () => {
+    const storage = new DiskStorage({
+      driver: new BunDriver(),
+      dir: resolve('.test', crypto.randomUUID()),
+    });
+
+    try {
+      // Setup -------------------------------------------------------------------
+
+      await storage.start();
+
+      const selector = new Selector({
+        type: 'namespace',
+        id: crypto.randomUUID(),
+      });
+
+      await storage.create(selector, {
+        metadata: null,
+      });
+
+      // Test --------------------------------------------------------------------
+
+      // Ensure that `free` resolves.
+      await storage.free(selector);
+
+      // Ensure that the Resource still exists.
+      expect(storage.has(selector)).resolves.toBe(true);
+    } finally {
+      await storage.stop();
+
+      await rm(storage.dir, { recursive: true });
+    }
+  });
+
+  test('free(Namespace (non-existing))', async () => {
+    const storage = new DiskStorage({
+      driver: new BunDriver(),
+      dir: resolve('.test', crypto.randomUUID()),
+    });
+
+    try {
+      // Setup -------------------------------------------------------------------
+
+      await storage.start();
+
+      const selector = new Selector({
+        type: 'namespace',
+        id: crypto.randomUUID(),
+      });
+
+      // Test --------------------------------------------------------------------
+
+      // Ensure that `free` resolves.
       await storage.free(selector);
     } finally {
       await storage.stop();

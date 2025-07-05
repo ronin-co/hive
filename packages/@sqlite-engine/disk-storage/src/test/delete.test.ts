@@ -29,7 +29,7 @@ describe('DiskStorage', () => {
 
       // Test --------------------------------------------------------------------
 
-      // Ensure that `storage.delete(selector)` resolves.
+      // Ensure that `delete` resolves.
       await storage.delete(selector);
     } finally {
       await storage.stop();
@@ -56,7 +56,65 @@ describe('DiskStorage', () => {
         id: crypto.randomUUID(),
       });
 
-      // Assert that `storage.delete(selector)` throws a `ResourceNotFoundError`.
+      // Assert that `delete` throws a `ResourceNotFoundError`.
+      expect(storage.delete(selector)).rejects.toThrow(ResourceNotFoundError);
+    } finally {
+      await storage.stop();
+
+      await rm(storage.dir, { recursive: true });
+    }
+  });
+
+  test('delete(Namespace)', async () => {
+    const storage = new DiskStorage({
+      driver: new BunDriver(),
+      dir: resolve('.test', crypto.randomUUID()),
+    });
+
+    try {
+      // Setup -------------------------------------------------------------------
+
+      await storage.start();
+
+      const selector = new Selector({
+        type: 'namespace',
+        id: crypto.randomUUID(),
+      });
+
+      await storage.create(selector, {
+        metadata: null,
+      });
+
+      // Test --------------------------------------------------------------------
+
+      // Ensure that `delete` resolves.
+      await storage.delete(selector);
+    } finally {
+      await storage.stop();
+
+      await rm(storage.dir, { recursive: true });
+    }
+  });
+
+  test('delete(Namespace (non-existing))', async () => {
+    const storage = new DiskStorage({
+      driver: new BunDriver(),
+      dir: resolve('.test', crypto.randomUUID()),
+    });
+
+    try {
+      // Setup -------------------------------------------------------------------
+
+      await storage.start();
+
+      // Test --------------------------------------------------------------------
+
+      const selector = new Selector({
+        type: 'namespace',
+        id: crypto.randomUUID(),
+      });
+
+      // Assert that `delete` throws a `ResourceNotFoundError`.
       expect(storage.delete(selector)).rejects.toThrow(ResourceNotFoundError);
     } finally {
       await storage.stop();

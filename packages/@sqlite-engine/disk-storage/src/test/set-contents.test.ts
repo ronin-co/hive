@@ -36,7 +36,7 @@ describe('DiskStorage', () => {
 
       // Test --------------------------------------------------------------------
 
-      // Assert that `setContents()` resolves.
+      // Assert that `setContents` resolves.
       await storage.setContents(selector, binaryToByteStream(SQLITE_FIXTURE));
 
       // Assert that the contents were updated.
@@ -79,7 +79,7 @@ describe('DiskStorage', () => {
 
       // Test --------------------------------------------------------------------
 
-      // Assert that `setContents()` resolves.
+      // Assert that `setContents` resolves.
       await storage.setContents(selector, SQLITE_FIXTURE);
 
       // Assert that the contents were updated.
@@ -133,7 +133,7 @@ describe('DiskStorage', () => {
 
       // Test --------------------------------------------------------------------
 
-      // Assert that `setContents()` resolves.
+      // Assert that `setContents` resolves.
       await storage.setContents(selector, source);
 
       // Assert that the contents were updated.
@@ -181,7 +181,7 @@ describe('DiskStorage', () => {
 
       // Test --------------------------------------------------------------------
 
-      // Assert that `setContents()` rejects with a `ResourceNotFoundError`.
+      // Assert that `setContents` rejects with a `ResourceNotFoundError`.
       expect(storage.setContents(selector, source)).rejects.toThrow(
         ResourceNotFoundError,
       );
@@ -210,7 +210,7 @@ describe('DiskStorage', () => {
 
       // Test --------------------------------------------------------------------
 
-      // Assert that `setContents()` rejects.
+      // Assert that `setContents` rejects.
       expect(
         storage.setContents(selector, binaryToByteStream(SQLITE_FIXTURE)),
       ).rejects.toThrow(ResourceNotFoundError);
@@ -239,7 +239,7 @@ describe('DiskStorage', () => {
 
       // Test --------------------------------------------------------------------
 
-      // Assert that `setContents()` rejects.
+      // Assert that `setContents` rejects.
       expect(storage.setContents(selector, SQLITE_FIXTURE)).rejects.toThrow(
         ResourceNotFoundError,
       );
@@ -273,7 +273,7 @@ describe('DiskStorage', () => {
 
       // Test --------------------------------------------------------------------
 
-      // Assert that `setContents()` rejects with a `ResourceNotFoundError`.
+      // Assert that `setContents` rejects with a `ResourceNotFoundError`.
       expect(storage.setContents(selector, source)).rejects.toThrow(
         ResourceNotFoundError,
       );

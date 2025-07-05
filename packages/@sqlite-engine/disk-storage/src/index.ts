@@ -251,18 +251,11 @@ export class DiskStorage extends Storage {
     });
 
     // If a parent is provided, check if it exists.
-    if (
-      selector.parent &&
-      !this.connections.has(selector.parent.key) &&
-      !(await this.has(selector.parent, { trace, emit: false }))
-    )
+    if (selector.parent && !(await this.has(selector.parent, { trace, emit: false })))
       throw new ResourceNotFoundError(selector.parent);
 
     // Check if the Resource already exists.
-    if (
-      !this.connections.has(selector.key) &&
-      (await this.has(selector, { trace, emit: false }))
-    )
+    if (await this.has(selector, { trace, emit: false }))
       throw new ResourceExistsError(selector);
 
     const dir = resolve(this.dir, selector.path);
@@ -500,10 +493,12 @@ export class DiskStorage extends Storage {
     });
 
     // For Namespaces, check if their metadata file exists, for Databases,
-    // check if their binary file exists.
-    const target = selector.type === 'namespace' ? 'metadata.json' : 'db.sqlite';
-
-    const res = await exists(resolve(this.dir, selector.path, target));
+    // check if they have an open `Connection` or if their binary file exists.
+    const res =
+      selector.type === 'namespace'
+        ? await exists(resolve(this.dir, selector.path, 'metadata.json'))
+        : this.connections.has(selector.key) ||
+          (await exists(resolve(this.dir, selector.path, 'db.sqlite')));
 
     this.logger?.info(
       `[${DiskStorage.name}] [${formatDuration(operation.duration)}] checked if ${selector.name} exists`,
@@ -541,10 +536,7 @@ export class DiskStorage extends Storage {
     });
 
     // Check if the Resource exists.
-    if (
-      !this.connections.has(selector.key) &&
-      !(await this.has(selector, { trace, emit: false }))
-    )
+    if (!(await this.has(selector, { trace, emit: false })))
       throw new ResourceNotFoundError(selector);
 
     // If the Resource is a Database and no `Connection` is open for it,
@@ -610,10 +602,7 @@ export class DiskStorage extends Storage {
     });
 
     // Check if the Resource exists.
-    if (
-      !this.connections.has(selector.key) &&
-      !(await this.has(selector, { trace, emit: false }))
-    )
+    if (!(await this.has(selector, { trace, emit: false })))
       throw new ResourceNotFoundError(selector);
 
     const file = resolve(this.dir, selector.path, 'metadata.json');
@@ -677,10 +666,7 @@ export class DiskStorage extends Storage {
     });
 
     // Check if the Resource exists.
-    if (
-      !this.connections.has(selector.key) &&
-      !(await this.has(selector, { trace, emit: false }))
-    )
+    if (!(await this.has(selector, { trace, emit: false })))
       throw new ResourceNotFoundError(selector);
 
     const file = resolve(this.dir, selector.path, 'metadata.json');
@@ -748,10 +734,7 @@ export class DiskStorage extends Storage {
     });
 
     // Check if the Resource exists.
-    if (
-      !this.connections.has(selector.key) &&
-      !(await this.has(selector, { trace, emit: false }))
-    )
+    if (!(await this.has(selector, { trace, emit: false })))
       throw new ResourceNotFoundError(selector);
 
     const { size } = await stat(resolve(this.dir, selector.path, 'db.sqlite'));
@@ -792,10 +775,7 @@ export class DiskStorage extends Storage {
     });
 
     // Check if the Resource exists.
-    if (
-      !this.connections.has(selector.key) &&
-      !(await this.has(selector, { trace, emit: false }))
-    )
+    if (!(await this.has(selector, { trace, emit: false })))
       throw new ResourceNotFoundError(selector);
 
     const contents =
@@ -841,10 +821,7 @@ export class DiskStorage extends Storage {
     });
 
     // Check if the Resource exists.
-    if (
-      !this.connections.has(selector.key) &&
-      !(await this.has(selector, { trace, emit: false }))
-    )
+    if (!(await this.has(selector, { trace, emit: false })))
       throw new ResourceNotFoundError(selector);
 
     // Write the contents to a temporary file on disk.
@@ -949,10 +926,7 @@ export class DiskStorage extends Storage {
     });
 
     // Check if the Resource exists.
-    if (
-      !this.connections.has(selector.key) &&
-      !(await this.has(selector, { trace, emit: false }))
-    )
+    if (!(await this.has(selector, { trace, emit: false })))
       throw new ResourceNotFoundError(selector);
 
     let connection = this.connections.get(selector.key);
@@ -1057,11 +1031,12 @@ export class DiskStorage extends Storage {
     // Await pending operations for the Resource.
     await Promise.all(this.pending.get(selector.key) ?? []);
 
-    const dir = resolve(this.dir, selector.path);
+    // Free the Resource.
+    await this.free(selector, { trace, emit: false });
 
     // Delete the directory for the Resource, which will also delete all of its
     // sub-directories and files.
-    await rm(dir, { recursive: true });
+    await rm(resolve(this.dir, selector.path), { recursive: true });
 
     this.logger?.info(
       `[${DiskStorage.name}] [${formatDuration(operation.duration)}] deleted ${selector.name}`,

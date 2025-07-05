@@ -31,12 +31,12 @@ describe('DiskStorage', () => {
 
       // Assert that `query` returns the expected results.
       expect(
-        storage.query<[{ 1: number }]>(selector, {
+        await storage.query<[{ 1: number }]>(selector, {
           statements: ['SELECT 1'],
           transaction: 'DEFERRED',
           raw: false,
         }),
-      ).resolves.toEqual([{ statement: 'SELECT 1', rows: [{ 1: 1 }] }]);
+      ).toEqual([{ statement: 'SELECT 1', rows: [{ 1: 1 }] }]);
     } finally {
       await storage.stop();
 

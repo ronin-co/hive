@@ -20,7 +20,7 @@ describe('DiskStorage', () => {
       // Test --------------------------------------------------------------------
 
       // Assert that `list` resolves with no Resources.
-      expect(storage.list({ parent: null })).resolves.toEqual([]);
+      expect(await storage.list({ parent: null })).toEqual([]);
 
       // Create a new Database.
       await storage.create(
@@ -39,7 +39,7 @@ describe('DiskStorage', () => {
       );
 
       // Assert that `list` resolves with the expected Selectors.
-      expect(storage.list({ parent: null })).resolves.toEqual([
+      expect(await storage.list({ parent: null })).toEqual([
         expect.any(Selector),
         expect.any(Selector),
       ]);
@@ -72,12 +72,12 @@ describe('DiskStorage', () => {
       // Test --------------------------------------------------------------------
 
       // Assert that `list` resolves with no Resources.
-      expect(storage.list({ parent })).resolves.toEqual([]);
+      expect(await storage.list({ parent })).toEqual([]);
 
       // Create a new Snapshot.
       await storage.create(
         new Selector({
-          type: 'database',
+          type: 'snapshot',
           id: crypto.randomUUID(),
           parent,
         }),
@@ -93,7 +93,7 @@ describe('DiskStorage', () => {
       );
 
       // Assert that `list` resolves with the expected Selectors.
-      expect(storage.list({ parent })).resolves.toEqual([
+      expect(await storage.list({ parent })).toEqual([
         expect.any(Selector),
         expect.any(Selector),
       ]);
@@ -147,7 +147,7 @@ describe('DiskStorage', () => {
       // Create a new Database.
       const parent = await storage.create(
         new Selector({
-          type: 'database',
+          type: 'namespace',
           id: crypto.randomUUID(),
         }),
       );
@@ -155,7 +155,7 @@ describe('DiskStorage', () => {
       // Test --------------------------------------------------------------------
 
       // Assert that `list` resolves with no Resources.
-      expect(storage.list({ parent })).resolves.toEqual([]);
+      expect(await storage.list({ parent })).toEqual([]);
 
       // Create a new Namespace.
       await storage.create(
@@ -176,7 +176,7 @@ describe('DiskStorage', () => {
       );
 
       // Assert that `list` resolves with the expected Selectors.
-      expect(storage.list({ parent })).resolves.toEqual([
+      expect(await storage.list({ parent })).toEqual([
         expect.any(Selector),
         expect.any(Selector),
       ]);

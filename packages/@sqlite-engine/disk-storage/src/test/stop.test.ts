@@ -19,7 +19,7 @@ describe('DiskStorage', () => {
       // Test --------------------------------------------------------------------
 
       // Assert that `stop` resolves.
-      expect(storage.stop()).resolves.toBe(storage);
+      expect(await storage.stop()).toBe(storage);
     } finally {
       await storage.stop();
 
@@ -44,7 +44,7 @@ describe('DiskStorage', () => {
       // Test --------------------------------------------------------------------
 
       // Assert that `stop` resolves.
-      expect(storage.stop()).resolves.toBe(storage);
+      expect(await storage.stop()).toBe(storage);
     } finally {
       await storage.stop();
 

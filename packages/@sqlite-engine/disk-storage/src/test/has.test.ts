@@ -30,7 +30,7 @@ describe('DiskStorage', () => {
       // Test --------------------------------------------------------------------
 
       // Assert that `has` resolves.
-      expect(storage.has(selector)).resolves.toBe(true);
+      expect(await storage.has(selector)).toBe(true);
     } finally {
       await storage.stop();
 
@@ -57,7 +57,7 @@ describe('DiskStorage', () => {
       // Test --------------------------------------------------------------------
 
       // Assert that `has` resolves.
-      expect(storage.has(selector)).resolves.toBe(false);
+      expect(await storage.has(selector)).toBe(false);
     } finally {
       await storage.stop();
 
@@ -88,7 +88,7 @@ describe('DiskStorage', () => {
       // Test --------------------------------------------------------------------
 
       // Assert that `has` resolves.
-      expect(storage.has(selector)).resolves.toBe(true);
+      expect(await storage.has(selector)).toBe(true);
     } finally {
       await storage.stop();
 
@@ -115,7 +115,7 @@ describe('DiskStorage', () => {
       // Test --------------------------------------------------------------------
 
       // Assert that `has` resolves.
-      expect(storage.has(selector)).resolves.toBe(false);
+      expect(await storage.has(selector)).toBe(false);
     } finally {
       await storage.stop();
 

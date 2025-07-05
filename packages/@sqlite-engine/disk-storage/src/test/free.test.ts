@@ -33,7 +33,7 @@ describe('DiskStorage', () => {
       await storage.free(selector);
 
       // Ensure that the Resource still exists.
-      expect(storage.has(selector)).resolves.toBe(true);
+      expect(await storage.has(selector)).toBe(true);
     } finally {
       await storage.stop();
 
@@ -94,7 +94,7 @@ describe('DiskStorage', () => {
       await storage.free(selector);
 
       // Ensure that the Resource still exists.
-      expect(storage.has(selector)).resolves.toBe(true);
+      expect(await storage.has(selector)).toBe(true);
     } finally {
       await storage.stop();
 

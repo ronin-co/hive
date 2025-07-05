@@ -40,7 +40,7 @@ describe('DiskStorage', () => {
       await storage.setContents(selector, binaryToByteStream(SQLITE_FIXTURE));
 
       // Assert that the contents were updated.
-      expect(byteStreamToBinary(await storage.getContents(selector))).resolves.toEqual(
+      expect(await byteStreamToBinary(await storage.getContents(selector))).toEqual(
         SQLITE_FIXTURE,
       );
     } finally {
@@ -83,7 +83,7 @@ describe('DiskStorage', () => {
       await storage.setContents(selector, SQLITE_FIXTURE);
 
       // Assert that the contents were updated.
-      expect(byteStreamToBinary(await storage.getContents(selector))).resolves.toEqual(
+      expect(await byteStreamToBinary(await storage.getContents(selector))).toEqual(
         SQLITE_FIXTURE,
       );
     } finally {
@@ -137,7 +137,7 @@ describe('DiskStorage', () => {
       await storage.setContents(selector, source);
 
       // Assert that the contents were updated.
-      expect(byteStreamToBinary(await storage.getContents(selector))).resolves.toEqual(
+      expect(await byteStreamToBinary(await storage.getContents(selector))).toEqual(
         SQLITE_FIXTURE,
       );
     } finally {

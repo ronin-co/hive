@@ -38,7 +38,7 @@ describe.only('DiskStorage', () => {
       // Test --------------------------------------------------------------------
 
       // Assert that `getMetadata` resolves the expected metadata.
-      expect(storage.getMetadata(selector)).resolves.toEqual({
+      expect(await storage.getMetadata(selector)).toEqual({
         size: expect.any(Number),
         createdAt: expect.any(String),
       });
@@ -79,7 +79,7 @@ describe.only('DiskStorage', () => {
       // Test --------------------------------------------------------------------
 
       // Assert that `getMetadata` resolves the expected metadata.
-      expect(storage.getMetadata(selector)).resolves.toEqual({
+      expect(await storage.getMetadata(selector)).toEqual({
         size: expect.any(Number),
       });
     } finally {
@@ -141,7 +141,7 @@ describe.only('DiskStorage', () => {
       // Test --------------------------------------------------------------------
 
       // Assert that `getMetadata` resolves the expected metadata.
-      expect(storage.getMetadata(selector)).resolves.toEqual({
+      expect(await storage.getMetadata(selector)).toEqual({
         createdAt: expect.any(String),
       });
     } finally {
@@ -174,7 +174,7 @@ describe.only('DiskStorage', () => {
       // Test --------------------------------------------------------------------
 
       // Assert that `getMetadata` resolves the expected metadata.
-      expect(storage.getMetadata(selector)).resolves.toEqual({});
+      expect(await storage.getMetadata(selector)).toEqual({});
     } finally {
       await storage.stop();
 

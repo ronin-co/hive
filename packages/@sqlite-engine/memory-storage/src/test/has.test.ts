@@ -23,7 +23,7 @@ describe('MemoryStorage', () => {
     // Test --------------------------------------------------------------------
 
     // Assert that `has` resolves.
-    expect(storage.has(selector)).resolves.toBe(true);
+    expect(await storage.has(selector)).toBe(true);
   });
 
   test('has(Database (non-existing))', async () => {
@@ -43,7 +43,7 @@ describe('MemoryStorage', () => {
     // Test --------------------------------------------------------------------
 
     // Assert that `has` resolves.
-    expect(storage.has(selector)).resolves.toBe(false);
+    expect(await storage.has(selector)).toBe(false);
   });
 
   test('has(Namespace)', async () => {
@@ -65,7 +65,7 @@ describe('MemoryStorage', () => {
     // Test --------------------------------------------------------------------
 
     // Assert that `has` resolves.
-    expect(storage.has(selector)).resolves.toBe(true);
+    expect(await storage.has(selector)).toBe(true);
   });
 
   test('has(Namespace (non-existing))', async () => {
@@ -85,6 +85,6 @@ describe('MemoryStorage', () => {
     // Test --------------------------------------------------------------------
 
     // Assert that `has` resolves.
-    expect(storage.has(selector)).resolves.toBe(false);
+    expect(await storage.has(selector)).toBe(false);
   });
 });

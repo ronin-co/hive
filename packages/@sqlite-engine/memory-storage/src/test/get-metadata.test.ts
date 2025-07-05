@@ -27,7 +27,7 @@ describe('MemoryStorage', () => {
     // Test --------------------------------------------------------------------
 
     // Assert that `getMetadata` resolves the expected metadata.
-    expect(storage.getMetadata(selector)).resolves.toEqual({
+    expect(await storage.getMetadata(selector)).toEqual({
       size: expect.any(Number),
       createdAt: expect.any(String),
     });
@@ -52,7 +52,7 @@ describe('MemoryStorage', () => {
     // Test --------------------------------------------------------------------
 
     // Assert that `getMetadata` resolves the expected metadata.
-    expect(storage.getMetadata(selector)).resolves.toEqual({
+    expect(await storage.getMetadata(selector)).toEqual({
       size: expect.any(Number),
     });
   });
@@ -100,7 +100,7 @@ describe('MemoryStorage', () => {
     // Test --------------------------------------------------------------------
 
     // Assert that `getMetadata` resolves the expected metadata.
-    expect(storage.getMetadata(selector)).resolves.toEqual({
+    expect(await storage.getMetadata(selector)).toEqual({
       createdAt: expect.any(String),
     });
   });
@@ -124,7 +124,7 @@ describe('MemoryStorage', () => {
     // Test --------------------------------------------------------------------
 
     // Assert that `getMetadata` resolves the expected metadata.
-    expect(storage.getMetadata(selector)).resolves.toEqual({});
+    expect(await storage.getMetadata(selector)).toEqual({});
   });
 
   test('getMetadata(Namespace (non-existing))', async () => {

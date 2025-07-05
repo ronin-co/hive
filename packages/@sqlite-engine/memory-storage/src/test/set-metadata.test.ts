@@ -25,16 +25,16 @@ describe('MemoryStorage', () => {
     // Assert that `setMetadata` resolves the updated metadata.
 
     expect(
-      storage.setMetadata(selector, {
+      await storage.setMetadata(selector, {
         createdAt: new Date().toISOString(),
       }),
-    ).resolves.toEqual({
+    ).toEqual({
       size: expect.any(Number),
       createdAt: expect.any(String),
     });
 
     // Assert that the expected metadata is returned.
-    expect(storage.getMetadata(selector)).resolves.toEqual({
+    expect(await storage.getMetadata(selector)).toEqual({
       size: expect.any(Number),
       createdAt: expect.any(String),
     });
@@ -84,15 +84,15 @@ describe('MemoryStorage', () => {
 
     // Assert that `setMetadata` resolves the updated metadata.
     expect(
-      storage.setMetadata(selector, {
+      await storage.setMetadata(selector, {
         createdAt: new Date().toISOString(),
       }),
-    ).resolves.toEqual({
+    ).toEqual({
       createdAt: expect.any(String),
     });
 
     // Assert that the expected metadata is returned.
-    expect(storage.getMetadata(selector)).resolves.toEqual({
+    expect(await storage.getMetadata(selector)).toEqual({
       createdAt: expect.any(String),
     });
   });

@@ -32,14 +32,14 @@ describe('MemoryStorage', () => {
 
     // Assert that `create` returns a Database.
     expect(
-      storage.create(selector, {
+      await storage.create(selector, {
         contents: stream,
         metadata: null,
       }),
-    ).resolves.toBeInstanceOf(Database);
+    ).toBeInstanceOf(Database);
 
     // Ensure the contents were taken from the stream.
-    expect(byteStreamToBinary(await storage.getContents(selector))).resolves.toEqual(
+    expect(await byteStreamToBinary(await storage.getContents(selector))).toEqual(
       SQLITE_FIXTURE,
     );
 
@@ -69,16 +69,16 @@ describe('MemoryStorage', () => {
 
     // Assert that `create` returns a Database.
     expect(
-      storage.create(selector, {
+      await storage.create(selector, {
         contents: stream,
         metadata: {
           createdAt: new Date().toISOString(),
         },
       }),
-    ).resolves.toBeInstanceOf(Database);
+    ).toBeInstanceOf(Database);
 
     // Ensure the contents were taken from the stream.
-    expect(byteStreamToBinary(await storage.getContents(selector))).resolves.toEqual(
+    expect(await byteStreamToBinary(await storage.getContents(selector))).toEqual(
       SQLITE_FIXTURE,
     );
 
@@ -107,11 +107,11 @@ describe('MemoryStorage', () => {
 
     // Assert that `create` returns a Database.
     expect(
-      storage.create(selector, {
+      await storage.create(selector, {
         contents: SQLITE_FIXTURE,
         metadata: null,
       }),
-    ).resolves.toBeInstanceOf(Database);
+    ).toBeInstanceOf(Database);
 
     // Assert that the expected metadata is returned.
     expect(await storage.getMetadata(selector)).toEqual({
@@ -137,16 +137,16 @@ describe('MemoryStorage', () => {
 
     // Assert that `create` returns a Database.
     expect(
-      storage.create(selector, {
+      await storage.create(selector, {
         contents: SQLITE_FIXTURE,
         metadata: {
           createdAt: new Date().toISOString(),
         },
       }),
-    ).resolves.toBeInstanceOf(Database);
+    ).toBeInstanceOf(Database);
 
     // Ensure the contents were taken from the Uint8Array.
-    expect(byteStreamToBinary(await storage.getContents(selector))).resolves.toEqual(
+    expect(await byteStreamToBinary(await storage.getContents(selector))).toEqual(
       SQLITE_FIXTURE,
     );
 
@@ -192,11 +192,11 @@ describe('MemoryStorage', () => {
 
     // Assert that `create` returns a Database.
     expect(
-      storage.create(selector, {
+      await storage.create(selector, {
         contents: sourceSelector,
         metadata: null,
       }),
-    ).resolves.toBeInstanceOf(Database);
+    ).toBeInstanceOf(Database);
 
     // Ensure the contents were taken from the source Resource.
     expect(await byteStreamToBinary(await storage.getContents(selector))).toEqual(
@@ -241,13 +241,13 @@ describe('MemoryStorage', () => {
 
     // Assert that `create` returns a Database.
     expect(
-      storage.create(selector, {
+      await storage.create(selector, {
         contents: sourceSelector,
         metadata: {
           createdAt: new Date().toISOString(),
         },
       }),
-    ).resolves.toBeInstanceOf(Database);
+    ).toBeInstanceOf(Database);
 
     // Ensure the contents were taken from the source Resource.
     expect(await byteStreamToBinary(await storage.getContents(selector))).toEqual(
@@ -523,10 +523,10 @@ describe('MemoryStorage', () => {
 
     // Assert that `create` returns a Namespace.
     expect(
-      storage.create(selector, {
+      await storage.create(selector, {
         metadata: null,
       }),
-    ).resolves.toBeInstanceOf(Namespace);
+    ).toBeInstanceOf(Namespace);
 
     // Assert that the expected metadata is returned.
     expect(await storage.getMetadata(selector)).toEqual({});
@@ -550,12 +550,12 @@ describe('MemoryStorage', () => {
 
     // Assert that `create` returns a Namespace.
     expect(
-      storage.create(selector, {
+      await storage.create(selector, {
         metadata: {
           createdAt: new Date().toISOString(),
         },
       }),
-    ).resolves.toBeInstanceOf(Namespace);
+    ).toBeInstanceOf(Namespace);
 
     // Assert that the expected metadata is returned.
     expect(await storage.getMetadata(selector)).toEqual({

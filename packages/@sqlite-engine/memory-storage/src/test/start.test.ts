@@ -3,7 +3,7 @@ import { BunDriver } from '@sqlite-engine/bun-driver';
 import { MemoryStorage } from '@/index';
 
 describe('MemoryStorage', () => {
-  test('start()', () => {
+  test('start()', async () => {
     // Setup -------------------------------------------------------------------
 
     const storage = new MemoryStorage({
@@ -13,7 +13,7 @@ describe('MemoryStorage', () => {
     // Test --------------------------------------------------------------------
 
     // Assert that `start` resolves.
-    expect(storage.start()).resolves.toBe(storage);
+    expect(await storage.start()).toBe(storage);
   });
 
   test('start() (already started)', async () => {
@@ -28,6 +28,6 @@ describe('MemoryStorage', () => {
     // Test --------------------------------------------------------------------
 
     // Assert that `start` resolves.
-    expect(storage.start()).resolves.toBe(storage);
+    expect(await storage.start()).toBe(storage);
   });
 });

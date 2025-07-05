@@ -16,7 +16,7 @@ describe('MemoryStorage', () => {
     // Test --------------------------------------------------------------------
 
     // Assert that `list` resolves with no Resources.
-    expect(storage.list({ parent: null })).resolves.toEqual([]);
+    expect(await storage.list({ parent: null })).toEqual([]);
 
     // Create a new Database.
     await storage.create(
@@ -35,7 +35,7 @@ describe('MemoryStorage', () => {
     );
 
     // Assert that `list` resolves with the expected Resources.
-    expect(storage.list({ parent: null })).resolves.toEqual([
+    expect(await storage.list({ parent: null })).toEqual([
       expect.any(Selector),
       expect.any(Selector),
     ]);
@@ -60,7 +60,7 @@ describe('MemoryStorage', () => {
     // Test --------------------------------------------------------------------
 
     // Assert that `list` resolves with no Resources.
-    expect(storage.list({ parent })).resolves.toEqual([]);
+    expect(await storage.list({ parent })).toEqual([]);
 
     // Create a new Snapshot.
     await storage.create(
@@ -81,7 +81,7 @@ describe('MemoryStorage', () => {
     );
 
     // Assert that `list` resolves with the expected Resources.
-    expect(storage.list({ parent })).resolves.toEqual([
+    expect(await storage.list({ parent })).toEqual([
       expect.any(Selector),
       expect.any(Selector),
     ]);
@@ -130,7 +130,7 @@ describe('MemoryStorage', () => {
     // Test --------------------------------------------------------------------
 
     // Assert that `list` resolves with no Resources.
-    expect(storage.list({ parent })).resolves.toEqual([]);
+    expect(await storage.list({ parent })).toEqual([]);
 
     // Create a new Namespace.
     await storage.create(
@@ -151,7 +151,7 @@ describe('MemoryStorage', () => {
     );
 
     // Assert that `list` resolves with the expected Resources.
-    expect(storage.list({ parent })).resolves.toEqual([
+    expect(await storage.list({ parent })).toEqual([
       expect.any(Selector),
       expect.any(Selector),
     ]);

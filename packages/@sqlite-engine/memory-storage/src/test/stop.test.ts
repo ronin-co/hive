@@ -15,7 +15,7 @@ describe('MemoryStorage', () => {
     // Test --------------------------------------------------------------------
 
     // Assert that `stop` resolves.
-    expect(storage.stop()).resolves.toBe(storage);
+    expect(await storage.stop()).toBe(storage);
   });
 
   test('stop() (already stopped)', async () => {
@@ -32,6 +32,6 @@ describe('MemoryStorage', () => {
     // Test --------------------------------------------------------------------
 
     // Assert that `stop` resolves.
-    expect(storage.stop()).resolves.toBe(storage);
+    expect(await storage.stop()).toBe(storage);
   });
 });

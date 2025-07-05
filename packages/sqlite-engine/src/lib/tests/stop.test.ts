@@ -9,7 +9,7 @@ import {
 } from '@sqlite-engine/sdk';
 import { sleep } from 'bun';
 import { Index } from '@/lib/index';
-import { ARTIFICIAL_DELAY, MockStorage } from '../../tests/lib/utils.ts';
+import { ARTIFICIAL_DELAY, MockStorage } from '../../test/lib/utils.ts';
 
 describe('index.stop()', () => {
   test('stop the index instance', async () => {

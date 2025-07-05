@@ -3,7 +3,7 @@ import { BunDriver } from '@sqlite-engine/bun-driver';
 import { MemoryStorage } from '@sqlite-engine/memory-storage';
 import { Selector, StorageHasEvent } from '@sqlite-engine/sdk';
 import { Engine } from '@/index';
-import { MockStorage } from '@/tests/lib/utils.ts';
+import { MockStorage } from '@/test/lib/utils';
 
 describe('engine.has()', () => {
   test('check if a resource exists', async () => {

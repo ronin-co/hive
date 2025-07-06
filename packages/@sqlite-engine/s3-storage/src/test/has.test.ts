@@ -38,7 +38,7 @@ describe('S3Storage', () => {
 
       mock.headOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/db.sqlite`, 200);
 
-      // Assert that `storage.has(selector)` returns `true`.
+      // Assert that `has` returns `true`.
       expect(await storage.has(selector)).toBe(true);
 
       // Assert that all expected requests were made.
@@ -86,7 +86,7 @@ describe('S3Storage', () => {
 
       mock.headOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/db.sqlite`, 200);
 
-      // Assert that `storage.has(selector)` returns `true`.
+      // Assert that `has` returns `true`.
       expect(await storage.has(selector)).toBe(true);
 
       // Assert that all expected requests were made.
@@ -123,7 +123,124 @@ describe('S3Storage', () => {
 
       mock.headOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/db.sqlite`, 404);
 
-      // Assert that `storage.has(selector)` returns `false`.
+      // Assert that `has` returns `false`.
+      expect(await storage.has(selector)).toBe(false);
+
+      // Assert that all expected requests were made.
+      expect(mock.callHistory.calls()).toHaveLength(2);
+    } finally {
+      // Cleanup ---------------------------------------------------------------
+
+      mock.hardReset();
+    }
+  });
+
+  test('has(Namespace)', async () => {
+    try {
+      // Setup -----------------------------------------------------------------
+
+      mock.mockGlobal();
+
+      const storage = new S3Storage({
+        driver: new BunDriver(),
+        s3: MOCK_S3_STORAGE,
+        cache: ({ driver }) => new MemoryStorage({ driver }),
+      });
+
+      mock.headOnce(MOCK_S3_STORAGE.host, 200);
+
+      await storage.start();
+
+      // Test ------------------------------------------------------------------
+
+      const selector = new Selector({
+        type: 'namespace',
+        id: crypto.randomUUID(),
+      });
+
+      mock.headOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/metadata.json`, 200);
+
+      // Assert that `has` returns `true`.
+      expect(await storage.has(selector)).toBe(true);
+
+      // Assert that all expected requests were made.
+      expect(mock.callHistory.calls()).toHaveLength(2);
+    } finally {
+      // Cleanup ---------------------------------------------------------------
+
+      mock.hardReset();
+    }
+  });
+
+  test('has(Namespace (cached))', async () => {
+    try {
+      // Setup -----------------------------------------------------------------
+
+      mock.mockGlobal();
+
+      const storage = new S3Storage({
+        driver: new BunDriver(),
+        s3: MOCK_S3_STORAGE,
+        cache: ({ driver }) => new MemoryStorage({ driver }),
+      });
+
+      mock.headOnce(MOCK_S3_STORAGE.host, 200);
+
+      await storage.start();
+
+      // Test ------------------------------------------------------------------
+
+      const selector = new Selector({
+        type: 'namespace',
+        id: crypto.randomUUID(),
+      });
+
+      mock.headOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/metadata.json`, 404);
+
+      mock.putOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/metadata.json`, 200);
+
+      mock.headOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/metadata.json`, 200);
+
+      await storage.create(selector);
+
+      // Assert that `has` returns `true`.
+      expect(await storage.has(selector)).toBe(true);
+
+      // Assert that all expected requests were made.
+      expect(mock.callHistory.calls()).toHaveLength(4);
+    } finally {
+      // Cleanup ---------------------------------------------------------------
+
+      mock.hardReset();
+    }
+  });
+
+  test('has(Namespace (non-existing))', async () => {
+    try {
+      // Setup -----------------------------------------------------------------
+
+      mock.mockGlobal();
+
+      const storage = new S3Storage({
+        driver: new BunDriver(),
+        s3: MOCK_S3_STORAGE,
+        cache: ({ driver }) => new MemoryStorage({ driver }),
+      });
+
+      mock.headOnce(MOCK_S3_STORAGE.host, 200);
+
+      await storage.start();
+
+      // Test ------------------------------------------------------------------
+
+      const selector = new Selector({
+        type: 'namespace',
+        id: crypto.randomUUID(),
+      });
+
+      mock.headOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/metadata.json`, 404);
+
+      // Assert that `has` returns `false`.
       expect(await storage.has(selector)).toBe(false);
 
       // Assert that all expected requests were made.

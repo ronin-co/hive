@@ -44,7 +44,7 @@ describe('S3Storage', () => {
 
       mock.headOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/db.sqlite`, 200);
 
-      // Assert that `storage.getMetadata(selector)` returns the expected metadata.
+      // Assert that `getMetadata` returns the expected metadata.
       expect(await storage.getMetadata(selector)).toEqual({
         size: expect.any(Number),
         createdAt: expect.any(String),
@@ -86,7 +86,7 @@ describe('S3Storage', () => {
 
       mock.headOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/db.sqlite`, 200);
 
-      // Assert that `storage.getMetadata(selector)` returns the expected metadata.
+      // Assert that `getMetadata` returns the expected metadata.
       expect(await storage.getMetadata(selector)).toEqual({
         size: expect.any(Number),
       });
@@ -140,7 +140,7 @@ describe('S3Storage', () => {
         body: SQLITE_FIXTURE,
       });
 
-      // Assert that `storage.getMetadata(selector)` returns the expected metadata.
+      // Assert that `getMetadata` returns the expected metadata.
       expect(await storage.getMetadata(selector)).toEqual({
         size: expect.any(Number),
         createdAt: expect.any(String),
@@ -155,7 +155,7 @@ describe('S3Storage', () => {
     }
   });
 
-  test('getContents(Database (non-existing))', async () => {
+  test('getMetadata(Database (non-existing))', async () => {
     try {
       // Setup -----------------------------------------------------------------
 
@@ -182,11 +182,177 @@ describe('S3Storage', () => {
 
       mock.headOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/db.sqlite`, 404);
 
-      // Assert that `storage.getMetadata(selector)` rejects with a `ResourceNotFoundError`.
+      // Assert that `getMetadata` rejects with a `ResourceNotFoundError`.
       expect(storage.getMetadata(selector)).rejects.toThrow(ResourceNotFoundError);
 
       // Assert that all expected requests were made.
       expect(mock.callHistory.calls()).toHaveLength(3);
+    } finally {
+      // Cleanup ---------------------------------------------------------------
+
+      mock.hardReset();
+    }
+  });
+
+  test('getMetadata(Namespace)', async () => {
+    try {
+      // Setup -----------------------------------------------------------------
+
+      mock.mockGlobal();
+
+      const storage = new S3Storage({
+        driver: new BunDriver(),
+        s3: MOCK_S3_STORAGE,
+        cache: ({ driver }) => new MemoryStorage({ driver }),
+      });
+
+      mock.headOnce(MOCK_S3_STORAGE.host, 200);
+
+      await storage.start();
+
+      // Test ------------------------------------------------------------------
+
+      const selector = new Selector({
+        type: 'namespace',
+        id: crypto.randomUUID(),
+      });
+
+      mock.getOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/metadata.json`, {
+        body: JSON.stringify({
+          createdAt: new Date().toISOString(),
+        }),
+      });
+
+      // Assert that `getMetadata` returns the expected metadata.
+      expect(await storage.getMetadata(selector)).toEqual({
+        createdAt: expect.any(String),
+      });
+
+      // Assert that all expected requests were made.
+      expect(mock.callHistory.calls()).toHaveLength(2);
+    } finally {
+      // Cleanup ---------------------------------------------------------------
+
+      mock.hardReset();
+    }
+  });
+
+  test('getMetadata(Namespace (no metadata))', async () => {
+    try {
+      // Setup -----------------------------------------------------------------
+
+      mock.mockGlobal();
+
+      const storage = new S3Storage({
+        driver: new BunDriver(),
+        s3: MOCK_S3_STORAGE,
+        cache: ({ driver }) => new MemoryStorage({ driver }),
+      });
+
+      mock.headOnce(MOCK_S3_STORAGE.host, 200);
+
+      await storage.start();
+
+      // Test ------------------------------------------------------------------
+
+      const selector = new Selector({
+        type: 'namespace',
+        id: crypto.randomUUID(),
+      });
+
+      mock.getOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/metadata.json`, {
+        body: JSON.stringify({}),
+      });
+
+      // Assert that `getMetadata` returns the expected metadata.
+      expect(await storage.getMetadata(selector)).toEqual({});
+
+      // Assert that all expected requests were made.
+      expect(mock.callHistory.calls()).toHaveLength(2);
+    } finally {
+      // Cleanup ---------------------------------------------------------------
+
+      mock.hardReset();
+    }
+  });
+
+  test('getMetadata(Namespace (cached))', async () => {
+    try {
+      // Setup -----------------------------------------------------------------
+
+      mock.mockGlobal();
+
+      const storage = new S3Storage({
+        driver: new BunDriver(),
+        s3: MOCK_S3_STORAGE,
+        cache: ({ driver }) => new MemoryStorage({ driver }),
+      });
+
+      mock.headOnce(MOCK_S3_STORAGE.host, 200);
+
+      await storage.start();
+
+      // Test ------------------------------------------------------------------
+
+      const selector = new Selector({
+        type: 'namespace',
+        id: crypto.randomUUID(),
+      });
+
+      mock.headOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/metadata.json`, 404);
+
+      mock.putOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/metadata.json`, 200);
+
+      await storage.create(selector, {
+        metadata: {
+          createdAt: new Date().toISOString(),
+        },
+      });
+
+      // Assert that `getMetadata` returns the expected metadata.
+      expect(await storage.getMetadata(selector)).toEqual({
+        createdAt: expect.any(String),
+      });
+
+      // Assert that all expected requests were made.
+      expect(mock.callHistory.calls()).toHaveLength(3);
+    } finally {
+      // Cleanup ---------------------------------------------------------------
+
+      mock.hardReset();
+    }
+  });
+
+  test('getMetadata(Namespace (non-existing))', async () => {
+    try {
+      // Setup -----------------------------------------------------------------
+
+      mock.mockGlobal();
+
+      const storage = new S3Storage({
+        driver: new BunDriver(),
+        s3: MOCK_S3_STORAGE,
+        cache: ({ driver }) => new MemoryStorage({ driver }),
+      });
+
+      mock.headOnce(MOCK_S3_STORAGE.host, 200);
+
+      await storage.start();
+
+      // Test ------------------------------------------------------------------
+
+      const selector = new Selector({
+        type: 'namespace',
+        id: crypto.randomUUID(),
+      });
+
+      mock.getOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/metadata.json`, 404);
+
+      // Assert that `getMetadata` rejects with a `ResourceNotFoundError`.
+      expect(storage.getMetadata(selector)).rejects.toThrow(ResourceNotFoundError);
+
+      // Assert that all expected requests were made.
+      expect(mock.callHistory.calls()).toHaveLength(2);
     } finally {
       // Cleanup ---------------------------------------------------------------
 

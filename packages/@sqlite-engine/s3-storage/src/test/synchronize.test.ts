@@ -1,7 +1,8 @@
 import { describe, expect, test } from 'bun:test';
 import { BunDriver } from '@sqlite-engine/bun-driver';
 import { MemoryStorage } from '@sqlite-engine/memory-storage';
-import { Selector, SQLITE_FIXTURE } from '@sqlite-engine/sdk';
+import { type ErrorEvent, Selector, SQLITE_FIXTURE } from '@sqlite-engine/sdk';
+import { sleep } from 'bun';
 import mock from 'fetch-mock';
 import { S3Storage } from '@/index';
 import { ObjectNotAccessibleError } from '@/lib/client';
@@ -14,7 +15,7 @@ const MOCK_S3_STORAGE = {
 };
 
 describe('S3Storage', () => {
-  test('synchronize(Database (not due yet))', async () => {
+  test('synchronize()', async () => {
     try {
       // Setup ---------------------------------------------------------------
 
@@ -30,95 +31,36 @@ describe('S3Storage', () => {
 
       await storage.start();
 
-      const selector = new Selector({
+      // Create a Database.
+      const database = new Selector({
         type: 'database',
         id: crypto.randomUUID(),
       });
 
-      mock.headOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/db.sqlite`, 404);
-
-      mock.putOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/db.sqlite`, 200);
-
-      mock.putOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/metadata.json`, 200);
-
-      await storage.create(selector, {
-        contents: SQLITE_FIXTURE,
-        metadata: null,
-      });
-
-      await storage.query(selector, {
-        statements: ['CREATE TABLE samples (sample TEXT);'],
-        transaction: 'DEFERRED',
-        raw: false,
-      });
-
-      // Test ----------------------------------------------------------------
-
-      await storage.synchronize({ resource: selector });
-
-      // Assert that all expected requests were made.
-      expect(mock.callHistory.calls()).toHaveLength(4);
-    } finally {
-      // Cleanup -------------------------------------------------------------
-
-      mock.hardReset();
-    }
-  });
-
-  test('synchronize(Database (not due yet), { force: true })', async () => {
-    try {
-      // Setup ---------------------------------------------------------------
-
-      mock.mockGlobal();
-
-      const storage = new S3Storage({
-        driver: new BunDriver(),
-        s3: MOCK_S3_STORAGE,
-        cache: ({ driver }) => new MemoryStorage({ driver }),
-      });
-
-      mock.headOnce(MOCK_S3_STORAGE.host, 200);
-
-      await storage.start();
-
-      const selector = new Selector({
-        type: 'database',
+      // Create a Namespace.
+      const namespace = new Selector({
+        type: 'namespace',
         id: crypto.randomUUID(),
       });
 
-      mock.headOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/db.sqlite`, 404);
+      mock.headOnce(`${MOCK_S3_STORAGE.host}/${database.path}/db.sqlite`, 404);
 
-      mock.putOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/db.sqlite`, 200);
+      mock.putOnce(`${MOCK_S3_STORAGE.host}/${database.path}/db.sqlite`, 200);
 
-      mock.putOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/metadata.json`, 200);
+      mock.putOnce(`${MOCK_S3_STORAGE.host}/${database.path}/metadata.json`, 200);
 
-      await storage.create(selector, {
-        contents: SQLITE_FIXTURE,
-        metadata: null,
-      });
+      await storage.create(database);
 
-      await storage.query(selector, {
-        statements: ['CREATE TABLE samples (sample TEXT);'],
-        transaction: 'DEFERRED',
-        raw: false,
-      });
+      mock.headOnce(`${MOCK_S3_STORAGE.host}/${namespace.path}/metadata.json`, 404);
+
+      mock.putOnce(`${MOCK_S3_STORAGE.host}/${namespace.path}/metadata.json`, 200);
+
+      await storage.create(namespace);
 
       // Test ----------------------------------------------------------------
-
-      mock.putOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/db.sqlite`, 200);
-
-      mock.putOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/metadata.json`, 200);
 
       // Assert that `synchronize` resolves.
-      await storage.synchronize({ resource: selector, force: true });
-
-      const req = [
-        mock.callHistory.calls()[2]?.request,
-        mock.callHistory.calls()[3]?.request,
-      ].find((req) => req?.url.includes('db.sqlite'))!;
-
-      // Assert that the binary contents were uploaded.
-      expect(new Uint8Array((await req.arrayBuffer())!)).toEqual(SQLITE_FIXTURE);
+      expect(await storage.synchronize()).toBeUndefined();
 
       // Assert that all expected requests were made.
       expect(mock.callHistory.calls()).toHaveLength(6);
@@ -129,7 +71,319 @@ describe('S3Storage', () => {
     }
   });
 
-  test('synchronize(Database (not due yet), { force: true }) (error)', async () => {
+  test('synchronize() (error)', async () => {
+    try {
+      // Setup ---------------------------------------------------------------
+
+      mock.mockGlobal();
+
+      const errors = new Array<ErrorEvent>();
+
+      const storage = new S3Storage({
+        driver: new BunDriver(),
+        s3: MOCK_S3_STORAGE,
+        cache: ({ driver }) => new MemoryStorage({ driver }),
+        maxUnsyncedModifications: 1_000,
+        onError: (event) => errors.push(event),
+      });
+
+      mock.headOnce(MOCK_S3_STORAGE.host, 200);
+
+      await storage.start();
+
+      // Create a Database.
+      const database = new Selector({
+        type: 'database',
+        id: crypto.randomUUID(),
+      });
+
+      // Create a Namespace.
+      const namespace = new Selector({
+        type: 'namespace',
+        id: crypto.randomUUID(),
+      });
+
+      mock.headOnce(`${MOCK_S3_STORAGE.host}/${database.path}/db.sqlite`, 404);
+
+      mock.putOnce(`${MOCK_S3_STORAGE.host}/${database.path}/db.sqlite`, 200);
+
+      mock.putOnce(`${MOCK_S3_STORAGE.host}/${database.path}/metadata.json`, 200);
+
+      await storage.create(database);
+
+      mock.headOnce(`${MOCK_S3_STORAGE.host}/${namespace.path}/metadata.json`, 404);
+
+      mock.putOnce(`${MOCK_S3_STORAGE.host}/${namespace.path}/metadata.json`, 200);
+
+      await storage.create(namespace);
+
+      // Test ----------------------------------------------------------------
+
+      // Set the number of modifications to exceed the threshold for the Database.
+      storage.managed.set(database.key, {
+        modifications: {
+          pending: 1_001,
+          first: Date.now(),
+        },
+      });
+
+      // Set the number of modifications to exceed the threshold for the Namespace.
+      storage.managed.set(namespace.key, {
+        modifications: {
+          pending: 1_001,
+          first: Date.now(),
+        },
+      });
+
+      mock.putOnce(`${MOCK_S3_STORAGE.host}/${database.path}/db.sqlite`, 403);
+
+      mock.putOnce(`${MOCK_S3_STORAGE.host}/${namespace.path}/metadata.json`, 403);
+
+      mock.putOnce(`${MOCK_S3_STORAGE.host}/${database.path}/metadata.json`, 403);
+
+      // Assert that `synchronize` resolves.
+      expect(await storage.synchronize()).toBeUndefined();
+
+      // Assert that two error events were emitted, one for each Resource.
+      expect(errors).toHaveLength(2);
+
+      // Assert that all expected requests were made.
+      expect(mock.callHistory.calls()).toHaveLength(8);
+    } finally {
+      // Cleanup -------------------------------------------------------------
+
+      // Wait for background requests to complete after the failure has
+      // been returned.
+      await sleep(5);
+
+      mock.hardReset();
+    }
+  });
+
+  test('synchronize() (threshold exceeded)', async () => {
+    try {
+      // Setup ---------------------------------------------------------------
+
+      mock.mockGlobal();
+
+      const storage = new S3Storage({
+        driver: new BunDriver(),
+        s3: MOCK_S3_STORAGE,
+        cache: ({ driver }) => new MemoryStorage({ driver }),
+        maxUnsyncedModifications: 1_000,
+      });
+
+      mock.headOnce(MOCK_S3_STORAGE.host, 200);
+
+      await storage.start();
+
+      // Create a Database.
+      const database = new Selector({
+        type: 'database',
+        id: crypto.randomUUID(),
+      });
+
+      // Create a Namespace.
+      const namespace = new Selector({
+        type: 'namespace',
+        id: crypto.randomUUID(),
+      });
+
+      mock.headOnce(`${MOCK_S3_STORAGE.host}/${database.path}/db.sqlite`, 404);
+
+      mock.putOnce(`${MOCK_S3_STORAGE.host}/${database.path}/db.sqlite`, 200);
+
+      mock.putOnce(`${MOCK_S3_STORAGE.host}/${database.path}/metadata.json`, 200);
+
+      await storage.create(database);
+
+      mock.headOnce(`${MOCK_S3_STORAGE.host}/${namespace.path}/metadata.json`, 404);
+
+      mock.putOnce(`${MOCK_S3_STORAGE.host}/${namespace.path}/metadata.json`, 200);
+
+      await storage.create(namespace);
+
+      // Test ----------------------------------------------------------------
+
+      // Set the number of modifications to exceed the threshold for the Database.
+      storage.managed.set(database.key, {
+        modifications: {
+          pending: 1_001,
+          first: Date.now(),
+        },
+      });
+
+      // Set the number of modifications to exceed the threshold for the Namespace.
+      storage.managed.set(namespace.key, {
+        modifications: {
+          pending: 1_001,
+          first: Date.now(),
+        },
+      });
+
+      mock.putOnce(`${MOCK_S3_STORAGE.host}/${database.path}/db.sqlite`, 200);
+
+      mock.putOnce(`${MOCK_S3_STORAGE.host}/${database.path}/metadata.json`, 200);
+
+      mock.putOnce(`${MOCK_S3_STORAGE.host}/${namespace.path}/metadata.json`, 200);
+
+      // Assert that `synchronize` resolves.
+      expect(await storage.synchronize()).toBeUndefined();
+
+      // Assert that all expected requests were made.
+      expect(mock.callHistory.calls()).toHaveLength(9);
+    } finally {
+      // Cleanup -------------------------------------------------------------
+
+      mock.hardReset();
+    }
+  });
+
+  test('synchronize() (interval reached)', async () => {
+    try {
+      // Setup ---------------------------------------------------------------
+
+      mock.mockGlobal();
+
+      const storage = new S3Storage({
+        driver: new BunDriver(),
+        s3: MOCK_S3_STORAGE,
+        cache: ({ driver }) => new MemoryStorage({ driver }),
+        maxUnsyncedDuration: 15 * 60 * 1000,
+      });
+
+      mock.headOnce(MOCK_S3_STORAGE.host, 200);
+
+      await storage.start();
+
+      // Create a Database.
+      const database = new Selector({
+        type: 'database',
+        id: crypto.randomUUID(),
+      });
+
+      // Create a Namespace.
+      const namespace = new Selector({
+        type: 'namespace',
+        id: crypto.randomUUID(),
+      });
+
+      mock.headOnce(`${MOCK_S3_STORAGE.host}/${database.path}/db.sqlite`, 404);
+
+      mock.putOnce(`${MOCK_S3_STORAGE.host}/${database.path}/db.sqlite`, 200);
+
+      mock.putOnce(`${MOCK_S3_STORAGE.host}/${database.path}/metadata.json`, 200);
+
+      await storage.create(database);
+
+      mock.headOnce(`${MOCK_S3_STORAGE.host}/${namespace.path}/metadata.json`, 404);
+
+      mock.putOnce(`${MOCK_S3_STORAGE.host}/${namespace.path}/metadata.json`, 200);
+
+      await storage.create(namespace);
+
+      // Test ----------------------------------------------------------------
+
+      // Set the first modification to be before the interval threshold for
+      // the Database.
+      storage.managed.set(database.key, {
+        modifications: {
+          pending: 1,
+          first: Date.now() - 15 * 60 * 1000 - 1,
+        },
+      });
+
+      // Set the first modification to be before the interval threshold for
+      // the Namespace.
+      storage.managed.set(namespace.key, {
+        modifications: {
+          pending: 1,
+          first: Date.now() - 15 * 60 * 1000 - 1,
+        },
+      });
+
+      mock.putOnce(`${MOCK_S3_STORAGE.host}/${database.path}/db.sqlite`, 200);
+
+      mock.putOnce(`${MOCK_S3_STORAGE.host}/${database.path}/metadata.json`, 200);
+
+      mock.putOnce(`${MOCK_S3_STORAGE.host}/${namespace.path}/metadata.json`, 200);
+
+      // Assert that `synchronize` resolves.
+      expect(await storage.synchronize()).toBeUndefined();
+
+      // Assert that all expected requests were made.
+      expect(mock.callHistory.calls()).toHaveLength(9);
+    } finally {
+      // Cleanup -------------------------------------------------------------
+
+      mock.hardReset();
+    }
+  });
+
+  test('synchronize({ force: true })', async () => {
+    try {
+      // Setup ---------------------------------------------------------------
+
+      mock.mockGlobal();
+
+      const storage = new S3Storage({
+        driver: new BunDriver(),
+        s3: MOCK_S3_STORAGE,
+        cache: ({ driver }) => new MemoryStorage({ driver }),
+        maxUnsyncedDuration: 15 * 60 * 1000,
+      });
+
+      mock.headOnce(MOCK_S3_STORAGE.host, 200);
+
+      await storage.start();
+
+      // Create a Database.
+      const database = new Selector({
+        type: 'database',
+        id: crypto.randomUUID(),
+      });
+
+      // Create a Namespace.
+      const namespace = new Selector({
+        type: 'namespace',
+        id: crypto.randomUUID(),
+      });
+
+      mock.headOnce(`${MOCK_S3_STORAGE.host}/${database.path}/db.sqlite`, 404);
+
+      mock.putOnce(`${MOCK_S3_STORAGE.host}/${database.path}/db.sqlite`, 200);
+
+      mock.putOnce(`${MOCK_S3_STORAGE.host}/${database.path}/metadata.json`, 200);
+
+      await storage.create(database);
+
+      mock.headOnce(`${MOCK_S3_STORAGE.host}/${namespace.path}/metadata.json`, 404);
+
+      mock.putOnce(`${MOCK_S3_STORAGE.host}/${namespace.path}/metadata.json`, 200);
+
+      await storage.create(namespace);
+
+      // Test ----------------------------------------------------------------
+
+      mock.putOnce(`${MOCK_S3_STORAGE.host}/${database.path}/db.sqlite`, 200);
+
+      mock.putOnce(`${MOCK_S3_STORAGE.host}/${database.path}/metadata.json`, 200);
+
+      mock.putOnce(`${MOCK_S3_STORAGE.host}/${namespace.path}/metadata.json`, 200);
+
+      // Assert that `synchronize` resolves.
+      expect(await storage.synchronize({ force: true })).toBeUndefined();
+
+      // Assert that all expected requests were made.
+      expect(mock.callHistory.calls()).toHaveLength(9);
+    } finally {
+      // Cleanup -------------------------------------------------------------
+
+      mock.hardReset();
+    }
+  });
+
+  test('synchronizeResource(Database)', async () => {
     try {
       // Setup ---------------------------------------------------------------
 
@@ -145,39 +399,95 @@ describe('S3Storage', () => {
 
       await storage.start();
 
-      const selector = new Selector({
+      // Create a Database.
+      const database = new Selector({
         type: 'database',
         id: crypto.randomUUID(),
       });
 
-      mock.headOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/db.sqlite`, 404);
+      mock.headOnce(`${MOCK_S3_STORAGE.host}/${database.path}/db.sqlite`, 404);
 
-      mock.putOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/db.sqlite`, 200);
+      mock.putOnce(`${MOCK_S3_STORAGE.host}/${database.path}/db.sqlite`, 200);
 
-      mock.putOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/metadata.json`, 200);
+      mock.putOnce(`${MOCK_S3_STORAGE.host}/${database.path}/metadata.json`, 200);
 
-      await storage.create(selector, {
+      await storage.create(database, {
         contents: SQLITE_FIXTURE,
         metadata: null,
       });
 
-      await storage.query(selector, {
-        statements: ['CREATE TABLE samples (sample TEXT);'],
-        transaction: 'DEFERRED',
-        raw: false,
+      // Test ----------------------------------------------------------------
+
+      // Assert that `synchronizeResource` resolves.
+      expect(await storage.synchronizeResource(database)).toBeUndefined();
+
+      // Assert that all expected requests were made.
+      expect(mock.callHistory.calls()).toHaveLength(4);
+    } finally {
+      // Cleanup -------------------------------------------------------------
+
+      mock.hardReset();
+    }
+  });
+
+  test('synchronizeResource(Database) (error)', async () => {
+    try {
+      // Setup ---------------------------------------------------------------
+
+      mock.mockGlobal();
+
+      const errors = new Array<ErrorEvent>();
+
+      const storage = new S3Storage({
+        driver: new BunDriver(),
+        s3: MOCK_S3_STORAGE,
+        cache: ({ driver }) => new MemoryStorage({ driver }),
+        maxUnsyncedModifications: 1_000,
+        onError: (event) => errors.push(event),
+      });
+
+      mock.headOnce(MOCK_S3_STORAGE.host, 200);
+
+      await storage.start();
+
+      // Create a Database.
+      const database = new Selector({
+        type: 'database',
+        id: crypto.randomUUID(),
+      });
+
+      mock.headOnce(`${MOCK_S3_STORAGE.host}/${database.path}/db.sqlite`, 404);
+
+      mock.putOnce(`${MOCK_S3_STORAGE.host}/${database.path}/db.sqlite`, 200);
+
+      mock.putOnce(`${MOCK_S3_STORAGE.host}/${database.path}/metadata.json`, 200);
+
+      await storage.create(database, {
+        contents: SQLITE_FIXTURE,
+        metadata: null,
       });
 
       // Test ----------------------------------------------------------------
 
-      mock.putOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/db.sqlite`, 403);
+      // Set the number of modifications to exceed the threshold.
+      storage.managed.set(database.key, {
+        modifications: {
+          pending: 1_001,
+          first: Date.now(),
+        },
+      });
 
-      // Assert that `synchronize` rejects with an `ObjectNotAccessibleError`.
-      expect(storage.synchronize({ resource: selector, force: true })).rejects.toThrow(
+      mock.putOnce(`${MOCK_S3_STORAGE.host}/${database.path}/db.sqlite`, 403);
+
+      mock.putOnce(`${MOCK_S3_STORAGE.host}/${database.path}/metadata.json`, 403);
+
+      // Assert that `synchronizeResource` rejects a `ResourceNotSynchronizedError`.
+      expect(storage.synchronizeResource(database, { force: true })).rejects.toThrow(
         ObjectNotAccessibleError,
       );
 
       // Assert that all expected requests were made.
-      expect(mock.callHistory.calls()).toHaveLength(5);
+      expect(mock.callHistory.calls()).toHaveLength(6);
     } finally {
       // Cleanup -------------------------------------------------------------
 
@@ -185,7 +495,7 @@ describe('S3Storage', () => {
     }
   });
 
-  test('synchronize(null (none due yet))', async () => {
+  test('synchronizeResource(Database (threshold exceeded))', async () => {
     try {
       // Setup ---------------------------------------------------------------
 
@@ -195,98 +505,46 @@ describe('S3Storage', () => {
         driver: new BunDriver(),
         s3: MOCK_S3_STORAGE,
         cache: ({ driver }) => new MemoryStorage({ driver }),
+        maxUnsyncedModifications: 1_000,
       });
 
       mock.headOnce(MOCK_S3_STORAGE.host, 200);
 
       await storage.start();
 
-      const selector = new Selector({
+      // Create a Database.
+      const database = new Selector({
         type: 'database',
         id: crypto.randomUUID(),
       });
 
-      mock.headOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/db.sqlite`, 404);
+      mock.headOnce(`${MOCK_S3_STORAGE.host}/${database.path}/db.sqlite`, 404);
 
-      mock.putOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/db.sqlite`, 200);
+      mock.putOnce(`${MOCK_S3_STORAGE.host}/${database.path}/db.sqlite`, 200);
 
-      mock.putOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/metadata.json`, 200);
+      mock.putOnce(`${MOCK_S3_STORAGE.host}/${database.path}/metadata.json`, 200);
 
-      await storage.create(selector, {
+      await storage.create(database, {
         contents: SQLITE_FIXTURE,
         metadata: null,
       });
 
-      await storage.query(selector, {
-        statements: ['CREATE TABLE samples (sample TEXT);'],
-        transaction: 'DEFERRED',
-        raw: false,
-      });
-
       // Test ----------------------------------------------------------------
 
-      await storage.synchronize();
-
-      // Assert that all expected requests were made.
-      expect(mock.callHistory.calls()).toHaveLength(4);
-    } finally {
-      // Cleanup -------------------------------------------------------------
-
-      mock.hardReset();
-    }
-  });
-
-  test('synchronize(null (none due yet), { force: true })', async () => {
-    try {
-      // Setup ---------------------------------------------------------------
-
-      mock.mockGlobal();
-
-      const storage = new S3Storage({
-        driver: new BunDriver(),
-        s3: MOCK_S3_STORAGE,
-        cache: ({ driver }) => new MemoryStorage({ driver }),
+      // Set the number of modifications to exceed the threshold.
+      storage.managed.set(database.key, {
+        modifications: {
+          pending: 1_001,
+          first: Date.now(),
+        },
       });
 
-      mock.headOnce(MOCK_S3_STORAGE.host, 200);
+      mock.putOnce(`${MOCK_S3_STORAGE.host}/${database.path}/db.sqlite`, 200);
 
-      await storage.start();
+      mock.putOnce(`${MOCK_S3_STORAGE.host}/${database.path}/metadata.json`, 200);
 
-      const selector = new Selector({
-        type: 'database',
-        id: crypto.randomUUID(),
-      });
-
-      mock.headOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/db.sqlite`, 404);
-
-      mock.putOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/db.sqlite`, 200);
-
-      mock.putOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/metadata.json`, 200);
-
-      await storage.create(selector, {
-        contents: SQLITE_FIXTURE,
-        metadata: null,
-      });
-
-      await storage.query(selector, {
-        statements: ['CREATE TABLE samples (sample TEXT);'],
-        transaction: 'DEFERRED',
-        raw: false,
-      });
-
-      // Test ----------------------------------------------------------------
-
-      mock.putOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/db.sqlite`, 200);
-
-      await storage.synchronize({ force: true });
-
-      const req = [
-        mock.callHistory.calls()[2]?.request,
-        mock.callHistory.calls()[3]?.request,
-      ].find((req) => req?.url.includes('db.sqlite'))!;
-
-      // Assert that the binary contents were uploaded.
-      expect(new Uint8Array((await req.arrayBuffer())!)).toEqual(SQLITE_FIXTURE);
+      // Assert that `synchronizeResource` resolves.
+      expect(await storage.synchronizeResource(database)).toBeUndefined();
 
       // Assert that all expected requests were made.
       expect(mock.callHistory.calls()).toHaveLength(6);
@@ -297,20 +555,75 @@ describe('S3Storage', () => {
     }
   });
 
-  test('synchronize(null (none due yet), { force: true }) (error)', async () => {
+  test('synchronizeResource(Database (interval reached))', async () => {
     try {
       // Setup ---------------------------------------------------------------
-
-      const errors: Array<Error> = [];
 
       mock.mockGlobal();
 
       const storage = new S3Storage({
         driver: new BunDriver(),
         s3: MOCK_S3_STORAGE,
-        onError: (event) => {
-          errors.push(event.error);
+        cache: ({ driver }) => new MemoryStorage({ driver }),
+        maxUnsyncedDuration: 15 * 60 * 1000,
+      });
+
+      mock.headOnce(MOCK_S3_STORAGE.host, 200);
+
+      await storage.start();
+
+      // Create a Database.
+      const database = new Selector({
+        type: 'database',
+        id: crypto.randomUUID(),
+      });
+
+      mock.headOnce(`${MOCK_S3_STORAGE.host}/${database.path}/db.sqlite`, 404);
+
+      mock.putOnce(`${MOCK_S3_STORAGE.host}/${database.path}/db.sqlite`, 200);
+
+      mock.putOnce(`${MOCK_S3_STORAGE.host}/${database.path}/metadata.json`, 200);
+
+      await storage.create(database, {
+        contents: SQLITE_FIXTURE,
+        metadata: null,
+      });
+
+      // Test ----------------------------------------------------------------
+
+      // Set the first modification to be before the interval threshold.
+      storage.managed.set(database.key, {
+        modifications: {
+          pending: 1,
+          first: Date.now() - 15 * 60 * 1000 - 1,
         },
+      });
+
+      mock.putOnce(`${MOCK_S3_STORAGE.host}/${database.path}/db.sqlite`, 200);
+
+      mock.putOnce(`${MOCK_S3_STORAGE.host}/${database.path}/metadata.json`, 200);
+
+      // Assert that `synchronizeResource` resolves.
+      expect(await storage.synchronizeResource(database)).toBeUndefined();
+
+      // Assert that all expected requests were made.
+      expect(mock.callHistory.calls()).toHaveLength(6);
+    } finally {
+      // Cleanup -------------------------------------------------------------
+
+      mock.hardReset();
+    }
+  });
+
+  test('synchronizeResource(Database), { force: true })', async () => {
+    try {
+      // Setup ---------------------------------------------------------------
+
+      mock.mockGlobal();
+
+      const storage = new S3Storage({
+        driver: new BunDriver(),
+        s3: MOCK_S3_STORAGE,
         cache: ({ driver }) => new MemoryStorage({ driver }),
       });
 
@@ -318,41 +631,288 @@ describe('S3Storage', () => {
 
       await storage.start();
 
-      const selector = new Selector({
+      // Create a Database.
+      const database = new Selector({
         type: 'database',
         id: crypto.randomUUID(),
       });
 
-      mock.headOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/db.sqlite`, 404);
+      mock.headOnce(`${MOCK_S3_STORAGE.host}/${database.path}/db.sqlite`, 404);
 
-      mock.putOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/db.sqlite`, 200);
+      mock.putOnce(`${MOCK_S3_STORAGE.host}/${database.path}/db.sqlite`, 200);
 
-      mock.putOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/metadata.json`, 200);
+      mock.putOnce(`${MOCK_S3_STORAGE.host}/${database.path}/metadata.json`, 200);
 
-      await storage.create(selector, {
+      await storage.create(database, {
         contents: SQLITE_FIXTURE,
         metadata: null,
       });
 
-      await storage.query(selector, {
-        statements: ['CREATE TABLE samples (sample TEXT);'],
-        transaction: 'DEFERRED',
-        raw: false,
+      // Test ----------------------------------------------------------------
+
+      mock.putOnce(`${MOCK_S3_STORAGE.host}/${database.path}/db.sqlite`, 200);
+
+      mock.putOnce(`${MOCK_S3_STORAGE.host}/${database.path}/metadata.json`, 200);
+
+      // Assert that `synchronizeResource` resolves.
+      expect(
+        await storage.synchronizeResource(database, { force: true }),
+      ).toBeUndefined();
+
+      // Assert that all expected requests were made.
+      expect(mock.callHistory.calls()).toHaveLength(6);
+    } finally {
+      // Cleanup -------------------------------------------------------------
+
+      mock.hardReset();
+    }
+  });
+
+  test('synchronizeResource(Namespace)', async () => {
+    try {
+      // Setup ---------------------------------------------------------------
+
+      mock.mockGlobal();
+
+      const storage = new S3Storage({
+        driver: new BunDriver(),
+        s3: MOCK_S3_STORAGE,
+        cache: ({ driver }) => new MemoryStorage({ driver }),
       });
+
+      mock.headOnce(MOCK_S3_STORAGE.host, 200);
+
+      await storage.start();
+
+      // Create a Namespace.
+      const namespace = new Selector({
+        type: 'namespace',
+        id: crypto.randomUUID(),
+      });
+
+      mock.headOnce(`${MOCK_S3_STORAGE.host}/${namespace.path}/metadata.json`, 404);
+
+      mock.putOnce(`${MOCK_S3_STORAGE.host}/${namespace.path}/metadata.json`, 200);
+
+      await storage.create(namespace);
 
       // Test ----------------------------------------------------------------
 
-      mock.putOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/db.sqlite`, 403);
-
-      // Assert that `synchronize` resolves.
-      await storage.synchronize({ force: true });
-
-      // Assert that the error was emitted.
-      expect(errors).toHaveLength(1);
-      expect(errors[0]).toBeInstanceOf(ObjectNotAccessibleError);
+      // Assert that `synchronizeResource` resolves.
+      expect(await storage.synchronizeResource(namespace)).toBeUndefined();
 
       // Assert that all expected requests were made.
-      expect(mock.callHistory.calls()).toHaveLength(5);
+      expect(mock.callHistory.calls()).toHaveLength(3);
+    } finally {
+      // Cleanup -------------------------------------------------------------
+
+      mock.hardReset();
+    }
+  });
+
+  test('synchronizeResource(Namespace) (error)', async () => {
+    try {
+      // Setup ---------------------------------------------------------------
+
+      mock.mockGlobal();
+
+      const errors = new Array<ErrorEvent>();
+
+      const storage = new S3Storage({
+        driver: new BunDriver(),
+        s3: MOCK_S3_STORAGE,
+        cache: ({ driver }) => new MemoryStorage({ driver }),
+        maxUnsyncedModifications: 1_000,
+        onError: (event) => errors.push(event),
+      });
+
+      mock.headOnce(MOCK_S3_STORAGE.host, 200);
+
+      await storage.start();
+
+      // Create a Namespace.
+      const namespace = new Selector({
+        type: 'namespace',
+        id: crypto.randomUUID(),
+      });
+
+      mock.headOnce(`${MOCK_S3_STORAGE.host}/${namespace.path}/metadata.json`, 404);
+
+      mock.putOnce(`${MOCK_S3_STORAGE.host}/${namespace.path}/metadata.json`, 200);
+
+      await storage.create(namespace);
+
+      // Test ----------------------------------------------------------------
+
+      // Set the number of modifications to exceed the threshold.
+      storage.managed.set(namespace.key, {
+        modifications: {
+          pending: 1_001,
+          first: Date.now(),
+        },
+      });
+
+      mock.putOnce(`${MOCK_S3_STORAGE.host}/${namespace.path}/metadata.json`, 403);
+
+      // Assert that `synchronizeResource` rejects a `ResourceNotSynchronizedError`.
+      expect(storage.synchronizeResource(namespace, { force: true })).rejects.toThrow(
+        ObjectNotAccessibleError,
+      );
+
+      // Assert that all expected requests were made.
+      expect(mock.callHistory.calls()).toHaveLength(4);
+    } finally {
+      // Cleanup -------------------------------------------------------------
+
+      mock.hardReset();
+    }
+  });
+
+  test('synchronizeResource(Namespace (threshold exceeded))', async () => {
+    try {
+      // Setup ---------------------------------------------------------------
+
+      mock.mockGlobal();
+
+      const storage = new S3Storage({
+        driver: new BunDriver(),
+        s3: MOCK_S3_STORAGE,
+        cache: ({ driver }) => new MemoryStorage({ driver }),
+        maxUnsyncedModifications: 1_000,
+      });
+
+      mock.headOnce(MOCK_S3_STORAGE.host, 200);
+
+      await storage.start();
+
+      // Create a Namespace.
+      const namespace = new Selector({
+        type: 'namespace',
+        id: crypto.randomUUID(),
+      });
+
+      mock.headOnce(`${MOCK_S3_STORAGE.host}/${namespace.path}/metadata.json`, 404);
+
+      mock.putOnce(`${MOCK_S3_STORAGE.host}/${namespace.path}/metadata.json`, 200);
+
+      await storage.create(namespace);
+
+      // Test ----------------------------------------------------------------
+
+      // Set the number of modifications to exceed the threshold.
+      storage.managed.set(namespace.key, {
+        modifications: {
+          pending: 1_001,
+          first: Date.now(),
+        },
+      });
+
+      mock.putOnce(`${MOCK_S3_STORAGE.host}/${namespace.path}/metadata.json`, 200);
+
+      // Assert that `synchronizeResource` resolves.
+      expect(await storage.synchronizeResource(namespace)).toBeUndefined();
+
+      // Assert that all expected requests were made.
+      expect(mock.callHistory.calls()).toHaveLength(4);
+    } finally {
+      // Cleanup -------------------------------------------------------------
+
+      mock.hardReset();
+    }
+  });
+
+  test('synchronizeResource(Namespace (interval reached))', async () => {
+    try {
+      // Setup ---------------------------------------------------------------
+
+      mock.mockGlobal();
+
+      const storage = new S3Storage({
+        driver: new BunDriver(),
+        s3: MOCK_S3_STORAGE,
+        cache: ({ driver }) => new MemoryStorage({ driver }),
+        maxUnsyncedDuration: 15 * 60 * 1000,
+      });
+
+      mock.headOnce(MOCK_S3_STORAGE.host, 200);
+
+      await storage.start();
+
+      // Create a Namespace.
+      const namespace = new Selector({
+        type: 'namespace',
+        id: crypto.randomUUID(),
+      });
+
+      mock.headOnce(`${MOCK_S3_STORAGE.host}/${namespace.path}/metadata.json`, 404);
+
+      mock.putOnce(`${MOCK_S3_STORAGE.host}/${namespace.path}/metadata.json`, 200);
+
+      await storage.create(namespace);
+
+      // Test ----------------------------------------------------------------
+
+      // Set the first modification to be before the interval threshold.
+      storage.managed.set(namespace.key, {
+        modifications: {
+          pending: 1,
+          first: Date.now() - 15 * 60 * 1000 - 1,
+        },
+      });
+
+      mock.putOnce(`${MOCK_S3_STORAGE.host}/${namespace.path}/metadata.json`, 200);
+
+      // Assert that `synchronizeResource` resolves.
+      expect(await storage.synchronizeResource(namespace)).toBeUndefined();
+
+      // Assert that all expected requests were made.
+      expect(mock.callHistory.calls()).toHaveLength(4);
+    } finally {
+      // Cleanup -------------------------------------------------------------
+
+      mock.hardReset();
+    }
+  });
+
+  test('synchronizeResource(Namespace, { force: true })', async () => {
+    try {
+      // Setup ---------------------------------------------------------------
+
+      mock.mockGlobal();
+
+      const storage = new S3Storage({
+        driver: new BunDriver(),
+        s3: MOCK_S3_STORAGE,
+        cache: ({ driver }) => new MemoryStorage({ driver }),
+      });
+
+      mock.headOnce(MOCK_S3_STORAGE.host, 200);
+
+      await storage.start();
+
+      // Create a Namespace.
+      const namespace = new Selector({
+        type: 'namespace',
+        id: crypto.randomUUID(),
+      });
+
+      mock.headOnce(`${MOCK_S3_STORAGE.host}/${namespace.path}/metadata.json`, 404);
+
+      mock.putOnce(`${MOCK_S3_STORAGE.host}/${namespace.path}/metadata.json`, 200);
+
+      await storage.create(namespace);
+
+      // Test ----------------------------------------------------------------
+
+      mock.putOnce(`${MOCK_S3_STORAGE.host}/${namespace.path}/metadata.json`, 200);
+
+      // Assert that `synchronizeResource` resolves.
+      expect(
+        await storage.synchronizeResource(namespace, { force: true }),
+      ).toBeUndefined();
+
+      // Assert that all expected requests were made.
+      expect(mock.callHistory.calls()).toHaveLength(4);
     } finally {
       // Cleanup -------------------------------------------------------------
 

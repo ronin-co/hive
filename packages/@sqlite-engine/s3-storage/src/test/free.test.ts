@@ -36,7 +36,7 @@ describe('S3Storage', () => {
 
       // Test ------------------------------------------------------------------
 
-      // Assert that `storage.free(selector)` resolves.
+      // Assert that `free` resolves.
       await storage.free(selector);
 
       // Assert that all expected requests were made.
@@ -82,64 +82,11 @@ describe('S3Storage', () => {
 
       // Test ------------------------------------------------------------------
 
-      // Assert that `storage.free(selector)` resolves.
-      await storage.free(selector);
-
-      // Assert that all expected requests were made.
-      expect(mock.callHistory.calls()).toHaveLength(4);
-    } finally {
-      // Cleanup --------------------------------------------------------------
-
-      mock.hardReset();
-    }
-  });
-
-  test('free(Database (cached, with modifications))', async () => {
-    try {
-      // Setup -----------------------------------------------------------------
-
-      mock.mockGlobal();
-
-      const storage = new S3Storage({
-        driver: new BunDriver(),
-        s3: MOCK_S3_STORAGE,
-        cache: ({ driver }) => new MemoryStorage({ driver }),
-      });
-
-      mock.headOnce(MOCK_S3_STORAGE.host, 200);
-
-      await storage.start();
-
-      const selector = new Selector({
-        type: 'database',
-        id: crypto.randomUUID(),
-      });
-
-      mock.headOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/db.sqlite`, 404);
-
       mock.putOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/db.sqlite`, 200);
 
       mock.putOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/metadata.json`, 200);
 
-      await storage.create(selector, {
-        contents: SQLITE_FIXTURE,
-        metadata: null,
-      });
-
-      // Test ------------------------------------------------------------------
-
-      // Modify the Resource.
-      await storage.query(selector, {
-        statements: ['CREATE TABLE samples (sample TEXT);'],
-        transaction: 'DEFERRED',
-        raw: false,
-      });
-
-      mock.putOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/db.sqlite`, 200);
-
-      mock.putOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/metadata.json`, 200);
-
-      // Assert that `storage.free(selector)` resolves.
+      // Assert that `free` resolves.
       await storage.free(selector);
 
       // Assert that all expected requests were made.
@@ -174,7 +121,120 @@ describe('S3Storage', () => {
 
       // Test ------------------------------------------------------------------
 
-      // Assert that `storage.free(selector)` resolves.
+      // Assert that `free` resolves.
+      await storage.free(selector);
+
+      // Assert that all expected requests were made.
+      expect(mock.callHistory.calls()).toHaveLength(1);
+    } finally {
+      // Cleanup --------------------------------------------------------------
+
+      mock.hardReset();
+    }
+  });
+
+  test('free(Namespace)', async () => {
+    try {
+      // Setup -----------------------------------------------------------------
+
+      mock.mockGlobal();
+
+      const storage = new S3Storage({
+        driver: new BunDriver(),
+        s3: MOCK_S3_STORAGE,
+        cache: ({ driver }) => new MemoryStorage({ driver }),
+      });
+
+      mock.headOnce(MOCK_S3_STORAGE.host, 200);
+
+      await storage.start();
+
+      const selector = new Selector({
+        type: 'namespace',
+        id: crypto.randomUUID(),
+      });
+
+      // Test ------------------------------------------------------------------
+
+      // Assert that `free` resolves.
+      await storage.free(selector);
+
+      // Assert that all expected requests were made.
+      expect(mock.callHistory.calls()).toHaveLength(1);
+    } finally {
+      // Cleanup --------------------------------------------------------------
+
+      mock.hardReset();
+    }
+  });
+
+  test('free(Namespace (cached))', async () => {
+    try {
+      // Setup -----------------------------------------------------------------
+
+      mock.mockGlobal();
+
+      const storage = new S3Storage({
+        driver: new BunDriver(),
+        s3: MOCK_S3_STORAGE,
+        cache: ({ driver }) => new MemoryStorage({ driver }),
+      });
+
+      mock.headOnce(MOCK_S3_STORAGE.host, 200);
+
+      await storage.start();
+
+      const selector = new Selector({
+        type: 'namespace',
+        id: crypto.randomUUID(),
+      });
+
+      mock.headOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/metadata.json`, 404);
+
+      mock.putOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/metadata.json`, 200);
+
+      await storage.create(selector);
+
+      // Test ------------------------------------------------------------------
+
+      mock.putOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/metadata.json`, 200);
+
+      // Assert that `free` resolves.
+      await storage.free(selector);
+
+      // Assert that all expected requests were made.
+      expect(mock.callHistory.calls()).toHaveLength(4);
+    } finally {
+      // Cleanup --------------------------------------------------------------
+
+      mock.hardReset();
+    }
+  });
+
+  test('free(Namespace (non-existent))', async () => {
+    try {
+      // Setup -----------------------------------------------------------------
+
+      mock.mockGlobal();
+
+      const storage = new S3Storage({
+        driver: new BunDriver(),
+        s3: MOCK_S3_STORAGE,
+        cache: ({ driver }) => new MemoryStorage({ driver }),
+      });
+
+      mock.headOnce(MOCK_S3_STORAGE.host, 200);
+
+      await storage.start();
+
+      const selector = new Selector({
+        type: 'namespace',
+        id: crypto.randomUUID(),
+      });
+
+      // Test ------------------------------------------------------------------
+
+      // Assert that `free` resolves.
       await storage.free(selector);
 
       // Assert that all expected requests were made.

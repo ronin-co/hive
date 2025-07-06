@@ -35,28 +35,45 @@ export class Namespace extends Selector<'namespace'> {
   }
 
   /**
-   * Get the metadata of the Namespace.
+   * Get the metadata stored for the Namespace.
    *
-   * @param opts Options for getting the metadata of the Namespace.
+   * @param opts Options for getting the metadata stored for the Namespace.
    *
-   * @returns Promise resolving with the metadata of the Namespace.
+   * @returns Promise resolving with the metadata stored for the Namespace.
+   *
+   * @throws `ResourceNotFoundError` if the Namespace was not found.
    */
   public readonly getMetadata = (opts?: {
+    /**
+     * Trace to associate the operation with.
+     *
+     * @default `null`
+     */
     trace?: Trace | null | undefined;
   }): Promise<NamespaceMetadata> =>
     this.storage.getMetadata(this, { trace: opts?.trace });
 
   /**
-   * Set the metadata of the Namespace.
+   * Update the metadata stored for the Namespace.
    *
-   * @param metadata Metadata to set.
-   * @param opts Options for setting the metadata of the Namespace.
+   * @param metadata Metadata to store.
+   * @param opts Options for storing the metadata of the Namespace.
    *
-   * @returns Promise resolving when the metadata of the Namespace has been set.
+   * @returns Promise resolving when the metadata of the Namespace has
+   * been stored.
+   *
+   * @throws `ResourceNotFoundError` if the Namespace was not found.
    */
   public readonly setMetadata = (
-    metadata: Partial<NamespaceMetadata>,
-    opts?: { trace?: Trace | null | undefined },
+    metadata: NamespaceMetadata,
+    opts?: {
+      /**
+       * Trace to associate the operation with.
+       *
+       * @default `null`
+       */
+      trace?: Trace | null | undefined;
+    },
   ): Promise<NamespaceMetadata> =>
     this.storage.setMetadata(this as Selector<'namespace'>, metadata, {
       trace: opts?.trace,

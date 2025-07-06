@@ -41,8 +41,8 @@ describe('S3Storage', () => {
         body: SQLITE_FIXTURE,
       });
 
-      // Assert that `storage.getContents(selector)` returns the expected contents.
-      expect(byteStreamToBinary(await storage.getContents(selector))).resolves.toEqual(
+      // Assert that `getContents` returns the expected contents.
+      expect(await byteStreamToBinary(await storage.getContents(selector))).toEqual(
         SQLITE_FIXTURE,
       );
 
@@ -93,8 +93,8 @@ describe('S3Storage', () => {
         body: SQLITE_FIXTURE,
       });
 
-      // Assert that `storage.getContents(selector)` returns the expected contents.
-      expect(byteStreamToBinary(await storage.getContents(selector))).resolves.toEqual(
+      // Assert that `getContents` returns the expected contents.
+      expect(await byteStreamToBinary(await storage.getContents(selector))).toEqual(
         SQLITE_FIXTURE,
       );
 
@@ -132,7 +132,7 @@ describe('S3Storage', () => {
 
       mock.getOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/db.sqlite`, 404);
 
-      // Assert that `storage.getContents(selector)` rejects with a `ResourceNotFoundError`.
+      // Assert that `getContents` rejects with a `ResourceNotFoundError`.
       expect(storage.getContents(selector)).rejects.toThrow(ResourceNotFoundError);
 
       // Assert that all expected requests were made.

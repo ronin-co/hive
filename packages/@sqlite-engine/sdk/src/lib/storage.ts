@@ -3,23 +3,12 @@ import type { DatabaseMetadata } from '@/lib/database';
 import type { NamespaceMetadata } from '@/lib/namespace';
 import type { Trace } from '@/lib/operation';
 import type { Query, Row, StatementResult } from '@/lib/query';
-import type { InstanceFor, Selector } from '@/lib/selector';
-
-export type DatabaseFilter = {
-  type: 'database';
-};
-
-export type SnapshotFilter = {
-  type: 'snapshot';
-  database: { id: string };
-};
-
-export type BranchFilter = {
-  type: 'branch';
-  database: { id: string };
-};
-
-export type ResourceFilter = DatabaseFilter | SnapshotFilter | BranchFilter;
+import type {
+  InstanceFor,
+  MetadataFor,
+  ReturnedMetadataFor,
+  Selector,
+} from '@/lib/selector';
 
 /**
  * `Storage` instances are responsible for managing the persistence of
@@ -44,7 +33,22 @@ export abstract class Storage {
    *
    * @emits `StorageStartEvent` when the `Storage` instance has started.
    */
-  public abstract start(opts?: { trace?: Trace | null | undefined }): Promise<this>;
+  public abstract start(opts?: {
+    /**
+     * Trace to associate the operation with.
+     *
+     * @default `null`
+     */
+    trace?: Trace | null | undefined;
+
+    /**
+     * Whether to emit a `StorageStartEvent` when the `Storage` instance
+     * has started.
+     *
+     * @default `true`
+     */
+    emit?: boolean | null | undefined;
+  }): Promise<this>;
 
   /**
    * Stop the `Storage` instance.
@@ -57,7 +61,22 @@ export abstract class Storage {
    *
    * @emits `StorageStopEvent` when the `Storage` instance has stopped.
    */
-  public abstract stop(opts?: { trace?: Trace | null | undefined }): Promise<this>;
+  public abstract stop(opts?: {
+    /**
+     * Trace to associate the operation with.
+     *
+     * @default `null`
+     */
+    trace?: Trace | null | undefined;
+
+    /**
+     * Whether to emit a `StorageStopEvent` when the `Storage` instance
+     * has stopped.
+     *
+     * @default `true`
+     */
+    emit?: boolean | null | undefined;
+  }): Promise<this>;
 
   /**
    * Create a new `Resource` with the provided contents.
@@ -101,13 +120,50 @@ export abstract class Storage {
   public abstract create<const S extends Selector>(
     selector: S,
     opts?: {
+      /**
+       * Trace to associate the operation with.
+       *
+       * @default `null`
+       */
       trace?: Trace | null | undefined;
+
+      /**
+       * Whether to emit a `StorageCreateEvent` when the Resource has been
+       * created.
+       *
+       * @default `true`
+       */
+      emit?: boolean | null | undefined;
+
+      /**
+       * Whether to check if the parent Resource exists before creating the
+       * contents of the Resource.
+       *
+       * @default `true`
+       */
+      checkParent?: boolean | null | undefined;
     } & (S['type'] extends 'namespace'
       ? {
+          /**
+           * Metadata to set for the Namespace.
+           *
+           * @default `null`
+           */
           metadata?: NamespaceMetadata | null | undefined;
         }
       : {
+          /**
+           * Metadata to set for the Database.
+           *
+           * @default `null`
+           */
           metadata?: Omit<DatabaseMetadata, 'size'> | null | undefined;
+
+          /**
+           * Contents to set for the Database.
+           *
+           * @default `null`
+           */
           contents?:
             | ByteStream
             | Uint8Array
@@ -144,8 +200,27 @@ export abstract class Storage {
    * @emits `StorageListEvent` when Resources have been listed.
    */
   public abstract list(opts?: {
+    /**
+     * Selector of the parent Resource to list all child Resources of.
+     *
+     * @default `null`
+     */
     parent?: Selector<'namespace' | 'database'> | null | undefined;
+
+    /**
+     * Trace to associate the operation with.
+     *
+     * @default `null`
+     */
     trace?: Trace | null | undefined;
+
+    /**
+     * Whether to emit a `StorageListEvent` when the Resources have been
+     * listed.
+     *
+     * @default `true`
+     */
+    emit?: boolean | null | undefined;
   }): Promise<Array<Selector>>;
 
   /**
@@ -162,7 +237,20 @@ export abstract class Storage {
   public abstract has(
     selector: Selector,
     opts?: {
+      /**
+       * Trace to associate the operation with.
+       *
+       * @default `null`
+       */
       trace?: Trace | null | undefined;
+
+      /**
+       * Whether to emit a `StorageHasEvent` when the Resource has been
+       * checked.
+       *
+       * @default `true`
+       */
+      emit?: boolean | null | undefined;
     },
   ): Promise<boolean>;
 
@@ -181,7 +269,20 @@ export abstract class Storage {
   public abstract get<const S extends Selector>(
     selector: S,
     opts?: {
+      /**
+       * Trace to associate the operation with.
+       *
+       * @default `null`
+       */
       trace?: Trace | null | undefined;
+
+      /**
+       * Whether to emit a `StorageGetEvent` when the Resource has been
+       * retrieved.
+       *
+       * @default `true`
+       */
+      emit?: boolean | null | undefined;
     },
   ): Promise<InstanceFor<S>>;
 
@@ -201,9 +302,22 @@ export abstract class Storage {
   public abstract getMetadata<const S extends Selector>(
     selector: S,
     opts?: {
+      /**
+       * Trace to associate the operation with.
+       *
+       * @default `null`
+       */
       trace?: Trace | null | undefined;
+
+      /**
+       * Whether to emit a `StorageGetMetadataEvent` when the metadata of the
+       * Resource has been retrieved.
+       *
+       * @default `true`
+       */
+      emit?: boolean | null | undefined;
     },
-  ): Promise<S['type'] extends 'namespace' ? NamespaceMetadata : DatabaseMetadata>;
+  ): Promise<ReturnedMetadataFor<S>>;
 
   /**
    * Set the metadata of a specific Resource.
@@ -221,13 +335,24 @@ export abstract class Storage {
    */
   public abstract setMetadata<const S extends Selector>(
     selector: S,
-    metadata: Partial<
-      S['type'] extends 'namespace' ? NamespaceMetadata : Omit<DatabaseMetadata, 'size'>
-    >,
+    metadata: MetadataFor<S>,
     opts?: {
+      /**
+       * Trace to associate the operation with.
+       *
+       * @default `null`
+       */
       trace?: Trace | null | undefined;
+
+      /**
+       * Whether to emit a `StorageSetMetadataEvent` when the metadata of the
+       * Resource has been set.
+       *
+       * @default `true`
+       */
+      emit?: boolean | null | undefined;
     },
-  ): Promise<S['type'] extends 'namespace' ? NamespaceMetadata : DatabaseMetadata>;
+  ): Promise<ReturnedMetadataFor<S>>;
 
   /**
    * Get the size of a specific Resource in bytes.
@@ -245,7 +370,20 @@ export abstract class Storage {
   public abstract getSize(
     selector: Selector<'database' | 'snapshot' | 'branch'>,
     opts?: {
+      /**
+       * Trace to associate the operation with.
+       *
+       * @default `null`
+       */
       trace?: Trace | null | undefined;
+
+      /**
+       * Whether to emit a `StorageGetSizeEvent` when the size of the Resource
+       * has been retrieved.
+       *
+       * @default `true`
+       */
+      emit?: boolean | null | undefined;
     },
   ): Promise<number>;
 
@@ -265,7 +403,20 @@ export abstract class Storage {
   public abstract getContents(
     selector: Selector<'database' | 'snapshot' | 'branch'>,
     opts?: {
+      /**
+       * Trace to associate the operation with.
+       *
+       * @default `null`
+       */
       trace?: Trace | null | undefined;
+
+      /**
+       * Whether to emit a `StorageGetContentsEvent` when the contents of the
+       * Resource have been retrieved.
+       *
+       * @default `true`
+       */
+      emit?: boolean | null | undefined;
     },
   ): Promise<ByteStream>;
 
@@ -313,7 +464,20 @@ export abstract class Storage {
     selector: Selector<'database' | 'snapshot' | 'branch'>,
     contents: ByteStream | Uint8Array | Selector<'database' | 'snapshot' | 'branch'>,
     opts?: {
+      /**
+       * Trace to associate the operation with.
+       *
+       * @default `null`
+       */
       trace?: Trace | null | undefined;
+
+      /**
+       * Whether to emit a `StorageSetContentsEvent` when the contents of
+       * the Resource have been set.
+       *
+       * @default `true`
+       */
+      emit?: boolean | null | undefined;
     },
   ): Promise<void>;
 
@@ -334,7 +498,20 @@ export abstract class Storage {
   public abstract free(
     selector: Selector,
     opts?: {
+      /**
+       * Trace to associate the operation with.
+       *
+       * @default `null`
+       */
       trace?: Trace | null | undefined;
+
+      /**
+       * Whether to emit a `StorageFreeEvent` when the Resource has been
+       * freed.
+       *
+       * @default `true`
+       */
+      emit?: boolean | null | undefined;
     },
   ): Promise<void>;
 
@@ -353,7 +530,20 @@ export abstract class Storage {
   public abstract delete(
     selector: Selector,
     opts?: {
+      /**
+       * Trace to associate the operation with.
+       *
+       * @default `null`
+       */
       trace?: Trace | null | undefined;
+
+      /**
+       * Whether to emit a `StorageDeleteEvent` when the Resource has been
+       * deleted.
+       *
+       * @default `true`
+       */
+      emit?: boolean | null | undefined;
     },
   ): Promise<void>;
 
@@ -376,7 +566,20 @@ export abstract class Storage {
     selector: Selector<'database' | 'snapshot' | 'branch'>,
     query: Query,
     opts?: {
+      /**
+       * Trace to associate the operation with.
+       *
+       * @default `null`
+       */
       trace?: Trace | null | undefined;
+
+      /**
+       * Whether to emit a `ResourceQueryEvent` when the Resource has been
+       * queried.
+       *
+       * @default `true`
+       */
+      emit?: boolean | null | undefined;
     },
   ): Promise<StatementResult<T>>;
 }

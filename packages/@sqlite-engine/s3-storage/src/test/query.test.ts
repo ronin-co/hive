@@ -44,17 +44,17 @@ describe('S3Storage', () => {
         body: JSON.stringify({}),
       });
 
-      // Assert that querying the Resource returns the expected results.
+      // Assert `query` resolves with the expected results.
       expect(
-        storage.query<[{ 1: number }]>(selector, {
+        await storage.query<[{ 1: number }]>(selector, {
           statements: ['SELECT 1'],
           transaction: 'DEFERRED',
           raw: false,
         }),
-      ).resolves.toEqual([{ statement: 'SELECT 1', rows: [{ 1: 1 }] }]);
+      ).toEqual([{ statement: 'SELECT 1', rows: [{ 1: 1 }] }]);
 
       // Assert that no modification was recorded.
-      expect(storage.modifications.has(selector.key)).toBe(false);
+      expect(storage.managed.get(selector.key)!.modifications.pending).toBe(0);
 
       // Assert that all expected requests were made.
       expect(mock.callHistory.calls()).toHaveLength(3);
@@ -103,19 +103,17 @@ describe('S3Storage', () => {
 
       // Test ------------------------------------------------------------------
 
-      // Assert that querying the Resource returns the expected results.
+      // Assert `query` resolves with the expected results.
       expect(
-        storage.query<[{ 1: number }]>(selector, {
+        await storage.query<[{ 1: number }]>(selector, {
           statements: ['CREATE TABLE samples (sample TEXT);'],
           transaction: 'DEFERRED',
           raw: false,
         }),
-      ).resolves.toEqual([
-        { statement: 'CREATE TABLE samples (sample TEXT);', rows: [] },
-      ]);
+      ).toEqual([{ statement: 'CREATE TABLE samples (sample TEXT);', rows: [] }]);
 
       // Assert that the modification was recorded.
-      expect(storage.modifications.has(selector.key)).toBe(true);
+      expect(storage.managed.get(selector.key)!.modifications.pending).toBe(1);
 
       // Assert that all expected requests were made.
       expect(mock.callHistory.calls()).toHaveLength(4);
@@ -164,17 +162,17 @@ describe('S3Storage', () => {
 
       // Test ------------------------------------------------------------------
 
-      // Assert that querying the Resource returns the expected results.
+      // Assert `query` resolves with the expected results.
       expect(
-        storage.query<[{ 1: number }]>(selector, {
+        await storage.query<[{ 1: number }]>(selector, {
           statements: ['SELECT 1'],
           transaction: 'DEFERRED',
           raw: false,
         }),
-      ).resolves.toEqual([{ statement: 'SELECT 1', rows: [{ 1: 1 }] }]);
+      ).toEqual([{ statement: 'SELECT 1', rows: [{ 1: 1 }] }]);
 
       // Assert that no modification was recorded.
-      expect(storage.modifications.has(selector.key)).toBe(false);
+      expect(storage.managed.get(selector.key)!.modifications.pending).toBe(0);
 
       // Assert that all expected requests were made.
       expect(mock.callHistory.calls()).toHaveLength(4);
@@ -223,19 +221,17 @@ describe('S3Storage', () => {
 
       // Test ------------------------------------------------------------------
 
-      // Assert that querying the Resource returns the expected results.
+      // Assert `query` resolves with the expected results.
       expect(
-        storage.query<[{ 1: number }]>(selector, {
+        await storage.query<[{ 1: number }]>(selector, {
           statements: ['CREATE TABLE samples (sample TEXT);'],
           transaction: 'DEFERRED',
           raw: false,
         }),
-      ).resolves.toEqual([
-        { statement: 'CREATE TABLE samples (sample TEXT);', rows: [] },
-      ]);
+      ).toEqual([{ statement: 'CREATE TABLE samples (sample TEXT);', rows: [] }]);
 
       // Assert that the modification was recorded.
-      expect(storage.modifications.has(selector.key)).toBe(true);
+      expect(storage.managed.get(selector.key)!.modifications.pending).toBe(1);
 
       // Assert that all expected requests were made.
       expect(mock.callHistory.calls()).toHaveLength(4);
@@ -246,7 +242,7 @@ describe('S3Storage', () => {
     }
   });
 
-  test('query(Database (non-existing), Query)', async () => {
+  test('query(Database (non-existing), Query (read))', async () => {
     try {
       // Setup -----------------------------------------------------------------
 
@@ -271,10 +267,52 @@ describe('S3Storage', () => {
 
       mock.getOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/db.sqlite`, 404);
 
-      // Assert that querying the Resource rejects with a `ResourceNotFoundError`.
+      // Assert `query` rejects with a `ResourceNotFoundError`.
       expect(
         storage.query<[{ 1: number }]>(selector, {
           statements: ['SELECT 1'],
+          transaction: 'DEFERRED',
+          raw: false,
+        }),
+      ).rejects.toThrow(ResourceNotFoundError);
+    } finally {
+      // Cleanup ---------------------------------------------------------------
+
+      mock.hardReset();
+    }
+  });
+
+  test('query(Database (non-existing), Query (write))', async () => {
+    try {
+      // Setup -----------------------------------------------------------------
+
+      mock.mockGlobal();
+
+      const storage = new S3Storage({
+        driver: new BunDriver(),
+        s3: MOCK_S3_STORAGE,
+        cache: ({ driver }) => new MemoryStorage({ driver }),
+      });
+
+      mock.headOnce(MOCK_S3_STORAGE.host, 200);
+
+      await storage.start();
+
+      const selector = new Selector({
+        type: 'database',
+        id: crypto.randomUUID(),
+      });
+
+      // Test ------------------------------------------------------------------
+
+      mock.getOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/db.sqlite`, 404);
+
+      mock.getOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/metadata.json`, 404);
+
+      // Assert `query` rejects with a `ResourceNotFoundError`.
+      expect(
+        storage.query<[{ 1: number }]>(selector, {
+          statements: ['CREATE TABLE samples (sample TEXT);'],
           transaction: 'DEFERRED',
           raw: false,
         }),

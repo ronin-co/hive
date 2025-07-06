@@ -13,7 +13,7 @@ const MOCK_S3_STORAGE = {
 };
 
 describe('S3Storage', () => {
-  test('start()', () => {
+  test('start()', async () => {
     try {
       // Setup -----------------------------------------------------------------
 
@@ -29,8 +29,8 @@ describe('S3Storage', () => {
 
       mock.headOnce(MOCK_S3_STORAGE.host, 200);
 
-      // Assert `.start` resolves the `S3Storage` instance.
-      expect(storage.start()).resolves.toBe(storage);
+      // Assert `start` resolves the `S3Storage` instance.
+      expect(await storage.start()).toBe(storage);
 
       // Assert that all expected requests were made.
       expect(mock.callHistory.calls()).toHaveLength(1);
@@ -61,8 +61,8 @@ describe('S3Storage', () => {
 
       mock.headOnce(MOCK_S3_STORAGE.host, 200);
 
-      // Assert `.start` resolves the `S3Storage` instance.
-      expect(storage.start()).resolves.toBe(storage);
+      // Assert `start` resolves the `S3Storage` instance.
+      expect(await storage.start()).toBe(storage);
 
       // Assert that all expected requests were made.
       expect(mock.callHistory.calls()).toHaveLength(2);
@@ -89,7 +89,7 @@ describe('S3Storage', () => {
 
       mock.headOnce(MOCK_S3_STORAGE.host, 403);
 
-      // Assert `.start` rejects with a `BucketNotAccessibleError`.
+      // Assert `start` rejects with a `BucketNotAccessibleError`.
       expect(storage.start()).rejects.toThrow(BucketNotAccessibleError);
 
       // Assert that all expected requests were made.

@@ -19,20 +19,20 @@ describe('S3Storage', () => {
 
       mock.mockGlobal();
 
+      mock.headOnce(MOCK_S3_STORAGE.host, 200);
+
       const storage = new S3Storage({
         driver: new BunDriver(),
         s3: MOCK_S3_STORAGE,
         cache: ({ driver }) => new MemoryStorage({ driver }),
       });
 
-      mock.headOnce(MOCK_S3_STORAGE.host, 200);
-
       await storage.start();
 
       // Test ------------------------------------------------------------------
 
-      // Assert `.stop` resolves the `S3Storage` instance.
-      expect(storage.stop()).resolves.toBe(storage);
+      // Assert `stop` resolves the `S3Storage` instance.
+      expect(await storage.stop()).toBe(storage);
 
       // Assert that all expected requests were made.
       expect(mock.callHistory.calls()).toHaveLength(1);
@@ -63,8 +63,8 @@ describe('S3Storage', () => {
 
       // Test ------------------------------------------------------------------
 
-      // Assert `.stop` resolves the `S3Storage` instance.
-      expect(storage.stop()).resolves.toBe(storage);
+      // Assert `stop` resolves the `S3Storage` instance.
+      expect(await storage.stop()).toBe(storage);
 
       // Assert that all expected requests were made.
       expect(mock.callHistory.calls()).toHaveLength(1);
@@ -119,8 +119,8 @@ describe('S3Storage', () => {
 
       mock.putOnce(`${MOCK_S3_STORAGE.host}/${resource.path}/metadata.json`, 200);
 
-      // Assert `.stop` resolves the `S3Storage` instance.
-      expect(storage.stop()).resolves.toBe(storage);
+      // Assert `stop` resolves the `S3Storage` instance.
+      expect(await storage.stop()).toBe(storage);
 
       // Assert that all expected requests were made.
       expect(mock.callHistory.calls()).toHaveLength(6);

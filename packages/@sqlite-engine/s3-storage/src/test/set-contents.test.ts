@@ -41,8 +41,10 @@ describe('S3Storage', () => {
 
       mock.putOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/db.sqlite`, 200);
 
-      // Assert that `setContents()` resolves.
-      await storage.setContents(selector, binaryToByteStream(SQLITE_FIXTURE));
+      // Assert that `setContents` resolves.
+      expect(
+        await storage.setContents(selector, binaryToByteStream(SQLITE_FIXTURE)),
+      ).toBeUndefined();
 
       // Assert that the binary contents were uploaded.
       expect(
@@ -85,8 +87,8 @@ describe('S3Storage', () => {
 
       mock.putOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/db.sqlite`, 200);
 
-      // Assert that `setContents()` resolves.
-      await storage.setContents(selector, SQLITE_FIXTURE);
+      // Assert that `setContents` resolves.
+      expect(await storage.setContents(selector, SQLITE_FIXTURE)).toBeUndefined();
 
       // Assert that the binary contents were uploaded.
       expect(
@@ -134,8 +136,8 @@ describe('S3Storage', () => {
 
       mock.putOnce(`${MOCK_S3_STORAGE.host}/${resource.path}/db.sqlite`, 200);
 
-      // Assert that `setContents()` resolves.
-      await storage.setContents(resource, source);
+      // Assert that `setContents` resolves.
+      expect(await storage.setContents(resource, source)).toBeUndefined();
 
       // Assert that a copy request was made.
       expect(
@@ -194,8 +196,8 @@ describe('S3Storage', () => {
 
       mock.putOnce(`${MOCK_S3_STORAGE.host}/${resource.path}/db.sqlite`, 200);
 
-      // Assert that `setContents()` resolves.
-      await storage.setContents(resource, source);
+      // Assert that `setContents` resolves.
+      expect(await storage.setContents(resource, source)).toBeUndefined();
 
       // Assert that the binary contents were uploaded.
       expect(
@@ -243,7 +245,7 @@ describe('S3Storage', () => {
 
       mock.putOnce(`${MOCK_S3_STORAGE.host}/${resource.path}/db.sqlite`, 404);
 
-      // Assert that `setContents()` rejects with a `ResourceNotFoundError`.
+      // Assert that `setContents` rejects with a `ResourceNotFoundError`.
       expect(storage.setContents(resource, source)).rejects.toThrow(
         ResourceNotFoundError,
       );
@@ -295,8 +297,10 @@ describe('S3Storage', () => {
 
       mock.putOnce(`${MOCK_S3_STORAGE.host}/${resource.path}/db.sqlite`, 200);
 
-      // Assert that `setContents()` resolves.
-      await storage.setContents(resource, binaryToByteStream(SQLITE_FIXTURE));
+      // Assert that `setContents` resolves.
+      expect(
+        await storage.setContents(resource, binaryToByteStream(SQLITE_FIXTURE)),
+      ).toBeUndefined();
 
       // Assert that the binary contents were uploaded.
       expect(
@@ -350,8 +354,8 @@ describe('S3Storage', () => {
 
       mock.putOnce(`${MOCK_S3_STORAGE.host}/${resource.path}/db.sqlite`, 200);
 
-      // Assert that `setContents()` resolves.
-      await storage.setContents(resource, SQLITE_FIXTURE);
+      // Assert that `setContents` resolves.
+      expect(await storage.setContents(resource, SQLITE_FIXTURE)).toBeUndefined();
 
       // Assert that the binary contents were uploaded.
       expect(
@@ -410,8 +414,8 @@ describe('S3Storage', () => {
 
       mock.putOnce(`${MOCK_S3_STORAGE.host}/${resource.path}/db.sqlite`, 200);
 
-      // Assert that `setContents()` resolves.
-      await storage.setContents(resource, source);
+      // Assert that `setContents` resolves.
+      expect(await storage.setContents(resource, source)).toBeUndefined();
 
       // Assert that a copy request was made.
       expect(
@@ -481,8 +485,8 @@ describe('S3Storage', () => {
 
       mock.putOnce(`${MOCK_S3_STORAGE.host}/${resource.path}/db.sqlite`, 200);
 
-      // Assert that `setContents()` resolves.
-      await storage.setContents(resource, source);
+      // Assert that `setContents` resolves.
+      expect(await storage.setContents(resource, source)).toBeUndefined();
 
       // Assert that the binary contents were uploaded.
       expect(
@@ -541,7 +545,7 @@ describe('S3Storage', () => {
 
       mock.putOnce(`${MOCK_S3_STORAGE.host}/${resource.path}/db.sqlite`, 404);
 
-      // Assert that `setContents()` rejects with a `ResourceNotFoundError`.
+      // Assert that `setContents` rejects with a `ResourceNotFoundError`.
       expect(storage.setContents(resource, source)).rejects.toThrow(
         ResourceNotFoundError,
       );
@@ -580,7 +584,7 @@ describe('S3Storage', () => {
 
       mock.headOnce(`${MOCK_S3_STORAGE.host}/${resource.path}/db.sqlite`, 404);
 
-      // Assert that `setContents()` rejects with a `ResourceNotFoundError`.
+      // Assert that `setContents` rejects with a `ResourceNotFoundError`.
       expect(
         storage.setContents(resource, binaryToByteStream(SQLITE_FIXTURE)),
       ).rejects.toThrow(ResourceNotFoundError);
@@ -619,7 +623,7 @@ describe('S3Storage', () => {
 
       mock.headOnce(`${MOCK_S3_STORAGE.host}/${resource.path}/db.sqlite`, 404);
 
-      // Assert that `setContents()` rejects with a `ResourceNotFoundError`.
+      // Assert that `setContents` rejects with a `ResourceNotFoundError`.
       expect(storage.setContents(resource, SQLITE_FIXTURE)).rejects.toThrow(
         ResourceNotFoundError,
       );
@@ -663,7 +667,7 @@ describe('S3Storage', () => {
 
       mock.headOnce(`${MOCK_S3_STORAGE.host}/${resource.path}/db.sqlite`, 404);
 
-      // Assert that `setContents()` rejects with a `ResourceNotFoundError`.
+      // Assert that `setContents` rejects with a `ResourceNotFoundError`.
       expect(storage.setContents(resource, source)).rejects.toThrow(
         ResourceNotFoundError,
       );
@@ -762,7 +766,7 @@ describe('S3Storage', () => {
 
       mock.headOnce(`${MOCK_S3_STORAGE.host}/${resource.path}/db.sqlite`, 404);
 
-      // Assert that `setContents()` rejects with a `ResourceNotFoundError`.
+      // Assert that `setContents` rejects with a `ResourceNotFoundError`.
       expect(storage.setContents(resource, source)).rejects.toThrow(
         ResourceNotFoundError,
       );

@@ -1,7 +1,7 @@
 import {
-  type DatabaseMetadata,
-  type NamespaceMetadata,
+  type MetadataFor,
   RequestError,
+  type ReturnedMetadataFor,
 } from '@sqlite-engine/sdk';
 import { endTime, startTime } from 'hono/timing';
 import { z } from 'zod';
@@ -33,7 +33,7 @@ export const GetResourceMetadata = factory.createHandlers(
       resource: {
         key: string;
       };
-      metadata: DatabaseMetadata | NamespaceMetadata;
+      metadata: ReturnedMetadataFor<typeof selector>;
     }> = {
       data: {
         resource: {
@@ -66,7 +66,7 @@ export const SetResourceMetadata = factory.createHandlers(
 
     const contentType = (c.req.header('content-type') ?? '').toLowerCase();
 
-    let body: { metadata: Omit<DatabaseMetadata, 'size'> | NamespaceMetadata };
+    let body: { metadata: MetadataFor<typeof selector> };
 
     if (contentType.includes('application/json')) {
       body = z
@@ -74,7 +74,7 @@ export const SetResourceMetadata = factory.createHandlers(
           metadata: z.string().transform((val) => JSON.parse(val)),
         })
         .parse(await c.req.json()) as {
-        metadata: Omit<DatabaseMetadata, 'size'> | NamespaceMetadata;
+        metadata: MetadataFor<typeof selector>;
       };
     } else if (contentType.includes('multipart/form-data')) {
       const form = await c.req.formData();
@@ -85,7 +85,7 @@ export const SetResourceMetadata = factory.createHandlers(
           metadata: z.string().transform((val) => JSON.parse(val)),
         })
         .parse(parsed) as {
-        metadata: Omit<DatabaseMetadata, 'size'> | NamespaceMetadata;
+        metadata: MetadataFor<typeof selector>;
       };
     } else {
       throw new RequestError(
@@ -105,7 +105,7 @@ export const SetResourceMetadata = factory.createHandlers(
       resource: {
         key: string;
       };
-      metadata: DatabaseMetadata | NamespaceMetadata;
+      metadata: ReturnedMetadataFor<typeof selector>;
     }> = {
       data: {
         resource: {

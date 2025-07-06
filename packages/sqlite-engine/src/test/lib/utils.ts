@@ -1,8 +1,10 @@
 import {
   type DatabaseMetadata,
   type InstanceFor,
+  type MetadataFor,
   type NamespaceMetadata,
   type Query,
+  type ReturnedMetadataFor,
   type Row,
   type Selector,
   type StatementResult,
@@ -122,7 +124,7 @@ export class MockStorage extends Storage {
   public override getMetadata<const S extends Selector>(
     resource: S,
     opts?: { trace?: Trace | null | undefined },
-  ): Promise<S['type'] extends 'namespace' ? NamespaceMetadata : DatabaseMetadata> {
+  ): Promise<ReturnedMetadataFor<S>> {
     this.invocations.getMetadata.push([resource, opts]);
 
     return this.storage.getMetadata(resource, opts);
@@ -130,11 +132,9 @@ export class MockStorage extends Storage {
 
   public override setMetadata<const S extends Selector>(
     resource: S,
-    metadata: Partial<
-      S['type'] extends 'namespace' ? NamespaceMetadata : DatabaseMetadata
-    >,
+    metadata: MetadataFor<S>,
     opts?: { trace?: Trace | null | undefined },
-  ): Promise<S['type'] extends 'namespace' ? NamespaceMetadata : DatabaseMetadata> {
+  ): Promise<ReturnedMetadataFor<S>> {
     this.invocations.setMetadata.push([resource, metadata, opts]);
 
     return this.storage.setMetadata(resource, metadata, opts);

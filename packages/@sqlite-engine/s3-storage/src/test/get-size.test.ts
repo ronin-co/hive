@@ -43,7 +43,7 @@ describe('S3Storage', () => {
         },
       });
 
-      // Assert that `storage.getSize(selector)` returns the expected size.
+      // Assert that `getSize` returns the expected size.
       expect(await storage.getSize(selector)).toEqual(SQLITE_FIXTURE.length);
 
       // Assert that all expected requests were made.
@@ -89,7 +89,7 @@ describe('S3Storage', () => {
         metadata: null,
       });
 
-      // Assert that `storage.getSize(selector)` returns the expected size.
+      // Assert that `getSize` returns the expected size.
       expect(await storage.getSize(selector)).toEqual(SQLITE_FIXTURE.length);
 
       // Assert that all expected requests were made.
@@ -126,7 +126,7 @@ describe('S3Storage', () => {
 
       mock.headOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/db.sqlite`, 404);
 
-      // Assert that `storage.getSize(selector)` rejects with a `ResourceNotFoundError`.
+      // Assert that `getSize` rejects with a `ResourceNotFoundError`.
       expect(storage.getSize(selector)).rejects.toThrow(ResourceNotFoundError);
 
       // Assert that all expected requests were made.

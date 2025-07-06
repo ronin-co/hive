@@ -51,13 +51,20 @@ export class Database<
   }
 
   /**
-   * Get the metadata of the Database.
+   * Get the metadata stored for the Database.
    *
-   * @param opts Options for getting the metadata of the Database.
+   * @param opts Options for getting the metadata stored for the Database.
    *
-   * @returns Promise resolving with the metadata of the Database.
+   * @returns Promise resolving with the metadata stored for the Database.
+   *
+   * @throws `ResourceNotFoundError` if the Database was not found.
    */
   public readonly getMetadata = (opts?: {
+    /**
+     * Trace to associate the operation with.
+     *
+     * @default `null`
+     */
     trace?: Trace | null | undefined;
   }): Promise<DatabaseMetadata> =>
     this.storage.getMetadata(this as Selector<'database'>, {
@@ -65,16 +72,24 @@ export class Database<
     });
 
   /**
-   * Set the metadata of the Database.
+   * Update the metadata stored for the Database.
    *
-   * @param metadata Metadata to set.
-   * @param opts Options for setting the metadata of the Database.
+   * @param metadata Metadata to store.
+   * @param opts Options for storing the metadata of the Database.
    *
-   * @returns Promise resolving when the metadata of the Database has been set.
+   * @returns Promise resolving when the metadata of the Database has
+   * been stored.
+   *
+   * @throws `ResourceNotFoundError` if the Database was not found.
    */
   public readonly setMetadata = (
-    metadata: Partial<DatabaseMetadata>,
+    metadata: Omit<DatabaseMetadata, 'size'>,
     opts?: {
+      /**
+       * Trace to associate the operation with.
+       *
+       * @default `null`
+       */
       trace?: Trace | null | undefined;
     },
   ): Promise<DatabaseMetadata> =>
@@ -82,14 +97,53 @@ export class Database<
       trace: opts?.trace,
     });
 
+  /**
+   * Get the size of the Database.
+   *
+   * @param opts Options for getting the size of the Database.
+   *
+   * @returns Promise resolving with the size of the Database.
+   *
+   * @throws `ResourceNotFoundError` if the Database was not found.
+   */
   public readonly getSize = (opts?: {
+    /**
+     * Trace to associate the operation with.
+     *
+     * @default `null`
+     */
     trace?: Trace | null | undefined;
   }): Promise<number> => this.storage.getSize(this, { trace: opts?.trace });
 
+  /**
+   * Get the contents of the Database.
+   *
+   * @param opts Options for getting the contents of the Database.
+   *
+   * @returns Promise resolving with the contents of the Database.
+   *
+   * @throws `ResourceNotFoundError` if the Database was not found.
+   */
   public readonly getContents = (opts?: {
+    /**
+     * Trace to associate the operation with.
+     *
+     * @default `null`
+     */
     trace?: Trace | null | undefined;
   }): Promise<ByteStream> => this.storage.getContents(this, { trace: opts?.trace });
 
+  /**
+   * Update the contents of the Database.
+   *
+   * @param contents Contents to store.
+   * @param opts Options for storing the contents of the Database.
+   *
+   * @returns Promise resolving when the contents of the Database have been
+   * stored.
+   *
+   * @throws `ResourceNotFoundError` if the Database was not found.
+   */
   public readonly setContents = async (
     contents:
       | ByteStream
@@ -98,13 +152,33 @@ export class Database<
       | Selector<'snapshot'>
       | Selector<'branch'>,
     opts?: {
+      /**
+       * Trace to associate the operation with.
+       *
+       * @default `null`
+       */
       trace?: Trace | null | undefined;
     },
   ): Promise<this> =>
     this.storage.setContents(this, contents, { trace: opts?.trace }).then(() => this);
 
+  /**
+   * Query the Database.
+   *
+   * @param opts Object consisting of the Query as well as various other
+   * shared options.
+   *
+   * @returns Promise resolving with the result of the query.
+   *
+   * @throws `ResourceNotFoundError` if the Database was not found.
+   */
   public readonly query = <T extends Array<Row>>(
     opts: QueryInput & {
+      /**
+       * Trace to associate the operation with.
+       *
+       * @default `null`
+       */
       trace?: Trace | null | undefined;
     },
   ): Promise<StatementResult<T>> => {
@@ -117,7 +191,21 @@ export class Database<
     return this.storage.query(this, query, { trace: opts?.trace });
   };
 
+  /**
+   * Free the Database.
+   *
+   * @param opts Options for freeing the Database.
+   *
+   * @returns Promise resolving when the Database has been freed.
+   *
+   * @throws `ResourceNotFoundError` if the Database was not found.
+   */
   public readonly free = async (opts?: {
+    /**
+     * Trace to associate the operation with.
+     *
+     * @default `null`
+     */
     trace?: Trace | null | undefined;
   }): Promise<this> => {
     await this.storage.free(this, { trace: opts?.trace });

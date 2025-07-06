@@ -1,12 +1,10 @@
-import type { DatabaseMetadata } from '@/lib/database';
 import {
   BaseEvent,
   type BaseEventConfig,
   type SerializedBaseEvent,
 } from '@/lib/events/lib/base';
-import type { NamespaceMetadata } from '@/lib/namespace';
 import type { Query } from '@/lib/query';
-import type { Selector, SerializedSelector } from '@/lib/selector';
+import type { MetadataFor, Selector, SerializedSelector } from '@/lib/selector';
 
 export class ResourceGetSizeEvent extends BaseEvent {
   public static readonly type = 'resource:get-size' as const;
@@ -67,12 +65,12 @@ export class ResourceSetMetadataEvent extends BaseEvent {
   public readonly type = ResourceSetMetadataEvent.type;
 
   public readonly resource: Selector;
-  public readonly metadata: NamespaceMetadata | DatabaseMetadata;
+  public readonly metadata: MetadataFor<Selector>;
 
   constructor(
     config: BaseEventConfig & {
       resource: Selector;
-      metadata: NamespaceMetadata | DatabaseMetadata;
+      metadata: MetadataFor<Selector>;
     },
   ) {
     super(config);
@@ -93,7 +91,7 @@ export class ResourceSetMetadataEvent extends BaseEvent {
 export type SerializedResourceSetMetadataEvent = SerializedBaseEvent & {
   type: typeof ResourceSetMetadataEvent.type;
   resource: SerializedSelector;
-  metadata: NamespaceMetadata | DatabaseMetadata;
+  metadata: MetadataFor<Selector>;
 };
 
 export class ResourceGetContentsEvent extends BaseEvent {

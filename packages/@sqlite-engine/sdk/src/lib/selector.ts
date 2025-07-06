@@ -1,5 +1,5 @@
-import type { Database } from '@/lib/database';
-import type { Namespace } from '@/lib/namespace';
+import type { Database, DatabaseMetadata } from '@/lib/database';
+import type { Namespace, NamespaceMetadata } from '@/lib/namespace';
 
 export const RESOURCE_TYPES = [
   {
@@ -46,6 +46,14 @@ export type InstanceFor<S extends Selector> = S['type'] extends 'namespace'
     : S['type'] extends 'branch'
       ? Database<'branch'>
       : Database<'database'>;
+
+export type MetadataFor<S extends Selector> = S['type'] extends 'namespace'
+  ? NamespaceMetadata
+  : Omit<DatabaseMetadata, 'size'>;
+
+export type ReturnedMetadataFor<S extends Selector> = S['type'] extends 'namespace'
+  ? NamespaceMetadata
+  : DatabaseMetadata;
 
 export type SelectorInput<T extends ResourceType = ResourceType> = {
   type: T;

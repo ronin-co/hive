@@ -2,6 +2,7 @@ import { describe, expect, test } from 'bun:test';
 import { BunDriver } from '@sqlite-engine/bun-driver';
 import { MemoryStorage } from '@sqlite-engine/memory-storage';
 import { ResourceNotFoundError, Selector, SQLITE_FIXTURE } from '@sqlite-engine/sdk';
+import { sleep } from 'bun';
 import mock from 'fetch-mock';
 import { S3Storage } from '@/index';
 
@@ -60,6 +61,8 @@ describe('S3Storage', () => {
       expect(mock.callHistory.calls()).toHaveLength(3);
     } finally {
       // Cleanup ---------------------------------------------------------------
+
+      await sleep(5);
 
       mock.hardReset();
     }
@@ -120,6 +123,8 @@ describe('S3Storage', () => {
     } finally {
       // Cleanup ---------------------------------------------------------------
 
+      await sleep(5);
+
       mock.hardReset();
     }
   });
@@ -178,6 +183,8 @@ describe('S3Storage', () => {
       expect(mock.callHistory.calls()).toHaveLength(4);
     } finally {
       // Cleanup ---------------------------------------------------------------
+
+      await sleep(5);
 
       mock.hardReset();
     }
@@ -238,6 +245,8 @@ describe('S3Storage', () => {
     } finally {
       // Cleanup ---------------------------------------------------------------
 
+      await sleep(5);
+
       mock.hardReset();
     }
   });
@@ -277,6 +286,8 @@ describe('S3Storage', () => {
       ).rejects.toThrow(ResourceNotFoundError);
     } finally {
       // Cleanup ---------------------------------------------------------------
+
+      await sleep(5);
 
       mock.hardReset();
     }
@@ -319,6 +330,8 @@ describe('S3Storage', () => {
       ).rejects.toThrow(ResourceNotFoundError);
     } finally {
       // Cleanup ---------------------------------------------------------------
+
+      await sleep(5);
 
       mock.hardReset();
     }

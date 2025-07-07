@@ -10,6 +10,7 @@ import {
   SQLITE_FIXTURE,
 } from '@sqlite-engine/sdk';
 import { binaryToByteStream } from '@sqlite-engine/streams';
+import { sleep } from 'bun';
 import mock from 'fetch-mock';
 import { S3Storage } from '@/index';
 
@@ -76,6 +77,8 @@ describe('S3Storage', () => {
     } finally {
       // Cleanup ---------------------------------------------------------------
 
+      await sleep(5);
+
       mock.hardReset();
     }
   });
@@ -138,6 +141,8 @@ describe('S3Storage', () => {
     } finally {
       // Cleanup ---------------------------------------------------------------
 
+      await sleep(5);
+
       mock.hardReset();
     }
   });
@@ -196,6 +201,8 @@ describe('S3Storage', () => {
       expect(mock.callHistory.calls()).toHaveLength(4);
     } finally {
       // Cleanup ---------------------------------------------------------------
+
+      await sleep(5);
 
       mock.hardReset();
     }
@@ -258,6 +265,8 @@ describe('S3Storage', () => {
       expect(mock.callHistory.calls()).toHaveLength(4);
     } finally {
       // Cleanup ---------------------------------------------------------------
+
+      await sleep(5);
 
       mock.hardReset();
     }
@@ -330,6 +339,8 @@ describe('S3Storage', () => {
       expect(mock.callHistory.calls()).toHaveLength(6);
     } finally {
       // Cleanup ---------------------------------------------------------------
+
+      await sleep(5);
 
       mock.hardReset();
     }
@@ -404,6 +415,8 @@ describe('S3Storage', () => {
       expect(mock.callHistory.calls()).toHaveLength(6);
     } finally {
       // Cleanup ---------------------------------------------------------------
+
+      await sleep(5);
 
       mock.hardReset();
     }
@@ -487,6 +500,8 @@ describe('S3Storage', () => {
     } finally {
       // Cleanup ---------------------------------------------------------------
 
+      await sleep(5);
+
       mock.hardReset();
     }
   });
@@ -569,6 +584,8 @@ describe('S3Storage', () => {
     } finally {
       // Cleanup ---------------------------------------------------------------
 
+      await sleep(5);
+
       mock.hardReset();
     }
   });
@@ -617,6 +634,8 @@ describe('S3Storage', () => {
       expect(mock.callHistory.calls()).toHaveLength(3);
     } finally {
       // Cleanup ---------------------------------------------------------------
+
+      await sleep(5);
 
       mock.hardReset();
     }
@@ -669,6 +688,8 @@ describe('S3Storage', () => {
     } finally {
       // Cleanup ---------------------------------------------------------------
 
+      await sleep(5);
+
       mock.hardReset();
     }
   });
@@ -710,6 +731,8 @@ describe('S3Storage', () => {
       expect(mock.callHistory.calls()).toHaveLength(2);
     } finally {
       // Cleanup ---------------------------------------------------------------
+
+      await sleep(5);
 
       mock.hardReset();
     }
@@ -755,6 +778,8 @@ describe('S3Storage', () => {
     } finally {
       // Cleanup ---------------------------------------------------------------
 
+      await sleep(5);
+
       mock.hardReset();
     }
   });
@@ -796,6 +821,8 @@ describe('S3Storage', () => {
       expect(mock.callHistory.calls()).toHaveLength(2);
     } finally {
       // Cleanup ---------------------------------------------------------------
+
+      await sleep(5);
 
       mock.hardReset();
     }
@@ -840,6 +867,8 @@ describe('S3Storage', () => {
       expect(mock.callHistory.calls()).toHaveLength(2);
     } finally {
       // Cleanup ---------------------------------------------------------------
+
+      await sleep(5);
 
       mock.hardReset();
     }
@@ -887,6 +916,8 @@ describe('S3Storage', () => {
       expect(mock.callHistory.calls()).toHaveLength(2);
     } finally {
       // Cleanup ---------------------------------------------------------------
+
+      await sleep(5);
 
       mock.hardReset();
     }
@@ -936,6 +967,8 @@ describe('S3Storage', () => {
       expect(mock.callHistory.calls()).toHaveLength(2);
     } finally {
       // Cleanup ---------------------------------------------------------------
+
+      await sleep(5);
 
       mock.hardReset();
     }
@@ -997,6 +1030,8 @@ describe('S3Storage', () => {
     } finally {
       // Cleanup ---------------------------------------------------------------
 
+      await sleep(5);
+
       mock.hardReset();
     }
   });
@@ -1057,6 +1092,8 @@ describe('S3Storage', () => {
     } finally {
       // Cleanup ---------------------------------------------------------------
 
+      await sleep(5);
+
       mock.hardReset();
     }
   });
@@ -1103,6 +1140,8 @@ describe('S3Storage', () => {
       expect(mock.callHistory.calls()).toHaveLength(2);
     } finally {
       // Cleanup ---------------------------------------------------------------
+
+      await sleep(5);
 
       mock.hardReset();
     }
@@ -1153,6 +1192,8 @@ describe('S3Storage', () => {
     } finally {
       // Cleanup ---------------------------------------------------------------
 
+      await sleep(5);
+
       mock.hardReset();
     }
   });
@@ -1198,6 +1239,8 @@ describe('S3Storage', () => {
       expect(mock.callHistory.calls()).toHaveLength(3);
     } finally {
       // Cleanup ---------------------------------------------------------------
+
+      await sleep(5);
 
       mock.hardReset();
     }
@@ -1249,6 +1292,8 @@ describe('S3Storage', () => {
     } finally {
       // Cleanup ---------------------------------------------------------------
 
+      await sleep(5);
+
       mock.hardReset();
     }
   });
@@ -1289,6 +1334,8 @@ describe('S3Storage', () => {
       expect(mock.callHistory.calls()).toHaveLength(2);
     } finally {
       // Cleanup ---------------------------------------------------------------
+
+      await sleep(5);
 
       mock.hardReset();
     }
@@ -1332,6 +1379,7 @@ describe('S3Storage', () => {
       expect(mock.callHistory.calls()).toHaveLength(2);
     } finally {
       // Cleanup ---------------------------------------------------------------
+      await sleep(5);
 
       mock.hardReset();
     }
@@ -1379,6 +1427,8 @@ describe('S3Storage', () => {
       expect(mock.callHistory.calls()).toHaveLength(2);
     } finally {
       // Cleanup ---------------------------------------------------------------
+
+      await sleep(5);
 
       mock.hardReset();
     }
@@ -1428,6 +1478,8 @@ describe('S3Storage', () => {
       expect(mock.callHistory.calls()).toHaveLength(2);
     } finally {
       // Cleanup ---------------------------------------------------------------
+
+      await sleep(5);
 
       mock.hardReset();
     }

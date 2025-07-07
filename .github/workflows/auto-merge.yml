@@ -15,8 +15,8 @@ jobs:
       contents: write
     steps:
       - name: Enable Auto-Merge (Squash)
-        uses: peter-evans/enable-pull-request-auto-merge@v3
-        with:
-          token: ${{ secrets.GITHUB_TOKEN }}
-          merge-method: squash
-          pull-request-number: ${{ github.event.pull_request.number }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh pr merge ${{ github.event.pull_request.number }} \
+              --auto --squash --delete-branch

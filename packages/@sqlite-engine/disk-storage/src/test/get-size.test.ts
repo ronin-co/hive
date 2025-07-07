@@ -2,21 +2,14 @@ import { describe, expect, test } from 'bun:test';
 import { rm } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { BunDriver } from '@sqlite-engine/bun-driver';
-import {
-  Resource,
-  ResourceNotFoundError,
-  Selector,
-  SQLITE_FIXTURE,
-} from '@sqlite-engine/sdk';
+import { ResourceNotFoundError, Selector, SQLITE_FIXTURE } from '@sqlite-engine/sdk';
 import { DiskStorage } from '@/index';
 
 describe('DiskStorage', () => {
-  test('getSize(Selector)', async () => {
-    const tmpDir = resolve('.test', crypto.randomUUID());
-
+  test('getSize(Database)', async () => {
     const storage = new DiskStorage({
       driver: new BunDriver(),
-      dir: tmpDir,
+      dir: resolve('.test', crypto.randomUUID()),
     });
 
     try {
@@ -29,11 +22,14 @@ describe('DiskStorage', () => {
         id: crypto.randomUUID(),
       });
 
-      await storage.create(selector, SQLITE_FIXTURE);
+      await storage.create(selector, {
+        contents: SQLITE_FIXTURE,
+        metadata: null,
+      });
 
       // Test --------------------------------------------------------------------
 
-      // Assert that `storage.getSize(selector)` resolves.
+      // Assert that `getSize` resolves.
       const size = await storage.getSize(selector);
 
       // Assert that the expected size is returned.
@@ -41,16 +37,14 @@ describe('DiskStorage', () => {
     } finally {
       await storage.stop();
 
-      await rm(tmpDir, { recursive: true });
+      await rm(storage.dir, { recursive: true });
     }
   });
 
-  test('getSize(Selector (non-existing))', async () => {
-    const tmpDir = resolve('.test', crypto.randomUUID());
-
+  test('getSize(Database (non-existing))', async () => {
     const storage = new DiskStorage({
       driver: new BunDriver(),
-      dir: tmpDir,
+      dir: resolve('.test', crypto.randomUUID()),
     });
 
     try {
@@ -65,85 +59,12 @@ describe('DiskStorage', () => {
 
       // Test --------------------------------------------------------------------
 
-      // Assert that `storage.getSize(selector)` throws a `ResourceNotFoundError`.
+      // Assert that `getSize` throws a `ResourceNotFoundError`.
       expect(storage.getSize(selector)).rejects.toThrow(ResourceNotFoundError);
     } finally {
       await storage.stop();
 
-      await rm(tmpDir, { recursive: true });
-    }
-  });
-
-  test('getSize(Resource)', async () => {
-    const tmpDir = resolve('.test', crypto.randomUUID());
-
-    const storage = new DiskStorage({
-      driver: new BunDriver(),
-      dir: tmpDir,
-    });
-
-    try {
-      // Setup -------------------------------------------------------------------
-
-      await storage.start();
-
-      const selector = new Selector({
-        type: 'database',
-        id: crypto.randomUUID(),
-      });
-
-      const resource = new Resource({
-        selector,
-        storage,
-      });
-
-      await storage.create(selector, SQLITE_FIXTURE);
-
-      // Test --------------------------------------------------------------------
-
-      // Assert that `storage.getSize(resource)` resolves.
-      const size = await storage.getSize(resource);
-
-      // Assert that the expected size is returned.
-      expect(size).toBe(SQLITE_FIXTURE.length);
-    } finally {
-      await storage.stop();
-
-      await rm(tmpDir, { recursive: true });
-    }
-  });
-
-  test('getSize(Resource (non-existing))', async () => {
-    const tmpDir = resolve('.test', crypto.randomUUID());
-
-    const storage = new DiskStorage({
-      driver: new BunDriver(),
-      dir: tmpDir,
-    });
-
-    try {
-      // Setup -------------------------------------------------------------------
-
-      await storage.start();
-
-      const selector = new Selector({
-        type: 'database',
-        id: crypto.randomUUID(),
-      });
-
-      const resource = new Resource({
-        selector,
-        storage,
-      });
-
-      // Test --------------------------------------------------------------------
-
-      // Assert that `storage.getSize(resource)` throws a `ResourceNotFoundError`.
-      expect(storage.getSize(resource)).rejects.toThrow(ResourceNotFoundError);
-    } finally {
-      await storage.stop();
-
-      await rm(tmpDir, { recursive: true });
+      await rm(storage.dir, { recursive: true });
     }
   });
 });

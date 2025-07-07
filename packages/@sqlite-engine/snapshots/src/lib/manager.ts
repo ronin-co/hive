@@ -1,11 +1,12 @@
 import {
+  type Database,
   ErrorEvent,
   type EventEmitter,
   type EventMap,
+  InvalidSelectorError,
   isWrite,
   type Logger,
   Operation,
-  type Resource,
   ResourceQueryEvent,
   Selector,
   type Storage,
@@ -151,6 +152,9 @@ export class SnapshotManager {
       trace?: Trace | null | undefined;
     },
   ): Promise<void> => {
+    // Ensure that only Databases can be snapshotted.
+    if (selector.type !== 'database') throw new InvalidSelectorError(selector);
+
     // Check if a Snapshot is already being created of the Database.
     if (this.pending.has(selector.key)) return this.pending.get(selector.key)!;
 
@@ -183,7 +187,10 @@ export class SnapshotManager {
           parent: selector,
         });
 
-        await this.storage.create(snapshot, selector, { trace });
+        await this.storage.create(snapshot, {
+          contents: selector as Selector<'database'>,
+          trace,
+        });
 
         this.logger?.info(
           `[${SnapshotManager.name}] [${formatDuration(operation.duration)}] created snapshot of ${selector.name} (${reason})`,
@@ -354,7 +361,7 @@ export class SnapshotManager {
 
     await Promise.all(
       Array.from(this.modifications.keys())
-        .map((key) => Selector.fromKey(key))
+        .map((key) => new Selector(key))
         .map((selector) =>
           this.snapshot(selector, {
             reason,
@@ -431,13 +438,13 @@ export class SnapshotManager {
    * @returns Promise resolving when the Snapshot has been created.
    */
   public readonly create = async (
-    source: Selector,
-    target?: Selector,
+    source: Selector<'database'>,
+    target?: Selector<'snapshot'>,
     opts?: {
       reason?: SnapshotCreationReason | null | undefined;
       trace?: Trace | null | undefined;
     },
-  ): Promise<Resource> => {
+  ): Promise<Database<'snapshot'>> => {
     const trace = opts?.trace ?? crypto.randomUUID();
     const operation = new Operation({
       trace,
@@ -453,7 +460,10 @@ export class SnapshotManager {
 
     // Create a new Snapshot Resource from the contents of the
     // provided Resource.
-    const res = await this.storage.create(snapshot, source, { trace });
+    const res = await this.storage.create(snapshot, {
+      contents: source,
+      trace,
+    });
 
     this.logger?.info(
       `[${SnapshotManager.name}] [${formatDuration(operation.duration)}] created snapshot of ${source.name}`,
@@ -481,8 +491,8 @@ export class SnapshotManager {
    * @returns Promise resolving when the Snapshot has been restored.
    */
   public readonly restore = async (
-    source: Selector,
-    target: Selector,
+    source: Selector<'snapshot'>,
+    target: Selector<'database'>,
     opts?: {
       trace?: Trace | null | undefined;
     },

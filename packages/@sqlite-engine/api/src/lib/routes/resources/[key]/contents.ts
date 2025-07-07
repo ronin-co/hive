@@ -1,4 +1,4 @@
-import { RequestError, Selector, type SerializedSelector } from '@sqlite-engine/sdk';
+import { InvalidSelectorError, RequestError, Selector } from '@sqlite-engine/sdk';
 import { endTime, startTime } from 'hono/timing';
 import { z } from 'zod';
 import { type ApiResponse, auth } from '@/index';
@@ -21,7 +21,14 @@ export const GetResourceContents = factory.createHandlers(
 
     startTime(c, 'processing');
 
-    const contents = await c.env.storage.getContents(selector, { trace });
+    // Throw an `InvalidSelectorError` if an invalid Selector was provided.
+    if (!['database', 'snapshot', 'branch'].includes(selector.type))
+      throw new InvalidSelectorError(selector);
+
+    const contents = await c.env.storage.getContents(
+      selector as Selector<'database' | 'snapshot' | 'branch'>,
+      { trace },
+    );
 
     endTime(c, 'processing');
 
@@ -52,14 +59,18 @@ export const SetResourceContents = factory.createHandlers(
 
     startTime(c, 'processing');
 
+    // Throw an `InvalidSelectorError` if an invalid Selector was provided.
+    if (!['database', 'snapshot', 'branch'].includes(selector.type))
+      throw new InvalidSelectorError(selector);
+
     const contentType = (c.req.header('content-type') ?? '').toLowerCase();
 
-    let body: { contents: SerializedSelector | File };
+    let body: { contents: Selector | File };
 
     if (contentType.includes('application/json')) {
       body = z
         .object({
-          contents: z.string().transform((val) => Selector.fromKey(val)),
+          contents: z.string().transform((val) => new Selector(val)),
         })
         .parse(await c.req.json());
     } else if (contentType.includes('multipart/form-data')) {
@@ -70,7 +81,7 @@ export const SetResourceContents = factory.createHandlers(
         .object({
           contents: z.union([
             z.instanceof(File),
-            z.string().transform((val) => Selector.fromKey(val)),
+            z.string().transform((val) => new Selector(val)),
           ]),
         })
         .parse(parsed);
@@ -87,9 +98,18 @@ export const SetResourceContents = factory.createHandlers(
     const contents =
       body.contents instanceof File
         ? new Uint8Array(await body.contents.arrayBuffer())
-        : new Selector(body.contents);
+        : (new Selector(body.contents) as Selector<'database' | 'snapshot' | 'branch'>);
 
-    await c.env.storage.setContents(selector, contents, { trace });
+    // Throw an `InvalidSelectorError` if an invalid Selector was provided.
+    if (contents instanceof Selector)
+      if (!['database', 'snapshot', 'branch'].includes(contents.type))
+        throw new InvalidSelectorError(contents);
+
+    await c.env.storage.setContents(
+      selector as Selector<'database' | 'snapshot' | 'branch'>,
+      contents,
+      { trace },
+    );
 
     endTime(c, 'processing');
 

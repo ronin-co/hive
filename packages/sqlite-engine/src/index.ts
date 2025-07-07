@@ -1,6 +1,7 @@
 export * from '@/lib/index';
 
 import {
+  type Database,
   EngineStartEvent,
   EngineStopEvent,
   type ErrorEvent,
@@ -8,7 +9,6 @@ import {
   type EventMap,
   type Logger,
   Operation,
-  type Resource,
   Selector,
   type SelectorInput,
   SQLITE_FIXTURE,
@@ -334,7 +334,7 @@ export class Engine {
    * @returns Promise resolving an Array of Selectors.
    */
   public list(opts?: {
-    parent?: Selector | null | undefined;
+    parent?: Selector<'namespace' | 'database'> | null | undefined;
     trace?: Trace | null | undefined;
   }): Promise<Array<Selector>> {
     const trace = opts?.trace ?? crypto.randomUUID();
@@ -362,20 +362,28 @@ export class Engine {
   public create(
     resource: Selector | SelectorInput,
     opts?: {
-      contents?: Selector | SelectorInput | Uint8Array | null | undefined;
+      contents?:
+        | Selector<'database' | 'snapshot' | 'branch'>
+        | SelectorInput
+        | Uint8Array
+        | null
+        | undefined;
       trace?: Trace | null | undefined;
     },
-  ): Promise<Resource> {
+  ): Promise<Database> {
     const trace = opts?.trace ?? crypto.randomUUID();
     const contents = opts?.contents
       ? opts.contents instanceof Selector || opts.contents instanceof Uint8Array
         ? opts.contents
-        : new Selector(opts.contents)
+        : (new Selector(opts.contents) as Selector<'database' | 'snapshot' | 'branch'>)
       : SQLITE_FIXTURE;
 
     const selector = resource instanceof Selector ? resource : new Selector(resource);
 
-    return this.storage.create(selector, contents, { trace });
+    return this.storage.create(selector, {
+      contents,
+      trace,
+    });
   }
 
   /**
@@ -424,7 +432,7 @@ export class Engine {
   public get(
     resource: Selector | SelectorInput,
     opts?: { trace?: Trace | null | undefined },
-  ): Promise<Resource> {
+  ): Promise<Database> {
     const trace = opts?.trace ?? crypto.randomUUID();
 
     const selector = resource instanceof Selector ? resource : new Selector(resource);

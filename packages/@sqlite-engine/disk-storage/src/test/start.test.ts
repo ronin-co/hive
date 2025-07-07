@@ -6,11 +6,9 @@ import { DiskStorage } from '@/index';
 
 describe('DiskStorage', () => {
   test('start()', async () => {
-    const tmpDir = resolve('.test', crypto.randomUUID());
-
     const storage = new DiskStorage({
       driver: new BunDriver(),
-      dir: tmpDir,
+      dir: resolve('.test', crypto.randomUUID()),
     });
 
     try {
@@ -18,19 +16,17 @@ describe('DiskStorage', () => {
 
       // Test --------------------------------------------------------------------
 
-      // Assert that `storage.start()` resolves.
-      expect(storage.start()).resolves.toBe(storage);
+      // Assert that `start` resolves.
+      expect(await storage.start()).toBe(storage);
     } finally {
-      await rm(tmpDir, { recursive: true });
+      await rm(storage.dir, { recursive: true });
     }
   });
 
   test('start() (already started)', async () => {
-    const tmpDir = resolve('.test', crypto.randomUUID());
-
     const storage = new DiskStorage({
       driver: new BunDriver(),
-      dir: tmpDir,
+      dir: resolve('.test', crypto.randomUUID()),
     });
 
     try {
@@ -40,34 +36,32 @@ describe('DiskStorage', () => {
 
       // Test --------------------------------------------------------------------
 
-      // Assert that `storage.start()` resolves.
-      expect(storage.start()).resolves.toBe(storage);
+      // Assert that `start` resolves.
+      expect(await storage.start()).toBe(storage);
     } finally {
       await storage.stop();
 
-      await rm(tmpDir, { recursive: true });
+      await rm(storage.dir, { recursive: true });
     }
   });
 
   test('start() (existing directory)', async () => {
-    const tmpDir = resolve('.test', crypto.randomUUID());
-
     const storage = new DiskStorage({
       driver: new BunDriver(),
-      dir: tmpDir,
+      dir: resolve('.test', crypto.randomUUID()),
     });
 
-    await mkdir(tmpDir, { recursive: true });
+    await mkdir(storage.dir, { recursive: true });
 
     try {
       // Test --------------------------------------------------------------------
 
-      // Assert that `storage.start()` resolves.
-      expect(storage.start()).resolves.toBe(storage);
+      // Assert that `start` resolves.
+      expect(await storage.start()).toBe(storage);
     } finally {
       await storage.stop();
 
-      await rm(tmpDir, { recursive: true });
+      await rm(storage.dir, { recursive: true });
     }
   });
 });

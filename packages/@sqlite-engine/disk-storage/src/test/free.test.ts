@@ -2,16 +2,14 @@ import { describe, expect, test } from 'bun:test';
 import { rm } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { BunDriver } from '@sqlite-engine/bun-driver';
-import { Resource, Selector, SQLITE_FIXTURE } from '@sqlite-engine/sdk';
+import { Selector, SQLITE_FIXTURE } from '@sqlite-engine/sdk';
 import { DiskStorage } from '@/index';
 
 describe('DiskStorage', () => {
-  test('free(Selector)', async () => {
-    const tmpDir = resolve('.test', crypto.randomUUID());
-
+  test('free(Database)', async () => {
     const storage = new DiskStorage({
       driver: new BunDriver(),
-      dir: tmpDir,
+      dir: resolve('.test', crypto.randomUUID()),
     });
 
     try {
@@ -24,28 +22,29 @@ describe('DiskStorage', () => {
         id: crypto.randomUUID(),
       });
 
-      await storage.create(selector, SQLITE_FIXTURE);
+      await storage.create(selector, {
+        contents: SQLITE_FIXTURE,
+        metadata: null,
+      });
 
       // Test --------------------------------------------------------------------
 
-      // Ensure that `storage.free(selector)` resolves.
+      // Ensure that `free` resolves.
       await storage.free(selector);
 
       // Ensure that the Resource still exists.
-      expect(storage.has(selector)).resolves.toBe(true);
+      expect(await storage.has(selector)).toBe(true);
     } finally {
       await storage.stop();
 
-      await rm(tmpDir, { recursive: true });
+      await rm(storage.dir, { recursive: true });
     }
   });
 
-  test('free(Selector (non-existing))', async () => {
-    const tmpDir = resolve('.test', crypto.randomUUID());
-
+  test('free(Database (non-existing))', async () => {
     const storage = new DiskStorage({
       driver: new BunDriver(),
-      dir: tmpDir,
+      dir: resolve('.test', crypto.randomUUID()),
     });
 
     try {
@@ -60,21 +59,19 @@ describe('DiskStorage', () => {
 
       // Test --------------------------------------------------------------------
 
-      // Ensure that `storage.free(selector)` resolves.
+      // Ensure that `free` resolves.
       await storage.free(selector);
     } finally {
       await storage.stop();
 
-      await rm(tmpDir, { recursive: true });
+      await rm(storage.dir, { recursive: true });
     }
   });
 
-  test('free(Resource)', async () => {
-    const tmpDir = resolve('.test', crypto.randomUUID());
-
+  test('free(Namespace)', async () => {
     const storage = new DiskStorage({
       driver: new BunDriver(),
-      dir: tmpDir,
+      dir: resolve('.test', crypto.randomUUID()),
     });
 
     try {
@@ -83,37 +80,32 @@ describe('DiskStorage', () => {
       await storage.start();
 
       const selector = new Selector({
-        type: 'database',
+        type: 'namespace',
         id: crypto.randomUUID(),
       });
 
-      const resource = new Resource({
-        selector,
-        storage,
+      await storage.create(selector, {
+        metadata: null,
       });
-
-      await storage.create(selector, SQLITE_FIXTURE);
 
       // Test --------------------------------------------------------------------
 
-      // Ensure that `storage.free(resource)` resolves.
-      await storage.free(resource);
+      // Ensure that `free` resolves.
+      await storage.free(selector);
 
       // Ensure that the Resource still exists.
-      expect(storage.has(resource)).resolves.toBe(true);
+      expect(await storage.has(selector)).toBe(true);
     } finally {
       await storage.stop();
 
-      await rm(tmpDir, { recursive: true });
+      await rm(storage.dir, { recursive: true });
     }
   });
 
-  test('free(Resource (non-existing))', async () => {
-    const tmpDir = resolve('.test', crypto.randomUUID());
-
+  test('free(Namespace (non-existing))', async () => {
     const storage = new DiskStorage({
       driver: new BunDriver(),
-      dir: tmpDir,
+      dir: resolve('.test', crypto.randomUUID()),
     });
 
     try {
@@ -122,23 +114,18 @@ describe('DiskStorage', () => {
       await storage.start();
 
       const selector = new Selector({
-        type: 'database',
+        type: 'namespace',
         id: crypto.randomUUID(),
-      });
-
-      const resource = new Resource({
-        selector,
-        storage,
       });
 
       // Test --------------------------------------------------------------------
 
-      // Ensure that `storage.free(resource)` resolves.
-      await storage.free(resource);
+      // Ensure that `free` resolves.
+      await storage.free(selector);
     } finally {
       await storage.stop();
 
-      await rm(tmpDir, { recursive: true });
+      await rm(storage.dir, { recursive: true });
     }
   });
 });

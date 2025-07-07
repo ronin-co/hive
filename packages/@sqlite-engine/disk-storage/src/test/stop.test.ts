@@ -6,11 +6,9 @@ import { DiskStorage } from '@/index';
 
 describe('DiskStorage', () => {
   test('stop()', async () => {
-    const tmpDir = resolve('.test', crypto.randomUUID());
-
     const storage = new DiskStorage({
       driver: new BunDriver(),
-      dir: tmpDir,
+      dir: resolve('.test', crypto.randomUUID()),
     });
 
     try {
@@ -20,21 +18,19 @@ describe('DiskStorage', () => {
 
       // Test --------------------------------------------------------------------
 
-      // Assert that `storage.stop()` resolves.
-      expect(storage.stop()).resolves.toBe(storage);
+      // Assert that `stop` resolves.
+      expect(await storage.stop()).toBe(storage);
     } finally {
       await storage.stop();
 
-      await rm(tmpDir, { recursive: true });
+      await rm(storage.dir, { recursive: true });
     }
   });
 
   test('stop() (already stopped)', async () => {
-    const tmpDir = resolve('.test', crypto.randomUUID());
-
     const storage = new DiskStorage({
       driver: new BunDriver(),
-      dir: tmpDir,
+      dir: resolve('.test', crypto.randomUUID()),
     });
 
     try {
@@ -47,12 +43,12 @@ describe('DiskStorage', () => {
 
       // Test --------------------------------------------------------------------
 
-      // Assert that `storage.stop()` resolves.
-      expect(storage.stop()).resolves.toBe(storage);
+      // Assert that `stop` resolves.
+      expect(await storage.stop()).toBe(storage);
     } finally {
       await storage.stop();
 
-      await rm(tmpDir, { recursive: true });
+      await rm(storage.dir, { recursive: true });
     }
   });
 });

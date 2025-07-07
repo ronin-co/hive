@@ -215,7 +215,7 @@ export class WebSocketServer<TPayloadSend = unknown, TPayloadReceive = unknown> 
       try {
         await validateAccess(
           msg.credentials,
-          msg.channel ? Selector.fromKey(msg.channel) : null,
+          msg.channel ? new Selector(msg.channel) : null,
           this.validators,
         );
       } catch (err) {

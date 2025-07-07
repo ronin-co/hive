@@ -50,6 +50,10 @@
       "import": "./dist/connection.js",
       "types": "./dist/connection.d.ts"
     },
+    "./database": {
+      "import": "./dist/database.js",
+      "types": "./dist/database.d.ts"
+    },
     "./driver": {
       "import": "./dist/driver.js",
       "types": "./dist/driver.d.ts"
@@ -65,10 +69,6 @@
     "./operation": {
       "import": "./dist/operation.js",
       "types": "./dist/operation.d.ts"
-    },
-    "./resource": {
-      "import": "./dist/resource.js",
-      "types": "./dist/resource.d.ts"
     },
     "./selector": {
       "import": "./dist/selector.js",

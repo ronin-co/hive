@@ -1,7 +1,8 @@
 import {
+  type DatabaseMetadata,
+  type NamespaceMetadata,
   RequestError,
   Selector,
-  type SerializedSelector,
   SQLITE_FIXTURE,
 } from '@sqlite-engine/sdk';
 import { endTime, startTime } from 'hono/timing';
@@ -17,14 +18,16 @@ export const ListResources = factory.createHandlers(
 
     startTime(c, 'processing');
 
-    const resources = await c.env.storage.list({
-      parent: null,
-      trace,
-    });
+    const resources = await c.env.storage
+      .list({
+        parent: null,
+        trace,
+      })
+      .then((res) => res.map(({ key }) => key));
 
     endTime(c, 'processing');
 
-    const res: ApiResponse<{ resources: Array<SerializedSelector> }> = {
+    const res: ApiResponse<{ resources: Array<Selector['key']> }> = {
       data: {
         resources,
       },
@@ -45,16 +48,22 @@ export const CreateResource = factory.createHandlers(async (c) => {
   let body: {
     resource: Selector;
     contents?: Selector | File;
+    metadata?: Omit<DatabaseMetadata, 'size'> | NamespaceMetadata;
   };
 
   if (contentType.includes('application/json')) {
     body = z
       .object({
-        resource: z.string().transform((val) => Selector.fromKey(val)),
+        resource: z.string().transform((val) => new Selector(val)),
         contents: z
           .string()
-          .transform((val) => Selector.fromKey(val))
+          .transform((val) => new Selector(val))
           .optional(),
+        metadata: z
+          .string()
+          .nullable()
+          .default(null)
+          .transform((val) => (val ? JSON.parse(val) : null)),
       })
       .parse(await c.req.json());
   } else if (contentType.includes('multipart/form-data')) {
@@ -63,13 +72,15 @@ export const CreateResource = factory.createHandlers(async (c) => {
 
     body = z
       .object({
-        resource: z.string().transform((val) => Selector.fromKey(val)),
+        resource: z.string().transform((val) => new Selector(val)),
         contents: z
-          .union([
-            z.instanceof(File),
-            z.string().transform((val) => Selector.fromKey(val)),
-          ])
+          .union([z.instanceof(File), z.string().transform((val) => new Selector(val))])
           .optional(),
+        metadata: z
+          .string()
+          .nullable()
+          .default(null)
+          .transform((val) => (val ? JSON.parse(val) : null)),
       })
       .parse(parsed);
   } else {
@@ -87,10 +98,14 @@ export const CreateResource = factory.createHandlers(async (c) => {
   const contents = body.contents
     ? body.contents instanceof File
       ? new Uint8Array(await body.contents.arrayBuffer())
-      : new Selector(body.contents)
+      : (new Selector(body.contents) as Selector<'database' | 'snapshot' | 'branch'>)
     : SQLITE_FIXTURE;
 
-  await c.env.storage.create(resource, contents, { trace });
+  await c.env.storage.create(resource, {
+    contents,
+    metadata: body.metadata,
+    trace,
+  });
 
   endTime(c, 'processing');
 

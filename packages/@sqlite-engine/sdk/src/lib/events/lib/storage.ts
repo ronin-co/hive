@@ -3,7 +3,7 @@ import {
   type BaseEventConfig,
   type SerializedBaseEvent,
 } from '@/lib/events/lib/base';
-import type { Selector, SerializedSelector } from '@/lib/selector';
+import type { Selector } from '@/lib/selector';
 
 export class StorageStartEvent extends BaseEvent {
   public static readonly type = 'storage:start' as const;
@@ -51,13 +51,13 @@ export class StorageCreateEvent extends BaseEvent {
     id: this.id,
     type: this.type,
     trace: this.trace,
-    resource: this.resource.toJSON(),
+    resource: this.resource.key,
   });
 }
 
 export type SerializedStorageCreateEvent = SerializedBaseEvent & {
   type: typeof StorageCreateEvent.type;
-  resource: SerializedSelector;
+  resource: Selector['key'];
 };
 
 export class StorageListEvent extends BaseEvent {
@@ -78,14 +78,14 @@ export class StorageListEvent extends BaseEvent {
     id: this.id,
     type: this.type,
     trace: this.trace,
-    parent: this.parent,
+    parent: this.parent?.key ?? null,
     results: this.results,
   });
 }
 
 export type SerializedStorageListEvent = SerializedBaseEvent & {
   type: typeof StorageListEvent.type;
-  parent: SerializedSelector | null;
+  parent: Selector['key'] | null;
   results: number;
 };
 
@@ -105,13 +105,13 @@ export class StorageHasEvent extends BaseEvent {
     id: this.id,
     type: this.type,
     trace: this.trace,
-    resource: this.resource.toJSON(),
+    resource: this.resource.key,
   });
 }
 
 export type SerializedStorageHasEvent = SerializedBaseEvent & {
   type: typeof StorageHasEvent.type;
-  resource: SerializedSelector;
+  resource: Selector['key'];
 };
 
 export class StorageGetEvent extends BaseEvent {
@@ -130,13 +130,13 @@ export class StorageGetEvent extends BaseEvent {
     id: this.id,
     type: this.type,
     trace: this.trace,
-    resource: this.resource.toJSON(),
+    resource: this.resource.key,
   });
 }
 
 export type SerializedStorageGetEvent = SerializedBaseEvent & {
   type: typeof StorageGetEvent.type;
-  resource: SerializedSelector;
+  resource: Selector['key'];
 };
 
 export class StorageFreeEvent extends BaseEvent {
@@ -155,13 +155,13 @@ export class StorageFreeEvent extends BaseEvent {
     id: this.id,
     type: this.type,
     trace: this.trace,
-    resource: this.resource.toJSON(),
+    resource: this.resource.key,
   });
 }
 
 export type SerializedStorageFreeEvent = SerializedBaseEvent & {
   type: typeof StorageFreeEvent.type;
-  resource: SerializedSelector;
+  resource: Selector['key'];
 };
 
 export class StorageDeleteEvent extends BaseEvent {
@@ -180,13 +180,13 @@ export class StorageDeleteEvent extends BaseEvent {
     id: this.id,
     type: this.type,
     trace: this.trace,
-    resource: this.resource.toJSON(),
+    resource: this.resource.key,
   });
 }
 
 export type SerializedStorageDeleteEvent = SerializedBaseEvent & {
   type: typeof StorageDeleteEvent.type;
-  resource: SerializedSelector;
+  resource: Selector['key'];
 };
 
 export type StorageEvent =

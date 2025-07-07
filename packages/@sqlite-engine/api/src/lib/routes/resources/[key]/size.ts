@@ -1,3 +1,4 @@
+import { InvalidSelectorError, type Selector } from '@sqlite-engine/sdk';
 import { endTime, startTime } from 'hono/timing';
 import { type ApiResponse, auth } from '@/index';
 import { factory } from '@/lib/factory';
@@ -19,7 +20,13 @@ export const GetResourceSize = factory.createHandlers(
 
     startTime(c, 'processing');
 
-    const size = await c.env.storage.getSize(selector, { trace });
+    if (!['database', 'snapshot', 'branch'].includes(selector.type))
+      throw new InvalidSelectorError(selector);
+
+    const size = await c.env.storage.getSize(
+      selector as Selector<'database' | 'snapshot' | 'branch'>,
+      { trace },
+    );
 
     endTime(c, 'processing');
     const res: ApiResponse<{

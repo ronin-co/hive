@@ -45,13 +45,6 @@ export abstract class Connection {
   public abstract getSize: () => Promise<number>;
 
   /**
-   * Get an MD5 hash of the Database binary contents.
-   *
-   * @returns Promise resolving to an MD5 hash of the Database binary contents.
-   */
-  public abstract getHash: () => Promise<string>;
-
-  /**
    * Get the binary contents of the Database.
    *
    * @returns Promise resolving to the binary contents of the Database.

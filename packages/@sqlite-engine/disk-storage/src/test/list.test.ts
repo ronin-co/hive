@@ -2,67 +2,14 @@ import { describe, expect, test } from 'bun:test';
 import { rm } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { BunDriver } from '@sqlite-engine/bun-driver';
-import {
-  Resource,
-  ResourceNotFoundError,
-  Selector,
-  SQLITE_FIXTURE,
-} from '@sqlite-engine/sdk';
+import { ResourceNotFoundError, Selector } from '@sqlite-engine/sdk';
 import { DiskStorage } from '@/index';
 
 describe('DiskStorage', () => {
-  test('list()', async () => {
-    const tmpDir = resolve('.test', crypto.randomUUID());
-
-    const storage = new DiskStorage({
-      driver: new BunDriver(),
-      dir: tmpDir,
-    });
-
-    try {
-      // Setup -------------------------------------------------------------------
-
-      await storage.start();
-
-      // Test --------------------------------------------------------------------
-
-      // Assert that `storage.list()` resolves.
-      expect(storage.list()).resolves.toEqual([]);
-
-      // Create a new Resource.
-      const parent = await storage.create(
-        new Selector({
-          type: 'database',
-          id: crypto.randomUUID(),
-        }),
-        SQLITE_FIXTURE,
-      );
-
-      // Create a new Subresource.
-      await storage.create(
-        new Selector({
-          type: 'database',
-          id: crypto.randomUUID(),
-          parent,
-        }),
-        SQLITE_FIXTURE,
-      );
-
-      // Assert that `storage.list()` resolves only the root Resource.
-      expect(storage.list()).resolves.toEqual([expect.any(Selector)]);
-    } finally {
-      await storage.stop();
-
-      await rm(tmpDir, { recursive: true });
-    }
-  });
-
   test('list({ parent: null })', async () => {
-    const tmpDir = resolve('.test', crypto.randomUUID());
-
     const storage = new DiskStorage({
       driver: new BunDriver(),
-      dir: tmpDir,
+      dir: resolve('.test', crypto.randomUUID()),
     });
 
     try {
@@ -72,81 +19,95 @@ describe('DiskStorage', () => {
 
       // Test --------------------------------------------------------------------
 
-      // Assert that `storage.list()` resolves.
-      expect(storage.list({ parent: null })).resolves.toEqual([]);
+      // Assert that `list` resolves with no Resources.
+      expect(await storage.list({ parent: null })).toEqual([]);
 
-      // Create a new Resource.
+      // Create a new Database.
       await storage.create(
         new Selector({
           type: 'database',
           id: crypto.randomUUID(),
         }),
-        SQLITE_FIXTURE,
       );
 
-      // Assert that `storage.list()` resolves with the expected Selector.
-      expect(storage.list({ parent: null })).resolves.toEqual([expect.any(Selector)]);
-    } finally {
-      await storage.stop();
-
-      await rm(tmpDir, { recursive: true });
-    }
-  });
-
-  test('list({ parent: Selector })', async () => {
-    const tmpDir = resolve('.test', crypto.randomUUID());
-
-    const storage = new DiskStorage({
-      driver: new BunDriver(),
-      dir: tmpDir,
-    });
-
-    try {
-      // Setup -------------------------------------------------------------------
-
-      await storage.start();
-
-      // Create a new Resource.
-      const parent = await storage.create(
-        new Selector({
-          type: 'database',
-          id: crypto.randomUUID(),
-        }),
-        SQLITE_FIXTURE,
-      );
-
-      // Test --------------------------------------------------------------------
-
-      // Assert that `storage.list()` resolves.
-      expect(storage.list({ parent: parent.selector })).resolves.toEqual([]);
-
-      // Create a new Subresource.
+      // Create a new Namespace.
       await storage.create(
         new Selector({
-          type: 'database',
+          type: 'namespace',
           id: crypto.randomUUID(),
-          parent,
         }),
-        SQLITE_FIXTURE,
       );
 
-      // Assert that `storage.list()` resolves with the expected Selector.
-      expect(storage.list({ parent: parent.selector })).resolves.toEqual([
+      // Assert that `list` resolves with the expected Selectors.
+      expect(await storage.list({ parent: null })).toEqual([
+        expect.any(Selector),
         expect.any(Selector),
       ]);
     } finally {
       await storage.stop();
 
-      await rm(tmpDir, { recursive: true });
+      await rm(storage.dir, { recursive: true });
     }
   });
 
-  test('list({ parent: Selector (non-existing) })', async () => {
-    const tmpDir = resolve('.test', crypto.randomUUID());
-
+  test('list({ parent: Database })', async () => {
     const storage = new DiskStorage({
       driver: new BunDriver(),
-      dir: tmpDir,
+      dir: resolve('.test', crypto.randomUUID()),
+    });
+
+    try {
+      // Setup -------------------------------------------------------------------
+
+      await storage.start();
+
+      // Create a new Database.
+      const parent = await storage.create(
+        new Selector({
+          type: 'database',
+          id: crypto.randomUUID(),
+        }),
+      );
+
+      // Test --------------------------------------------------------------------
+
+      // Assert that `list` resolves with no Resources.
+      expect(await storage.list({ parent })).toEqual([]);
+
+      // Create a new Snapshot.
+      await storage.create(
+        new Selector({
+          type: 'snapshot',
+          id: crypto.randomUUID(),
+          parent,
+        }),
+      );
+
+      // Create a new Branch.
+      await storage.create(
+        new Selector({
+          type: 'branch',
+          id: crypto.randomUUID(),
+          parent,
+        }),
+      );
+
+      // Assert that `list` resolves with the expected Selectors.
+      expect(await storage.list({ parent })).toEqual([
+        expect.any(Selector),
+        expect.any(Selector),
+      ]);
+    } finally {
+      await storage.stop();
+
+      await rm(storage.dir, { recursive: true });
+    }
+  });
+
+  test('list({ parent: Database (non-existing) })', async () => {
+    const storage = new DiskStorage({
+      driver: new BunDriver(),
+      dir: resolve('.test', crypto.randomUUID()),
     });
 
     try {
@@ -161,23 +122,21 @@ describe('DiskStorage', () => {
 
       // Test --------------------------------------------------------------------
 
-      // Assert that `storage.list()` rejects with a `ResourceNotFoundError`.
+      // Assert that `list` rejects with a `ResourceNotFoundError`.
       expect(
         storage.list({
           parent,
         }),
       ).rejects.toThrow(ResourceNotFoundError);
     } finally {
-      await rm(tmpDir, { recursive: true });
+      await rm(storage.dir, { recursive: true });
     }
   });
 
-  test('list({ parent: Resource })', async () => {
-    const tmpDir = resolve('.test', crypto.randomUUID());
-
+  test('list({ parent: Namespace })', async () => {
     const storage = new DiskStorage({
       driver: new BunDriver(),
-      dir: tmpDir,
+      dir: resolve('.test', crypto.randomUUID()),
     });
 
     try {
@@ -185,44 +144,53 @@ describe('DiskStorage', () => {
 
       await storage.start();
 
+      // Create a new Database.
       const parent = await storage.create(
         new Selector({
-          type: 'database',
+          type: 'namespace',
           id: crypto.randomUUID(),
         }),
-        SQLITE_FIXTURE,
       );
 
       // Test --------------------------------------------------------------------
 
-      // Assert that `storage.list()` resolves with the expected Selector.
-      expect(storage.list({ parent })).resolves.toEqual([]);
+      // Assert that `list` resolves with no Resources.
+      expect(await storage.list({ parent })).toEqual([]);
 
-      // Create a new Subresource.
+      // Create a new Namespace.
+      await storage.create(
+        new Selector({
+          type: 'namespace',
+          id: crypto.randomUUID(),
+          parent,
+        }),
+      );
+
+      // Create a new Database.
       await storage.create(
         new Selector({
           type: 'database',
           id: crypto.randomUUID(),
           parent,
         }),
-        SQLITE_FIXTURE,
       );
 
-      // Assert that `storage.list()` resolves with the expected Selector.
-      expect(storage.list({ parent })).resolves.toEqual([expect.any(Selector)]);
+      // Assert that `list` resolves with the expected Selectors.
+      expect(await storage.list({ parent })).toEqual([
+        expect.any(Selector),
+        expect.any(Selector),
+      ]);
     } finally {
       await storage.stop();
 
-      await rm(tmpDir, { recursive: true });
+      await rm(storage.dir, { recursive: true });
     }
   });
 
-  test('list({ parent: Resource (non-existing) })', async () => {
-    const tmpDir = resolve('.test', crypto.randomUUID());
-
+  test('list({ parent: Namespace (non-existing) })', async () => {
     const storage = new DiskStorage({
       driver: new BunDriver(),
-      dir: tmpDir,
+      dir: resolve('.test', crypto.randomUUID()),
     });
 
     try {
@@ -230,22 +198,21 @@ describe('DiskStorage', () => {
 
       await storage.start();
 
-      const parent = new Resource({
-        selector: new Selector({
-          type: 'database',
-          id: crypto.randomUUID(),
-        }),
-        storage,
+      const parent = new Selector({
+        type: 'namespace',
+        id: crypto.randomUUID(),
       });
 
       // Test --------------------------------------------------------------------
 
-      // Assert that `storage.list()` rejects with a `ResourceNotFoundError`.
-      expect(storage.list({ parent })).rejects.toThrow(ResourceNotFoundError);
+      // Assert that `list` rejects with a `ResourceNotFoundError`.
+      expect(
+        storage.list({
+          parent,
+        }),
+      ).rejects.toThrow(ResourceNotFoundError);
     } finally {
-      await storage.stop();
-
-      await rm(tmpDir, { recursive: true });
+      await rm(storage.dir, { recursive: true });
     }
   });
 });

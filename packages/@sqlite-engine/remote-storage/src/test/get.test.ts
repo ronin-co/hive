@@ -1,0 +1,426 @@
+import { describe, expect, test } from 'bun:test';
+import { BunDriver } from '@sqlite-engine/bun-driver';
+import { MemoryStorage } from '@sqlite-engine/memory-storage';
+import {
+  Database,
+  Namespace,
+  ResourceNotFoundError,
+  SQLITE_FIXTURE,
+} from '@sqlite-engine/sdk';
+import { Server } from '@sqlite-engine/server';
+import { byteStreamToBinary } from '@sqlite-engine/streams';
+import getPort from 'get-port';
+import { Engine, Selector } from 'sqlite-engine';
+import { RemoteStorage } from '@/index';
+
+describe('RemoteStorage', () => {
+  test('get(Database)', async () => {
+    // Setup -----------------------------------------------------------------
+    const port = await getPort();
+
+    const remote = await new Engine({
+      storage: ({ events }) =>
+        new MemoryStorage({
+          events,
+          driver: new BunDriver(),
+        }),
+    }).start();
+
+    const server = new Server({
+      port,
+      storage: remote.storage,
+      sockets: {
+        events: remote.events,
+      },
+    }).start();
+
+    const local = await new Engine({
+      storage: ({ events }) =>
+        new RemoteStorage({
+          events,
+          remote: {
+            host: `http://localhost:${port}`,
+          },
+          cache: ({ logger }) =>
+            new MemoryStorage({
+              logger,
+              driver: new BunDriver(),
+            }),
+        }),
+    }).start();
+
+    const selector = new Selector({
+      type: 'database',
+      id: crypto.randomUUID(),
+    });
+
+    await remote.storage.create(selector);
+
+    try {
+      // Test ------------------------------------------------------------------
+
+      // Assert that `get` resolves the expected Database.
+      expect(await local.storage.get(selector)).toBeInstanceOf(Database);
+
+      // Assert that the Database is replicated locally.
+      expect(await (local.storage as RemoteStorage).cache!.has(selector)).toEqual(true);
+    } finally {
+      await local.stop();
+
+      server.stop();
+      await remote.stop();
+    }
+  });
+
+  test('get(Database (cached))', async () => {
+    // Setup -----------------------------------------------------------------
+    const port = await getPort();
+
+    const remote = await new Engine({
+      storage: ({ events }) =>
+        new MemoryStorage({
+          events,
+          driver: new BunDriver(),
+        }),
+    }).start();
+
+    const server = new Server({
+      port,
+      storage: remote.storage,
+      sockets: {
+        events: remote.events,
+      },
+    }).start();
+
+    const local = await new Engine({
+      storage: ({ events }) =>
+        new RemoteStorage({
+          events,
+          remote: {
+            host: `http://localhost:${port}`,
+          },
+          cache: ({ logger }) =>
+            new MemoryStorage({
+              logger,
+              driver: new BunDriver(),
+            }),
+        }),
+    }).start();
+
+    const selector = new Selector({
+      type: 'database',
+      id: crypto.randomUUID(),
+    });
+
+    await local.storage.create(selector);
+
+    try {
+      // Test ------------------------------------------------------------------
+
+      // Assert that `get` resolves the expected Database.
+      expect(await local.storage.get(selector)).toBeInstanceOf(Database);
+
+      // Assert that the Database is replicated locally.
+      expect(await (local.storage as RemoteStorage).cache!.has(selector)).toEqual(true);
+    } finally {
+      await local.stop();
+
+      server.stop();
+      await remote.stop();
+    }
+  });
+
+  test('get(Database (cached but stale))', async () => {
+    // Setup -----------------------------------------------------------------
+    const port = await getPort();
+
+    const remote = await new Engine({
+      storage: ({ events }) =>
+        new MemoryStorage({
+          events,
+          driver: new BunDriver(),
+        }),
+    }).start();
+
+    const server = new Server({
+      port,
+      storage: remote.storage,
+      sockets: {
+        events: remote.events,
+      },
+    }).start();
+
+    const local = await new Engine({
+      storage: ({ events }) =>
+        new RemoteStorage({
+          events,
+          remote: {
+            host: `http://localhost:${port}`,
+          },
+          cache: ({ logger }) =>
+            new MemoryStorage({
+              logger,
+              driver: new BunDriver(),
+            }),
+        }),
+    }).start();
+
+    const selector = new Selector({
+      type: 'database',
+      id: crypto.randomUUID(),
+    });
+
+    await local.storage.create(selector);
+
+    try {
+      // Test ------------------------------------------------------------------
+
+      // Modify the Resource in the cache so that its contents differ.
+      await (local.storage as RemoteStorage).cache!.query(selector, {
+        statements: ['CREATE TABLE samples (sample TEXT);'],
+        transaction: 'DEFERRED',
+        raw: false,
+      });
+
+      // Assert that `get` resolves the expected Resource.
+      expect(await local.storage.get(selector)).toBeInstanceOf(Database);
+
+      // Assert that the Database is replicated locally.
+      expect(await (local.storage as RemoteStorage).cache!.has(selector)).toEqual(true);
+
+      // Assert that the replicated Resource now has the correct state.
+      expect(
+        await (local.storage as RemoteStorage)
+          .cache!.getContents(selector)
+          .then(byteStreamToBinary),
+      ).toEqual(SQLITE_FIXTURE);
+    } finally {
+      await local.stop();
+
+      server.stop();
+      await remote.stop();
+    }
+  });
+
+  test('get(Database (non-existent))', async () => {
+    // Setup -----------------------------------------------------------------
+    const port = await getPort();
+
+    const remote = await new Engine({
+      storage: ({ events }) =>
+        new MemoryStorage({
+          events,
+          driver: new BunDriver(),
+        }),
+    }).start();
+
+    const server = new Server({
+      port,
+      storage: remote.storage,
+      sockets: {
+        events: remote.events,
+      },
+    }).start();
+
+    const local = await new Engine({
+      storage: ({ events }) =>
+        new RemoteStorage({
+          events,
+          remote: {
+            host: `http://localhost:${port}`,
+          },
+          cache: ({ logger }) =>
+            new MemoryStorage({
+              logger,
+              driver: new BunDriver(),
+            }),
+        }),
+    }).start();
+
+    const selector = new Selector({
+      type: 'database',
+      id: crypto.randomUUID(),
+    });
+
+    try {
+      // Test ------------------------------------------------------------------
+
+      // Assert that `get` rejects with a `ResourceNotFoundError`.
+      expect(local.storage.get(selector)).rejects.toThrow(ResourceNotFoundError);
+    } finally {
+      await local.stop();
+
+      server.stop();
+      await remote.stop();
+    }
+  });
+
+  test('get(Namespace)', async () => {
+    // Setup -----------------------------------------------------------------
+    const port = await getPort();
+
+    const remote = await new Engine({
+      storage: ({ events }) =>
+        new MemoryStorage({
+          events,
+          driver: new BunDriver(),
+        }),
+    }).start();
+
+    const server = new Server({
+      port,
+      storage: remote.storage,
+      sockets: {
+        events: remote.events,
+      },
+    }).start();
+
+    const local = await new Engine({
+      storage: ({ events }) =>
+        new RemoteStorage({
+          events,
+          remote: {
+            host: `http://localhost:${port}`,
+          },
+          cache: ({ logger }) =>
+            new MemoryStorage({
+              logger,
+              driver: new BunDriver(),
+            }),
+        }),
+    }).start();
+
+    const selector = new Selector({
+      type: 'namespace',
+      id: crypto.randomUUID(),
+    });
+
+    await remote.storage.create(selector);
+
+    try {
+      // Test ------------------------------------------------------------------
+
+      // Assert that `get` resolves the expected Namespace.
+      expect(await local.storage.get(selector)).toBeInstanceOf(Namespace);
+
+      // Assert that the Namespace is replicated locally.
+      expect(await (local.storage as RemoteStorage).cache!.has(selector)).toEqual(true);
+    } finally {
+      await local.stop();
+
+      server.stop();
+      await remote.stop();
+    }
+  });
+
+  test('get(Namespace (cached))', async () => {
+    // Setup -----------------------------------------------------------------
+    const port = await getPort();
+
+    const remote = await new Engine({
+      storage: ({ events }) =>
+        new MemoryStorage({
+          events,
+          driver: new BunDriver(),
+        }),
+    }).start();
+
+    const server = new Server({
+      port,
+      storage: remote.storage,
+      sockets: {
+        events: remote.events,
+      },
+    }).start();
+
+    const local = await new Engine({
+      storage: ({ events }) =>
+        new RemoteStorage({
+          events,
+          remote: {
+            host: `http://localhost:${port}`,
+          },
+          cache: ({ logger }) =>
+            new MemoryStorage({
+              logger,
+              driver: new BunDriver(),
+            }),
+        }),
+    }).start();
+
+    const selector = new Selector({
+      type: 'namespace',
+      id: crypto.randomUUID(),
+    });
+
+    await local.storage.create(selector);
+
+    try {
+      // Test ------------------------------------------------------------------
+
+      // Assert that `get` resolves the expected Namespace.
+      expect(await local.storage.get(selector)).toBeInstanceOf(Namespace);
+
+      // Assert that the Namespace is replicated locally.
+      expect(await (local.storage as RemoteStorage).cache!.has(selector)).toEqual(true);
+    } finally {
+      await local.stop();
+
+      server.stop();
+      await remote.stop();
+    }
+  });
+
+  test('get(Namespace (non-existent))', async () => {
+    // Setup -----------------------------------------------------------------
+    const port = await getPort();
+
+    const remote = await new Engine({
+      storage: ({ events }) =>
+        new MemoryStorage({
+          events,
+          driver: new BunDriver(),
+        }),
+    }).start();
+
+    const server = new Server({
+      port,
+      storage: remote.storage,
+      sockets: {
+        events: remote.events,
+      },
+    }).start();
+
+    const local = await new Engine({
+      storage: ({ events }) =>
+        new RemoteStorage({
+          events,
+          remote: {
+            host: `http://localhost:${port}`,
+          },
+          cache: ({ logger }) =>
+            new MemoryStorage({
+              logger,
+              driver: new BunDriver(),
+            }),
+        }),
+    }).start();
+
+    const selector = new Selector({
+      type: 'namespace',
+      id: crypto.randomUUID(),
+    });
+
+    try {
+      // Test ------------------------------------------------------------------
+
+      // Assert that `get` rejects with a `ResourceNotFoundError`.
+      expect(local.storage.get(selector)).rejects.toThrow(ResourceNotFoundError);
+    } finally {
+      await local.stop();
+
+      server.stop();
+      await remote.stop();
+    }
+  });
+});

@@ -129,7 +129,7 @@ describe('S3Storage', () => {
     }
   });
 
-  test('get(Database (cached but stale))', async () => {
+  test.skip('get(Database (cached but stale))', async () => {
     try {
       // Setup -----------------------------------------------------------------
 

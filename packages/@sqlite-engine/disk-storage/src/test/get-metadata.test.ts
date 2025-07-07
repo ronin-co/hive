@@ -5,7 +5,7 @@ import { BunDriver } from '@sqlite-engine/bun-driver';
 import { ResourceNotFoundError, Selector, SQLITE_FIXTURE } from '@sqlite-engine/sdk';
 import { DiskStorage } from '@/index';
 
-describe.only('DiskStorage', () => {
+describe('DiskStorage', () => {
   test('getMetadata(Database)', async () => {
     const storage = new DiskStorage({
       driver: new BunDriver(),

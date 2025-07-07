@@ -44,18 +44,17 @@ describe('RemoteStorage', () => {
         }),
     }).start();
 
+    const selector = new Selector({
+      type: 'database',
+      id: crypto.randomUUID(),
+    });
+
+    await remote.storage.create(selector);
+
     try {
       // Test ------------------------------------------------------------------
 
-      const selector = new Selector({
-        type: 'database',
-        id: crypto.randomUUID(),
-      });
-
-      await remote.storage.create(selector, {
-        contents: SQLITE_FIXTURE,
-      });
-
+      // Modify the contents of the Resource.
       await remote.storage.query(selector, {
         statements: ['CREATE TABLE samples (sample TEXT);'],
         transaction: 'DEFERRED',
@@ -63,7 +62,9 @@ describe('RemoteStorage', () => {
       });
 
       // Assert that `setContents` resolves.
-      await local.storage.setContents(selector, binaryToByteStream(SQLITE_FIXTURE));
+      expect(
+        await local.storage.setContents(selector, binaryToByteStream(SQLITE_FIXTURE)),
+      ).toBeUndefined();
 
       // Assert that the contents of the Resource were updated on the remote instance.
       expect(await remote.storage.getContents(selector).then(byteStreamToBinary)).toEqual(
@@ -117,18 +118,17 @@ describe('RemoteStorage', () => {
         }),
     }).start();
 
+    const selector = new Selector({
+      type: 'database',
+      id: crypto.randomUUID(),
+    });
+
+    await remote.storage.create(selector);
+
     try {
       // Test ------------------------------------------------------------------
 
-      const selector = new Selector({
-        type: 'database',
-        id: crypto.randomUUID(),
-      });
-
-      await remote.storage.create(selector, {
-        contents: SQLITE_FIXTURE,
-      });
-
+      // Modify the contents of the Resource.
       await remote.storage.query(selector, {
         statements: ['CREATE TABLE samples (sample TEXT);'],
         transaction: 'DEFERRED',
@@ -136,7 +136,7 @@ describe('RemoteStorage', () => {
       });
 
       // Assert that `setContents` resolves.
-      await local.storage.setContents(selector, SQLITE_FIXTURE);
+      expect(await local.storage.setContents(selector, SQLITE_FIXTURE)).toBeUndefined();
 
       // Assert that the contents of the Resource were updated on the remote instance.
       expect(await remote.storage.getContents(selector).then(byteStreamToBinary)).toEqual(
@@ -190,27 +190,24 @@ describe('RemoteStorage', () => {
         }),
     }).start();
 
+    const source = new Selector({
+      type: 'database',
+      id: crypto.randomUUID(),
+    });
+
+    await remote.storage.create(source);
+
+    const resource = new Selector({
+      type: 'database',
+      id: crypto.randomUUID(),
+    });
+
+    await remote.storage.create(resource);
+
     try {
       // Test ------------------------------------------------------------------
 
-      const source = new Selector({
-        type: 'database',
-        id: crypto.randomUUID(),
-      });
-
-      await remote.storage.create(source, {
-        contents: SQLITE_FIXTURE,
-      });
-
-      const resource = new Selector({
-        type: 'database',
-        id: crypto.randomUUID(),
-      });
-
-      await remote.storage.create(resource, {
-        contents: SQLITE_FIXTURE,
-      });
-
+      // Modify the target Resource.
       await remote.storage.query(resource, {
         statements: ['CREATE TABLE samples (sample TEXT);'],
         transaction: 'DEFERRED',
@@ -218,7 +215,7 @@ describe('RemoteStorage', () => {
       });
 
       // Assert that `setContents` resolves.
-      await local.storage.setContents(resource, source);
+      expect(await local.storage.setContents(resource, source)).toBeUndefined();
 
       // Assert that the contents of the Resource were updated on the remote instance.
       expect(await remote.storage.getContents(resource).then(byteStreamToBinary)).toEqual(
@@ -272,27 +269,24 @@ describe('RemoteStorage', () => {
         }),
     }).start();
 
+    const source = new Selector({
+      type: 'database',
+      id: crypto.randomUUID(),
+    });
+
+    await local.storage.create(source);
+
+    const resource = new Selector({
+      type: 'database',
+      id: crypto.randomUUID(),
+    });
+
+    await remote.storage.create(resource);
+
     try {
       // Test ------------------------------------------------------------------
 
-      const source = new Selector({
-        type: 'database',
-        id: crypto.randomUUID(),
-      });
-
-      await local.storage.create(source, {
-        contents: SQLITE_FIXTURE,
-      });
-
-      const resource = new Selector({
-        type: 'database',
-        id: crypto.randomUUID(),
-      });
-
-      await remote.storage.create(resource, {
-        contents: SQLITE_FIXTURE,
-      });
-
+      // Modify the target Resource.
       await remote.storage.query(resource, {
         statements: ['CREATE TABLE samples (sample TEXT);'],
         transaction: 'DEFERRED',
@@ -300,7 +294,7 @@ describe('RemoteStorage', () => {
       });
 
       // Assert that `setContents` resolves.
-      await local.storage.setContents(resource, source);
+      expect(await local.storage.setContents(resource, source)).toBeUndefined();
 
       // Assert that the contents of the Resource were updated on the remote instance.
       expect(await remote.storage.getContents(resource).then(byteStreamToBinary)).toEqual(
@@ -354,28 +348,20 @@ describe('RemoteStorage', () => {
         }),
     }).start();
 
+    const source = new Selector({
+      type: 'database',
+      id: crypto.randomUUID(),
+    });
+
+    const resource = new Selector({
+      type: 'database',
+      id: crypto.randomUUID(),
+    });
+
+    await remote.storage.create(resource);
+
     try {
       // Test ------------------------------------------------------------------
-
-      const source = new Selector({
-        type: 'database',
-        id: crypto.randomUUID(),
-      });
-
-      const resource = new Selector({
-        type: 'database',
-        id: crypto.randomUUID(),
-      });
-
-      await remote.storage.create(resource, {
-        contents: SQLITE_FIXTURE,
-      });
-
-      await remote.storage.query(resource, {
-        statements: ['CREATE TABLE samples (sample TEXT);'],
-        transaction: 'DEFERRED',
-        raw: false,
-      });
 
       // Assert that `setContents` rejects with a `ResourceNotFoundError`.
       expect(local.storage.setContents(resource, source)).rejects.toThrow(
@@ -424,18 +410,17 @@ describe('RemoteStorage', () => {
         }),
     }).start();
 
+    const resource = new Selector({
+      type: 'database',
+      id: crypto.randomUUID(),
+    });
+
+    await local.storage.create(resource);
+
     try {
       // Test ------------------------------------------------------------------
 
-      const resource = new Selector({
-        type: 'database',
-        id: crypto.randomUUID(),
-      });
-
-      await local.storage.create(resource, {
-        contents: SQLITE_FIXTURE,
-      });
-
+      // Modify the target Resource.
       await local.storage.query(resource, {
         statements: ['CREATE TABLE samples (sample TEXT);'],
         transaction: 'DEFERRED',
@@ -443,7 +428,9 @@ describe('RemoteStorage', () => {
       });
 
       // Assert that `setContents` resolves.
-      await local.storage.setContents(resource, binaryToByteStream(SQLITE_FIXTURE));
+      expect(
+        await local.storage.setContents(resource, binaryToByteStream(SQLITE_FIXTURE)),
+      ).toBeUndefined();
 
       // Assert that the contents of the Resource were updated on the remote instance.
       expect(await remote.storage.getContents(resource).then(byteStreamToBinary)).toEqual(
@@ -497,18 +484,17 @@ describe('RemoteStorage', () => {
         }),
     }).start();
 
+    const resource = new Selector({
+      type: 'database',
+      id: crypto.randomUUID(),
+    });
+
+    await local.storage.create(resource);
+
     try {
       // Test ------------------------------------------------------------------
 
-      const resource = new Selector({
-        type: 'database',
-        id: crypto.randomUUID(),
-      });
-
-      await local.storage.create(resource, {
-        contents: SQLITE_FIXTURE,
-      });
-
+      // Modify the target Resource.
       await local.storage.query(resource, {
         statements: ['CREATE TABLE samples (sample TEXT);'],
         transaction: 'DEFERRED',
@@ -570,27 +556,24 @@ describe('RemoteStorage', () => {
         }),
     }).start();
 
+    const source = new Selector({
+      type: 'database',
+      id: crypto.randomUUID(),
+    });
+
+    await remote.storage.create(source);
+
+    const resource = new Selector({
+      type: 'database',
+      id: crypto.randomUUID(),
+    });
+
+    await local.storage.create(resource);
+
     try {
       // Test ------------------------------------------------------------------
 
-      const source = new Selector({
-        type: 'database',
-        id: crypto.randomUUID(),
-      });
-
-      await remote.storage.create(source, {
-        contents: SQLITE_FIXTURE,
-      });
-
-      const resource = new Selector({
-        type: 'database',
-        id: crypto.randomUUID(),
-      });
-
-      await local.storage.create(resource, {
-        contents: SQLITE_FIXTURE,
-      });
-
+      // Modify the target Resource.
       await local.storage.query(resource, {
         statements: ['CREATE TABLE samples (sample TEXT);'],
         transaction: 'DEFERRED',
@@ -598,7 +581,7 @@ describe('RemoteStorage', () => {
       });
 
       // Assert that `setContents` resolves.
-      await local.storage.setContents(resource, source);
+      expect(await local.storage.setContents(resource, source)).toBeUndefined();
 
       // Assert that the contents of the Resource were updated on the remote instance.
       expect(await remote.storage.getContents(resource).then(byteStreamToBinary)).toEqual(
@@ -652,27 +635,24 @@ describe('RemoteStorage', () => {
         }),
     }).start();
 
+    const source = new Selector({
+      type: 'database',
+      id: crypto.randomUUID(),
+    });
+
+    await local.storage.create(source);
+
+    const resource = new Selector({
+      type: 'database',
+      id: crypto.randomUUID(),
+    });
+
+    await local.storage.create(resource);
+
     try {
       // Test ------------------------------------------------------------------
 
-      const source = new Selector({
-        type: 'database',
-        id: crypto.randomUUID(),
-      });
-
-      await local.storage.create(source, {
-        contents: SQLITE_FIXTURE,
-      });
-
-      const resource = new Selector({
-        type: 'database',
-        id: crypto.randomUUID(),
-      });
-
-      await local.storage.create(resource, {
-        contents: SQLITE_FIXTURE,
-      });
-
+      // Modify the target Resource.
       await local.storage.query(resource, {
         statements: ['CREATE TABLE samples (sample TEXT);'],
         transaction: 'DEFERRED',
@@ -680,7 +660,7 @@ describe('RemoteStorage', () => {
       });
 
       // Assert that `setContents` resolves.
-      await local.storage.setContents(resource, source);
+      expect(await local.storage.setContents(resource, source)).toBeUndefined();
 
       // Assert that the contents of the Resource were updated on the remote instance.
       expect(await remote.storage.getContents(resource).then(byteStreamToBinary)).toEqual(
@@ -734,28 +714,20 @@ describe('RemoteStorage', () => {
         }),
     }).start();
 
+    const source = new Selector({
+      type: 'database',
+      id: crypto.randomUUID(),
+    });
+
+    const resource = new Selector({
+      type: 'database',
+      id: crypto.randomUUID(),
+    });
+
+    await local.storage.create(resource);
+
     try {
       // Test ------------------------------------------------------------------
-
-      const source = new Selector({
-        type: 'database',
-        id: crypto.randomUUID(),
-      });
-
-      const resource = new Selector({
-        type: 'database',
-        id: crypto.randomUUID(),
-      });
-
-      await local.storage.create(resource, {
-        contents: SQLITE_FIXTURE,
-      });
-
-      await local.storage.query(resource, {
-        statements: ['CREATE TABLE samples (sample TEXT);'],
-        transaction: 'DEFERRED',
-        raw: false,
-      });
 
       // Assert that `setContents` rejects with a `ResourceNotFoundError`.
       expect(local.storage.setContents(resource, source)).rejects.toThrow(

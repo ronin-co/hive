@@ -46,34 +46,30 @@ describe('RemoteStorage', () => {
         }),
     }).start();
 
+    const selector = new Selector({
+      type: 'database',
+      id: crypto.randomUUID(),
+    });
+
+    await remote.storage.create(selector);
+
     try {
       // Test ------------------------------------------------------------------
 
-      const selector = new Selector({
-        type: 'database',
-        id: crypto.randomUUID(),
-      });
-
-      await remote.storage.create(selector, {
-        contents: SQLITE_FIXTURE,
-      });
-
       // Assert that `query` resolves the expected results.
       expect(
-        local.storage.query<[{ 1: number }]>(selector, {
+        await local.storage.query<[{ 1: number }]>(selector, {
           statements: ['SELECT 1'],
           transaction: 'DEFERRED',
           raw: false,
         }),
-      ).resolves.toEqual([{ statement: 'SELECT 1', rows: [{ 1: 1 }] }]);
+      ).toEqual([{ statement: 'SELECT 1', rows: [{ 1: 1 }] }]);
 
       // Wait for the Resource to be replicated in the background.
       await sleep(ARTIFICIAL_DELAY);
 
       // Assert that the Resource is replicated locally.
-      expect((local.storage as RemoteStorage).cache!.has(selector)).resolves.toEqual(
-        true,
-      );
+      expect(await (local.storage as RemoteStorage).cache!.has(selector)).toEqual(true);
 
       // Assert that the contents of the Resource are the same on all instances.
       expect(await local.storage.getContents(selector).then(byteStreamToBinary)).toEqual(
@@ -122,26 +118,24 @@ describe('RemoteStorage', () => {
         }),
     }).start();
 
+    const selector = new Selector({
+      type: 'database',
+      id: crypto.randomUUID(),
+    });
+
+    await remote.storage.create(selector);
+
     try {
       // Test ------------------------------------------------------------------
 
-      const selector = new Selector({
-        type: 'database',
-        id: crypto.randomUUID(),
-      });
-
-      await remote.storage.create(selector, {
-        contents: SQLITE_FIXTURE,
-      });
-
       // Assert that `query` resolves the expected results.
       expect(
-        local.storage.query<[{ 1: number }]>(selector, {
+        await local.storage.query<[{ 1: number }]>(selector, {
           statements: ['CREATE TABLE samples (sample TEXT);'],
           transaction: 'DEFERRED',
           raw: false,
         }),
-      ).resolves.toEqual([
+      ).toEqual([
         {
           statement: 'CREATE TABLE samples (sample TEXT);',
           rows: [],
@@ -150,8 +144,8 @@ describe('RemoteStorage', () => {
 
       // Assert that the contents of the Resource were updated.
       expect(
-        local.storage.getContents(selector).then(byteStreamToBinary),
-      ).resolves.not.toEqual(SQLITE_FIXTURE);
+        await local.storage.getContents(selector).then(byteStreamToBinary),
+      ).not.toEqual(SQLITE_FIXTURE);
 
       // Assert that the contents of the Resource are the same on all instances.
       expect(await local.storage.getContents(selector).then(byteStreamToBinary)).toEqual(
@@ -200,31 +194,27 @@ describe('RemoteStorage', () => {
         }),
     }).start();
 
+    const selector = new Selector({
+      type: 'database',
+      id: crypto.randomUUID(),
+    });
+
+    await local.storage.create(selector);
+
     try {
       // Test ------------------------------------------------------------------
 
-      const selector = new Selector({
-        type: 'database',
-        id: crypto.randomUUID(),
-      });
-
-      await local.storage.create(selector, {
-        contents: SQLITE_FIXTURE,
-      });
-
       // Assert that `query` resolves the expected results.
       expect(
-        local.storage.query<[{ 1: number }]>(selector, {
+        await local.storage.query<[{ 1: number }]>(selector, {
           statements: ['SELECT 1'],
           transaction: 'DEFERRED',
           raw: false,
         }),
-      ).resolves.toEqual([{ statement: 'SELECT 1', rows: [{ 1: 1 }] }]);
+      ).toEqual([{ statement: 'SELECT 1', rows: [{ 1: 1 }] }]);
 
       // Assert that the Resource is replicated locally.
-      expect((local.storage as RemoteStorage).cache!.has(selector)).resolves.toEqual(
-        true,
-      );
+      expect(await (local.storage as RemoteStorage).cache!.has(selector)).toEqual(true);
 
       // Assert that the contents of the Resource are the same on all instances.
       expect(await local.storage.getContents(selector).then(byteStreamToBinary)).toEqual(
@@ -273,26 +263,24 @@ describe('RemoteStorage', () => {
         }),
     }).start();
 
+    const selector = new Selector({
+      type: 'database',
+      id: crypto.randomUUID(),
+    });
+
+    await local.storage.create(selector);
+
     try {
       // Test ------------------------------------------------------------------
 
-      const selector = new Selector({
-        type: 'database',
-        id: crypto.randomUUID(),
-      });
-
-      await local.storage.create(selector, {
-        contents: SQLITE_FIXTURE,
-      });
-
       // Assert that `query` resolves the expected results.
       expect(
-        local.storage.query<[{ 1: number }]>(selector, {
+        await local.storage.query<[{ 1: number }]>(selector, {
           statements: ['CREATE TABLE samples (sample TEXT);'],
           transaction: 'DEFERRED',
           raw: false,
         }),
-      ).resolves.toEqual([
+      ).toEqual([
         {
           statement: 'CREATE TABLE samples (sample TEXT);',
           rows: [],
@@ -301,8 +289,8 @@ describe('RemoteStorage', () => {
 
       // Assert that the contents of the Resource were updated.
       expect(
-        local.storage.getContents(selector).then(byteStreamToBinary),
-      ).resolves.not.toEqual(SQLITE_FIXTURE);
+        await local.storage.getContents(selector).then(byteStreamToBinary),
+      ).not.toEqual(SQLITE_FIXTURE);
 
       // Assert that the contents of the Resource are the same on all instances.
       expect(await local.storage.getContents(selector).then(byteStreamToBinary)).toEqual(
@@ -351,13 +339,13 @@ describe('RemoteStorage', () => {
         }),
     }).start();
 
+    const selector = new Selector({
+      type: 'database',
+      id: crypto.randomUUID(),
+    });
+
     try {
       // Test ------------------------------------------------------------------
-
-      const selector = new Selector({
-        type: 'database',
-        id: crypto.randomUUID(),
-      });
 
       // Assert that `query` rejects with a `ResourceNotFoundError`.
       expect(

@@ -43,20 +43,20 @@ describe('RemoteStorage', () => {
         }),
     }).start();
 
+    const selector = new Selector({
+      type: 'database',
+      id: crypto.randomUUID(),
+    });
+
+    await remote.storage.create(selector, {
+      contents: SQLITE_FIXTURE,
+    });
+
     try {
       // Test ------------------------------------------------------------------
 
-      const selector = new Selector({
-        type: 'database',
-        id: crypto.randomUUID(),
-      });
-
-      await remote.storage.create(selector, {
-        contents: SQLITE_FIXTURE,
-      });
-
       // Assert that `getSize` resolves the expected size.
-      expect(local.storage.getSize(selector)).resolves.toEqual(SQLITE_FIXTURE.length);
+      expect(await local.storage.getSize(selector)).toEqual(SQLITE_FIXTURE.length);
     } finally {
       await local.stop();
 
@@ -100,20 +100,20 @@ describe('RemoteStorage', () => {
         }),
     }).start();
 
+    const selector = new Selector({
+      type: 'database',
+      id: crypto.randomUUID(),
+    });
+
+    await local.storage.create(selector, {
+      contents: SQLITE_FIXTURE,
+    });
+
     try {
       // Test ------------------------------------------------------------------
 
-      const selector = new Selector({
-        type: 'database',
-        id: crypto.randomUUID(),
-      });
-
-      await local.storage.create(selector, {
-        contents: SQLITE_FIXTURE,
-      });
-
       // Assert that `getSize` resolves the expected size.
-      expect(local.storage.getSize(selector)).resolves.toEqual(SQLITE_FIXTURE.length);
+      expect(await local.storage.getSize(selector)).toEqual(SQLITE_FIXTURE.length);
     } finally {
       await local.stop();
 
@@ -157,13 +157,13 @@ describe('RemoteStorage', () => {
         }),
     }).start();
 
+    const selector = new Selector({
+      type: 'database',
+      id: crypto.randomUUID(),
+    });
+
     try {
       // Test ------------------------------------------------------------------
-
-      const selector = new Selector({
-        type: 'database',
-        id: crypto.randomUUID(),
-      });
 
       // Assert that `getSize` rejects with a `ResourceNotFoundError`.
       expect(local.storage.getSize(selector)).rejects.toThrow(ResourceNotFoundError);

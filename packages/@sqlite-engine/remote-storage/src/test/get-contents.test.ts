@@ -44,28 +44,28 @@ describe('RemoteStorage', () => {
         }),
     }).start();
 
+    const selector = new Selector({
+      type: 'database',
+      id: crypto.randomUUID(),
+    });
+
+    await remote.storage.create(selector, {
+      contents: SQLITE_FIXTURE,
+    });
+
+    await remote.storage.query(selector, {
+      statements: ['CREATE TABLE samples (sample TEXT);'],
+      transaction: 'DEFERRED',
+      raw: false,
+    });
+
     try {
       // Test ------------------------------------------------------------------
 
-      const selector = new Selector({
-        type: 'database',
-        id: crypto.randomUUID(),
-      });
-
-      await remote.storage.create(selector, {
-        contents: SQLITE_FIXTURE,
-      });
-
-      await remote.storage.query(selector, {
-        statements: ['CREATE TABLE samples (sample TEXT);'],
-        transaction: 'DEFERRED',
-        raw: false,
-      });
-
       // Assert that `getContents` resolves the expected contents.
       expect(
-        local.storage.getContents(selector).then(byteStreamToBinary),
-      ).resolves.not.toEqual(SQLITE_FIXTURE);
+        await local.storage.getContents(selector).then(byteStreamToBinary),
+      ).not.toEqual(SQLITE_FIXTURE);
     } finally {
       await local.stop();
 
@@ -109,30 +109,30 @@ describe('RemoteStorage', () => {
         }),
     }).start();
 
+    const selector = new Selector({
+      type: 'database',
+      id: crypto.randomUUID(),
+    });
+
+    await local.storage.create(selector, {
+      contents: SQLITE_FIXTURE,
+    });
+
+    await local.storage.query(selector, {
+      statements: ['CREATE TABLE samples (sample TEXT);'],
+      transaction: 'DEFERRED',
+      raw: false,
+    });
+
     try {
       // Test ------------------------------------------------------------------
 
-      const selector = new Selector({
-        type: 'database',
-        id: crypto.randomUUID(),
-      });
-
-      await local.storage.create(selector, {
-        contents: SQLITE_FIXTURE,
-      });
-
-      await local.storage.query(selector, {
-        statements: ['CREATE TABLE samples (sample TEXT);'],
-        transaction: 'DEFERRED',
-        raw: false,
-      });
-
       // Assert that `getContents` resolves the expected contents.
       expect(
-        (local.storage as RemoteStorage)
+        await (local.storage as RemoteStorage)
           .cache!.getContents(selector)
           .then(byteStreamToBinary),
-      ).resolves.not.toEqual(SQLITE_FIXTURE);
+      ).not.toEqual(SQLITE_FIXTURE);
     } finally {
       await local.stop();
 
@@ -176,13 +176,13 @@ describe('RemoteStorage', () => {
         }),
     }).start();
 
+    const selector = new Selector({
+      type: 'database',
+      id: crypto.randomUUID(),
+    });
+
     try {
       // Test ------------------------------------------------------------------
-
-      const selector = new Selector({
-        type: 'database',
-        id: crypto.randomUUID(),
-      });
 
       // Assert that `getContents` rejects with a `ResourceNotFoundError`.
       expect(local.storage.getContents(selector)).rejects.toThrow(ResourceNotFoundError);

@@ -1198,19 +1198,21 @@ export class RemoteStorage extends Storage {
     form.append('metadata', JSON.stringify(updated));
 
     // Update the metadata on the remote instance.
-    this.api.resources[':key{.*?}'].metadata.$put(
-      {
-        param: {
-          key: selector.key,
+    await this.api.resources[':key{.*?}'].metadata
+      .$put(
+        {
+          param: {
+            key: selector.key,
+          },
         },
-      },
-      {
-        headers,
-        init: {
-          body: form,
+        {
+          headers,
+          init: {
+            body: form,
+          },
         },
-      },
-    );
+      )
+      .then((res) => convertResponse(res));
 
     // If replicated, the metadata will be updated once the `StorageSetMetadataEvent`
     // is received from the remote instance.

@@ -15,7 +15,7 @@ import {
   ResourceNotAccessibleError,
   ResourceNotFoundError,
 } from '@/lib/errors/lib/resource';
-import { InvalidSelectorError } from '@/lib/errors/lib/selector';
+import { InvalidSelectorError, InvalidSelectorKeyError } from '@/lib/errors/lib/selector';
 import { InvalidBinaryContentsError } from '@/lib/errors/lib/sqlite';
 
 export * from '@/lib/errors/lib/auth';
@@ -59,6 +59,7 @@ export const ENGINE_ERRORS = new Map<string, new (...args: Array<any>) => Error>
 
   // @/lib/errors/lib/selector
   [InvalidSelectorError.name, InvalidSelectorError],
+  [InvalidSelectorKeyError.name, InvalidSelectorKeyError],
 
   // @/lib/errors/lib/sqlite
   [InvalidBinaryContentsError.name, InvalidBinaryContentsError],

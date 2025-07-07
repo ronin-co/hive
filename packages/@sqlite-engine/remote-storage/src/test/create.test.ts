@@ -3,6 +3,7 @@ import { BunDriver } from '@sqlite-engine/bun-driver';
 import { MemoryStorage } from '@sqlite-engine/memory-storage';
 import {
   Database,
+  Namespace,
   ResourceExistsError,
   ResourceNotFoundError,
   SQLITE_FIXTURE,
@@ -59,10 +60,10 @@ describe('RemoteStorage', () => {
 
       // Assert that `create` resolves a `Database`.
       expect(
-        local.storage.create(selector, {
+        await local.storage.create(selector, {
           contents: binaryToByteStream(SQLITE_FIXTURE),
         }),
-      ).resolves.toBeInstanceOf(Database);
+      ).toBeInstanceOf(Database);
 
       // Assert that the Database was created on the remote instance.
       expect(await remote.storage.getContents(selector).then(byteStreamToBinary)).toEqual(
@@ -133,13 +134,13 @@ describe('RemoteStorage', () => {
 
       // Assert that `create` resolves a `Database`.
       expect(
-        local.storage.create(selector, {
+        await local.storage.create(selector, {
           contents: binaryToByteStream(SQLITE_FIXTURE),
           metadata: {
             createdAt: new Date().toISOString(),
           },
         }),
-      ).resolves.toBeInstanceOf(Database);
+      ).toBeInstanceOf(Database);
 
       // Assert that the Database was created on the remote instance.
       expect(await remote.storage.getContents(selector).then(byteStreamToBinary)).toEqual(
@@ -211,10 +212,10 @@ describe('RemoteStorage', () => {
 
       // Assert that `create` resolves a `Database`.
       expect(
-        local.storage.create(selector, {
+        await local.storage.create(selector, {
           contents: SQLITE_FIXTURE,
         }),
-      ).resolves.toBeInstanceOf(Database);
+      ).toBeInstanceOf(Database);
 
       // Assert that the expected metadata is returned.
       expect(await remote.storage.getMetadata(selector)).toEqual({
@@ -285,13 +286,13 @@ describe('RemoteStorage', () => {
 
       // Assert that `create` resolves a `Database`.
       expect(
-        local.storage.create(selector, {
+        await local.storage.create(selector, {
           contents: SQLITE_FIXTURE,
           metadata: {
             createdAt: new Date().toISOString(),
           },
         }),
-      ).resolves.toBeInstanceOf(Database);
+      ).toBeInstanceOf(Database);
 
       // Assert that the expected metadata is returned.
       expect(await remote.storage.getMetadata(selector)).toEqual({
@@ -375,10 +376,10 @@ describe('RemoteStorage', () => {
 
       // Assert that `create` resolves a `Database`.
       expect(
-        local.storage.create(selector, {
+        await local.storage.create(selector, {
           contents: source,
         }),
-      ).resolves.toBeInstanceOf(Database);
+      ).toBeInstanceOf(Database);
 
       // Assert that the expected metadata is returned.
       expect(await remote.storage.getMetadata(selector)).toEqual({
@@ -459,13 +460,13 @@ describe('RemoteStorage', () => {
 
       // Assert that `create` resolves a `Database`.
       expect(
-        local.storage.create(selector, {
+        await local.storage.create(selector, {
           contents: source,
           metadata: {
             createdAt: new Date().toISOString(),
           },
         }),
-      ).resolves.toBeInstanceOf(Database);
+      ).toBeInstanceOf(Database);
 
       // Assert that the expected metadata is returned.
       expect(await remote.storage.getMetadata(selector)).toEqual({
@@ -549,10 +550,10 @@ describe('RemoteStorage', () => {
 
       // Assert that `create` resolves a `Database`.
       expect(
-        local.storage.create(selector, {
+        await local.storage.create(selector, {
           contents: source,
         }),
-      ).resolves.toBeInstanceOf(Database);
+      ).toBeInstanceOf(Database);
 
       // Assert that the expected metadata is returned.
       expect(await remote.storage.getMetadata(selector)).toEqual({
@@ -633,13 +634,13 @@ describe('RemoteStorage', () => {
 
       // Assert that `create` resolves a `Database`.
       expect(
-        local.storage.create(selector, {
+        await local.storage.create(selector, {
           contents: source,
           metadata: {
             createdAt: new Date().toISOString(),
           },
         }),
-      ).resolves.toBeInstanceOf(Database);
+      ).toBeInstanceOf(Database);
 
       // Assert that the expected metadata is returned.
       expect(await remote.storage.getMetadata(selector)).toEqual({
@@ -722,10 +723,10 @@ describe('RemoteStorage', () => {
       ).rejects.toThrow(ResourceNotFoundError);
 
       // Assert that the Database was not created on the remote instance.
-      expect(remote.storage.has(selector)).resolves.toBe(false);
+      expect(await remote.storage.has(selector)).toBe(false);
 
       // Assert that the Database is not replicated locally.
-      expect((local.storage as RemoteStorage).cache!.has(selector)).resolves.toBe(false);
+      expect(await (local.storage as RemoteStorage).cache!.has(selector)).toBe(false);
     } finally {
       await local.stop();
 
@@ -793,10 +794,10 @@ describe('RemoteStorage', () => {
       ).rejects.toThrow(ResourceNotFoundError);
 
       // Assert that the Database was not created on the remote instance.
-      expect(remote.storage.has(selector)).resolves.toBe(false);
+      expect(await remote.storage.has(selector)).toBe(false);
 
       // Assert that the Database is not replicated locally.
-      expect((local.storage as RemoteStorage).cache!.has(selector)).resolves.toBe(false);
+      expect(await (local.storage as RemoteStorage).cache!.has(selector)).toBe(false);
     } finally {
       await local.stop();
 
@@ -860,7 +861,7 @@ describe('RemoteStorage', () => {
       ).rejects.toThrow(ResourceExistsError);
 
       // Assert that the Database is not replicated locally.
-      expect((local.storage as RemoteStorage).cache!.has(selector)).resolves.toBe(false);
+      expect(await (local.storage as RemoteStorage).cache!.has(selector)).toBe(false);
     } finally {
       await local.stop();
 
@@ -927,7 +928,7 @@ describe('RemoteStorage', () => {
       ).rejects.toThrow(ResourceExistsError);
 
       // Assert that the Database is not replicated locally.
-      expect((local.storage as RemoteStorage).cache!.has(selector)).resolves.toBe(false);
+      expect(await (local.storage as RemoteStorage).cache!.has(selector)).toBe(false);
     } finally {
       await local.stop();
 
@@ -991,7 +992,7 @@ describe('RemoteStorage', () => {
       ).rejects.toThrow(ResourceExistsError);
 
       // Assert that the Database is not replicated locally.
-      expect((local.storage as RemoteStorage).cache!.has(selector)).resolves.toBe(false);
+      expect(await (local.storage as RemoteStorage).cache!.has(selector)).toBe(false);
     } finally {
       await local.stop();
 
@@ -1058,7 +1059,7 @@ describe('RemoteStorage', () => {
       ).rejects.toThrow(ResourceExistsError);
 
       // Assert that the Database is not replicated locally.
-      expect((local.storage as RemoteStorage).cache!.has(selector)).resolves.toBe(false);
+      expect(await (local.storage as RemoteStorage).cache!.has(selector)).toBe(false);
     } finally {
       await local.stop();
 
@@ -1131,7 +1132,7 @@ describe('RemoteStorage', () => {
       ).rejects.toThrow(ResourceExistsError);
 
       // Assert that the Database is not replicated locally.
-      expect((local.storage as RemoteStorage).cache!.has(selector)).resolves.toBe(false);
+      expect(await (local.storage as RemoteStorage).cache!.has(selector)).toBe(false);
     } finally {
       await local.stop();
 
@@ -1207,7 +1208,7 @@ describe('RemoteStorage', () => {
       ).rejects.toThrow(ResourceExistsError);
 
       // Assert that the Database is not replicated locally.
-      expect((local.storage as RemoteStorage).cache!.has(selector)).resolves.toBe(false);
+      expect(await (local.storage as RemoteStorage).cache!.has(selector)).toBe(false);
     } finally {
       await local.stop();
 
@@ -1280,7 +1281,7 @@ describe('RemoteStorage', () => {
       ).rejects.toThrow(ResourceExistsError);
 
       // Assert that the Database is not replicated locally.
-      expect((local.storage as RemoteStorage).cache!.has(selector)).resolves.toBe(false);
+      expect(await (local.storage as RemoteStorage).cache!.has(selector)).toBe(false);
     } finally {
       await local.stop();
 
@@ -1356,7 +1357,7 @@ describe('RemoteStorage', () => {
       ).rejects.toThrow(ResourceExistsError);
 
       // Assert that the Database is not replicated locally.
-      expect((local.storage as RemoteStorage).cache!.has(selector)).resolves.toBe(false);
+      expect(await (local.storage as RemoteStorage).cache!.has(selector)).toBe(false);
     } finally {
       await local.stop();
 
@@ -1425,7 +1426,7 @@ describe('RemoteStorage', () => {
       ).rejects.toThrow(ResourceExistsError);
 
       // Assert that the Database is not replicated locally.
-      expect((local.storage as RemoteStorage).cache!.has(selector)).resolves.toBe(false);
+      expect(await (local.storage as RemoteStorage).cache!.has(selector)).toBe(false);
     } finally {
       await local.stop();
 
@@ -1497,7 +1498,381 @@ describe('RemoteStorage', () => {
       ).rejects.toThrow(ResourceExistsError);
 
       // Assert that the Database is not replicated locally.
-      expect((local.storage as RemoteStorage).cache!.has(selector)).resolves.toBe(false);
+      expect(await (local.storage as RemoteStorage).cache!.has(selector)).toBe(false);
+    } finally {
+      await local.stop();
+
+      server.stop();
+      await remote.stop();
+    }
+  });
+
+  test('create(Namespace, { metadata: null })', async () => {
+    // Setup -----------------------------------------------------------------
+    const port = await getPort();
+
+    const remote = await new Engine({
+      storage: ({ events }) =>
+        new MemoryStorage({
+          events,
+          driver: new BunDriver(),
+        }),
+    }).start();
+
+    const server = new Server({
+      port,
+      storage: remote.storage,
+      sockets: {
+        events: remote.events,
+      },
+    }).start();
+
+    const local = await new Engine({
+      storage: ({ events }) =>
+        new RemoteStorage({
+          events,
+          remote: {
+            host: `http://localhost:${port}`,
+          },
+          cache: ({ logger }) =>
+            new MemoryStorage({
+              logger,
+              driver: new BunDriver(),
+            }),
+        }),
+    }).start();
+
+    try {
+      // Test ------------------------------------------------------------------
+
+      const selector = new Selector({
+        type: 'namespace',
+        id: crypto.randomUUID(),
+      });
+
+      // Assert that `create` resolves a `Namespace`.
+      expect(await local.storage.create(selector)).toBeInstanceOf(Namespace);
+
+      // Assert that the Namespace was created on the remote instance.
+      expect(await remote.storage.has(selector)).toBe(true);
+
+      // Assert that the expected metadata is returned.
+      expect(await remote.storage.getMetadata(selector)).toEqual({});
+
+      // Assert that the Namespace is replicated locally.
+      expect(await (local.storage as RemoteStorage).cache!.has(selector)).toEqual(true);
+    } finally {
+      await local.stop();
+
+      server.stop();
+      await remote.stop();
+    }
+  });
+
+  test('create(Namespace, { metadata: NamespaceMetadata })', async () => {
+    // Setup -----------------------------------------------------------------
+    const port = await getPort();
+
+    const remote = await new Engine({
+      storage: ({ events }) =>
+        new MemoryStorage({
+          events,
+          driver: new BunDriver(),
+        }),
+    }).start();
+
+    const server = new Server({
+      port,
+      storage: remote.storage,
+      sockets: {
+        events: remote.events,
+      },
+    }).start();
+
+    const local = await new Engine({
+      storage: ({ events }) =>
+        new RemoteStorage({
+          events,
+          remote: {
+            host: `http://localhost:${port}`,
+          },
+          cache: ({ logger }) =>
+            new MemoryStorage({
+              logger,
+              driver: new BunDriver(),
+            }),
+        }),
+    }).start();
+
+    try {
+      // Test ------------------------------------------------------------------
+
+      const selector = new Selector({
+        type: 'namespace',
+        id: crypto.randomUUID(),
+      });
+
+      // Assert that `create` resolves a `Namespace`.
+      expect(
+        await local.storage.create(selector, {
+          metadata: {
+            createdAt: new Date().toISOString(),
+          },
+        }),
+      ).toBeInstanceOf(Namespace);
+
+      // Assert that the Namespace was created on the remote instance.
+      expect(await remote.storage.has(selector)).toBe(true);
+
+      // Assert that the expected metadata is returned.
+      expect(await remote.storage.getMetadata(selector)).toEqual({
+        createdAt: expect.any(String),
+      });
+
+      // Assert that the Namespace is replicated locally.
+      expect(await (local.storage as RemoteStorage).cache!.has(selector)).toEqual(true);
+    } finally {
+      await local.stop();
+
+      server.stop();
+      await remote.stop();
+    }
+  });
+
+  test('create(Namespace (existing), { metadata: null })', async () => {
+    // Setup -----------------------------------------------------------------
+    const port = await getPort();
+
+    const remote = await new Engine({
+      storage: ({ events }) =>
+        new MemoryStorage({
+          events,
+          driver: new BunDriver(),
+        }),
+    }).start();
+
+    const server = new Server({
+      port,
+      storage: remote.storage,
+      sockets: {
+        events: remote.events,
+      },
+    }).start();
+
+    const local = await new Engine({
+      storage: ({ events }) =>
+        new RemoteStorage({
+          events,
+          remote: {
+            host: `http://localhost:${port}`,
+          },
+          cache: ({ logger }) =>
+            new MemoryStorage({
+              logger,
+              driver: new BunDriver(),
+            }),
+        }),
+    }).start();
+
+    try {
+      // Test ------------------------------------------------------------------
+
+      const selector = new Selector({
+        type: 'namespace',
+        id: crypto.randomUUID(),
+      });
+
+      // Create the Namespace on the remote instance.
+      await remote.storage.create(selector);
+
+      // Assert that `create` rejects with a `ResourceExistsError`.
+      expect(local.storage.create(selector)).rejects.toThrow(ResourceExistsError);
+    } finally {
+      await local.stop();
+
+      server.stop();
+      await remote.stop();
+    }
+  });
+
+  test('create(Namespace (existing), { metadata: NamespaceMetadata })', async () => {
+    // Setup -----------------------------------------------------------------
+    const port = await getPort();
+
+    const remote = await new Engine({
+      storage: ({ events }) =>
+        new MemoryStorage({
+          events,
+          driver: new BunDriver(),
+        }),
+    }).start();
+
+    const server = new Server({
+      port,
+      storage: remote.storage,
+      sockets: {
+        events: remote.events,
+      },
+    }).start();
+
+    const local = await new Engine({
+      storage: ({ events }) =>
+        new RemoteStorage({
+          events,
+          remote: {
+            host: `http://localhost:${port}`,
+          },
+          cache: ({ logger }) =>
+            new MemoryStorage({
+              logger,
+              driver: new BunDriver(),
+            }),
+        }),
+    }).start();
+
+    try {
+      // Test ------------------------------------------------------------------
+
+      const selector = new Selector({
+        type: 'namespace',
+        id: crypto.randomUUID(),
+      });
+
+      // Create the Namespace on the remote instance.
+      await remote.storage.create(selector);
+
+      // Assert that `create` rejects with a `ResourceExistsError`.
+      expect(
+        local.storage.create(selector, {
+          metadata: {
+            createdAt: new Date().toISOString(),
+          },
+        }),
+      ).rejects.toThrow(ResourceExistsError);
+    } finally {
+      await local.stop();
+
+      server.stop();
+      await remote.stop();
+    }
+  });
+
+  test('create(Namespace (non-existing parent), { metadata: null })', async () => {
+    // Setup -----------------------------------------------------------------
+    const port = await getPort();
+
+    const remote = await new Engine({
+      storage: ({ events }) =>
+        new MemoryStorage({
+          events,
+          driver: new BunDriver(),
+        }),
+    }).start();
+
+    const server = new Server({
+      port,
+      storage: remote.storage,
+      sockets: {
+        events: remote.events,
+      },
+    }).start();
+
+    const local = await new Engine({
+      storage: ({ events }) =>
+        new RemoteStorage({
+          events,
+          remote: {
+            host: `http://localhost:${port}`,
+          },
+          cache: ({ logger }) =>
+            new MemoryStorage({
+              logger,
+              driver: new BunDriver(),
+            }),
+        }),
+    }).start();
+
+    const parent = new Selector({
+      type: 'namespace',
+      id: crypto.randomUUID(),
+    });
+
+    try {
+      // Test ------------------------------------------------------------------
+
+      const selector = new Selector({
+        type: 'namespace',
+        id: crypto.randomUUID(),
+        parent,
+      });
+
+      // Assert that `create` rejects with a `ResourceNotFoundError`.
+      expect(local.storage.create(selector)).rejects.toThrow(ResourceNotFoundError);
+    } finally {
+      await local.stop();
+
+      server.stop();
+      await remote.stop();
+    }
+  });
+
+  test('create(Namespace (non-existing parent), { metadata: NamespaceMetadata })', async () => {
+    // Setup -----------------------------------------------------------------
+    const port = await getPort();
+
+    const remote = await new Engine({
+      storage: ({ events }) =>
+        new MemoryStorage({
+          events,
+          driver: new BunDriver(),
+        }),
+    }).start();
+
+    const server = new Server({
+      port,
+      storage: remote.storage,
+      sockets: {
+        events: remote.events,
+      },
+    }).start();
+
+    const local = await new Engine({
+      storage: ({ events }) =>
+        new RemoteStorage({
+          events,
+          remote: {
+            host: `http://localhost:${port}`,
+          },
+          cache: ({ logger }) =>
+            new MemoryStorage({
+              logger,
+              driver: new BunDriver(),
+            }),
+        }),
+    }).start();
+
+    const parent = new Selector({
+      type: 'namespace',
+      id: crypto.randomUUID(),
+    });
+
+    try {
+      // Test ------------------------------------------------------------------
+
+      const selector = new Selector({
+        type: 'namespace',
+        id: crypto.randomUUID(),
+        parent,
+      });
+
+      // Assert that `create` rejects with a `ResourceNotFoundError`.
+      expect(
+        local.storage.create(selector, {
+          metadata: {
+            createdAt: new Date().toISOString(),
+          },
+        }),
+      ).rejects.toThrow(ResourceNotFoundError);
     } finally {
       await local.stop();
 

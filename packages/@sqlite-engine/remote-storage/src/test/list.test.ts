@@ -289,4 +289,217 @@ describe('RemoteStorage', () => {
       await remote.stop();
     }
   });
+
+  test('list({ parent: Namespace })', async () => {
+    // Setup -----------------------------------------------------------------
+    const port = await getPort();
+
+    const remote = await new Engine({
+      storage: ({ events }) =>
+        new MemoryStorage({
+          events,
+          driver: new BunDriver(),
+        }),
+    }).start();
+
+    const server = new Server({
+      port,
+      storage: remote.storage,
+      sockets: {
+        events: remote.events,
+      },
+    }).start();
+
+    const local = await new Engine({
+      storage: ({ events }) =>
+        new RemoteStorage({
+          events,
+          remote: {
+            host: `http://localhost:${port}`,
+          },
+          cache: ({ logger }) =>
+            new MemoryStorage({
+              logger,
+              driver: new BunDriver(),
+            }),
+        }),
+    }).start();
+
+    const parent = new Selector({
+      type: 'namespace',
+      id: crypto.randomUUID(),
+    });
+
+    await remote.storage.create(parent);
+
+    try {
+      // Test ------------------------------------------------------------------
+
+      // Assert that `list` resolves no Resources.
+      expect(await local.storage.list({ parent })).toEqual([]);
+
+      // Create a new Namespace.
+      const namespace = new Selector({
+        type: 'namespace',
+        id: crypto.randomUUID(),
+        parent,
+      });
+
+      await remote.storage.create(namespace);
+
+      // Create a new Database.
+      const database = new Selector({
+        type: 'database',
+        id: crypto.randomUUID(),
+        parent,
+      });
+
+      await remote.storage.create(database);
+
+      // Assert that `list` resolves the expected Resources.
+      expect(
+        await local.storage
+          .list({ parent })
+          .then((res) => res.map((selector) => selector.key)),
+      ).toEqual([namespace.key, database.key]);
+    } finally {
+      await local.stop();
+
+      server.stop();
+      await remote.stop();
+    }
+  });
+
+  test('list({ parent: Namespace (cached) })', async () => {
+    // Setup -----------------------------------------------------------------
+    const port = await getPort();
+
+    const remote = await new Engine({
+      storage: ({ events }) =>
+        new MemoryStorage({
+          events,
+          driver: new BunDriver(),
+        }),
+    }).start();
+
+    const server = new Server({
+      port,
+      storage: remote.storage,
+      sockets: {
+        events: remote.events,
+      },
+    }).start();
+
+    const local = await new Engine({
+      storage: ({ events }) =>
+        new RemoteStorage({
+          events,
+          remote: {
+            host: `http://localhost:${port}`,
+          },
+          cache: ({ logger }) =>
+            new MemoryStorage({
+              logger,
+              driver: new BunDriver(),
+            }),
+        }),
+    }).start();
+
+    const parent = new Selector({
+      type: 'namespace',
+      id: crypto.randomUUID(),
+    });
+
+    await local.storage.create(parent);
+
+    try {
+      // Test ------------------------------------------------------------------
+
+      // Assert that `list` resolves no Resources.
+      expect(await local.storage.list({ parent })).toEqual([]);
+
+      // Create a new Namespace.
+      const namespace = new Selector({
+        type: 'namespace',
+        id: crypto.randomUUID(),
+        parent,
+      });
+
+      await remote.storage.create(namespace);
+
+      // Create a new Database.
+      const database = new Selector({
+        type: 'database',
+        id: crypto.randomUUID(),
+        parent,
+      });
+
+      await remote.storage.create(database);
+
+      // Assert that `list` resolves the expected Resources.
+      expect(
+        await local.storage
+          .list({ parent })
+          .then((res) => res.map((selector) => selector.key)),
+      ).toEqual([namespace.key, database.key]);
+    } finally {
+      await local.stop();
+
+      server.stop();
+      await remote.stop();
+    }
+  });
+
+  test('list({ parent: Namespace (non-existing) })', async () => {
+    // Setup -----------------------------------------------------------------
+    const port = await getPort();
+
+    const remote = await new Engine({
+      storage: ({ events }) =>
+        new MemoryStorage({
+          events,
+          driver: new BunDriver(),
+        }),
+    }).start();
+
+    const server = new Server({
+      port,
+      storage: remote.storage,
+      sockets: {
+        events: remote.events,
+      },
+    }).start();
+
+    const local = await new Engine({
+      storage: ({ events }) =>
+        new RemoteStorage({
+          events,
+          remote: {
+            host: `http://localhost:${port}`,
+          },
+          cache: ({ logger }) =>
+            new MemoryStorage({
+              logger,
+              driver: new BunDriver(),
+            }),
+        }),
+    }).start();
+
+    try {
+      // Test ------------------------------------------------------------------
+
+      const parent = new Selector({
+        type: 'namespace',
+        id: crypto.randomUUID(),
+      });
+
+      // Assert that `list` rejects with a `ResourceNotFoundError`.
+      expect(local.storage.list({ parent })).rejects.toThrow(ResourceNotFoundError);
+    } finally {
+      await local.stop();
+
+      server.stop();
+      await remote.stop();
+    }
+  });
 });

@@ -514,6 +514,10 @@ export class MemoryStorage extends Storage {
       trace,
     });
 
+    // Check if the Resource exists.
+    const resource = this.resources.get(selector.key);
+    if (!resource) throw new ResourceNotFoundError(selector);
+
     const current = this.metadata.get(selector.key) as S['type'] extends 'namespace'
       ? NamespaceMetadata
       : DatabaseMetadata;

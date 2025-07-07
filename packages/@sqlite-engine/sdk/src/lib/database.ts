@@ -27,6 +27,23 @@ export type DatabaseConfig<T extends 'database' | 'branch' | 'snapshot' = 'datab
     id?: string | null | undefined;
 
     /**
+     * Parent of the Database.
+     *
+     * @default `null`
+     */
+    parent?:
+      | Selector['key']
+      | Selector<
+          T extends 'namespace'
+            ? 'namespace'
+            : T extends 'database'
+              ? 'namespace'
+              : 'database'
+        >
+      | null
+      | undefined;
+
+    /**
      * `Storage` instance managing the Database.
      */
     storage: Storage;

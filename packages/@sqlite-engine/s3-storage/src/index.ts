@@ -379,7 +379,7 @@ export class S3Storage extends Storage {
     const res = await Promise.all(
       this.managed
         .keys()
-        .map((key) => Selector.fromKey(key))
+        .map((key) => new Selector(key))
         .map((selector) =>
           this.synchronizeResource(selector, { force, trace }).catch((err) => {
             const error = err instanceof Error ? err : new Error(String(err));
@@ -738,7 +738,7 @@ export class S3Storage extends Storage {
         : selector.type === 'namespace'
           ? new Namespace({
               id: selector.id,
-              parent: selector.parent,
+              parent: selector.parent as Selector<'namespace'>,
               storage: this,
             })
           : selector instanceof Database
@@ -746,7 +746,7 @@ export class S3Storage extends Storage {
             : new Database({
                 type: selector.type,
                 id: selector.id,
-                parent: selector.parent,
+                parent: selector.parent as Selector<'namespace' | 'database'>,
                 storage: this,
               });
 
@@ -1045,7 +1045,7 @@ export class S3Storage extends Storage {
         : selector.type === 'namespace'
           ? new Namespace({
               id: selector.id,
-              parent: selector.parent,
+              parent: selector.parent as Selector<'namespace'>,
               storage: this,
             })
           : selector instanceof Database
@@ -1053,7 +1053,7 @@ export class S3Storage extends Storage {
             : new Database({
                 type: selector.type,
                 id: selector.id,
-                parent: selector.parent,
+                parent: selector.parent as Selector<'namespace' | 'database'>,
                 storage: this,
               });
 

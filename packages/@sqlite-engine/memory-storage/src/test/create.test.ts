@@ -405,8 +405,8 @@ describe('MemoryStorage', () => {
     await storage.start();
 
     const parent = new Selector({
-      type: 'database',
-      id: 'parent',
+      type: 'namespace',
+      id: crypto.randomUUID(),
     });
 
     const selector = new Selector({
@@ -438,7 +438,7 @@ describe('MemoryStorage', () => {
     await storage.start();
 
     const parent = new Selector({
-      type: 'database',
+      type: 'namespace',
       id: crypto.randomUUID(),
     });
 
@@ -484,7 +484,7 @@ describe('MemoryStorage', () => {
     });
 
     const parent = new Selector({
-      type: 'database',
+      type: 'namespace',
       id: crypto.randomUUID(),
     });
 

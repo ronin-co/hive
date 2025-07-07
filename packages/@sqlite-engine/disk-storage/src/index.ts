@@ -210,7 +210,7 @@ export class DiskStorage extends Storage {
 
     // Free all currently open `Connection` instances.
     for (const key of this.connections.keys())
-      await this.free(Selector.fromKey(key), { trace, emit: false });
+      await this.free(new Selector(key), { trace, emit: false });
 
     this.logger?.info(
       `[${DiskStorage.name}] [${formatDuration(operation.duration)}] stopped \`DiskStorage\` instance`,
@@ -371,7 +371,7 @@ export class DiskStorage extends Storage {
         : selector.type === 'namespace'
           ? new Namespace({
               id: selector.id,
-              parent: selector.parent,
+              parent: selector.parent as Selector<'namespace'>,
               storage: this,
             })
           : selector instanceof Database
@@ -379,7 +379,7 @@ export class DiskStorage extends Storage {
             : new Database({
                 type: selector.type,
                 id: selector.id,
-                parent: selector.parent,
+                parent: selector.parent as Selector<'namespace' | 'database'>,
                 storage: this,
               });
 
@@ -578,7 +578,7 @@ export class DiskStorage extends Storage {
         : selector.type === 'namespace'
           ? new Namespace({
               id: selector.id,
-              parent: selector.parent,
+              parent: selector.parent as Selector<'namespace'>,
               storage: this,
             })
           : selector instanceof Database
@@ -586,7 +586,7 @@ export class DiskStorage extends Storage {
             : new Database({
                 type: selector.type,
                 id: selector.id,
-                parent: selector.parent,
+                parent: selector.parent as Selector<'namespace' | 'database'>,
                 storage: this,
               });
 

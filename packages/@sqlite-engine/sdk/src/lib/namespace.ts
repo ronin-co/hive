@@ -13,6 +13,13 @@ export type NamespaceConfig = Omit<SelectorInput, 'type' | 'id'> & {
   id?: string | null | undefined;
 
   /**
+   * Parent of the Namespace.
+   *
+   * @default `null`
+   */
+  parent?: Selector['key'] | Selector<'namespace'> | null | undefined;
+
+  /**
    * `Storage` instance managing the Namespace.
    */
   storage: Storage;

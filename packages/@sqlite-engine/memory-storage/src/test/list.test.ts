@@ -65,7 +65,7 @@ describe('MemoryStorage', () => {
     // Create a new Snapshot.
     await storage.create(
       new Selector({
-        type: 'database',
+        type: 'snapshot',
         id: crypto.randomUUID(),
         parent,
       }),

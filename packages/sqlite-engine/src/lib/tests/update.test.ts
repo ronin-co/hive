@@ -87,7 +87,7 @@ describe('index', () => {
       new Selector({
         type: 'snapshot',
         id: 'my-snapshot',
-        parent: { type: 'database', id: 'my-database' },
+        parent: new Selector({ type: 'database', id: 'my-database' }),
       }),
       {
         trace: expect.any(String),
@@ -106,7 +106,7 @@ describe('index', () => {
       new Selector({
         type: 'branch',
         id: 'my-branch',
-        parent: { type: 'database', id: 'my-database' },
+        parent: new Selector({ type: 'database', id: 'my-database' }),
       }),
       {
         trace: expect.any(String),
@@ -125,7 +125,7 @@ describe('index', () => {
       new Selector({
         type: 'branch',
         id: 'my-branch',
-        parent: { type: 'database', id: 'my-database' },
+        parent: new Selector({ type: 'database', id: 'my-database' }),
       }),
     );
 
@@ -140,7 +140,7 @@ describe('index', () => {
       new Selector({
         type: 'snapshot',
         id: 'my-snapshot',
-        parent: { type: 'database', id: 'my-database' },
+        parent: new Selector({ type: 'database', id: 'my-database' }),
       }),
     );
 

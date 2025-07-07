@@ -11,3 +11,11 @@ export class InvalidSelectorError extends Error {
     this.name = 'InvalidSelectorError';
   }
 }
+
+export class InvalidSelectorKeyError extends Error {
+  static override readonly name = 'InvalidSelectorKeyError';
+
+  constructor(key: string) {
+    super(`Invalid key \`${key}\` provided to Selector.`);
+  }
+}

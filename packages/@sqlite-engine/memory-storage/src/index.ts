@@ -270,7 +270,7 @@ export class MemoryStorage extends Storage {
         : selector.type === 'namespace'
           ? new Namespace({
               id: selector.id,
-              parent: selector.parent,
+              parent: selector.parent as Selector<'namespace'>,
               storage: this,
             })
           : selector instanceof Database
@@ -278,7 +278,7 @@ export class MemoryStorage extends Storage {
             : new Database({
                 type: selector.type,
                 id: selector.id,
-                parent: selector.parent,
+                parent: selector.parent as Selector<'namespace' | 'database'>,
                 storage: this,
               });
 
@@ -324,7 +324,7 @@ export class MemoryStorage extends Storage {
       throw new ResourceNotFoundError(parent);
 
     for (const key of this.resources.keys()) {
-      const selector = Selector.fromKey(key);
+      const selector = new Selector(key);
       if ((parent?.key ?? null) !== (selector.parent?.key ?? null)) continue;
 
       results.push(selector);
@@ -409,7 +409,7 @@ export class MemoryStorage extends Storage {
         : selector.type === 'namespace'
           ? new Namespace({
               id: selector.id,
-              parent: selector.parent,
+              parent: selector.parent as Selector<'namespace'>,
               storage: this,
             })
           : selector instanceof Database
@@ -417,7 +417,7 @@ export class MemoryStorage extends Storage {
             : new Database({
                 type: selector.type,
                 id: selector.id,
-                parent: selector.parent,
+                parent: selector.parent as Selector<'namespace' | 'database'>,
                 storage: this,
               });
 

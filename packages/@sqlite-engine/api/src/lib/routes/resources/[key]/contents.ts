@@ -1,9 +1,4 @@
-import {
-  InvalidSelectorError,
-  RequestError,
-  Selector,
-  type SerializedSelector,
-} from '@sqlite-engine/sdk';
+import { InvalidSelectorError, RequestError, Selector } from '@sqlite-engine/sdk';
 import { endTime, startTime } from 'hono/timing';
 import { z } from 'zod';
 import { type ApiResponse, auth } from '@/index';
@@ -70,12 +65,12 @@ export const SetResourceContents = factory.createHandlers(
 
     const contentType = (c.req.header('content-type') ?? '').toLowerCase();
 
-    let body: { contents: SerializedSelector | File };
+    let body: { contents: Selector | File };
 
     if (contentType.includes('application/json')) {
       body = z
         .object({
-          contents: z.string().transform((val) => Selector.fromKey(val)),
+          contents: z.string().transform((val) => new Selector(val)),
         })
         .parse(await c.req.json());
     } else if (contentType.includes('multipart/form-data')) {
@@ -86,7 +81,7 @@ export const SetResourceContents = factory.createHandlers(
         .object({
           contents: z.union([
             z.instanceof(File),
-            z.string().transform((val) => Selector.fromKey(val)),
+            z.string().transform((val) => new Selector(val)),
           ]),
         })
         .parse(parsed);

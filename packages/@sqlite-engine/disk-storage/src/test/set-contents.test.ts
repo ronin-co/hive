@@ -123,7 +123,6 @@ describe('DiskStorage', () => {
       const source = new Selector({
         type: 'database',
         id: crypto.randomUUID(),
-        parent: selector,
       });
 
       await storage.create(source, {

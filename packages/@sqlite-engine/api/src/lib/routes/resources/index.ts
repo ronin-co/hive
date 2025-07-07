@@ -3,7 +3,6 @@ import {
   type NamespaceMetadata,
   RequestError,
   Selector,
-  type SerializedSelector,
   SQLITE_FIXTURE,
 } from '@sqlite-engine/sdk';
 import { endTime, startTime } from 'hono/timing';
@@ -19,14 +18,16 @@ export const ListResources = factory.createHandlers(
 
     startTime(c, 'processing');
 
-    const resources = await c.env.storage.list({
-      parent: null,
-      trace,
-    });
+    const resources = await c.env.storage
+      .list({
+        parent: null,
+        trace,
+      })
+      .then((res) => res.map(({ key }) => key));
 
     endTime(c, 'processing');
 
-    const res: ApiResponse<{ resources: Array<SerializedSelector> }> = {
+    const res: ApiResponse<{ resources: Array<Selector['key']> }> = {
       data: {
         resources,
       },
@@ -53,10 +54,10 @@ export const CreateResource = factory.createHandlers(async (c) => {
   if (contentType.includes('application/json')) {
     body = z
       .object({
-        resource: z.string().transform((val) => Selector.fromKey(val)),
+        resource: z.string().transform((val) => new Selector(val)),
         contents: z
           .string()
-          .transform((val) => Selector.fromKey(val))
+          .transform((val) => new Selector(val))
           .optional(),
         metadata: z
           .string()
@@ -71,12 +72,9 @@ export const CreateResource = factory.createHandlers(async (c) => {
 
     body = z
       .object({
-        resource: z.string().transform((val) => Selector.fromKey(val)),
+        resource: z.string().transform((val) => new Selector(val)),
         contents: z
-          .union([
-            z.instanceof(File),
-            z.string().transform((val) => Selector.fromKey(val)),
-          ])
+          .union([z.instanceof(File), z.string().transform((val) => new Selector(val))])
           .optional(),
         metadata: z
           .string()

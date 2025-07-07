@@ -28,8 +28,8 @@ import {
   type SerializedResourceQueryEvent,
   type SerializedResourceSetContentsEvent,
   type SerializedResourceSetMetadataEvent,
-  type SerializedSelector,
   type SerializedStorageDeleteEvent,
+  SQLITE_FIXTURE,
   type StatementResult,
   Storage,
   StorageCreateEvent,
@@ -725,7 +725,7 @@ export class RemoteStorage extends Storage {
               | null
               | undefined;
           }
-        )?.contents ?? null;
+        )?.contents ?? SQLITE_FIXTURE;
 
       switch (true) {
         case contents instanceof ByteStream: {
@@ -812,7 +812,7 @@ export class RemoteStorage extends Storage {
         : selector.type === 'namespace'
           ? new Namespace({
               id: selector.id,
-              parent: selector.parent,
+              parent: selector.parent as Selector<'namespace'>,
               storage: this,
             })
           : selector instanceof Database
@@ -820,7 +820,7 @@ export class RemoteStorage extends Storage {
             : new Database({
                 type: selector.type,
                 id: selector.id,
-                parent: selector.parent,
+                parent: selector.parent as Selector<'namespace' | 'database'>,
                 storage: this,
               });
 
@@ -882,7 +882,7 @@ export class RemoteStorage extends Storage {
         )
       : this.api.resources.$get({}, { headers })
     )
-      .then((res) => convertResponse<{ resources: Array<SerializedSelector> }>(res))
+      .then((res) => convertResponse<{ resources: Array<Selector['key']> }>(res))
       .then(({ resources }) => resources.map((resource) => new Selector(resource)));
 
     this.logger?.info(
@@ -1070,7 +1070,7 @@ export class RemoteStorage extends Storage {
         : selector.type === 'namespace'
           ? new Namespace({
               id: selector.id,
-              parent: selector.parent,
+              parent: selector.parent as Selector<'namespace'>,
               storage: this,
             })
           : selector instanceof Database
@@ -1078,7 +1078,7 @@ export class RemoteStorage extends Storage {
             : new Database({
                 type: selector.type,
                 id: selector.id,
-                parent: selector.parent,
+                parent: selector.parent as Selector<'namespace' | 'database'>,
                 storage: this,
               });
 

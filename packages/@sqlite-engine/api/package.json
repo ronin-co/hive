@@ -49,10 +49,6 @@
     "./response": {
       "import": "./dist/response.js",
       "types": "./dist/response.d.ts"
-    },
-    "./selector": {
-      "import": "./dist/selector.js",
-      "types": "./dist/selector.d.ts"
     }
   }
 }

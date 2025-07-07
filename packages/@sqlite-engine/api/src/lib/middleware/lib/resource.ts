@@ -11,7 +11,7 @@ export const resource = () =>
     const key = c.req.param('key');
 
     // If the path contains a `key`, create a `Selector` instance from it.
-    const selector = key ? Selector.fromKey(key) : null;
+    const selector = key ? new Selector(key) : null;
 
     // Add the `Selector` to the request context.
     c.set('resource', selector);

@@ -361,7 +361,7 @@ export class SnapshotManager {
 
     await Promise.all(
       Array.from(this.modifications.keys())
-        .map((key) => Selector.fromKey(key))
+        .map((key) => new Selector(key))
         .map((selector) =>
           this.snapshot(selector, {
             reason,

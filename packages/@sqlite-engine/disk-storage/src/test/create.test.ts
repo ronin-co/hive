@@ -443,7 +443,7 @@ describe('DiskStorage', () => {
       await storage.start();
 
       const parent = new Selector({
-        type: 'database',
+        type: 'namespace',
         id: 'parent',
       });
 
@@ -483,7 +483,7 @@ describe('DiskStorage', () => {
       await storage.start();
 
       const parent = new Selector({
-        type: 'database',
+        type: 'namespace',
         id: crypto.randomUUID(),
       });
 
@@ -537,7 +537,7 @@ describe('DiskStorage', () => {
       });
 
       const parent = new Selector({
-        type: 'database',
+        type: 'namespace',
         id: crypto.randomUUID(),
       });
 

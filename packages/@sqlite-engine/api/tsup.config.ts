@@ -12,6 +12,5 @@ export default defineConfig(() => ({
     client: 'src/lib/client.ts',
     factory: 'src/lib/factory.ts',
     response: 'src/lib/response.ts',
-    selector: 'src/lib/selector.ts',
   },
 }));

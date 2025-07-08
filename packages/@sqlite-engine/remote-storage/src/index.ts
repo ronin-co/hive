@@ -1,6 +1,5 @@
 import { apiClient, convertBinaryResponse, convertResponse } from '@sqlite-engine/api';
 import {
-  type Credentials,
   Database,
   type DatabaseMetadata,
   ErrorEvent,
@@ -47,13 +46,6 @@ import { formatDuration } from '@sqlite-engine/sdk/format';
 import { WebSocketClient } from '@sqlite-engine/sockets';
 import { ByteStream, byteStreamToBinary, splitStream } from '@sqlite-engine/streams';
 
-export type AuthConfig = {
-  /**
-   * Credentials to use for authentication.
-   */
-  credentials: Credentials;
-};
-
 export type RemoteConfig = {
   /**
    * Host address of the remote `Engine` instance.
@@ -61,11 +53,11 @@ export type RemoteConfig = {
   host: string;
 
   /**
-   * Authentication configuration.
+   * Token to use for authentication.
    *
    * @default null
    */
-  auth?: AuthConfig | null | undefined;
+  token?: string | null | undefined;
 };
 
 export type RemoteStorageConfig = {
@@ -241,7 +233,7 @@ export class RemoteStorage extends Storage {
       >({
         logger: this.logger,
         url: `${this.remote.host}/ws`,
-        credentials: this.remote.auth?.credentials ?? null,
+        token: this.remote.token ?? null,
       });
 
       this.ws.on('close', () => this.handleClose());
@@ -540,9 +532,9 @@ export class RemoteStorage extends Storage {
       } else {
         const headers = {
           'X-Trace-Id': trace,
-          ...(this.remote.auth
+          ...(this.remote.token
             ? {
-                Authorization: `Bearer ${await this.remote.auth.credentials.serialize()}`,
+                Authorization: `Bearer ${this.remote.token}`,
               }
             : {}),
         };
@@ -670,9 +662,7 @@ export class RemoteStorage extends Storage {
 
     const headers = {
       'X-Trace-Id': trace,
-      ...(this.remote.auth
-        ? { Authorization: `Bearer ${await this.remote.auth.credentials.serialize()}` }
-        : {}),
+      ...(this.remote.token ? { Authorization: `Bearer ${this.remote.token}` } : {}),
     };
 
     if (selector.type === 'namespace') {
@@ -866,9 +856,7 @@ export class RemoteStorage extends Storage {
 
     const headers = {
       'X-Trace-Id': trace,
-      ...(this.remote.auth
-        ? { Authorization: `Bearer ${await this.remote.auth.credentials.serialize()}` }
-        : {}),
+      ...(this.remote.token ? { Authorization: `Bearer ${this.remote.token}` } : {}),
     };
 
     const res = await (parent
@@ -927,9 +915,7 @@ export class RemoteStorage extends Storage {
 
     const headers = {
       'X-Trace-Id': trace,
-      ...(this.remote.auth
-        ? { Authorization: `Bearer ${await this.remote.auth.credentials.serialize()}` }
-        : {}),
+      ...(this.remote.token ? { Authorization: `Bearer ${this.remote.token}` } : {}),
     };
 
     const exists = await this.api.resources[':key{.*?}']
@@ -1125,9 +1111,7 @@ export class RemoteStorage extends Storage {
     } else {
       const _headers = {
         'X-Trace-Id': trace,
-        ...(this.remote.auth
-          ? { Authorization: `Bearer ${await this.remote.auth.credentials.serialize()}` }
-          : {}),
+        ...(this.remote.token ? { Authorization: `Bearer ${this.remote.token}` } : {}),
       };
 
       metadata = await this.api.resources[':key{.*?}'].metadata
@@ -1186,9 +1170,7 @@ export class RemoteStorage extends Storage {
 
     const headers = {
       'X-Trace-Id': trace,
-      ...(this.remote.auth
-        ? { Authorization: `Bearer ${await this.remote.auth.credentials.serialize()}` }
-        : {}),
+      ...(this.remote.token ? { Authorization: `Bearer ${this.remote.token}` } : {}),
     };
 
     const updated =
@@ -1276,9 +1258,7 @@ export class RemoteStorage extends Storage {
     } else {
       const headers = {
         'X-Trace-Id': trace,
-        ...(this.remote.auth
-          ? { Authorization: `Bearer ${await this.remote.auth.credentials.serialize()}` }
-          : {}),
+        ...(this.remote.token ? { Authorization: `Bearer ${this.remote.token}` } : {}),
       };
 
       size = await this.api.resources[':key{.*?}'].size
@@ -1343,11 +1323,7 @@ export class RemoteStorage extends Storage {
     } else {
       const headers = {
         'X-Trace-Id': trace,
-        ...(this.remote.auth
-          ? {
-              Authorization: `Bearer ${await this.remote.auth.credentials.serialize()}`,
-            }
-          : {}),
+        ...(this.remote.token ? { Authorization: `Bearer ${this.remote.token}` } : {}),
       };
 
       contents = await this.api.resources[':key{.*?}'].contents
@@ -1404,9 +1380,7 @@ export class RemoteStorage extends Storage {
 
     const headers = {
       'X-Trace-Id': trace,
-      ...(this.remote.auth
-        ? { Authorization: `Bearer ${await this.remote.auth.credentials.serialize()}` }
-        : {}),
+      ...(this.remote.token ? { Authorization: `Bearer ${this.remote.token}` } : {}),
     };
 
     switch (true) {
@@ -1658,11 +1632,7 @@ export class RemoteStorage extends Storage {
 
     const headers = {
       'X-Trace-Id': trace,
-      ...(this.remote.auth
-        ? {
-            Authorization: `Bearer ${await this.remote.auth.credentials.serialize()}`,
-          }
-        : {}),
+      ...(this.remote.token ? { Authorization: `Bearer ${this.remote.token}` } : {}),
     };
 
     const form = new FormData();
@@ -1931,9 +1901,7 @@ export class RemoteStorage extends Storage {
 
     const headers = {
       'X-Trace-Id': trace,
-      ...(this.remote.auth
-        ? { Authorization: `Bearer ${await this.remote.auth.credentials.serialize()}` }
-        : {}),
+      ...(this.remote.token ? { Authorization: `Bearer ${this.remote.token}` } : {}),
     };
 
     await this.api.resources[':key{.*?}']

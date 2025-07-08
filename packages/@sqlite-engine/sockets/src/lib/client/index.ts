@@ -1,10 +1,5 @@
 import { EventEmitter } from 'node:events';
-import {
-  type Credentials,
-  type Logger,
-  NetworkError,
-  serializeError,
-} from '@sqlite-engine/sdk';
+import { type Logger, NetworkError, serializeError } from '@sqlite-engine/sdk';
 import { Channel } from '@/lib/client/lib/channel';
 import type { WebSocketClientEventMap } from '@/lib/client/lib/events';
 import { HandshakeRequestMessage, PongMessage } from '@/lib/client/lib/messages';
@@ -43,12 +38,11 @@ export type WebSocketClientConfig = {
   logger?: Logger | null | undefined;
 
   /**
-   * Credentials to use for authenticating the connection and subscribing to
-   * Channels.
+   * Token to use for authentication.
    *
    * @default null
    */
-  credentials?: Credentials | null | undefined;
+  token?: string | null | undefined;
 
   /**
    * Name the `WebSocketClient` identifies itself with.
@@ -72,9 +66,9 @@ export class WebSocketClient<TPayloadSend = unknown, TPayloadReceive = unknown> 
   private readonly logger: Logger | null = null;
 
   /**
-   * Optionally, credentials to use for authenticating the connection.
+   * Token to use for authentication.
    */
-  private readonly credentials: Credentials | null = null;
+  private readonly token: string | null = null;
 
   /**
    * Name the `WebSocketClient` identifies itself with.
@@ -161,7 +155,7 @@ export class WebSocketClient<TPayloadSend = unknown, TPayloadReceive = unknown> 
   constructor(config: WebSocketClientConfig) {
     this.logger = config.logger ?? null;
     this.url = config.url;
-    this.credentials = config.credentials ?? null;
+    this.token = config.token ?? null;
     this.name = config.name ?? (crypto.randomUUID().split('-')[0] as string);
   }
 
@@ -664,7 +658,7 @@ export class WebSocketClient<TPayloadSend = unknown, TPayloadReceive = unknown> 
     if (channel?.active) return channel;
     // If the `Channel` does not exist yet, create it.
     if (!channel) {
-      channel = new Channel({ client: this, name, credentials: this.credentials });
+      channel = new Channel({ client: this, name, token: this.token });
       this.channels.set(name, channel);
     }
 

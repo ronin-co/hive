@@ -1,10 +1,5 @@
 import { EventEmitter } from 'node:events';
-import {
-  type Credentials,
-  deserializeError,
-  ENGINE_ERRORS,
-  NetworkError,
-} from '@sqlite-engine/sdk';
+import { deserializeError, ENGINE_ERRORS, NetworkError } from '@sqlite-engine/sdk';
 import type { WebSocketClient } from '@/lib/client';
 import {
   ClientEnvelopeMessage,
@@ -26,9 +21,9 @@ export interface ChannelConfig<TPayloadSend, TPayloadReceive> {
   name: string;
 
   /**
-   * Credentials to use for authentication when joining the Channel.
+   * Token to use for authentication when joining the Channel.
    */
-  credentials?: Credentials | null | undefined;
+  token?: string | null | undefined;
 }
 
 export interface ChannelEventMap<TPayloadReceive> {
@@ -57,9 +52,9 @@ export class Channel<TPayloadSend = unknown, TPayloadReceive = unknown> {
   private readonly emitter = new EventEmitter();
 
   /**
-   * Credentials to use for authenticating the `Subscription`.
+   * Token to use for authentication when joining the Channel.
    */
-  public credentials: Credentials | null = null;
+  public token: string | null = null;
 
   /**
    * Whether the Subscription is currently active.
@@ -75,7 +70,7 @@ export class Channel<TPayloadSend = unknown, TPayloadReceive = unknown> {
     this.client = config.client;
 
     this.name = config.name;
-    this.credentials = config.credentials ?? null;
+    this.token = config.token ?? null;
 
     this.active = false;
     this.joining = null;
@@ -102,8 +97,6 @@ export class Channel<TPayloadSend = unknown, TPayloadReceive = unknown> {
     // If a join attempt is already in progress, return the existing Promise.
     if (this.joining) return this.joining;
 
-    const credentials = this.credentials ? await this.credentials.serialize() : null;
-
     // Create a new Promise resolving the `Channel` once the `WebSocketServer`
     // has acknowledged the join request.
     this.joining = new Promise<Channel<TPayloadSend, TPayloadReceive>>(
@@ -111,7 +104,7 @@ export class Channel<TPayloadSend = unknown, TPayloadReceive = unknown> {
         this.client.send(
           new JoinRequestMessage({
             channel: this.name,
-            credentials,
+            token: this.token,
           }),
         );
 

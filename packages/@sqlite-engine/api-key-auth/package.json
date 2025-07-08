@@ -1,5 +1,5 @@
 {
-  "name": "@sqlite-engine/auth",
+  "name": "@sqlite-engine/api-key-auth",
   "version": "0.0.1",
   "private": false,
   "module": "src/index.ts",
@@ -14,7 +14,8 @@
     "@sqlite-engine/sdk": "workspace:*"
   },
   "devDependencies": {
-    "@types/bun": "latest"
+    "@types/bun": "latest",
+    "uuidv7": "1.0.2"
   },
   "peerDependencies": {
     "typescript": "5.8.3"

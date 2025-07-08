@@ -1,17 +1,17 @@
 import type {
+  Auth,
   ErrorEvent,
   Logger,
   Selector,
   Storage,
   Trace,
-  Validator,
 } from '@sqlite-engine/sdk';
 import { createFactory } from 'hono/factory';
 
 export type Bindings = {
   storage: Storage;
   logger?: Logger | null | undefined;
-  validators?: Array<Validator> | null | undefined;
+  auth?: Auth | null | undefined;
   onError?: ((event: ErrorEvent) => void) | null | undefined;
 };
 

@@ -84,14 +84,15 @@
         "typescript": "5.8.3",
       },
     },
-    "packages/@sqlite-engine/auth": {
-      "name": "@sqlite-engine/auth",
+    "packages/@sqlite-engine/api-key-auth": {
+      "name": "@sqlite-engine/api-key-auth",
       "version": "0.0.1",
       "dependencies": {
         "@sqlite-engine/sdk": "workspace:*",
       },
       "devDependencies": {
         "@types/bun": "latest",
+        "uuidv7": "1.0.2",
       },
       "peerDependencies": {
         "typescript": "5.8.3",
@@ -172,6 +173,7 @@
         "@sqlite-engine/api": "workspace:*",
         "@sqlite-engine/sdk": "workspace:*",
         "@sqlite-engine/sockets": "workspace:*",
+        "@sqlite-engine/static-auth": "workspace:*",
         "@sqlite-engine/streams": "workspace:*",
       },
       "devDependencies": {
@@ -260,6 +262,19 @@
     },
     "packages/@sqlite-engine/split-logger": {
       "name": "@sqlite-engine/split-logger",
+      "version": "0.0.1",
+      "dependencies": {
+        "@sqlite-engine/sdk": "workspace:*",
+      },
+      "devDependencies": {
+        "@types/bun": "latest",
+      },
+      "peerDependencies": {
+        "typescript": "5.8.3",
+      },
+    },
+    "packages/@sqlite-engine/static-auth": {
+      "name": "@sqlite-engine/static-auth",
       "version": "0.0.1",
       "dependencies": {
         "@sqlite-engine/sdk": "workspace:*",
@@ -477,7 +492,7 @@
 
     "@sqlite-engine/api": ["@sqlite-engine/api@workspace:packages/@sqlite-engine/api"],
 
-    "@sqlite-engine/auth": ["@sqlite-engine/auth@workspace:packages/@sqlite-engine/auth"],
+    "@sqlite-engine/api-key-auth": ["@sqlite-engine/api-key-auth@workspace:packages/@sqlite-engine/api-key-auth"],
 
     "@sqlite-engine/bun-driver": ["@sqlite-engine/bun-driver@workspace:packages/@sqlite-engine/bun-driver"],
 
@@ -502,6 +517,8 @@
     "@sqlite-engine/sockets": ["@sqlite-engine/sockets@workspace:packages/@sqlite-engine/sockets"],
 
     "@sqlite-engine/split-logger": ["@sqlite-engine/split-logger@workspace:packages/@sqlite-engine/split-logger"],
+
+    "@sqlite-engine/static-auth": ["@sqlite-engine/static-auth@workspace:packages/@sqlite-engine/static-auth"],
 
     "@sqlite-engine/streams": ["@sqlite-engine/streams@workspace:packages/@sqlite-engine/streams"],
 
@@ -838,6 +855,8 @@
     "undici-types": ["undici-types@6.21.0", "", {}, "sha512-iwDZqg0QAGrg9Rav5H4n0M64c3mkR59cJ6wQp+7C4nI0gsmExaedaYLNO44eT4AtBBwjbTiGPMlt2Md0T9H9JQ=="],
 
     "universalify": ["universalify@0.1.2", "", {}, "sha512-rBJeI5CXAlmy1pV+617WB9J63U6XcazHHF2f2dbJix4XzpUF0RS3Zbj0FGIOCAva5P/d/GBOYaACQ1w+0azUkg=="],
+
+    "uuidv7": ["uuidv7@1.0.2", "", { "bin": { "uuidv7": "cli.js" } }, "sha512-8JQkH4ooXnm1JCIhqTMbtmdnYEn6oKukBxHn1Ic9878jMkL7daTI7anTExfY18VRCX7tcdn5quzvCb6EWrR8PA=="],
 
     "webidl-conversions": ["webidl-conversions@4.0.2", "", {}, "sha512-YQ+BmxuTgd6UXZW3+ICGfyqRyHXVlD5GtQr5+qjiNW7bF0cqrzX500HVXPBOvgXb5YnzDd+h0zqyv61KUD7+Sg=="],
 

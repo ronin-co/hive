@@ -14,7 +14,8 @@
     "@sqlite-engine/sdk": "workspace:*",
     "@sqlite-engine/api": "workspace:*",
     "@sqlite-engine/sockets": "workspace:*",
-    "@sqlite-engine/streams": "workspace:*"
+    "@sqlite-engine/streams": "workspace:*",
+    "@sqlite-engine/static-auth": "workspace:*"
   },
   "devDependencies": {
     "@types/bun": "latest"

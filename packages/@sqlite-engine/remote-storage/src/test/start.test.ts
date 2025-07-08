@@ -1,9 +1,9 @@
 import { describe, expect, test } from 'bun:test';
-import { StaticCredentials, StaticValidator } from '@sqlite-engine/auth';
 import { BunDriver } from '@sqlite-engine/bun-driver';
 import { MemoryStorage } from '@sqlite-engine/memory-storage';
 import { InvalidCredentialsError, MissingCredentialsError } from '@sqlite-engine/sdk';
 import { Server } from '@sqlite-engine/server';
+import { StaticAuth } from '@sqlite-engine/static-auth';
 import getPort from 'get-port';
 import { Engine } from 'sqlite-engine';
 import { RemoteStorage } from '@/index';
@@ -127,9 +127,7 @@ describe('RemoteStorage', () => {
       sockets: {
         events: remote.events,
       },
-      auth: {
-        validators: [new StaticValidator(['super-secret'])],
-      },
+      auth: new StaticAuth(['super-secret']),
     }).start();
 
     const local = new Engine({
@@ -179,9 +177,7 @@ describe('RemoteStorage', () => {
       sockets: {
         events: remote.events,
       },
-      auth: {
-        validators: [new StaticValidator(['super-secret'])],
-      },
+      auth: new StaticAuth(['super-secret']),
     }).start();
 
     const local = new Engine({
@@ -190,9 +186,7 @@ describe('RemoteStorage', () => {
           events,
           remote: {
             host: `http://localhost:${port}`,
-            auth: {
-              credentials: new StaticCredentials(crypto.randomUUID()),
-            },
+            token: crypto.randomUUID(),
           },
           cache: ({ logger }) =>
             new MemoryStorage({

@@ -7,11 +7,11 @@ export interface JoinRequestMessageInput extends MessageInput {
   channel: string;
 
   /**
-   * Credentials to use for authentication.
+   * Token to use for authentication.
    *
    * @default null
    */
-  credentials?: string | null | undefined;
+  token?: string | null | undefined;
 }
 
 export interface SerializedJoinRequestMessage extends SerializedMessage {
@@ -26,9 +26,9 @@ export interface SerializedJoinRequestMessage extends SerializedMessage {
   channel: string;
 
   /**
-   * Credentials to use for authentication.
+   * Token to use for authentication.
    */
-  credentials: string | null;
+  token: string | null;
 }
 
 export class JoinRequestMessage extends Message {
@@ -43,15 +43,15 @@ export class JoinRequestMessage extends Message {
   public readonly channel: string;
 
   /**
-   * Credentials to use for authentication.
+   * Token to use for authentication.
    */
-  public readonly credentials: string | null;
+  public readonly token: string | null;
 
   constructor(config: JoinRequestMessageInput) {
     super(config);
 
     this.channel = config.channel;
-    this.credentials = config.credentials ?? null;
+    this.token = config.token ?? null;
   }
 
   public toJSON(): SerializedJoinRequestMessage {
@@ -60,7 +60,7 @@ export class JoinRequestMessage extends Message {
       ts: this.ts,
       type: JoinRequestMessage.type,
       channel: this.channel,
-      credentials: this.credentials,
+      token: this.token,
     };
   }
 }

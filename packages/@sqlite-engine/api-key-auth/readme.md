@@ -1,4 +1,4 @@
-# `@sqlite-engine/auth`
+# `@sqlite-engine/api-key-auth`
 
 ## Lifecycle
 

@@ -1,4 +1,4 @@
-import { type Selector, validateAccess } from '@sqlite-engine/sdk';
+import type { Selector } from '@sqlite-engine/sdk';
 import { factory } from '@/lib/factory';
 
 interface AuthMiddlewareConfig {
@@ -14,14 +14,14 @@ interface AuthMiddlewareConfig {
  */
 export const auth = ({ resource }: AuthMiddlewareConfig) =>
   factory.createMiddleware(async (c, next) => {
-    // If no `Validator`s are configured, skip authentication.
-    if (!c.env.validators || c.env.validators.length === 0) return next();
+    // If no Auth instances are configured, proceed.
+    if (!c.env.auth) return next();
 
-    // Extract the provided Credentials from the request headers.
-    const credentials = c.req.header('Authorization')?.replace('Bearer ', '') ?? null;
+    // Extract the token from the request headers.
+    const token = c.req.header('Authorization')?.replace('Bearer ', '') ?? null;
 
-    // Perform access validation.
-    await validateAccess(credentials, resource, c.env.validators);
+    // Validate access to the Resource.
+    await c.env.auth.validate(resource, token);
 
     await next();
   });

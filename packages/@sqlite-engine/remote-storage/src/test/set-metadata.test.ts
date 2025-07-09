@@ -7,7 +7,7 @@ import getPort from 'get-port';
 import { Engine, Selector } from 'sqlite-engine';
 import { RemoteStorage } from '@/index';
 
-describe.only('RemoteStorage', () => {
+describe('RemoteStorage', () => {
   test('setMetadata(Database)', async () => {
     // Setup -----------------------------------------------------------------
     const port = await getPort();

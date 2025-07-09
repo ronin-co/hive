@@ -1,8 +1,13 @@
 import { describe, expect, test } from 'bun:test';
 import { BunDriver } from '@sqlite-engine/bun-driver';
 import { MemoryStorage } from '@sqlite-engine/memory-storage';
-import { ResourceNotFoundError } from '@sqlite-engine/sdk';
+import {
+  InvalidCredentialsError,
+  MissingCredentialsError,
+  ResourceNotFoundError,
+} from '@sqlite-engine/sdk';
 import { Server } from '@sqlite-engine/server';
+import { StaticAuth } from '@sqlite-engine/static-auth';
 import getPort from 'get-port';
 import { Engine, Selector } from 'sqlite-engine';
 import { RemoteStorage } from '@/index';
@@ -69,6 +74,106 @@ describe('RemoteStorage', () => {
       expect(
         await local.storage.list().then((res) => res.map((selector) => selector.key)),
       ).toEqual([namespace.key, database.key]);
+    } finally {
+      await local.stop();
+
+      server.stop();
+      await remote.stop();
+    }
+  });
+
+  test('list({ parent: null }) (invalid credentials)', async () => {
+    // Setup -----------------------------------------------------------------
+    const port = await getPort();
+
+    const remote = await new Engine({
+      storage: ({ events }) =>
+        new MemoryStorage({
+          events,
+          driver: new BunDriver(),
+        }),
+    }).start();
+
+    const server = new Server({
+      port,
+      storage: remote.storage,
+      sockets: {
+        events: remote.events,
+      },
+      auth: new StaticAuth(['super-secret']),
+    }).start();
+
+    const local = await new Engine({
+      storage: ({ events }) =>
+        new RemoteStorage({
+          events,
+          remote: {
+            host: `http://localhost:${port}`,
+            token: 'invalid',
+          },
+          cache: ({ logger }) =>
+            new MemoryStorage({
+              logger,
+              driver: new BunDriver(),
+            }),
+        }),
+    }).start();
+
+    try {
+      // Test ------------------------------------------------------------------
+
+      // Assert that `list` rejects with an `InvalidCredentialsError`.
+      expect(local.storage.list()).rejects.toThrow(InvalidCredentialsError);
+    } finally {
+      await local.stop();
+
+      server.stop();
+      await remote.stop();
+    }
+  });
+
+  test('list({ parent: null }) (missing credentials)', async () => {
+    // Setup -----------------------------------------------------------------
+    const port = await getPort();
+
+    const remote = await new Engine({
+      storage: ({ events }) =>
+        new MemoryStorage({
+          events,
+          driver: new BunDriver(),
+        }),
+    }).start();
+
+    const server = new Server({
+      port,
+      storage: remote.storage,
+      sockets: {
+        events: remote.events,
+      },
+      auth: new StaticAuth(['super-secret']),
+    }).start();
+
+    const local = await new Engine({
+      storage: ({ events }) =>
+        new RemoteStorage({
+          events,
+          remote: {
+            host: `http://localhost:${port}`,
+            token: null,
+          },
+          cache: ({ logger }) =>
+            new MemoryStorage({
+              logger,
+              driver: new BunDriver(),
+            }),
+        }),
+    }).start();
+
+    try {
+      // Test ------------------------------------------------------------------
+
+      // Assert that `list` rejects with a `MissingCredentialsError`.
+      expect(local.storage.list()).rejects.toThrow(MissingCredentialsError);
     } finally {
       await local.stop();
 
@@ -290,6 +395,124 @@ describe('RemoteStorage', () => {
     }
   });
 
+  test('list({ parent: Database }) (invalid credentials)', async () => {
+    // Setup -----------------------------------------------------------------
+    const port = await getPort();
+
+    const remote = await new Engine({
+      storage: ({ events }) =>
+        new MemoryStorage({
+          events,
+          driver: new BunDriver(),
+        }),
+    }).start();
+
+    const server = new Server({
+      port,
+      storage: remote.storage,
+      sockets: {
+        events: remote.events,
+      },
+      auth: new StaticAuth(['super-secret']),
+    }).start();
+
+    const local = await new Engine({
+      storage: ({ events }) =>
+        new RemoteStorage({
+          events,
+          remote: {
+            host: `http://localhost:${port}`,
+            token: 'invalid',
+          },
+          cache: ({ logger }) =>
+            new MemoryStorage({
+              logger,
+              driver: new BunDriver(),
+            }),
+        }),
+    }).start();
+
+    const database = new Selector({
+      type: 'database',
+      id: crypto.randomUUID(),
+    });
+
+    await remote.storage.create(database);
+
+    try {
+      // Test ------------------------------------------------------------------
+
+      // Assert that `list` rejects with an `InvalidCredentialsError`.
+      expect(local.storage.list({ parent: database })).rejects.toThrow(
+        InvalidCredentialsError,
+      );
+    } finally {
+      await local.stop();
+
+      server.stop();
+      await remote.stop();
+    }
+  });
+
+  test('list({ parent: Database }) (missing credentials)', async () => {
+    // Setup -----------------------------------------------------------------
+    const port = await getPort();
+
+    const remote = await new Engine({
+      storage: ({ events }) =>
+        new MemoryStorage({
+          events,
+          driver: new BunDriver(),
+        }),
+    }).start();
+
+    const server = new Server({
+      port,
+      storage: remote.storage,
+      sockets: {
+        events: remote.events,
+      },
+      auth: new StaticAuth(['super-secret']),
+    }).start();
+
+    const local = await new Engine({
+      storage: ({ events }) =>
+        new RemoteStorage({
+          events,
+          remote: {
+            host: `http://localhost:${port}`,
+            token: null,
+          },
+          cache: ({ logger }) =>
+            new MemoryStorage({
+              logger,
+              driver: new BunDriver(),
+            }),
+        }),
+    }).start();
+
+    const database = new Selector({
+      type: 'database',
+      id: crypto.randomUUID(),
+    });
+
+    await remote.storage.create(database);
+
+    try {
+      // Test ------------------------------------------------------------------
+
+      // Assert that `list` rejects with a `MissingCredentialsError`.
+      expect(local.storage.list({ parent: database })).rejects.toThrow(
+        MissingCredentialsError,
+      );
+    } finally {
+      await local.stop();
+
+      server.stop();
+      await remote.stop();
+    }
+  });
+
   test('list({ parent: Namespace })', async () => {
     // Setup -----------------------------------------------------------------
     const port = await getPort();
@@ -495,6 +718,122 @@ describe('RemoteStorage', () => {
 
       // Assert that `list` rejects with a `ResourceNotFoundError`.
       expect(local.storage.list({ parent })).rejects.toThrow(ResourceNotFoundError);
+    } finally {
+      await local.stop();
+
+      server.stop();
+      await remote.stop();
+    }
+  });
+
+  test('list({ parent: Namespace }) (invalid credentials)', async () => {
+    // Setup -----------------------------------------------------------------
+    const port = await getPort();
+
+    const remote = await new Engine({
+      storage: ({ events }) =>
+        new MemoryStorage({
+          events,
+          driver: new BunDriver(),
+        }),
+    }).start();
+
+    const server = new Server({
+      port,
+      storage: remote.storage,
+      sockets: {
+        events: remote.events,
+      },
+      auth: new StaticAuth(['super-secret']),
+    }).start();
+
+    const local = await new Engine({
+      storage: ({ events }) =>
+        new RemoteStorage({
+          events,
+          remote: {
+            host: `http://localhost:${port}`,
+            token: 'invalid',
+          },
+          cache: ({ logger }) =>
+            new MemoryStorage({
+              logger,
+              driver: new BunDriver(),
+            }),
+        }),
+    }).start();
+
+    const namespace = new Selector({
+      type: 'namespace',
+      id: crypto.randomUUID(),
+    });
+
+    await remote.storage.create(namespace);
+
+    try {
+      // Test ------------------------------------------------------------------
+
+      // Assert that `list` rejects with an `InvalidCredentialsError`.
+      expect(local.storage.list({ parent: namespace })).rejects.toThrow(
+        InvalidCredentialsError,
+      );
+    } finally {
+      await local.stop();
+
+      server.stop();
+      await remote.stop();
+    }
+  });
+
+  test('list({ parent: Namespace }) (missing credentials)', async () => {
+    // Setup -----------------------------------------------------------------
+    const port = await getPort();
+
+    const remote = await new Engine({
+      storage: ({ events }) =>
+        new MemoryStorage({
+          events,
+          driver: new BunDriver(),
+        }),
+    }).start();
+
+    const server = new Server({
+      port,
+      storage: remote.storage,
+      sockets: {
+        events: remote.events,
+      },
+      auth: new StaticAuth(['super-secret']),
+    }).start();
+
+    const local = await new Engine({
+      storage: ({ events }) =>
+        new RemoteStorage({
+          events,
+          remote: {
+            host: `http://localhost:${port}`,
+            token: null,
+          },
+          cache: ({ logger }) =>
+            new MemoryStorage({
+              logger,
+              driver: new BunDriver(),
+            }),
+        }),
+    }).start();
+
+    const parent = new Selector({
+      type: 'namespace',
+      id: crypto.randomUUID(),
+    });
+
+    await remote.storage.create(parent);
+
+    try {
+      // Test ------------------------------------------------------------------
+
+      // Assert that `list` rejects with a `MissingCredentialsError`.
+      expect(local.storage.list({ parent })).rejects.toThrow(MissingCredentialsError);
     } finally {
       await local.stop();
 

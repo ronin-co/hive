@@ -1,8 +1,14 @@
 import { describe, expect, test } from 'bun:test';
 import { BunDriver } from '@sqlite-engine/bun-driver';
 import { MemoryStorage } from '@sqlite-engine/memory-storage';
-import { ResourceNotFoundError, SQLITE_FIXTURE } from '@sqlite-engine/sdk';
+import {
+  InvalidCredentialsError,
+  MissingCredentialsError,
+  ResourceNotFoundError,
+  SQLITE_FIXTURE,
+} from '@sqlite-engine/sdk';
 import { Server } from '@sqlite-engine/server';
+import { StaticAuth } from '@sqlite-engine/static-auth';
 import { binaryToByteStream, byteStreamToBinary } from '@sqlite-engine/streams';
 import getPort from 'get-port';
 import { Engine, Selector } from 'sqlite-engine';
@@ -733,6 +739,158 @@ describe('RemoteStorage', () => {
       expect(local.storage.setContents(resource, source)).rejects.toThrow(
         ResourceNotFoundError,
       );
+    } finally {
+      await local.stop();
+
+      server.stop();
+      await remote.stop();
+    }
+  });
+
+  test('setContents(Database, ByteStream) (invalid credentials)', async () => {
+    // Setup -----------------------------------------------------------------
+    const port = await getPort();
+
+    const remote = await new Engine({
+      storage: ({ events }) =>
+        new MemoryStorage({
+          events,
+          driver: new BunDriver(),
+        }),
+    }).start();
+
+    const server = new Server({
+      port,
+      storage: remote.storage,
+      sockets: {
+        events: remote.events,
+      },
+      auth: new StaticAuth(['super-secret']),
+    }).start();
+
+    const local = await new Engine({
+      storage: ({ events }) =>
+        new RemoteStorage({
+          events,
+          remote: {
+            host: `http://localhost:${port}`,
+            token: 'invalid',
+          },
+          cache: ({ logger }) =>
+            new MemoryStorage({
+              logger,
+              driver: new BunDriver(),
+            }),
+        }),
+    }).start();
+
+    const selector = new Selector({
+      type: 'database',
+      id: crypto.randomUUID(),
+    });
+
+    await remote.storage.create(selector);
+
+    try {
+      // Test ------------------------------------------------------------------
+
+      // Modify the contents of the Resource.
+      await remote.storage.query(selector, {
+        statements: ['CREATE TABLE samples (sample TEXT);'],
+        transaction: 'DEFERRED',
+        raw: false,
+      });
+
+      // Assert that `setContents` rejects with an `InvalidCredentialsError`.
+      expect(
+        local.storage.setContents(selector, binaryToByteStream(SQLITE_FIXTURE)),
+      ).rejects.toThrow(InvalidCredentialsError);
+
+      // Assert that the contents of the Resource were not updated on the
+      // remote instance.
+      expect(
+        await remote.storage.getContents(selector).then(byteStreamToBinary),
+      ).not.toEqual(SQLITE_FIXTURE);
+
+      // Assert that the contents of the Resource were not updated on the
+      // local instance.
+      expect(await (local.storage as RemoteStorage).cache!.has(selector)).toEqual(false);
+    } finally {
+      await local.stop();
+
+      server.stop();
+      await remote.stop();
+    }
+  });
+
+  test('setContents(Database, ByteStream) (missing credentials)', async () => {
+    // Setup -----------------------------------------------------------------
+    const port = await getPort();
+
+    const remote = await new Engine({
+      storage: ({ events }) =>
+        new MemoryStorage({
+          events,
+          driver: new BunDriver(),
+        }),
+    }).start();
+
+    const server = new Server({
+      port,
+      storage: remote.storage,
+      sockets: {
+        events: remote.events,
+      },
+      auth: new StaticAuth(['super-secret']),
+    }).start();
+
+    const local = await new Engine({
+      storage: ({ events }) =>
+        new RemoteStorage({
+          events,
+          remote: {
+            host: `http://localhost:${port}`,
+            token: null,
+          },
+          cache: ({ logger }) =>
+            new MemoryStorage({
+              logger,
+              driver: new BunDriver(),
+            }),
+        }),
+    }).start();
+
+    const selector = new Selector({
+      type: 'database',
+      id: crypto.randomUUID(),
+    });
+
+    await remote.storage.create(selector);
+
+    try {
+      // Test ------------------------------------------------------------------
+
+      // Modify the contents of the Resource.
+      await remote.storage.query(selector, {
+        statements: ['CREATE TABLE samples (sample TEXT);'],
+        transaction: 'DEFERRED',
+        raw: false,
+      });
+
+      // Assert that `setContents` rejects with a `MissingCredentialsError`.
+      expect(
+        local.storage.setContents(selector, binaryToByteStream(SQLITE_FIXTURE)),
+      ).rejects.toThrow(MissingCredentialsError);
+
+      // Assert that the contents of the Resource were not updated on the
+      // remote instance.
+      expect(
+        await remote.storage.getContents(selector).then(byteStreamToBinary),
+      ).not.toEqual(SQLITE_FIXTURE);
+
+      // Assert that the contents of the Resource were not updated on the
+      // local instance.
+      expect(await (local.storage as RemoteStorage).cache!.has(selector)).toEqual(false);
     } finally {
       await local.stop();
 

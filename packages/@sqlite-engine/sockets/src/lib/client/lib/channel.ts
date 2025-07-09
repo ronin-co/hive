@@ -85,17 +85,19 @@ export class Channel<TPayloadSend = unknown, TPayloadReceive = unknown> {
    * @throws `NetworkError` if the `WebSocketClient` is not connected.
    * @throws `Error` if an error occurs during the join attempt.
    */
-  public readonly join = async (): Promise<Channel<TPayloadSend, TPayloadReceive>> => {
-    if (this.client.state !== 'connected')
-      throw new NetworkError(
-        '`WebSocketClient` is not in a `connected` state, unable to subscribe to channel.',
-      );
-
+  public readonly join = async (opts?: {
+    token?: string | null | undefined;
+  }): Promise<Channel<TPayloadSend, TPayloadReceive>> => {
     // If the `Subscription` is already active, return early.
     if (this.active) return this;
 
     // If a join attempt is already in progress, return the existing Promise.
     if (this.joining) return this.joining;
+
+    const token = opts?.token ?? this.token ?? null;
+
+    if (this.client.state === 'disconnected')
+      await this.client.connect({ scope: [this.name], token });
 
     // Create a new Promise resolving the `Channel` once the `WebSocketServer`
     // has acknowledged the join request.
@@ -104,7 +106,7 @@ export class Channel<TPayloadSend = unknown, TPayloadReceive = unknown> {
         this.client.send(
           new JoinRequestMessage({
             channel: this.name,
-            token: this.token,
+            token,
           }),
         );
 

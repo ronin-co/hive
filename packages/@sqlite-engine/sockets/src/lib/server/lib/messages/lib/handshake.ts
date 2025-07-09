@@ -1,3 +1,4 @@
+import type { SerializedError } from '@sqlite-engine/sdk';
 import { Message, type MessageInput, type SerializedMessage } from '@/lib/message';
 
 export interface HandshakeResponseMessageInput extends MessageInput {
@@ -17,6 +18,11 @@ export interface HandshakeResponseMessageInput extends MessageInput {
    * connection.
    */
   pongThreshold: number;
+
+  /**
+   * If the handshake attempt was unsuccessful, a serialized `Error`.
+   */
+  error?: SerializedError | null | undefined;
 }
 
 export interface SerializedHandshakeResponseMessage extends SerializedMessage {
@@ -41,6 +47,11 @@ export interface SerializedHandshakeResponseMessage extends SerializedMessage {
    * connection.
    */
   pongThreshold: number;
+
+  /**
+   * If the handshake attempt was unsuccessful, a serialized `Error`.
+   */
+  error: SerializedError | null;
 }
 
 export class HandshakeResponseMessage extends Message {
@@ -66,12 +77,18 @@ export class HandshakeResponseMessage extends Message {
    */
   public readonly pongThreshold: number;
 
+  /**
+   * If the handshake attempt was unsuccessful, a serialized `Error`.
+   */
+  public readonly error: SerializedError | null;
+
   constructor(config: HandshakeResponseMessageInput) {
     super(config);
 
     this.serverName = config.serverName;
     this.pingInterval = config.pingInterval;
     this.pongThreshold = config.pongThreshold;
+    this.error = config.error ?? null;
   }
 
   public toJSON(): SerializedHandshakeResponseMessage {
@@ -82,6 +99,7 @@ export class HandshakeResponseMessage extends Message {
       serverName: this.serverName,
       pingInterval: this.pingInterval,
       pongThreshold: this.pongThreshold,
+      error: this.error,
     };
   }
 }

@@ -95,6 +95,10 @@ export const CreateResource = factory.createHandlers(async (c) => {
 
   const resource = new Selector(body.resource);
 
+  // Validate access to the parent Resource.
+  const token = c.req.header('Authorization')?.replace('Bearer ', '') ?? null;
+  await c.env.auth?.validate(resource.parent, token);
+
   const contents = body.contents
     ? body.contents instanceof File
       ? new Uint8Array(await body.contents.arrayBuffer())

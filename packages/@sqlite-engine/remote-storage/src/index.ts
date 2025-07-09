@@ -511,43 +511,17 @@ export class RemoteStorage extends Storage {
       // If a cache is configured, start it.
       if (this.cache) await this.cache.start({ trace }).catch(reject);
 
-      // If a `WebSocketClient` is configured, connect it.
-      if (this.ws) {
-        await this.ws
-          .connect()
-          .then(() => {
-            this.logger?.info(
-              `[${RemoteStorage.name}] [${formatDuration(operation.duration)}] connected websocket client`,
-              {
-                labels: {
-                  component_name: RemoteStorage.name,
-                },
-                metadata: {
-                  trace_id: trace,
-                },
-              },
-            );
-          })
-          .catch(reject);
-      } else {
-        const headers = {
-          'X-Trace-Id': trace,
-          ...(this.remote.token
-            ? {
-                Authorization: `Bearer ${this.remote.token}`,
-              }
-            : {}),
-        };
-
-        await this.api.index
-          .$get(
-            {},
-            {
-              headers,
-            },
-          )
-          .then((res) => convertResponse(res));
-      }
+      this.logger?.info(
+        `[${RemoteStorage.name}] [${formatDuration(operation.duration)}] started storage instance`,
+        {
+          labels: {
+            component_name: RemoteStorage.name,
+          },
+          metadata: {
+            trace_id: trace,
+          },
+        },
+      );
 
       if (emit)
         this.events?.emit(

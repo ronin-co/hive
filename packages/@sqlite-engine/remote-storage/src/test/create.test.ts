@@ -3,12 +3,15 @@ import { BunDriver } from '@sqlite-engine/bun-driver';
 import { MemoryStorage } from '@sqlite-engine/memory-storage';
 import {
   Database,
+  InvalidCredentialsError,
+  MissingCredentialsError,
   Namespace,
   ResourceExistsError,
   ResourceNotFoundError,
   SQLITE_FIXTURE,
 } from '@sqlite-engine/sdk';
 import { Server } from '@sqlite-engine/server';
+import { StaticAuth } from '@sqlite-engine/static-auth';
 import { binaryToByteStream, byteStreamToBinary } from '@sqlite-engine/streams';
 import getPort from 'get-port';
 import { Engine, Selector } from 'sqlite-engine';
@@ -1507,6 +1510,136 @@ describe('RemoteStorage', () => {
     }
   });
 
+  test('create(Database, { contents: ByteStream, metadata: null }) (invalid credentials)', async () => {
+    // Setup -----------------------------------------------------------------
+    const port = await getPort();
+
+    const remote = await new Engine({
+      storage: ({ events }) =>
+        new MemoryStorage({
+          events,
+          driver: new BunDriver(),
+        }),
+    }).start();
+
+    const server = new Server({
+      port,
+      storage: remote.storage,
+      sockets: {
+        events: remote.events,
+      },
+      auth: new StaticAuth(['super-secret']),
+    }).start();
+
+    const local = await new Engine({
+      storage: ({ events }) =>
+        new RemoteStorage({
+          events,
+          remote: {
+            host: `http://localhost:${port}`,
+            token: 'invalid',
+          },
+          cache: ({ logger }) =>
+            new MemoryStorage({
+              logger,
+              driver: new BunDriver(),
+            }),
+        }),
+    }).start();
+
+    try {
+      // Test ------------------------------------------------------------------
+
+      const selector = new Selector({
+        type: 'database',
+        id: crypto.randomUUID(),
+      });
+
+      // Assert that `create` rejects with an `InvalidCredentialsError`.
+      expect(
+        local.storage.create(selector, {
+          contents: binaryToByteStream(SQLITE_FIXTURE),
+        }),
+      ).rejects.toThrow(InvalidCredentialsError);
+
+      // Assert that the Database was not created on the remote instance.
+      expect(await remote.storage.has(selector)).toBe(false);
+
+      // Assert that the Database was not created locally.
+      expect(await (local.storage as RemoteStorage).cache!.has(selector)).toBe(false);
+    } finally {
+      await local.stop();
+
+      server.stop();
+      await remote.stop();
+    }
+  });
+
+  test('create(Database, { contents: ByteStream, metadata: null }) (missing credentials)', async () => {
+    // Setup -----------------------------------------------------------------
+    const port = await getPort();
+
+    const remote = await new Engine({
+      storage: ({ events }) =>
+        new MemoryStorage({
+          events,
+          driver: new BunDriver(),
+        }),
+    }).start();
+
+    const server = new Server({
+      port,
+      storage: remote.storage,
+      sockets: {
+        events: remote.events,
+      },
+      auth: new StaticAuth(['super-secret']),
+    }).start();
+
+    const local = await new Engine({
+      storage: ({ events }) =>
+        new RemoteStorage({
+          events,
+          remote: {
+            host: `http://localhost:${port}`,
+            token: null,
+          },
+          cache: ({ logger }) =>
+            new MemoryStorage({
+              logger,
+              driver: new BunDriver(),
+            }),
+        }),
+    }).start();
+
+    try {
+      // Test ------------------------------------------------------------------
+
+      const selector = new Selector({
+        type: 'database',
+        id: crypto.randomUUID(),
+      });
+
+      // Assert that `create` rejects with a `MissingCredentialsError`.
+      expect(
+        local.storage.create(selector, {
+          contents: binaryToByteStream(SQLITE_FIXTURE),
+        }),
+      ).rejects.toThrow(MissingCredentialsError);
+
+      // Assert that the Database was not created on the remote instance.
+      expect(await remote.storage.has(selector)).toBe(false);
+
+      // Assert that the Database was not created locally.
+      expect(await (local.storage as RemoteStorage).cache!.has(selector)).toBe(false);
+    } finally {
+      await local.stop();
+
+      server.stop();
+      await remote.stop();
+    }
+  });
+
   test('create(Namespace, { metadata: null })', async () => {
     // Setup -----------------------------------------------------------------
     const port = await getPort();
@@ -1873,6 +2006,128 @@ describe('RemoteStorage', () => {
           },
         }),
       ).rejects.toThrow(ResourceNotFoundError);
+    } finally {
+      await local.stop();
+
+      server.stop();
+      await remote.stop();
+    }
+  });
+
+  test('create(Namespace, { metadata: null }) (invalid credentials)', async () => {
+    // Setup -----------------------------------------------------------------
+    const port = await getPort();
+
+    const remote = await new Engine({
+      storage: ({ events }) =>
+        new MemoryStorage({
+          events,
+          driver: new BunDriver(),
+        }),
+    }).start();
+
+    const server = new Server({
+      port,
+      storage: remote.storage,
+      sockets: {
+        events: remote.events,
+      },
+      auth: new StaticAuth(['super-secret']),
+    }).start();
+
+    const local = await new Engine({
+      storage: ({ events }) =>
+        new RemoteStorage({
+          events,
+          remote: {
+            host: `http://localhost:${port}`,
+            token: 'invalid',
+          },
+          cache: ({ logger }) =>
+            new MemoryStorage({
+              logger,
+              driver: new BunDriver(),
+            }),
+        }),
+    }).start();
+
+    try {
+      // Test ------------------------------------------------------------------
+
+      const selector = new Selector({
+        type: 'namespace',
+        id: crypto.randomUUID(),
+      });
+
+      // Assert that `create` rejects with an `InvalidCredentialsError`.
+      expect(local.storage.create(selector)).rejects.toThrow(InvalidCredentialsError);
+
+      // Assert that the Namespace was not created on the remote instance.
+      expect(await remote.storage.has(selector)).toBe(false);
+
+      // Assert that the Namespace was not created locally.
+      expect(await (local.storage as RemoteStorage).cache!.has(selector)).toBe(false);
+    } finally {
+      await local.stop();
+
+      server.stop();
+      await remote.stop();
+    }
+  });
+
+  test('create(Namespace, { metadata: null }) (missing credentials)', async () => {
+    // Setup -----------------------------------------------------------------
+    const port = await getPort();
+
+    const remote = await new Engine({
+      storage: ({ events }) =>
+        new MemoryStorage({
+          events,
+          driver: new BunDriver(),
+        }),
+    }).start();
+
+    const server = new Server({
+      port,
+      storage: remote.storage,
+      sockets: {
+        events: remote.events,
+      },
+      auth: new StaticAuth(['super-secret']),
+    }).start();
+
+    const local = await new Engine({
+      storage: ({ events }) =>
+        new RemoteStorage({
+          events,
+          remote: {
+            host: `http://localhost:${port}`,
+            token: null,
+          },
+          cache: ({ logger }) =>
+            new MemoryStorage({
+              logger,
+              driver: new BunDriver(),
+            }),
+        }),
+    }).start();
+
+    try {
+      // Test ------------------------------------------------------------------
+
+      const selector = new Selector({
+        type: 'namespace',
+        id: crypto.randomUUID(),
+      });
+
+      // Assert that `create` rejects with a `MissingCredentialsError`.
+      expect(local.storage.create(selector)).rejects.toThrow(MissingCredentialsError);
+
+      // Assert that the Namespace was not created on the remote instance.
+      expect(await remote.storage.has(selector)).toBe(false);
+
+      // Assert that the Namespace was not created locally.
+      expect(await (local.storage as RemoteStorage).cache!.has(selector)).toBe(false);
     } finally {
       await local.stop();
 

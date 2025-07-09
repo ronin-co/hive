@@ -1,5 +1,6 @@
 import { api } from '@sqlite-engine/api';
 import {
+  type Auth,
   ErrorEvent,
   type EventEmitter,
   type EventMap,
@@ -16,20 +17,12 @@ import {
   type Storage,
   StorageDeleteEvent,
   serializeError,
-  type Validator,
 } from '@sqlite-engine/sdk';
 import {
   type WebSocketClientConnectionMetadata,
   WebSocketServer,
 } from '@sqlite-engine/sockets';
 import { serve, type WebSocketHandler } from 'bun';
-
-export type AuthConfig = {
-  /**
-   * Array of `Validator` instances to use for authentication.
-   */
-  validators: Array<Validator>;
-};
 
 export type SocketsConfig = {
   /**
@@ -69,11 +62,11 @@ export type ServerConfig = {
   logger?: Logger | null | undefined;
 
   /**
-   * Authentication configuration.
+   * Auth instance to use for authentication.
    *
    * @default null (disabled)
    */
-  auth?: AuthConfig | null | undefined;
+  auth?: Auth | null | undefined;
 
   /**
    * WebSocket configuration.
@@ -116,9 +109,9 @@ export class Server {
   public readonly logger: Logger | null;
 
   /**
-   * Authentication configuration.
+   * Auth instance to use for authentication.
    */
-  public readonly auth: AuthConfig | null;
+  public readonly auth: Auth | null;
 
   /**
    * WebSocket configuration.
@@ -201,7 +194,7 @@ export class Server {
         name: this.name,
         pingInterval: 5_000,
         pongThreshold: 1_000,
-        validators: this.auth?.validators ?? [],
+        auth: this.auth,
       });
 
       this.sockets.events.on(StorageDeleteEvent.type, this.forwardEvent);
@@ -251,7 +244,7 @@ export class Server {
         return api.fetch(req, {
           logger: this.logger,
           storage: this.storage,
-          validators: this.auth?.validators ?? [],
+          auth: this.auth,
           onError: this.onError,
         });
       },

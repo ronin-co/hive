@@ -1,11 +1,5 @@
 import { EventEmitter } from 'node:events';
-import {
-  type Logger,
-  Selector,
-  serializeError,
-  type Validator,
-  validateAccess,
-} from '@sqlite-engine/sdk';
+import { type Auth, type Logger, Selector, serializeError } from '@sqlite-engine/sdk';
 import type { ServerWebSocket } from 'bun';
 import type { WebSocketClientConnectionMetadata } from '@/lib/client';
 import {
@@ -30,11 +24,11 @@ export type WebSocketServerConfig = {
   logger?: Logger | null | undefined;
 
   /**
-   * List of `Validator` instances used to validate provided Credentials.
+   * Auth instance to use for authentication.
    *
-   * @default []
+   * @default null
    */
-  validators?: Array<Validator> | null | undefined;
+  auth?: Auth | null | undefined;
 
   /**
    * Name the `WebSocketServer` identifies itself with.
@@ -70,9 +64,9 @@ export class WebSocketServer<TPayloadSend = unknown, TPayloadReceive = unknown> 
   private readonly logger: Logger | null;
 
   /**
-   * List of `Validator` instances used to validate provided Credentials.
+   * Auth instance to use for authentication.
    */
-  private readonly validators: Array<Validator>;
+  private readonly auth: Auth | null;
 
   /**
    * Name the `WebSocketServer` identifies itself with.
@@ -124,7 +118,7 @@ export class WebSocketServer<TPayloadSend = unknown, TPayloadReceive = unknown> 
   constructor(config?: WebSocketServerConfig) {
     this.logger = config?.logger ?? null;
     this.name = config?.name ?? `srv-${crypto.randomUUID().split('-')[0]}`;
-    this.validators = config?.validators ?? [];
+    this.auth = config?.auth ?? null;
     this.pingInterval = config?.pingInterval ?? 5_000;
     this.pongThreshold = config?.pongThreshold ?? 1_000;
 
@@ -167,37 +161,75 @@ export class WebSocketServer<TPayloadSend = unknown, TPayloadReceive = unknown> 
    * @param client Reference to the `Client` instance.
    * @param msg `HandshakeRequestMessage` received from the `WebSocketClient`.
    */
-  private readonly handleHandshakeMessage = (
+  private readonly handleHandshakeMessage = async (
     client: Client<TPayloadSend, TPayloadReceive>,
     msg: HandshakeRequestMessage,
   ) => {
     // If a name was provided in the message, set it on the `Client`.
     if (msg.name) client.name = msg.name;
 
-    client.send(
-      new HandshakeResponseMessage({
-        serverName: this.name,
-        pingInterval: this.pingInterval,
-        pongThreshold: this.pongThreshold,
-      }),
-    );
+    // If an `Auth` instance is configured, validate the provided token against
+    // the provided scope.
+    const allowed = this.auth
+      ? msg.scope
+        ? await Promise.all(
+            msg.scope.map((scope) => this.auth!.validate(new Selector(scope), msg.token)),
+          )
+            .then(() => true)
+            .catch((err) => {
+              client.send(
+                new HandshakeResponseMessage({
+                  serverName: this.name,
+                  pingInterval: this.pingInterval,
+                  pongThreshold: this.pongThreshold,
+                  error: serializeError(err as Error),
+                }),
+              );
 
-    this.logger?.info(
-      `[${WebSocketServer.name}] completed handshake with client \`${client.name}\``,
-      {
-        labels: {
-          component_name: WebSocketServer.name,
-        },
-        metadata: {
-          client_id: client.id,
-          client_name: client.name,
-          client_ping_interval: this.pingInterval.toString(),
-          client_pong_threshold: this.pongThreshold.toString(),
-        },
-      },
-    );
+              return false;
+            })
+        : await this.auth!.validate(null, msg.token)
+            .then(() => true)
+            .catch((err) => {
+              client.send(
+                new HandshakeResponseMessage({
+                  serverName: this.name,
+                  pingInterval: this.pingInterval,
+                  pongThreshold: this.pongThreshold,
+                  error: serializeError(err as Error),
+                }),
+              );
 
-    this.emit('internal:handshake', client);
+              return false;
+            })
+      : true;
+
+    if (allowed) {
+      client.send(
+        new HandshakeResponseMessage({
+          serverName: this.name,
+          pingInterval: this.pingInterval,
+          pongThreshold: this.pongThreshold,
+        }),
+      );
+
+      this.logger?.info(
+        `[${WebSocketServer.name}] completed handshake with client \`${client.name}\``,
+        {
+          labels: {
+            component_name: WebSocketServer.name,
+          },
+          metadata: {
+            client_id: client.id,
+            client_name: client.name,
+            client_ping_interval: this.pingInterval.toString(),
+            client_pong_threshold: this.pongThreshold.toString(),
+          },
+        },
+      );
+
+      this.emit('internal:handshake', client);
+    }
   };
 
   /**
@@ -211,12 +243,11 @@ export class WebSocketServer<TPayloadSend = unknown, TPayloadReceive = unknown> 
     msg: JoinRequestMessage,
   ) => {
     // If configured, perform authentication.
-    if (this.validators.length > 0) {
+    if (this.auth) {
       try {
-        await validateAccess(
-          msg.credentials,
+        await this.auth.validate(
           msg.channel ? new Selector(msg.channel) : null,
-          this.validators,
+          msg.token,
         );
       } catch (err) {
         client.send(
@@ -227,7 +258,7 @@ export class WebSocketServer<TPayloadSend = unknown, TPayloadReceive = unknown> 
         );
 
         this.logger?.info(
-          `[${WebSocketServer.name}] client \`${client.name}\` provided invalid credentials to join channel \`${msg.channel}\``,
+          `[${WebSocketServer.name}] client \`${client.name}\` provided invalid token to join channel \`${msg.channel}\``,
           {
             labels: {
               component_name: WebSocketServer.name,

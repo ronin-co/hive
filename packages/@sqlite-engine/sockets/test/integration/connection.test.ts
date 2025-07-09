@@ -58,6 +58,7 @@ describe('connection', () => {
       pongThreshold: 1000,
       serverName: expect.any(String),
       ts: expect.any(Number),
+      error: null,
     });
 
     // 2. Close the connection.
@@ -76,6 +77,7 @@ describe('connection', () => {
       pongThreshold: 1000,
       serverName: expect.any(String),
       ts: expect.any(Number),
+      error: null,
     });
 
     // 4. Connect to the Server while already connected.
@@ -135,6 +137,7 @@ describe('connection', () => {
       pongThreshold: 1000,
       serverName: expect.any(String),
       ts: expect.any(Number),
+      error: null,
     });
 
     // 2. Stop the Server.
@@ -176,6 +179,7 @@ describe('connection', () => {
       pongThreshold: 1000,
       serverName: expect.any(String),
       ts: expect.any(Number),
+      error: null,
     });
 
     server.stop(true);

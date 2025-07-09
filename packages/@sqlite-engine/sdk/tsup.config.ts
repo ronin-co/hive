@@ -7,7 +7,7 @@ export default defineConfig(() => ({
   sourcemap: true,
   entry: {
     index: 'src/index.ts',
-    auth: 'src/lib/auth/index.ts',
+    auth: 'src/lib/auth.ts',
     errors: 'src/lib/errors/index.ts',
     events: 'src/lib/events/index.ts',
     query: 'src/lib/query/index.ts',

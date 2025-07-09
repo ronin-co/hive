@@ -1,8 +1,10 @@
 import { EventEmitter } from 'node:events';
 import {
-  type Credentials,
+  deserializeError,
+  ENGINE_ERRORS,
   type Logger,
   NetworkError,
+  type Selector,
   serializeError,
 } from '@sqlite-engine/sdk';
 import { Channel } from '@/lib/client/lib/channel';
@@ -43,12 +45,11 @@ export type WebSocketClientConfig = {
   logger?: Logger | null | undefined;
 
   /**
-   * Credentials to use for authenticating the connection and subscribing to
-   * Channels.
+   * Token to use for authentication.
    *
    * @default null
    */
-  credentials?: Credentials | null | undefined;
+  token?: string | null | undefined;
 
   /**
    * Name the `WebSocketClient` identifies itself with.
@@ -72,9 +73,9 @@ export class WebSocketClient<TPayloadSend = unknown, TPayloadReceive = unknown> 
   private readonly logger: Logger | null = null;
 
   /**
-   * Optionally, credentials to use for authenticating the connection.
+   * Token to use for authentication.
    */
-  private readonly credentials: Credentials | null = null;
+  private readonly token: string | null = null;
 
   /**
    * Name the `WebSocketClient` identifies itself with.
@@ -161,7 +162,7 @@ export class WebSocketClient<TPayloadSend = unknown, TPayloadReceive = unknown> 
   constructor(config: WebSocketClientConfig) {
     this.logger = config.logger ?? null;
     this.url = config.url;
-    this.credentials = config.credentials ?? null;
+    this.token = config.token ?? null;
     this.name = config.name ?? (crypto.randomUUID().split('-')[0] as string);
   }
 
@@ -336,14 +337,24 @@ export class WebSocketClient<TPayloadSend = unknown, TPayloadReceive = unknown> 
   /**
    * Perform a handshake with the remote `WebSocketServer`.
    *
+   * @param opts Optional configuration object.
+   * @param opts.scope Optional `Selector` of the scope to join.
+   * @param opts.token Optional token to use for authentication.
+   *
    * @returns Promise resolving with the payload of the received
    * `ServerHandshakeResponseMessage`.
    *
    * @throws `Error` if the `WebSocketClient` is not in a `connected` state.
    * @throws `Error` if the handshake request times out.
    */
-  private readonly handshake = async (): Promise<SerializedHandshakeResponseMessage> => {
+  private readonly handshake = async (opts?: {
+    scope?: Array<Selector['key']> | null | undefined;
+    token?: string | null | undefined;
+  }): Promise<SerializedHandshakeResponseMessage> => {
     return new Promise<SerializedHandshakeResponseMessage>((resolve, reject) => {
+      const scope = opts?.scope ?? null;
+      const token = opts?.token ?? this.token ?? null;
+
       const timeout = setTimeout(() => {
         const err = new Error('Handshake timed out after 1000ms.');
 
@@ -370,6 +381,8 @@ export class WebSocketClient<TPayloadSend = unknown, TPayloadReceive = unknown> 
       this.send(
         new HandshakeRequestMessage({
           name: this.name,
+          scope,
+          token,
         }),
       );
 
@@ -379,6 +392,16 @@ export class WebSocketClient<TPayloadSend = unknown, TPayloadReceive = unknown> 
 
         clearTimeout(timeout);
         this.off('internal:message', listener);
+
+        // If the handshake failed, reject the Promise.
+        if (received.error) {
+          const err = deserializeError(received.error, ENGINE_ERRORS);
+
+          this.emit('internal:error', err);
+          reject(err);
+
+          return;
+        }
 
         // If a previous ping interval was set, clear it.
         if (this.pingCheckInterval) clearInterval(this.pingCheckInterval);
@@ -474,13 +497,23 @@ export class WebSocketClient<TPayloadSend = unknown, TPayloadReceive = unknown> 
    * If a connection is already open, the existing native `WebSocket` instance
    * is returned immediately.
    *
+   * @param opts Optional configuration object.
+   * @param opts.scope Optional `Selector` of the scope to join.
+   * @param opts.token Optional token to use for authentication.
+   *
    * @returns Promise resolving a native `WebSocket` instance.
    */
-  public readonly connect = async (): Promise<WebSocket> => {
+  public readonly connect = async (opts?: {
+    scope?: Array<Selector['key']> | null | undefined;
+    token?: string | null | undefined;
+  }): Promise<WebSocket> => {
     if (this.connectionAttempt) return this.connectionAttempt;
     if (this.ws) return this.ws;
 
     this.connectionAttempt = new Promise<WebSocket>((resolve, reject) => {
+      const scope = opts?.scope ?? null;
+      const token = opts?.token ?? this.token ?? null;
+
       this.ws = new WebSocket(this.url);
       const socket = this.ws;
 
@@ -540,12 +573,16 @@ export class WebSocketClient<TPayloadSend = unknown, TPayloadReceive = unknown> 
 
         this.emit('internal:open');
 
-        await this.handshake();
+        try {
+          await this.handshake({ scope, token });
 
-        // Emit the public `open` event after the handshake has been completed.
-        this.emit('open');
+          // Emit the public `open` event after the handshake has been completed.
+          this.emit('open');
 
-        resolve(socket);
+          resolve(socket);
+        } catch (err) {
+          reject(err);
+        }
       };
 
       socket.onerror = (event) => this.onError(event);
@@ -628,7 +665,10 @@ export class WebSocketClient<TPayloadSend = unknown, TPayloadReceive = unknown> 
 
       await new Promise((resolve) => setTimeout(resolve, delay));
 
-      await this.connect().catch((err) => {
+      await this.connect({
+        scope: Array.from(this.channels.keys()),
+        token: this.token,
+      }).catch((err) => {
         this.logger?.warn(`[${WebSocketClient.name}] connection attempt failed`, {
           labels: {
             component_name: WebSocketClient.name,
@@ -662,9 +702,10 @@ export class WebSocketClient<TPayloadSend = unknown, TPayloadReceive = unknown> 
 
     // If the `Channel` is already active, return early.
     if (channel?.active) return channel;
+
     // If the `Channel` does not exist yet, create it.
     if (!channel) {
-      channel = new Channel({ client: this, name, credentials: this.credentials });
+      channel = new Channel({ client: this, name, token: this.token });
       this.channels.set(name, channel);
     }
 

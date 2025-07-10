@@ -186,6 +186,8 @@ export class WebSocketServer<TPayloadSend = unknown, TPayloadReceive = unknown> 
                 }),
               );
 
+              client.close();
+
               return false;
             })
         : await this.auth!.validate(null, msg.token)
@@ -199,6 +201,8 @@ export class WebSocketServer<TPayloadSend = unknown, TPayloadReceive = unknown> 
                   error: serializeError(err as Error),
                 }),
               );
+
+              client.close();
 
               return false;
             })

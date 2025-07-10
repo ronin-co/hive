@@ -186,7 +186,7 @@ export class RemoteStorage extends Storage {
    * `WebSocketClient` instance to use for streaming updates from the
    * remote `Engine` instance via WebSockets.
    */
-  private readonly ws: WebSocketClient<
+  public readonly ws: WebSocketClient<
     never,
     | SerializedStorageDeleteEvent
     | SerializedResourceQueryEvent

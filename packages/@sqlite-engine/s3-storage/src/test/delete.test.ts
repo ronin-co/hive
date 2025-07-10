@@ -180,6 +180,8 @@ describe('S3Storage', () => {
       // Assert that `delete` resolves.
       await storage.delete(selector);
 
+      await sleep(5);
+
       // Assert that all expected requests were made.
       expect(mock.callHistory.calls()).toHaveLength(3);
     } finally {

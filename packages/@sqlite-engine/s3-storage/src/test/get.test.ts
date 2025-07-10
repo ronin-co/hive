@@ -217,6 +217,8 @@ describe('S3Storage', () => {
       // Assert that `get` rejects with a `ResourceNotFoundError`.
       expect(storage.get(selector)).rejects.toThrow(ResourceNotFoundError);
 
+      await sleep(5);
+
       // Assert that all expected requests were made.
       expect(mock.callHistory.calls()).toHaveLength(3);
     } finally {

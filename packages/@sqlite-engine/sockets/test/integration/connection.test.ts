@@ -1,4 +1,6 @@
 import { describe, expect, test } from 'bun:test';
+import { InvalidCredentialsError, MissingCredentialsError } from '@sqlite-engine/sdk';
+import { StaticAuth } from '@sqlite-engine/static-auth';
 import { serve, sleep } from 'bun';
 import getPort from 'get-port';
 import {
@@ -183,5 +185,91 @@ describe('connection', () => {
     });
 
     server.stop(true);
+  });
+
+  test('rejected handshake (invalid credentials)', async () => {
+    const port = await getPort();
+
+    const wsServer = new WebSocketServer<ServerSampleMessage, ClientSampleMessage>({
+      auth: new StaticAuth(['super-secret']),
+    });
+
+    const server = serve<WebSocketClientConnectionMetadata, Record<string, never>>({
+      port,
+      fetch: (req, server) => {
+        server.upgrade(req, {
+          data: {
+            id: crypto.randomUUID(),
+          },
+        });
+      },
+      websocket: {
+        sendPings: true,
+        open: wsServer.onOpen,
+        message: wsServer.onMessage,
+        close: wsServer.onClose,
+      },
+    });
+
+    const wsClient = new WebSocketClient({
+      url: `ws://localhost:${port}`,
+      token: 'invalid',
+    });
+
+    // Test ------------------------------------------------------------------
+
+    // Assert that `connect` rejects with a `InvalidCredentialsError`.
+    expect(wsClient.connect()).rejects.toThrow(InvalidCredentialsError);
+
+    // Assert that the connection has been closed.
+    expect(wsClient.state).toBe('disconnected');
+
+    // Assert that no reference is kept for the connection.
+    expect(wsServer.clients.size).toEqual(0);
+
+    server.stop();
+  });
+
+  test('rejected handshake (missing credentials)', async () => {
+    const port = await getPort();
+
+    const wsServer = new WebSocketServer<ServerSampleMessage, ClientSampleMessage>({
+      auth: new StaticAuth(['super-secret']),
+    });
+
+    const server = serve<WebSocketClientConnectionMetadata, Record<string, never>>({
+      port,
+      fetch: (req, server) => {
+        server.upgrade(req, {
+          data: {
+            id: crypto.randomUUID(),
+          },
+        });
+      },
+      websocket: {
+        sendPings: true,
+        open: wsServer.onOpen,
+        message: wsServer.onMessage,
+        close: wsServer.onClose,
+      },
+    });
+
+    const wsClient = new WebSocketClient({
+      url: `ws://localhost:${port}`,
+      token: null,
+    });
+
+    // Test ------------------------------------------------------------------
+
+    // Assert that `connect` rejects with a `MissingCredentialsError`.
+    expect(wsClient.connect()).rejects.toThrow(MissingCredentialsError);
+
+    // Assert that the connection has been closed.
+    expect(wsClient.state).toBe('disconnected');
+
+    // Assert that no reference is kept for the connection.
+    expect(wsServer.clients.size).toEqual(0);
+
+    server.stop();
   });
 });

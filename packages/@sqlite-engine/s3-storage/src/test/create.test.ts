@@ -630,6 +630,8 @@ describe('S3Storage', () => {
         }),
       ).rejects.toThrow(ResourceNotFoundError);
 
+      await sleep(5);
+
       // Assert that the correct requests were made.
       expect(mock.callHistory.calls()).toHaveLength(3);
     } finally {
@@ -682,6 +684,8 @@ describe('S3Storage', () => {
           },
         }),
       ).rejects.toThrow(ResourceNotFoundError);
+
+      await sleep(5);
 
       // Assert that the correct requests were made.
       expect(mock.callHistory.calls()).toHaveLength(3);

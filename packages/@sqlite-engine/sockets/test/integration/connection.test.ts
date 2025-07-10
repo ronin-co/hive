@@ -1,4 +1,6 @@
 import { describe, expect, test } from 'bun:test';
+import { InvalidCredentialsError, MissingCredentialsError } from '@sqlite-engine/sdk';
+import { StaticAuth } from '@sqlite-engine/static-auth';
 import { serve, sleep } from 'bun';
 import getPort from 'get-port';
 import {
@@ -7,8 +9,6 @@ import {
   WebSocketServer,
 } from '@/index';
 import { ARTIFICIAL_DELAY } from './lib/utils.ts';
-import { StaticAuth } from '@sqlite-engine/static-auth';
-import { InvalidCredentialsError, MissingCredentialsError } from '@sqlite-engine/sdk';
 
 interface ClientSampleMessage {
   id: string;

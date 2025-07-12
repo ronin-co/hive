@@ -1,6 +1,6 @@
 {
   "name": "@sqlite-engine/api",
-  "version": "0.0.1",
+  "version": "0.1.0",
   "private": false,
   "module": "src/index.ts",
   "type": "module",

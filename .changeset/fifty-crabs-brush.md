@@ -7,7 +7,6 @@
 "@sqlite-engine/snapshots": patch
 "@sqlite-engine/sockets": patch
 "@sqlite-engine/server": patch
-"@sqlite-engine/auth": patch
 "@sqlite-engine/api": patch
 "@sqlite-engine/sdk": patch
 "sqlite-engine": patch

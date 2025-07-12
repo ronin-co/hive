@@ -7,7 +7,6 @@
 "@sqlite-engine/snapshots": minor
 "@sqlite-engine/sockets": minor
 "@sqlite-engine/server": minor
-"@sqlite-engine/auth": minor
 "@sqlite-engine/api": minor
 "@sqlite-engine/sdk": minor
 "sqlite-engine": minor

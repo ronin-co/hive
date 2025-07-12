@@ -13,14 +13,14 @@
 
 ---
 
-**Hive** (`hive`) is a TypeScript-first, Web-Standard-oriented SQLite toolkit for modern web and server stacks (browsers, Workers, Bun, Deno, Node, and beyond).
+**Hive** (`hive`) allows for seamlessly embedding SQLite-backed Databases into modern TypeScript projects.
 
-It allows for seamlessly embedding SQLite into existing TypeScript projects, with a modular architecture that scales from light-weight in-memory demos to full-blown replicated and S3-backed production databases.
+Its modular architecture allows it to scale from small in-memory demos to full-blown replicated and S3-based production setups.
 
 ### Features:
 
 - **Pure TypeScript and Web Standards**<br />
-  Ships with components to support any runtime ranging from the Browser and Workers to full-fledged runtimes like Bun, Deno or Node.
+  Ships with components to support any runtime ranging from Browsers and Workers to full-fledged runtimes like Bun, Deno or Node.
 
 - **Various Storage Implementations**<br />
   Storage implementations including `MemoryStorage`, `DiskStorage`, `S3Storage` and `RemoteStorage` allow for implementing `Hive` instances easily in tests, dekstop clients, APIs and synchronized mobile clients.

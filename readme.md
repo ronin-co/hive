@@ -1,6 +1,6 @@
-# sqlite-engine
+# hive
 
-[![Validate](https://github.com/ronin-co/engine/actions/workflows/validate.yml/badge.svg)](https://github.com/ronin-co/engine/actions/workflows/validate.yml)
+[![Validate](https://github.com/ronin-co/hive/actions/workflows/validate.yml/badge.svg)](https://github.com/ronin-co/hive/actions/workflows/validate.yml)
 
 ## Repository
 
@@ -8,36 +8,36 @@
 
 #### Core
 
-- [`sqlite-engine`](/packages/sqlite-engine/readme.md)
-- [`@sqlite-engine/sdk`](/packages/@sqlite-engine/sdk/readme.md)
+- [`hive`](/packages/hive/readme.md)
+- [`@hive/sdk`](/packages/@hive/sdk/readme.md)
 
 #### Drivers
 
-- [`@sqlite-engine/bun-driver`](/packages/@sqlite-engine/bun-driver/readme.md)
+- [`@hive/bun-driver`](/packages/@hive/bun-driver/readme.md)
 
 #### Storage
 
-- [`@sqlite-engine/memory-storage`](/packages/@sqlite-engine/memory-storage/readme.md)
-- [`@sqlite-engine/disk-storage`](/packages/@sqlite-engine/disk-storage/readme.md)
-- [`@sqlite-engine/s3-storage`](/packages/@sqlite-engine/s3-storage/readme.md)
-- [`@sqlite-engine/remote-storage`](/packages/@sqlite-engine/remote-storage/readme.md)
+- [`@hive/memory-storage`](/packages/@hive/memory-storage/readme.md)
+- [`@hive/disk-storage`](/packages/@hive/disk-storage/readme.md)
+- [`@hive/s3-storage`](/packages/@hive/s3-storage/readme.md)
+- [`@hive/remote-storage`](/packages/@hive/remote-storage/readme.md)
 
 #### Server
 
-- [`@sqlite-engine/server`](/packages/@sqlite-engine/server/readme.md)
-- [`@sqlite-engine/api`](/packages/@sqlite-engine/api/readme.md)
-- [`@sqlite-engine/auth`](/packages/@sqlite-engine/auth/readme.md)
-- [`@sqlite-engine/sockets`](/packages/@sqlite-engine/sockets/readme.md)
+- [`@hive/server`](/packages/@hive/server/readme.md)
+- [`@hive/api`](/packages/@hive/api/readme.md)
+- [`@hive/auth`](/packages/@hive/auth/readme.md)
+- [`@hive/sockets`](/packages/@hive/sockets/readme.md)
 
 #### Logging
 
-- [`@sqlite-engine/console-logger`](/packages/console-logger/readme.md)
-- [`@sqlite-engine/loki-logger`](/packages/loki-logger/readme.md)
-- [`@sqlite-engine/split-logger`](/packages/split-logger/readme.md)
+- [`@hive/console-logger`](/packages/console-logger/readme.md)
+- [`@hive/loki-logger`](/packages/loki-logger/readme.md)
+- [`@hive/split-logger`](/packages/split-logger/readme.md)
 
 #### Features
 
-- [`@sqlite-engine/snapshots`](/packages/snapshots/readme.md)
+- [`@hive/snapshots`](/packages/snapshots/readme.md)
 
 ### Examples
 

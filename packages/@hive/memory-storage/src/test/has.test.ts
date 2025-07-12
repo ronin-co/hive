@@ -1,0 +1,90 @@
+import { describe, expect, test } from 'bun:test';
+import { BunDriver } from '@hive/bun-driver';
+import { Selector } from '@hive/sdk';
+import { MemoryStorage } from '@/index';
+
+describe('MemoryStorage', () => {
+  test('has(Database)', async () => {
+    // Setup -------------------------------------------------------------------
+
+    const storage = new MemoryStorage({
+      driver: new BunDriver(),
+    });
+
+    await storage.start();
+
+    const selector = new Selector({
+      type: 'database',
+      id: crypto.randomUUID(),
+    });
+
+    await storage.create(selector);
+
+    // Test --------------------------------------------------------------------
+
+    // Assert that `has` resolves.
+    expect(await storage.has(selector)).toBe(true);
+  });
+
+  test('has(Database (non-existing))', async () => {
+    // Setup -------------------------------------------------------------------
+
+    const storage = new MemoryStorage({
+      driver: new BunDriver(),
+    });
+
+    await storage.start();
+
+    const selector = new Selector({
+      type: 'database',
+      id: crypto.randomUUID(),
+    });
+
+    // Test --------------------------------------------------------------------
+
+    // Assert that `has` resolves.
+    expect(await storage.has(selector)).toBe(false);
+  });
+
+  test('has(Namespace)', async () => {
+    // Setup -------------------------------------------------------------------
+
+    const storage = new MemoryStorage({
+      driver: new BunDriver(),
+    });
+
+    await storage.start();
+
+    const selector = new Selector({
+      type: 'namespace',
+      id: crypto.randomUUID(),
+    });
+
+    await storage.create(selector);
+
+    // Test --------------------------------------------------------------------
+
+    // Assert that `has` resolves.
+    expect(await storage.has(selector)).toBe(true);
+  });
+
+  test('has(Namespace (non-existing))', async () => {
+    // Setup -------------------------------------------------------------------
+
+    const storage = new MemoryStorage({
+      driver: new BunDriver(),
+    });
+
+    await storage.start();
+
+    const selector = new Selector({
+      type: 'namespace',
+      id: crypto.randomUUID(),
+    });
+
+    // Test --------------------------------------------------------------------
+
+    // Assert that `has` resolves.
+    expect(await storage.has(selector)).toBe(false);
+  });
+});

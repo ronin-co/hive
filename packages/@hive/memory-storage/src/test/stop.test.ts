@@ -1,0 +1,37 @@
+import { describe, expect, test } from 'bun:test';
+import { BunDriver } from '@hive/bun-driver';
+import { MemoryStorage } from '@/index';
+
+describe('MemoryStorage', () => {
+  test('stop()', async () => {
+    // Setup -------------------------------------------------------------------
+
+    const storage = new MemoryStorage({
+      driver: new BunDriver(),
+    });
+
+    await storage.start();
+
+    // Test --------------------------------------------------------------------
+
+    // Assert that `stop` resolves.
+    expect(await storage.stop()).toBe(storage);
+  });
+
+  test('stop() (already stopped)', async () => {
+    // Setup -------------------------------------------------------------------
+
+    const storage = new MemoryStorage({
+      driver: new BunDriver(),
+    });
+
+    await storage.start();
+
+    await storage.stop();
+
+    // Test --------------------------------------------------------------------
+
+    // Assert that `stop` resolves.
+    expect(await storage.stop()).toBe(storage);
+  });
+});

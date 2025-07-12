@@ -1,12 +1,12 @@
-import { BunDriver } from '@sqlite-engine/bun-driver';
-import { ConsoleLogger } from '@sqlite-engine/console-logger';
-import { MemoryStorage } from '@sqlite-engine/memory-storage';
-import { Server } from '@sqlite-engine/server';
-import { Engine } from 'sqlite-engine';
+import { BunDriver } from '@hive/bun-driver';
+import { ConsoleLogger } from '@hive/console-logger';
+import { MemoryStorage } from '@hive/memory-storage';
+import { Server } from '@hive/server';
+import { Hive } from 'hive';
 
 const logger = new ConsoleLogger();
 
-const engine = new Engine({
+const hive = new Hive({
   logger,
   storage: new MemoryStorage({
     logger,
@@ -18,15 +18,15 @@ const engine = new Engine({
 
 const server = new Server({
   logger,
-  storage: engine.storage,
+  storage: hive.storage,
   sockets: {
-    events: engine.events,
+    events: hive.events,
   },
   port: 3000,
 }).start();
 
 process.on('SIGINT', async () => {
-  await engine.stop();
+  await hive.stop();
   server.stop();
 
   process.exit(0);

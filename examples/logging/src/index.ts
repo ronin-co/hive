@@ -1,9 +1,9 @@
-import { BunDriver } from '@sqlite-engine/bun-driver';
-import { ConsoleLogger } from '@sqlite-engine/console-logger';
-import { LokiLogger } from '@sqlite-engine/loki-logger';
-import { MemoryStorage } from '@sqlite-engine/memory-storage';
-import { SplitLogger } from '@sqlite-engine/split-logger';
-import { Engine } from 'sqlite-engine';
+import { BunDriver } from '@hive/bun-driver';
+import { ConsoleLogger } from '@hive/console-logger';
+import { LokiLogger } from '@hive/loki-logger';
+import { MemoryStorage } from '@hive/memory-storage';
+import { SplitLogger } from '@hive/split-logger';
+import { Hive } from 'hive';
 
 const logger = new SplitLogger([
   new ConsoleLogger(),
@@ -12,7 +12,7 @@ const logger = new SplitLogger([
   }),
 ]);
 
-const engine = new Engine({
+const hive = new Hive({
   logger,
   storage: new MemoryStorage({
     logger,
@@ -22,10 +22,10 @@ const engine = new Engine({
   }),
 });
 
-await engine.create({ type: 'database', id: crypto.randomUUID() });
+await hive.create({ type: 'database', id: crypto.randomUUID() });
 
 process.on('SIGINT', async () => {
-  await engine.stop();
+  await hive.stop();
   await logger.stop();
 
   process.exit(0);

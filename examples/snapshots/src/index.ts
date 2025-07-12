@@ -1,17 +1,17 @@
-import { BunDriver } from '@sqlite-engine/bun-driver';
-import { MemoryStorage } from '@sqlite-engine/memory-storage';
-import { SnapshotManager } from '@sqlite-engine/snapshots';
-import { Engine, Selector } from 'sqlite-engine';
+import { BunDriver } from '@hive/bun-driver';
+import { MemoryStorage } from '@hive/memory-storage';
+import { SnapshotManager } from '@hive/snapshots';
+import { Hive, Selector } from 'hive';
 
-const engine = new Engine({
+const hive = new Hive({
   storage: new MemoryStorage({
     driver: new BunDriver(),
   }),
 });
 
 const snapshots = new SnapshotManager({
-  storage: engine.storage,
-  events: engine.events,
+  storage: hive.storage,
+  events: hive.events,
 
   // Automatically create new Snapshots every hour.
   schedule: '0 * * * *',
@@ -28,15 +28,15 @@ const db = new Selector({
   id: 'my-database',
 });
 
-await engine.create(db);
+await hive.create(db);
 
 // 2. Manually create a Snapshot of the Database.
 const snapshot = await snapshots.create(db);
 
 // 3. List the Snapshot.
-await engine.list({
+await hive.list({
   parent: db,
 });
 
 // 4. Delete the Snapshot.
-await engine.delete(snapshot);
+await hive.delete(snapshot);

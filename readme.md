@@ -1,81 +1,55 @@
-# Hive
+<h1>
+  <p align="center">Hive</p>
+</h1>
+
+<p align="center">
+  <a href="https://github.com/ronin-co/hive/actions/workflows/validate.yml">
+    <img src="https://img.shields.io/npm/v/hive" alt="NPM Version" >
+  </a>
+  <a href="https://github.com/ronin-co/hive/actions/workflows/validate.yml">
+    <img src="https://github.com/ronin-co/hive/actions/workflows/validate.yml/badge.svg" alt="Validate" />
+  </a>
+</p>
 
 ---
 
-[![Validate](https://github.com/ronin-co/hive/actions/workflows/validate.yml/badge.svg)](https://github.com/ronin-co/hive/actions/workflows/validate.yml)
+**Hive** (`hive`) is a TypeScript-first, Web-Standard-oriented SQLite toolkit for modern web and server stacks (browsers, Workers, Bun, Deno, Node, and beyond).
 
-## Repository
+It allows for seamlessly embedding SQLite into existing TypeScript projects, with a modular architecture that scales from light-weight in-memory demos to full-blown replicated and S3-backed production databases.
 
-### Packages
+### Features:
 
-#### Core
+- **Pure TypeScript and Web Standards**<br />
+  Ships with components to support any runtime ranging from the Browser and Workers to full-fledged runtimes like Bun, Deno or Node.
 
-- [`hive`](/packages/hive/readme.md)
-- [`@hive/sdk`](/packages/@hive/sdk/readme.md)
+- **Various Storage Implementations**<br />
+  Storage implementations including `MemoryStorage`, `DiskStorage`, `S3Storage` and `RemoteStorage` allow for implementing `Hive` instances easily in tests, dekstop clients, APIs and synchronized mobile clients.
 
-#### Drivers
+- **Built-in Replication & Sync**<br />
+  Keep clients and server-replicas in sync with automatic, bidirectional replication.
 
-- [`@hive/bun-driver`](/packages/@hive/bun-driver/readme.md)
+- **Extensible SDK**<br />
+  Well-documented API for building custom components, tailored to your specific needs.
 
-#### Storage
+- **Lightweight & Performant**<br />
+  Optimized for treeshaking to ship the most minimal bundle size and performance to allow for interacting with Databases as soon as possible.
 
-- [`@hive/memory-storage`](/packages/@hive/memory-storage/readme.md)
-- [`@hive/disk-storage`](/packages/@hive/disk-storage/readme.md)
-- [`@hive/s3-storage`](/packages/@hive/s3-storage/readme.md)
-- [`@hive/remote-storage`](/packages/@hive/remote-storage/readme.md)
 
-#### Server
+Contents
+---
 
-- [`@hive/server`](/packages/@hive/server/readme.md)
-- [`@hive/api`](/packages/@hive/api/readme.md)
-- [`@hive/auth`](/packages/@hive/auth/readme.md)
-- [`@hive/sockets`](/packages/@hive/sockets/readme.md)
+- [Installation](#installation)<br />
+  Learn how to add `hive` to your project.
 
-#### Logging
+- [Usage](#usage)<br />
+  Create, query and manage your first Databases.
 
-- [`@hive/console-logger`](/packages/console-logger/readme.md)
-- [`@hive/loki-logger`](/packages/loki-logger/readme.md)
-- [`@hive/split-logger`](/packages/split-logger/readme.md)
+- [Examples](#examples)<br />
+  Interactive examples featuring common setups.
 
-#### Features
-
-- [`@hive/snapshots`](/packages/snapshots/readme.md)
-
-### Examples
-
-- [`logging`](/examples/logging/readme.md)
-- [`replication`](/examples/replication/readme.md)
-- [`s3-storage`](/examples/s3-storage/readme.md)
-- [`snapshots`](/examples/snapshots/readme.md)
-
-## Lifecycle
-
-### Develop
-
-```bash
-bun run dev
-```
-
-### Build
-
-```bash
-bun run build
-```
-
-### Types
-
-```bash
-bun run typecheck
-```
-
-### Test
-
-```bash
-bun run test
-```
-
-### Release
-
-```bash
-bun run release
-```
+  - [Automatic Snapshots](#automatic-snapshots)
+  - [Namespaces](#namespaces)
+  - [Server & Auth](#server-auth)
+  - [Replication](#replication)
+  - [Logging](#logging)
+  - [Sentry](#sentry)

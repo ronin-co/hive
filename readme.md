@@ -1,6 +1,9 @@
-# hive
+# Hive
+
+---
 
 [![Validate](https://github.com/ronin-co/hive/actions/workflows/validate.yml/badge.svg)](https://github.com/ronin-co/hive/actions/workflows/validate.yml)
+
 
 ## Repository
 

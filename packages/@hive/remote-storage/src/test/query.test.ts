@@ -6,13 +6,14 @@ import {
   MissingCredentialsError,
   ResourceNotFoundError,
   SQLITE_FIXTURE,
+  Selector,
 } from '@hive/sdk';
 import { Server } from '@hive/server';
 import { StaticAuth } from '@hive/static-auth';
 import { byteStreamToBinary } from '@hive/streams';
 import { sleep } from 'bun';
 import getPort from 'get-port';
-import { Hive, Selector } from 'hive';
+import { Hive } from 'hive';
 import { RemoteStorage } from '@/index';
 import { ARTIFICIAL_DELAY } from './replication/lib/util.ts';
 

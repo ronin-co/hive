@@ -9,12 +9,13 @@ import {
   ResourceExistsError,
   ResourceNotFoundError,
   SQLITE_FIXTURE,
+  Selector,
 } from '@hive/sdk';
 import { Server } from '@hive/server';
 import { StaticAuth } from '@hive/static-auth';
 import { binaryToByteStream, byteStreamToBinary } from '@hive/streams';
 import getPort from 'get-port';
-import { Hive, Selector } from 'hive';
+import { Hive } from 'hive';
 import { RemoteStorage } from '@/index';
 
 describe('RemoteStorage', () => {

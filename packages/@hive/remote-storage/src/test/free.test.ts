@@ -1,9 +1,10 @@
 import { describe, expect, test } from 'bun:test';
 import { BunDriver } from '@hive/bun-driver';
 import { MemoryStorage } from '@hive/memory-storage';
+import { Selector } from '@hive/sdk';
 import { Server } from '@hive/server';
 import getPort from 'get-port';
-import { Hive, Selector } from 'hive';
+import { Hive } from 'hive';
 import { RemoteStorage } from '@/index';
 
 describe('RemoteStorage', () => {

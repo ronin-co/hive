@@ -1,11 +1,11 @@
 import { describe, expect, test } from 'bun:test';
 import { BunDriver } from '@hive/bun-driver';
 import { MemoryStorage } from '@hive/memory-storage';
-import { InvalidCredentialsError, MissingCredentialsError } from '@hive/sdk';
+import { InvalidCredentialsError, MissingCredentialsError, Selector } from '@hive/sdk';
 import { Server } from '@hive/server';
 import { StaticAuth } from '@hive/static-auth';
 import getPort from 'get-port';
-import { Hive, Selector } from 'hive';
+import { Hive } from 'hive';
 import { RemoteStorage } from '@/index';
 
 describe('RemoteStorage', () => {

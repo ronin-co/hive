@@ -1,90 +1,56 @@
-import { exists, readdir } from 'node:fs/promises';
 import { $, file } from 'bun';
 
-// 1. Add git tags.
+// 1. Resolve the manifest.
+const manifest = await file('packages/hive/package.json')
+  .text()
+  .then(
+    (json) => JSON.parse(json) as { name: string; version: string; private: boolean },
+  );
+
+// 2. Add git tags.
 await $`bunx changeset tag`;
 
-// 2. Resolve all packages.
-const packages = new Array<{
-  name: string;
-  version: string;
-  access: 'public' | 'restricted';
-  dir: string;
-}>();
-
-const workspaces = await file('package.json')
+// 3. Resolve the new version.
+const version = await file(`packages/${manifest.name}/package.json`)
   .text()
-  .then((json) => JSON.parse(json) as { workspaces: Array<string> | undefined })
-  .then((json) => (Array.isArray(json.workspaces) ? json.workspaces : []));
+  .then((json) => JSON.parse(json) as { version: string })
+  .then((json) => json.version);
 
-for (const workspace of workspaces) {
-  const directories = await readdir(workspace.replace('/*', ''), {
-    withFileTypes: true,
-  })
-    .then((entries) => entries.filter((entry) => entry.isDirectory()))
-    .then((entries) => entries.map((entry) => entry.name));
+// 4. Fetch published versions from the registry.
+const versions = await fetch(
+  `https://registry.npmjs.org/${encodeURIComponent(manifest.name)}`,
+).then(async (res) => {
+  if (res.status === 404) return [];
 
-  for (const directory of directories) {
-    const manifest = `${workspace.replace('/*', '')}/${directory}/package.json`;
+  if (res.status === 200)
+    return (res.json() as Promise<{ versions: Record<string, unknown> }>).then((json) =>
+      Object.keys(json.versions),
+    );
 
-    if (await exists(manifest)) {
-      const json = await file(manifest)
-        .text()
-        .then(
-          (json) =>
-            JSON.parse(json) as { name: string; version?: string; private?: boolean },
-        );
+  throw new Error(
+    `Failed to check package \`${manifest.name}\` (${res.status} ${res.statusText}).`,
+  );
+});
 
-      if (!json.version) {
-        console.warn(`Package \`${json.name}\` has no version, skipping.`);
-        continue;
-      }
+// 5. Exit if the package has no version.
+if (manifest.version === '0.0.0') {
+  console.warn(`Package \`${manifest.name}\` has version \`0.0.0\`, skipping.`);
 
-      if (json.version === '0.0.0') {
-        console.warn(`Package \`${json.name}\` has version \`0.0.0\`, skipping.`);
-        continue;
-      }
-
-      packages.push({
-        name: json.name,
-        version: json.version,
-        access: json.private === false ? 'public' : 'restricted',
-        dir: `${workspace.replace('/*', '')}/${directory}`,
-      });
-    }
-  }
+  process.exit(0);
 }
 
-// 3. Release all packages.
-await Promise.all(
-  packages.map(async ({ dir, name, version, access }) => {
-    const versions = await fetch(
-      `https://registry.npmjs.org/${encodeURIComponent(name)}`,
-    ).then(async (res) => {
-      if (res.status === 404) return [];
+// 6. Exit if the package has already been published.
+if (versions.includes(version)) {
+  console.info(
+    `Package \`${manifest.name}@${version}\` has already been published, skipping.`,
+  );
 
-      if (res.status === 200)
-        return (res.json() as Promise<{ versions: Record<string, unknown> }>).then(
-          (json) => Object.keys(json.versions),
-        );
+  process.exit(0);
+}
 
-      throw new Error(
-        `Failed to check package ${name} (${res.status} ${res.statusText}).`,
-      );
-    });
+// 7. Publish the package.
+// await $`cd packages/${manifest.name} && bun publish --access ${manifest.private === false ? 'public' : 'restricted'} --yes`;
 
-    if (versions.includes(version)) {
-      console.info(`Package ${name}@${version} has already been published, skipping.`);
-      return;
-    }
-
-    await $`cd ${dir} && bun publish --access ${access} --yes`;
-  }),
-).catch((err) => {
-  const error = err instanceof Error ? err : new Error(String(err));
-
-  console.debug(error);
-  console.error(error.message);
-
-  process.exit(1);
-});
+console.info(
+  `cd packages/${manifest.name} && bun publish --access ${manifest.private === false ? 'public' : 'restricted'} --yes`,
+);

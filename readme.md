@@ -15,7 +15,7 @@
 
 **Hive** (`hive`) allows for seamlessly embedding SQLite-backed Databases into modern TypeScript projects.
 
-Its modular architecture allows it to scale from small in-memory demos to full-blown replicated and S3-based production setups.
+Its modular architecture and components allow it to scale from small in-memory demos or test-scenarios to full-blown replicated and S3-based production setups.
 
 ### Features:
 
@@ -53,3 +53,6 @@ Contents
   - [Replication](#replication)
   - [Logging](#logging)
   - [Sentry](#sentry)
+
+- [Components](#components)<br />
+  All components `hive` natively ships with.

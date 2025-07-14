@@ -1,8 +1,8 @@
-import { BunDriver } from '@hive/bun-driver';
-import { ConsoleLogger } from '@hive/console-logger';
-import { MemoryStorage } from '@hive/memory-storage';
-import { Server } from '@hive/server';
 import { Hive } from 'hive';
+import { BunDriver } from 'hive/bun-driver';
+import { ConsoleLogger } from 'hive/console-logger';
+import { MemoryStorage } from 'hive/memory-storage';
+import { Server } from 'hive/server';
 
 const logger = new ConsoleLogger();
 

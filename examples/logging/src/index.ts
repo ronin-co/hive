@@ -1,9 +1,9 @@
-import { BunDriver } from '@hive/bun-driver';
-import { ConsoleLogger } from '@hive/console-logger';
-import { LokiLogger } from '@hive/loki-logger';
-import { MemoryStorage } from '@hive/memory-storage';
-import { SplitLogger } from '@hive/split-logger';
 import { Hive } from 'hive';
+import { BunDriver } from 'hive/bun-driver';
+import { ConsoleLogger } from 'hive/console-logger';
+import { LokiLogger } from 'hive/loki-logger';
+import { MemoryStorage } from 'hive/memory-storage';
+import { SplitLogger } from 'hive/split-logger';
 
 const logger = new SplitLogger([
   new ConsoleLogger(),

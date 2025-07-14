@@ -1,9 +1,9 @@
-import { BunDriver } from '@hive/bun-driver';
-import { ConsoleLogger } from '@hive/console-logger';
-import { DiskStorage } from '@hive/disk-storage';
-import { S3Storage } from '@hive/s3-storage';
-import { Server } from '@hive/server';
 import { Hive } from 'hive';
+import { BunDriver } from 'hive/bun-driver';
+import { ConsoleLogger } from 'hive/console-logger';
+import { DiskStorage } from 'hive/disk-storage';
+import { S3Storage } from 'hive/s3-storage';
+import { Server } from 'hive/server';
 
 /**
  * AWS S3:

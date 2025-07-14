@@ -1,8 +1,8 @@
-import { BunDriver } from '@hive/bun-driver';
-import { MemoryStorage } from '@hive/memory-storage';
-import { Selector } from '@hive/sdk';
-import { SnapshotManager } from '@hive/snapshots';
 import { Hive } from 'hive';
+import { BunDriver } from 'hive/bun-driver';
+import { MemoryStorage } from 'hive/memory-storage';
+import { Selector } from 'hive/sdk';
+import { SnapshotManager } from 'hive/snapshots';
 
 const hive = new Hive({
   storage: new MemoryStorage({

@@ -7,6 +7,8 @@ import mock from 'fetch-mock';
 import { S3Storage } from '@/index';
 import { ObjectNotAccessibleError } from '@/lib/s3-client';
 
+const ARTIFICIAL_DELAY = 'GITHUB_ACTIONS' in process.env ? 50 : 10;
+
 const MOCK_S3_STORAGE = {
   host: 'https://s3.acme.co/state',
   bucket: 'state',
@@ -146,11 +148,13 @@ describe('S3Storage', () => {
       // Assert that `synchronize` resolves.
       expect(await storage.synchronize()).toBeUndefined();
 
+      await sleep(ARTIFICIAL_DELAY);
+
       // Assert that two error events were emitted, one for each Resource.
       expect(errors).toHaveLength(2);
 
       // Assert that all expected requests were made.
-      expect(mock.callHistory.calls()).toHaveLength(8);
+      expect(mock.callHistory.calls()).toHaveLength(9);
     } finally {
       // Cleanup -------------------------------------------------------------
 

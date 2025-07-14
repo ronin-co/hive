@@ -49,8 +49,4 @@ if (versions.includes(version)) {
 }
 
 // 7. Publish the package.
-// await $`cd packages/${manifest.name} && bun publish --access ${manifest.private === false ? 'public' : 'restricted'} --yes`;
-
-console.info(
-  `cd packages/${manifest.name} && bun publish --access ${manifest.private === false ? 'public' : 'restricted'} --yes`,
-);
+await $`cd packages/${manifest.name} && bun publish --access ${manifest.private === false ? 'public' : 'restricted'} --yes`;

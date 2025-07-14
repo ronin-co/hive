@@ -7,10 +7,10 @@ import {
 } from '@hive/sdk';
 import { endTime, startTime } from 'hono/timing';
 import { z } from 'zod';
-import { auth } from '@/lib/middleware';
-import type { ApiResponse } from '@/lib/response';
 import { factory } from '@/lib/factory';
+import { auth } from '@/lib/middleware';
 import { resource } from '@/lib/middleware/lib/resource';
+import type { ApiResponse } from '@/lib/response';
 
 export const QueryResource = factory.createHandlers(
   resource(),

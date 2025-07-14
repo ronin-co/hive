@@ -1,6 +1,6 @@
 import { endTime, startTime } from 'hono/timing';
-import type { ApiResponse } from '@/lib/response';
 import { factory } from '@/lib/factory';
+import type { ApiResponse } from '@/lib/response';
 
 export const GetHealth = factory.createHandlers((c) => {
   startTime(c, 'processing');

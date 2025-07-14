@@ -1,7 +1,6 @@
 import { describe, expect, test } from 'bun:test';
-import { SQLITE_FIXTURE } from '@hive/sdk';
+import { Selector, SQLITE_FIXTURE } from '@hive/sdk';
 import { sleep } from 'bun';
-import { Selector } from '@hive/sdk';
 import { ARTIFICIAL_DELAY, clear, contents, setup } from './lib/util.ts';
 
 /**

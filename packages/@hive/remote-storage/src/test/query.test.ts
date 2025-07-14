@@ -5,8 +5,8 @@ import {
   InvalidCredentialsError,
   MissingCredentialsError,
   ResourceNotFoundError,
-  SQLITE_FIXTURE,
   Selector,
+  SQLITE_FIXTURE,
 } from '@hive/sdk';
 import { Server } from '@hive/server';
 import { StaticAuth } from '@hive/static-auth';

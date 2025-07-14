@@ -23,7 +23,7 @@ Its modular architecture and components allow it to scale from small in-memory d
   Ships with components to support any runtime ranging from Browsers and Workers to full-fledged runtimes like Bun, Deno or Node.
 
 - **Various Storage Implementations**<br />
-  Storage implementations including `MemoryStorage`, `DiskStorage`, `S3Storage` and `RemoteStorage` allow for implementing `Hive` instances easily in tests, dekstop clients, APIs and synchronized mobile clients.
+  Storage implementations including `MemoryStorage`, `DiskStorage`, `S3Storage` and `RemoteStorage` enable seamless instantiation of Hive instances for testing, synchronized desktop and mobile clients, or globally replicated APIs.
 
 - **Built-in Replication & Sync**<br />
   Keep clients and server-replicas in sync with automatic, bidirectional replication.

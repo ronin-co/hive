@@ -14,10 +14,10 @@
     "@sqlite-engine/sdk": "workspace:*",
     "@sqlite-engine/streams": "workspace:*",
     "hono": "4.8.4",
-    "zod": "3.25.75"
+    "zod": "4.0.5"
   },
   "devDependencies": {
-    "@hono/zod-validator": "0.7.0",
+    "@hono/zod-validator": "0.7.1",
     "@types/bun": "latest",
     "zed": "0.1.0"
   },

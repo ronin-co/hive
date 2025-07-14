@@ -26,14 +26,12 @@
   },
   "exports": {
     "./package.json": "./package.json",
+
     ".": {
       "import": "./dist/index.js",
       "types": "./dist/index.d.ts"
     },
-    "./auth": {
-      "import": "./dist/auth.js",
-      "types": "./dist/auth.d.ts"
-    },
+
     "./errors": {
       "import": "./dist/errors.js",
       "types": "./dist/errors.d.ts"
@@ -45,6 +43,10 @@
     "./query": {
       "import": "./dist/query.js",
       "types": "./dist/query.d.ts"
+    },
+    "./auth": {
+      "import": "./dist/auth.js",
+      "types": "./dist/auth.d.ts"
     },
     "./connection": {
       "import": "./dist/connection.js",
@@ -65,6 +67,10 @@
     "./logger": {
       "import": "./dist/logger.js",
       "types": "./dist/logger.d.ts"
+    },
+    "./namespace": {
+      "import": "./dist/namespace.js",
+      "types": "./dist/namespace.d.ts"
     },
     "./operation": {
       "import": "./dist/operation.js",

@@ -26,9 +26,15 @@
   },
   "exports": {
     "./package.json": "./package.json",
+
     ".": {
       "import": "./dist/index.js",
       "types": "./dist/index.d.ts"
+    },
+
+    "./s3-client": {
+      "import": "./dist/s3-client.js",
+      "types": "./dist/s3-client.d.ts"
     }
   }
 }

@@ -7,6 +7,5 @@ export default defineConfig(() => ({
   sourcemap: true,
   entry: {
     index: 'src/index.ts',
-    manager: 'src/lib/manager.ts',
   },
 }));

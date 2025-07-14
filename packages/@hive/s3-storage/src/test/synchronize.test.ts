@@ -5,7 +5,7 @@ import { type ErrorEvent, Selector, SQLITE_FIXTURE } from '@hive/sdk';
 import { sleep } from 'bun';
 import mock from 'fetch-mock';
 import { S3Storage } from '@/index';
-import { ObjectNotAccessibleError } from '@/lib/client';
+import { ObjectNotAccessibleError } from '@/lib/s3-client';
 
 const MOCK_S3_STORAGE = {
   host: 'https://s3.acme.co/state',

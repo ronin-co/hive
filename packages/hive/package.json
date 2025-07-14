@@ -10,25 +10,202 @@
     "typecheck": "tsc --noEmit",
     "test": "bun test"
   },
-  "dependencies": {
-    "@hive/sdk": "workspace:*"
-  },
   "devDependencies": {
     "@types/bun": "latest",
-    "cron-schedule": "5.0.4"
+    "@hive/api": "workspace:*",
+    "@hive/api-key-auth": "workspace:*",
+    "@hive/bun-driver": "workspace:*",
+    "@hive/console-logger": "workspace:*",
+    "@hive/disk-storage": "workspace:*",
+    "@hive/loki-logger": "workspace:*",
+    "@hive/memory-storage": "workspace:*",
+    "@hive/remote-storage": "workspace:*",
+    "@hive/s3-storage": "workspace:*",
+    "@hive/sdk": "workspace:*",
+    "@hive/server": "workspace:*",
+    "@hive/snapshots": "workspace:*",
+    "@hive/sockets": "workspace:*",
+    "@hive/split-logger": "workspace:*",
+    "@hive/static-auth": "workspace:*",
+    "@hive/streams": "workspace:*"
   },
   "peerDependencies": {
     "typescript": "^5"
   },
   "exports": {
     "./package.json": "./package.json",
+
     ".": {
       "import": "./dist/index.js",
       "types": "./dist/index.d.ts"
     },
-    "./index": {
-      "import": "./dist/index.js",
-      "types": "./dist/index.d.ts"
+
+    "./api": {
+      "import": "./dist/api.js",
+      "types": "./dist/api.d.ts"
+    },
+    "./api/client": {
+      "import": "./dist/api/client.js",
+      "types": "./dist/api/client.d.ts"
+    },
+    "./api/factory": {
+      "import": "./dist/api/factory.js",
+      "types": "./dist/api/factory.d.ts"
+    },
+    "./api/middleware": {
+      "import": "./dist/api/middleware.js",
+      "types": "./dist/api/middleware.d.ts"
+    },
+    "./api/response": {
+      "import": "./dist/api/response.js",
+      "types": "./dist/api/response.d.ts"
+    },
+    "./api/routes": {
+      "import": "./dist/api/routes.js",
+      "types": "./dist/api/routes.d.ts"
+    },
+
+    "./api-key-auth": {
+      "import": "./dist/api-key-auth.js",
+      "types": "./dist/api-key-auth.d.ts"
+    },
+
+    "./bun-driver": {
+      "import": "./dist/bun-driver.js",
+      "types": "./dist/bun-driver.d.ts"
+    },
+
+    "./console-logger": {
+      "import": "./dist/console-logger.js",
+      "types": "./dist/console-logger.d.ts"
+    },
+
+    "./disk-storage": {
+      "import": "./dist/disk-storage.js",
+      "types": "./dist/disk-storage.d.ts"
+    },
+
+    "./loki-logger": {
+      "import": "./dist/loki-logger.js",
+      "types": "./dist/loki-logger.d.ts"
+    },
+
+    "./memory-storage": {
+      "import": "./dist/memory-storage.js",
+      "types": "./dist/memory-storage.d.ts"
+    },
+
+    "./remote-storage": {
+      "import": "./dist/remote-storage.js",
+      "types": "./dist/remote-storage.d.ts"
+    },
+
+    "./s3-storage": {
+      "import": "./dist/s3-storage.js",
+      "types": "./dist/s3-storage.d.ts"
+    },
+    "./s3-storage/s3-client": {
+      "import": "./dist/s3-storage/s3-client.js",
+      "types": "./dist/s3-storage/s3-client.d.ts"
+    },
+
+    "./sdk": {
+      "import": "./dist/sdk.js",
+      "types": "./dist/sdk.d.ts"
+    },
+    "./sdk/auth": {
+      "import": "./dist/sdk/auth.js",
+      "types": "./dist/sdk/auth.d.ts"
+    },
+    "./sdk/connection": {
+      "import": "./dist/sdk/connection.js",
+      "types": "./dist/sdk/connection.d.ts"
+    },
+    "./sdk/database": {
+      "import": "./dist/sdk/database.js",
+      "types": "./dist/sdk/database.d.ts"
+    },
+    "./sdk/driver": {
+      "import": "./dist/sdk/driver.js",
+      "types": "./dist/sdk/driver.d.ts"
+    },
+    "./sdk/errors": {
+      "import": "./dist/sdk/errors.js",
+      "types": "./dist/sdk/errors.d.ts"
+    },
+    "./sdk/events": {
+      "import": "./dist/sdk/events.js",
+      "types": "./dist/sdk/events.d.ts"
+    },
+    "./sdk/format": {
+      "import": "./dist/sdk/format.js",
+      "types": "./dist/sdk/format.d.ts"
+    },
+    "./sdk/logger": {
+      "import": "./dist/sdk/logger.js",
+      "types": "./dist/sdk/logger.d.ts"
+    },
+    "./sdk/namespace": {
+      "import": "./dist/sdk/namespace.js",
+      "types": "./dist/sdk/namespace.d.ts"
+    },
+    "./sdk/operation": {
+      "import": "./dist/sdk/operation.js",
+      "types": "./dist/sdk/operation.d.ts"
+    },
+    "./sdk/query": {
+      "import": "./dist/sdk/query.js",
+      "types": "./dist/sdk/query.d.ts"
+    },
+    "./sdk/selector": {
+      "import": "./dist/sdk/selector.js",
+      "types": "./dist/sdk/selector.d.ts"
+    },
+    "./sdk/sqlite": {
+      "import": "./dist/sdk/sqlite.js",
+      "types": "./dist/sdk/sqlite.d.ts"
+    },
+    "./sdk/storage": {
+      "import": "./dist/sdk/storage.js",
+      "types": "./dist/sdk/storage.d.ts"
+    },
+
+    "./server": {
+      "import": "./dist/server.js",
+      "types": "./dist/server.d.ts"
+    },
+
+    "./snapshots": {
+      "import": "./dist/snapshots.js",
+      "types": "./dist/snapshots.d.ts"
+    },
+
+    "./sockets": {
+      "import": "./dist/sockets.js",
+      "types": "./dist/sockets.d.ts"
+    },
+    "./sockets/client": {
+      "import": "./dist/sockets/client.js",
+      "types": "./dist/sockets/client.d.ts"
+    },
+    "./sockets/server": {
+      "import": "./dist/sockets/server.js",
+      "types": "./dist/sockets/server.d.ts"
+    },
+
+    "./split-logger": {
+      "import": "./dist/split-logger.js",
+      "types": "./dist/split-logger.d.ts"
+    },
+
+    "./static-auth": {
+      "import": "./dist/static-auth.js",
+      "types": "./dist/static-auth.d.ts"
+    },
+
+    "./streams": {
+      "import": "./dist/streams.js",
+      "types": "./dist/streams.d.ts"
     }
   }
 }

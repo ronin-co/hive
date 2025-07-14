@@ -44,7 +44,7 @@ import {
   byteStreamToBinary,
   splitStream,
 } from '@hive/streams';
-import { ObjectNotFoundError, S3Client, type S3ClientConfig } from '@/lib/client';
+import { ObjectNotFoundError, S3Client, type S3ClientConfig } from '@/lib/s3-client';
 
 export type S3StorageConfig = {
   /**

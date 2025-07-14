@@ -3,15 +3,18 @@ import { formatBytes, formatDuration } from '@hive/sdk/format';
 import { ByteStream, trackProgress } from '@hive/streams';
 import { AwsClient } from 'aws4fetch';
 import { XMLParser } from 'fast-xml-parser';
-import { BucketNotAccessibleError, BucketNotFoundError } from '@/lib/client/lib/bucket';
+import {
+  BucketNotAccessibleError,
+  BucketNotFoundError,
+} from '@/lib/s3-client/lib/bucket';
 import {
   ObjectNotAccessibleError,
   ObjectNotFoundError,
   type ObjectSelector,
-} from '@/lib/client/lib/object';
+} from '@/lib/s3-client/lib/object';
 
-export * from '@/lib/client/lib/bucket';
-export * from '@/lib/client/lib/object';
+export * from '@/lib/s3-client/lib/bucket';
+export * from '@/lib/s3-client/lib/object';
 
 interface S3Object {
   Key: string;

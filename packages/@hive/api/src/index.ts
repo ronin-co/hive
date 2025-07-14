@@ -10,19 +10,13 @@ import {
   SetResourceContents,
 } from '@/lib/routes/resources/[key]/contents';
 import { FreeResource } from '@/lib/routes/resources/[key]/free';
-import { QueryResource } from '@/lib/routes/resources/[key]/query';
-import { ListChildResources } from '@/lib/routes/resources/[key]/resources';
-import { GetResourceSize } from '@/lib/routes/resources/[key]/size';
 import {
   GetResourceMetadata,
   SetResourceMetadata,
-} from './lib/routes/resources/[key]/metadata';
-
-export * from '@/lib/client';
-export * from '@/lib/factory';
-export * from '@/lib/middleware';
-export * from '@/lib/response';
-export * from '@/lib/routes';
+} from '@/lib/routes/resources/[key]/metadata';
+import { QueryResource } from '@/lib/routes/resources/[key]/query';
+import { ListChildResources } from '@/lib/routes/resources/[key]/resources';
+import { GetResourceSize } from '@/lib/routes/resources/[key]/size';
 
 export const api = factory
   .createApp()

@@ -16,6 +16,7 @@ export default defineConfig(() => ({
     driver: 'src/lib/driver.ts',
     format: 'src/lib/format.ts',
     logger: 'src/lib/logger.ts',
+    namespace: 'src/lib/namespace.ts',
     operation: 'src/lib/operation.ts',
     selector: 'src/lib/selector.ts',
     sqlite: 'src/lib/sqlite.ts',

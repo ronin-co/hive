@@ -7,5 +7,6 @@ export default defineConfig(() => ({
   sourcemap: true,
   entry: {
     index: 'src/index.ts',
+    's3-client': 'src/lib/s3-client/index.ts',
   },
 }));

@@ -1,4 +1,5 @@
-import { apiClient, convertBinaryResponse, convertResponse } from '@hive/api';
+import { apiClient } from '@hive/api/client';
+import { convertBinaryResponse, convertResponse } from '@hive/api/response';
 import {
   Database,
   type DatabaseMetadata,

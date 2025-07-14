@@ -7,8 +7,9 @@ import {
 } from '@hive/sdk';
 import { endTime, startTime } from 'hono/timing';
 import { z } from 'zod';
-import { type ApiResponse, auth } from '@/index';
 import { factory } from '@/lib/factory';
+import { auth } from '@/lib/middleware';
+import type { ApiResponse } from '@/lib/response';
 
 export const ListResources = factory.createHandlers(
   auth({ resource: null }),

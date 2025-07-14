@@ -1,7 +1,8 @@
 import { type MetadataFor, RequestError, type ReturnedMetadataFor } from '@hive/sdk';
 import { endTime, startTime } from 'hono/timing';
 import { z } from 'zod';
-import { type ApiResponse, auth } from '@/index';
+import { auth } from '@/lib/middleware';
+import type { ApiResponse } from '@/lib/response';
 import { factory } from '@/lib/factory';
 import { resource } from '@/lib/middleware/lib/resource';
 

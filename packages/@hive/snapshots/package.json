@@ -11,7 +11,8 @@
     "test": "bun test"
   },
   "dependencies": {
-    "@hive/sdk": "workspace:*"
+    "@hive/sdk": "workspace:*",
+    "cron-schedule": "5.0.4"
   },
   "devDependencies": {
     "@types/bun": "latest"
@@ -24,10 +25,6 @@
     ".": {
       "import": "./dist/index.js",
       "types": "./dist/index.d.ts"
-    },
-    "./manager": {
-      "import": "./dist/lib/manager.js",
-      "types": "./dist/lib/manager.d.ts"
     }
   }
 }

@@ -298,7 +298,7 @@
     },
     "packages/hive": {
       "name": "hive",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "devDependencies": {
         "@hive/api": "workspace:*",
         "@hive/api-key-auth": "workspace:*",
@@ -313,6 +313,9 @@
         "@hive/server": "workspace:*",
         "@hive/snapshots": "workspace:*",
         "@hive/sockets": "workspace:*",
+        "@hive/split-logger": "workspace:*",
+        "@hive/static-auth": "workspace:*",
+        "@hive/streams": "workspace:*",
         "@types/bun": "latest",
       },
       "peerDependencies": {
@@ -541,7 +544,7 @@
 
     "@types/ms": ["@types/ms@2.1.0", "", {}, "sha512-GsCCIZDE/p3i96vtEqx+7dBUGXrc7zeSK3wwPHIaRThS+9OhWIXRqzs4d6k1SVU8g91DrNRWxWUGhp5KXQb2VA=="],
 
-    "@types/node": ["@types/node@24.0.13", "", { "dependencies": { "undici-types": "~7.8.0" } }, "sha512-Qm9OYVOFHFYg3wJoTSrz80hoec5Lia/dPp84do3X7dZvLikQvM1YpmvTBEdIr/e+U8HTkFjLHLnl78K/qjf+jQ=="],
+    "@types/node": ["@types/node@24.0.14", "", { "dependencies": { "undici-types": "~7.8.0" } }, "sha512-4zXMWD91vBLGRtHK3YbIoFMia+1nqEz72coM42C5ETjnNCa/heoj7NT1G67iAfOqMmcfhuCZ4uNpyz8EjlAejw=="],
 
     "@types/react": ["@types/react@19.1.8", "", { "dependencies": { "csstype": "^3.0.2" } }, "sha512-AwAfQ2Wa5bCx9WP8nZL2uMZWod7J7/JSplxbTmBQ5ms6QpqNYm672H0Vu9ZVKVngQ+ii4R/byguVEUZQyeg44g=="],
 

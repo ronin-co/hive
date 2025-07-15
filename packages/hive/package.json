@@ -1,6 +1,6 @@
 {
   "name": "hive",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": false,
   "module": "src/index.ts",
   "type": "module",
@@ -34,12 +34,10 @@
   },
   "exports": {
     "./package.json": "./package.json",
-
     ".": {
       "import": "./dist/index.js",
       "types": "./dist/index.d.ts"
     },
-
     "./api": {
       "import": "./dist/api.js",
       "types": "./dist/api.d.ts"
@@ -64,42 +62,34 @@
       "import": "./dist/api/routes.js",
       "types": "./dist/api/routes.d.ts"
     },
-
     "./api-key-auth": {
       "import": "./dist/api-key-auth.js",
       "types": "./dist/api-key-auth.d.ts"
     },
-
     "./bun-driver": {
       "import": "./dist/bun-driver.js",
       "types": "./dist/bun-driver.d.ts"
     },
-
     "./console-logger": {
       "import": "./dist/console-logger.js",
       "types": "./dist/console-logger.d.ts"
     },
-
     "./disk-storage": {
       "import": "./dist/disk-storage.js",
       "types": "./dist/disk-storage.d.ts"
     },
-
     "./loki-logger": {
       "import": "./dist/loki-logger.js",
       "types": "./dist/loki-logger.d.ts"
     },
-
     "./memory-storage": {
       "import": "./dist/memory-storage.js",
       "types": "./dist/memory-storage.d.ts"
     },
-
     "./remote-storage": {
       "import": "./dist/remote-storage.js",
       "types": "./dist/remote-storage.d.ts"
     },
-
     "./s3-storage": {
       "import": "./dist/s3-storage.js",
       "types": "./dist/s3-storage.d.ts"
@@ -108,7 +98,6 @@
       "import": "./dist/s3-storage/s3-client.js",
       "types": "./dist/s3-storage/s3-client.d.ts"
     },
-
     "./sdk": {
       "import": "./dist/sdk.js",
       "types": "./dist/sdk.d.ts"
@@ -169,17 +158,14 @@
       "import": "./dist/sdk/storage.js",
       "types": "./dist/sdk/storage.d.ts"
     },
-
     "./server": {
       "import": "./dist/server.js",
       "types": "./dist/server.d.ts"
     },
-
     "./snapshots": {
       "import": "./dist/snapshots.js",
       "types": "./dist/snapshots.d.ts"
     },
-
     "./sockets": {
       "import": "./dist/sockets.js",
       "types": "./dist/sockets.d.ts"
@@ -192,17 +178,14 @@
       "import": "./dist/sockets/server.js",
       "types": "./dist/sockets/server.d.ts"
     },
-
     "./split-logger": {
       "import": "./dist/split-logger.js",
       "types": "./dist/split-logger.d.ts"
     },
-
     "./static-auth": {
       "import": "./dist/static-auth.js",
       "types": "./dist/static-auth.d.ts"
     },
-
     "./streams": {
       "import": "./dist/streams.js",
       "types": "./dist/streams.d.ts"

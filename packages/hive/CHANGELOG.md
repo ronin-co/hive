@@ -1,5 +1,11 @@
 # hive
 
+## 1.0.1
+
+### Patch Changes
+
+- af92e01: Updated readme.md
+
 ## 0.0.1
 
 ### Patch Changes

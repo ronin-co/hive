@@ -13,26 +13,26 @@
 
 ---
 
-**Hive** (`hive`) allows for seamlessly embedding SQLite-backed Databases into modern TypeScript projects.
+**Hive** (`hive`) allows for seamlessly embedding SQLite-backed databases into modern TypeScript projects.
 
-Its modular architecture and components allow it to scale from small in-memory demos or test-scenarios to full-blown replicated and S3-based production setups.
+Its modular architecture and components allow it to scale from small in-memory demos or test scenarios to full-blown replicated and S3-based production setups.
 
 ### Features:
 
 - **Pure TypeScript and Web Standards**<br />
-  Ships with components to support any runtime ranging from Browsers and Workers to full-fledged runtimes like Bun, Deno or Node.
+  Ships with components to support any runtime ranging from browsers and workers to full-fledged runtimes like Bun, Deno, or Node.
 
 - **Various Storage Implementations**<br />
-  Storage implementations including `MemoryStorage`, `DiskStorage`, `S3Storage` and `RemoteStorage` enable seamless instantiation of Hive instances for testing, synchronized desktop and mobile clients, or globally replicated APIs.
+  Storage implementations including `MemoryStorage`, `DiskStorage`, `S3Storage`, and `RemoteStorage` enable seamless instantiation of Hive instances for testing, synchronized desktop and mobile clients, or globally replicated APIs.
 
 - **Built-in Replication & Sync**<br />
-  Keep clients and server-replicas in sync with automatic, bidirectional replication.
+  Keep clients and server replicas in sync with automatic, bidirectional replication.
 
 - **Extensible SDK**<br />
-  Well-documented API for building custom components, tailored to your specific needs.
+  Well-documented API for building custom components tailored to your specific needs.
 
 - **Lightweight & Performant**<br />
-  Optimized for treeshaking to ship the most minimal bundle size and performance to allow for interacting with Databases as soon as possible.
+  Optimized for tree-shaking to ship the most minimal bundle size and performance to allow for interacting with databases as soon as possible.
 
 
 ## Contents
@@ -42,7 +42,7 @@ Its modular architecture and components allow it to scale from small in-memory d
   Learn how to add `hive` to your project.
 
 - [Usage](#usage)<br />
-  Create, query and manage your first Databases.
+  Create, query, and manage your first databases.
 
 - [Examples](#examples)<br />
   Interactive examples featuring common setups.
@@ -68,10 +68,10 @@ bun add hive
 
 ## Usage
 
-This concise example illustrates how to create a new `Hive` instance, create a new Database, execute queries and enable graceful shutdowns.
+This concise example illustrates how to create a new `Hive` instance, create a new database, execute queries, and enable graceful shutdowns.
 
 > [!NOTE]  
-> In future versions, a Driver will be automatically selected depending on the current runtime.
+> In future versions, a driver will be automatically selected depending on the current runtime.
 
 ### 1. Create a Hive Instance
 
@@ -120,24 +120,24 @@ const [{ rows: users }] = await db.query<[{ id: string; handle: string }]>([
 ## Components
 
 - [`hive`](/packages/hive/readme.md)<br />
-  Main entrypoint, exporting the `Hive` class.
+  Main entry point, exporting the `Hive` class.
 
   - [`hive/snapshots`](/packages/@hive/snapshots/readme.md)<br />
-    Automatic creation, retiring and management of Snapshots.
+    Automatic creation, retiring, and management of snapshots.
 
 - Storage<br />
 
   - [`hive/memory-storage`](/packages/@hive/memory-storage/readme.md)<br />
-    Persist Database state in-memory, useful for testing or simple scripts.
+    Persist database state in memory, useful for testing or simple scripts.
 
   - [`hive/disk-storage`](/packages/@hive/disk-storage/readme.md)<br />
-    Persist Database state on the file-system, useful for simple monolithic APIs or temporary offloading.
+    Persist database state on the file system, useful for simple monolithic APIs or temporary offloading.
 
   - [`hive/s3-storage`](/packages/@hive/s3-storage/readme.md)<br />
-    Persist Database state in S3, useful for when approaching scale.
+    Persist database state in S3, useful for when approaching scale.
 
   - [`hive/remote-storage`](/packages/@hive/remote-storage/readme.md)<br />
-    Persist Database state on a remote Hive instance, useful for replication 
+    Persist database state on a remote Hive instance, useful for replication.
 
 - Drivers<br />
 
@@ -147,19 +147,19 @@ const [{ rows: users }] = await db.query<[{ id: string; handle: string }]>([
 - Networking<br />
 
   - [`hive/server`](/packages/@hive/server/readme.md)<br />
-    Expose a Hive instance over the Network.
+    Expose a Hive instance over the network.
 
   - [`hive/api`](/packages/@hive/api/readme.md)<br />
     Restful API wrapping Hive functionality via HTTP.
 
   - [`hive/api-key-auth`](/packages/@hive/api-key-auth/readme.md)<br />
-    Secure an exposed Hive instance with granular API Keys.
+    Secure an exposed Hive instance with granular API keys.
 
   - [`hive/static-auth`](/packages/@hive/static-auth/readme.md)<br />
-    Secure an exposed Hive instance with static shared-secrets.
+    Secure an exposed Hive instance with static shared secrets.
 
   - [`hive/sockets`](/packages/@hive/sockets/readme.md)<br />
-    Enable realtime communication with a remote Hive instance.
+    Enable real-time communication with a remote Hive instance.
 
 - Logging<br />
 

@@ -1,0 +1,5 @@
+---
+"hive": patch
+---
+
+Updated readme

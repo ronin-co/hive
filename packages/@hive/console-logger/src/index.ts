@@ -13,7 +13,7 @@ export type ConsoleLoggerConfig = {
    *
    * @default LogLevel.INFO
    */
-  min?: LogLevel;
+  min?: LogLevel | null | undefined;
 };
 
 export class ConsoleLogger extends Logger {
@@ -34,27 +34,31 @@ export class ConsoleLogger extends Logger {
     this.min = config?.min ?? LogLevel.INFO;
   }
 
-  public readonly start = (): Promise<ConsoleLogger> => Promise.resolve(this);
-
-  public readonly stop = (): Promise<ConsoleLogger> => Promise.resolve(this);
+  /**
+   * Label to prepend to all log messages.
+   */
+  private get label(): string {
+    return [new Date().toISOString(), this.prefix]
+      .filter(Boolean)
+      .map((v) => `[${v}]`)
+      .join(' ');
+  }
 
   public readonly debug = (msg: string, payload: LogPayload) => {
     if (this.min <= LogLevel.DEBUG)
-      console.debug(`${this.prefix ? `[${this.prefix}] ` : ''}${msg}`, payload.metadata);
+      console.debug(`${this.label} ${msg}`, payload.metadata);
   };
 
   public readonly info = (msg: string, payload: LogPayload) => {
-    if (this.min <= LogLevel.INFO)
-      console.info(`${this.prefix ? `[${this.prefix}] ` : ''}${msg}`, payload.metadata);
+    if (this.min <= LogLevel.INFO) console.info(`${this.label} ${msg}`, payload.metadata);
   };
 
   public readonly warn = (msg: string, payload: LogPayload) => {
-    if (this.min <= LogLevel.WARN)
-      console.warn(`${this.prefix ? `[${this.prefix}] ` : ''}${msg}`, payload.metadata);
+    if (this.min <= LogLevel.WARN) console.warn(`${this.label} ${msg}`, payload.metadata);
   };
 
   public readonly error = (msg: string, payload: LogPayload) => {
     if (this.min <= LogLevel.ERROR)
-      console.error(`${this.prefix ? `[${this.prefix}] ` : ''}${msg}`, payload.metadata);
+      console.error(`${this.label} ${msg}`, payload.metadata);
   };
 }

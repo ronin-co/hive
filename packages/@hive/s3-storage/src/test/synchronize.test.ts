@@ -498,6 +498,8 @@ describe('S3Storage', () => {
         ObjectNotAccessibleError,
       );
 
+      await sleep(ARTIFICIAL_DELAY);
+
       // Assert that all expected requests were made.
       expect(mock.callHistory.calls()).toHaveLength(6);
     } finally {

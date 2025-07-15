@@ -1,23 +1,16 @@
-import { Logger, type LogPayload, type Trace } from '@hive/sdk';
+import { Logger, type LogPayload } from '@hive/sdk';
 
 export class SplitLogger extends Logger {
-  private readonly loggers: Array<Logger>;
+  /**
+   * Array containing all configured `Logger` instances.
+   */
+  public readonly loggers: Array<Logger>;
 
   constructor(loggers: Array<Logger>) {
     super();
 
     this.loggers = loggers;
   }
-
-  public readonly start = (opts?: {
-    trace?: Trace | null | undefined;
-  }): Promise<SplitLogger> =>
-    Promise.all(this.loggers.map((logger) => logger.start(opts))).then(() => this);
-
-  public readonly stop = (opts?: {
-    trace?: Trace | null | undefined;
-  }): Promise<SplitLogger> =>
-    Promise.all(this.loggers.map((logger) => logger.stop(opts))).then(() => this);
 
   public readonly debug = (msg: string, payload: LogPayload) => {
     for (const logger of this.loggers) logger.debug(msg, payload);

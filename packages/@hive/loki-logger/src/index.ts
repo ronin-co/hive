@@ -18,6 +18,8 @@ type LokiLoggerConfig = {
 
   /**
    * Prefix to prepend to all log messages.
+   *
+   * @default null
    */
   prefix?: string | null | undefined;
 
@@ -26,7 +28,7 @@ type LokiLoggerConfig = {
    *
    * @default LogLevel.INFO
    */
-  min?: LogLevel;
+  min?: LogLevel | null | undefined;
 };
 
 export class LokiLogger extends Logger {

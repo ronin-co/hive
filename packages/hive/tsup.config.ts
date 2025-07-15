@@ -14,7 +14,6 @@ export default defineConfig(() => ({
     'api/factory': 'src/exports/api/factory.ts',
     'api/middleware': 'src/exports/api/middleware.ts',
     'api/response': 'src/exports/api/response.ts',
-    'api/routes': 'src/exports/api/routes.ts',
 
     'api-key-auth': 'src/exports/api-key-auth/index.ts',
 

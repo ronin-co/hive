@@ -35,8 +35,8 @@ Its modular architecture and components allow it to scale from small in-memory d
   Optimized for treeshaking to ship the most minimal bundle size and performance to allow for interacting with Databases as soon as possible.
 
 
-Contents
----
+## Contents
+
 
 - [Installation](#installation)<br />
   Learn how to add `hive` to your project.
@@ -56,3 +56,126 @@ Contents
 
 - [Components](#components)<br />
   All components `hive` natively ships with.
+
+
+## Installation
+
+In a project, simply add `hive` as a dependency using your package manager of choice (`bun`, `npm`, ...):
+
+```sh
+bun add hive
+```
+
+## Usage
+
+This concise example illustrates how to create a new `Hive` instance, create a new Database, execute queries and enable graceful shutdowns.
+
+> [!NOTE]  
+> In future versions, a Driver will be automatically selected depending on the current runtime.
+
+### 1. Create a Hive Instance
+
+```ts
+import { Hive } from 'hive';
+import { MemoryStorage } from 'hive/memory-storage';
+import { BunDriver } from 'hive/bun-driver';
+
+const { create, stop } = new Hive({
+  storage: ({ events }) =>
+    new MemoryStorage({
+      events,
+      driver: new BunDriver(),
+    }),
+});
+
+// Recommended:
+process.on('SIGINT', async () => {
+  await stop();
+  process.exit(0);
+});
+```
+
+### 2. Create a Database
+
+```ts
+const db = await create(new Database({ name: 'my-database' }));
+```
+
+### 3. Query the Database
+
+```ts
+await db.query([
+  'CREATE TABLE users (id TEXT PRIMARY KEY, handle TEXT);',
+  {
+    sql: 'INSERT INTO users (id, handle) VALUES (?, ?);',
+    params: [crypto.randomUUID(), 'juri'],
+  },
+]);
+
+const [{ rows: users }] = await db.query<[{ id: string; handle: string }]>([
+  'SELECT * FROM users;',
+]);
+```
+
+## Components
+
+- [`hive`](/packages/hive/readme.md)<br />
+  Main entrypoint, exporting the `Hive` class.
+
+  - [`hive/snapshots`](/packages/@hive/snapshots/readme.md)<br />
+    Automatic creation, retiring and management of Snapshots.
+
+- Storage<br />
+
+  - [`hive/memory-storage`](/packages/@hive/memory-storage/readme.md)<br />
+    Persist Database state in-memory, useful for testing or simple scripts.
+
+  - [`hive/disk-storage`](/packages/@hive/disk-storage/readme.md)<br />
+    Persist Database state on the file-system, useful for simple monolithic APIs or temporary offloading.
+
+  - [`hive/s3-storage`](/packages/@hive/s3-storage/readme.md)<br />
+    Persist Database state in S3, useful for when approaching scale.
+
+  - [`hive/remote-storage`](/packages/@hive/remote-storage/readme.md)<br />
+    Persist Database state on a remote Hive instance, useful for replication 
+
+- Drivers<br />
+
+  - [`hive/bun-driver`](/packages/@hive/bun-driver/readme.md)<br />
+    Enables runtime support for the Bun runtime.
+
+- Networking<br />
+
+  - [`hive/server`](/packages/@hive/server/readme.md)<br />
+    Expose a Hive instance over the Network.
+
+  - [`hive/api`](/packages/@hive/api/readme.md)<br />
+    Restful API wrapping Hive functionality via HTTP.
+
+  - [`hive/api-key-auth`](/packages/@hive/api-key-auth/readme.md)<br />
+    Secure an exposed Hive instance with granular API Keys.
+
+  - [`hive/static-auth`](/packages/@hive/static-auth/readme.md)<br />
+    Secure an exposed Hive instance with static shared-secrets.
+
+  - [`hive/sockets`](/packages/@hive/sockets/readme.md)<br />
+    Enable realtime communication with a remote Hive instance.
+
+- Logging<br />
+
+  - [`hive/console-logger`](/packages/@hive/console-logger/readme.md)<br />
+    Print logs through the `console` interface.
+
+  - [`hive/loki-logger`](/packages/@hive/loki-logger/readme.md)<br />
+    Forward logs to a Loki instance.
+
+  - [`hive/split-logger`](/packages/@hive/split-logger/readme.md)<br />
+    Forward logs to multiple destinations.
+
+- Customization and Development<br />
+
+  - [`hive/sdk`](/packages/@hive/sdk/readme.md)<br />
+    Shared interfaces used to develop custom components.
+
+  - [`hive/streams`](/packages/@hive/streams/readme.md)<br />
+    Utilities for working with streams of data.

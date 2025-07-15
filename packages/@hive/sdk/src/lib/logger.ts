@@ -1,5 +1,3 @@
-import type { Trace } from '@/lib/operation';
-
 export const LogLevel = {
   DEBUG: 0,
   INFO: 1,
@@ -26,28 +24,6 @@ export type LogPayload = {
  * in a way that is suitable for the current environment.
  */
 export abstract class Logger {
-  /**
-   * Start the `Logger` instance and prepare it for accepting new log messages.
-   *
-   * @param opts Options for starting the `Logger` instance.
-   *
-   * @returns Promise resolving the `Logger` instance.
-   *
-   * @throws `Error` if an error prevents the `Logger` from starting.
-   */
-  public abstract start(opts?: { trace?: Trace | null | undefined }): Promise<Logger>;
-
-  /**
-   * Stop the `Logger` instance and finish any pending operations.
-   *
-   * @param opts Options for stopping the `Logger` instance.
-   *
-   * @returns Promise resolving the `Logger` instance.
-   *
-   * @throws `Error` if an error prevents the `Logger` from stopping.
-   */
-  public abstract stop(opts?: { trace?: Trace | null | undefined }): Promise<Logger>;
-
   /**
    * Log a message at the `debug` level.
    *

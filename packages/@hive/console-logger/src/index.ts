@@ -13,7 +13,7 @@ export type ConsoleLoggerConfig = {
    *
    * @default LogLevel.INFO
    */
-  min?: LogLevel;
+  min?: LogLevel | null | undefined;
 };
 
 export class ConsoleLogger extends Logger {
@@ -43,10 +43,6 @@ export class ConsoleLogger extends Logger {
       .map((v) => `[${v}]`)
       .join(' ');
   }
-
-  public readonly start = (): Promise<ConsoleLogger> => Promise.resolve(this);
-
-  public readonly stop = (): Promise<ConsoleLogger> => Promise.resolve(this);
 
   public readonly debug = (msg: string, payload: LogPayload) => {
     if (this.min <= LogLevel.DEBUG)

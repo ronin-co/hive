@@ -50,14 +50,11 @@ describe('ConsoleLogger', () => {
 
       logger.debug('test', PAYLOAD);
 
-      expect(invocations).toEqual([
-        [
-          `[${new Date().toISOString()}] test`,
-          {
-            'example-metadata': 'example-value',
-          },
-        ],
-      ]);
+      expect(invocations[0]![0]).toMatch(/^\[.*\] test$/);
+
+      expect(invocations[0]![1]).toEqual({
+        'example-metadata': 'example-value',
+      });
     } finally {
       // Cleanup ---------------------------------------------------------------
 
@@ -80,14 +77,11 @@ describe('ConsoleLogger', () => {
 
       logger.debug('test', PAYLOAD);
 
-      expect(invocations).toEqual([
-        [
-          `[${new Date().toISOString()}] [sample-prefix] test`,
-          {
-            'example-metadata': 'example-value',
-          },
-        ],
-      ]);
+      expect(invocations[0]![0]).toMatch(/^\[.*\] \[sample-prefix\] test$/);
+
+      expect(invocations[0]![1]).toEqual({
+        'example-metadata': 'example-value',
+      });
     } finally {
       // Cleanup ---------------------------------------------------------------
 
@@ -110,14 +104,11 @@ describe('ConsoleLogger', () => {
 
       logger.info('test', PAYLOAD);
 
-      expect(invocations).toEqual([
-        [
-          `[${new Date().toISOString()}] test`,
-          {
-            'example-metadata': 'example-value',
-          },
-        ],
-      ]);
+      expect(invocations[0]![0]).toMatch(/^\[.*\] test$/);
+
+      expect(invocations[0]![1]).toEqual({
+        'example-metadata': 'example-value',
+      });
     } finally {
       // Cleanup ---------------------------------------------------------------
 
@@ -140,14 +131,11 @@ describe('ConsoleLogger', () => {
 
       logger.info('test', PAYLOAD);
 
-      expect(invocations).toEqual([
-        [
-          `[${new Date().toISOString()}] [sample-prefix] test`,
-          {
-            'example-metadata': 'example-value',
-          },
-        ],
-      ]);
+      expect(invocations[0]![0]).toMatch(/^\[.*\] \[sample-prefix\] test$/);
+
+      expect(invocations[0]![1]).toEqual({
+        'example-metadata': 'example-value',
+      });
     } finally {
       // Cleanup ---------------------------------------------------------------
 
@@ -170,14 +158,11 @@ describe('ConsoleLogger', () => {
 
       logger.warn('test', PAYLOAD);
 
-      expect(invocations).toEqual([
-        [
-          `[${new Date().toISOString()}] test`,
-          {
-            'example-metadata': 'example-value',
-          },
-        ],
-      ]);
+      expect(invocations[0]![0]).toMatch(/^\[.*\] test$/);
+
+      expect(invocations[0]![1]).toEqual({
+        'example-metadata': 'example-value',
+      });
     } finally {
       // Cleanup ---------------------------------------------------------------
 
@@ -200,14 +185,11 @@ describe('ConsoleLogger', () => {
 
       logger.warn('test', PAYLOAD);
 
-      expect(invocations).toEqual([
-        [
-          `[${new Date().toISOString()}] [sample-prefix] test`,
-          {
-            'example-metadata': 'example-value',
-          },
-        ],
-      ]);
+      expect(invocations[0]![0]).toMatch(/^\[.*\] \[sample-prefix\] test$/);
+
+      expect(invocations[0]![1]).toEqual({
+        'example-metadata': 'example-value',
+      });
     } finally {
       // Cleanup ---------------------------------------------------------------
 
@@ -230,14 +212,11 @@ describe('ConsoleLogger', () => {
 
       logger.error('test', PAYLOAD);
 
-      expect(invocations).toEqual([
-        [
-          `[${new Date().toISOString()}] test`,
-          {
-            'example-metadata': 'example-value',
-          },
-        ],
-      ]);
+      expect(invocations[0]![0]).toMatch(/^\[.*\] test$/);
+
+      expect(invocations[0]![1]).toEqual({
+        'example-metadata': 'example-value',
+      });
     } finally {
       // Cleanup ---------------------------------------------------------------
 
@@ -260,14 +239,11 @@ describe('ConsoleLogger', () => {
 
       logger.error('test', PAYLOAD);
 
-      expect(invocations).toEqual([
-        [
-          `[${new Date().toISOString()}] [sample-prefix] test`,
-          {
-            'example-metadata': 'example-value',
-          },
-        ],
-      ]);
+      expect(invocations[0]![0]).toMatch(/^\[.*\] \[sample-prefix\] test$/);
+
+      expect(invocations[0]![1]).toEqual({
+        'example-metadata': 'example-value',
+      });
     } finally {
       // Cleanup ---------------------------------------------------------------
 

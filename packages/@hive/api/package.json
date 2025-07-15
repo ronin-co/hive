@@ -10,6 +10,12 @@
     "typecheck": "tsc --noEmit",
     "test": "bun test"
   },
+  "files": [
+    "dist",
+    "package.json",
+    "readme.md",
+    "changelog.md"
+  ],
   "dependencies": {
     "@hive/sdk": "workspace:*",
     "@hive/streams": "workspace:*",

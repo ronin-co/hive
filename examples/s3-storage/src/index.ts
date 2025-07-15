@@ -1,9 +1,9 @@
-import { BunDriver } from '@sqlite-engine/bun-driver';
-import { ConsoleLogger } from '@sqlite-engine/console-logger';
-import { DiskStorage } from '@sqlite-engine/disk-storage';
-import { S3Storage } from '@sqlite-engine/s3-storage';
-import { Server } from '@sqlite-engine/server';
-import { Engine } from 'sqlite-engine';
+import { Hive } from 'hive';
+import { BunDriver } from 'hive/bun-driver';
+import { ConsoleLogger } from 'hive/console-logger';
+import { DiskStorage } from 'hive/disk-storage';
+import { S3Storage } from 'hive/s3-storage';
+import { Server } from 'hive/server';
 
 /**
  * AWS S3:
@@ -30,7 +30,7 @@ import { Engine } from 'sqlite-engine';
 
 const logger = new ConsoleLogger();
 
-const engine = await new Engine({
+const hive = await new Hive({
   logger,
   storage: new S3Storage({
     logger,
@@ -51,15 +51,15 @@ const engine = await new Engine({
 }).start();
 
 const server = new Server({
-  storage: engine.storage,
-  logger: engine.logger,
+  storage: hive.storage,
+  logger: hive.logger,
 });
 
 server.start();
 
 process.on('SIGINT', async () => {
   server.stop();
-  await engine.stop();
+  await hive.stop();
 
   process.exit(0);
 });

@@ -1,0 +1,60 @@
+import { describe, expect, test } from 'bun:test';
+import { BunDriver } from '@hive/bun-driver';
+import { ResourceNotFoundError, Selector } from '@hive/sdk';
+import { MemoryStorage } from '@/index';
+
+describe('MemoryStorage', () => {
+  test('query(Database, Query)', async () => {
+    // Setup -------------------------------------------------------------------
+
+    const storage = new MemoryStorage({
+      driver: new BunDriver(),
+    });
+
+    await storage.start();
+
+    const selector = new Selector({
+      type: 'database',
+      id: crypto.randomUUID(),
+    });
+
+    await storage.create(selector);
+
+    // Test --------------------------------------------------------------------
+
+    // Assert that `query` returns the expected results.
+    expect(
+      await storage.query<[{ 1: number }]>(selector, {
+        statements: ['SELECT 1'],
+        transaction: 'DEFERRED',
+        raw: false,
+      }),
+    ).toEqual([{ statement: 'SELECT 1', rows: [{ 1: 1 }] }]);
+  });
+
+  test('query(Database (non-existing), Query)', async () => {
+    // Setup -------------------------------------------------------------------
+
+    const storage = new MemoryStorage({
+      driver: new BunDriver(),
+    });
+
+    await storage.start();
+
+    const selector = new Selector({
+      type: 'database',
+      id: crypto.randomUUID(),
+    });
+
+    // Test --------------------------------------------------------------------
+
+    // Assert that `query` rejects with a `ResourceNotFoundError`.
+    expect(
+      storage.query<[{ 1: number }]>(selector, {
+        statements: ['SELECT 1'],
+        transaction: 'DEFERRED',
+        raw: false,
+      }),
+    ).rejects.toThrow(ResourceNotFoundError);
+  });
+});

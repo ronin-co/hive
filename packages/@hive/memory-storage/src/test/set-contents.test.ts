@@ -1,0 +1,215 @@
+import { describe, expect, test } from 'bun:test';
+import { BunDriver } from '@hive/bun-driver';
+import { ResourceNotFoundError, Selector, SQLITE_FIXTURE } from '@hive/sdk';
+import { binaryToByteStream, byteStreamToBinary } from '@hive/streams';
+import { MemoryStorage } from '@/index';
+
+describe('MemoryStorage', () => {
+  test('setContents(Database, ByteStream)', async () => {
+    // Setup -------------------------------------------------------------------
+
+    const storage = new MemoryStorage({
+      driver: new BunDriver(),
+    });
+
+    await storage.start();
+
+    const selector = new Selector({
+      type: 'database',
+      id: crypto.randomUUID(),
+    });
+
+    await storage.create(selector);
+
+    await storage.query(selector, {
+      statements: ['CREATE TABLE samples (sample TEXT);'],
+      transaction: 'DEFERRED',
+      raw: false,
+    });
+
+    // Test --------------------------------------------------------------------
+
+    // Assert that `setContents` resolves.
+    await storage.setContents(selector, binaryToByteStream(SQLITE_FIXTURE));
+
+    // Assert that the contents were updated.
+    expect(await byteStreamToBinary(await storage.getContents(selector))).toEqual(
+      SQLITE_FIXTURE,
+    );
+  });
+
+  test('setContents(Database, Uint8Array)', async () => {
+    // Setup -------------------------------------------------------------------
+
+    const storage = new MemoryStorage({
+      driver: new BunDriver(),
+    });
+
+    await storage.start();
+
+    const selector = new Selector({
+      type: 'database',
+      id: crypto.randomUUID(),
+    });
+
+    await storage.create(selector);
+
+    await storage.query(selector, {
+      statements: ['CREATE TABLE samples (sample TEXT);'],
+      transaction: 'DEFERRED',
+      raw: false,
+    });
+
+    // Test --------------------------------------------------------------------
+
+    // Assert that `setContents` resolves.
+    await storage.setContents(selector, SQLITE_FIXTURE);
+
+    // Assert that the contents were updated.
+    expect(await byteStreamToBinary(await storage.getContents(selector))).toEqual(
+      SQLITE_FIXTURE,
+    );
+  });
+
+  test('setContents(Database, Database)', async () => {
+    // Setup -------------------------------------------------------------------
+
+    const storage = new MemoryStorage({
+      driver: new BunDriver(),
+    });
+
+    await storage.start();
+
+    const selector = new Selector({
+      type: 'database',
+      id: crypto.randomUUID(),
+    });
+
+    await storage.create(selector);
+
+    await storage.query(selector, {
+      statements: ['CREATE TABLE samples (sample TEXT);'],
+      transaction: 'DEFERRED',
+      raw: false,
+    });
+
+    const source = new Selector({
+      type: 'database',
+      id: crypto.randomUUID(),
+    });
+
+    await storage.create(source);
+
+    // Test --------------------------------------------------------------------
+
+    // Assert that `setContents` resolves.
+    await storage.setContents(selector, source);
+
+    // Assert that the contents were updated.
+    expect(await byteStreamToBinary(await storage.getContents(selector))).toEqual(
+      SQLITE_FIXTURE,
+    );
+  });
+
+  test('setContents(Database, Database (non-existing))', async () => {
+    // Setup -------------------------------------------------------------------
+
+    const storage = new MemoryStorage({
+      driver: new BunDriver(),
+    });
+
+    await storage.start();
+
+    const selector = new Selector({
+      type: 'database',
+      id: crypto.randomUUID(),
+    });
+
+    await storage.create(selector);
+
+    await storage.query(selector, {
+      statements: ['CREATE TABLE samples (sample TEXT);'],
+      transaction: 'DEFERRED',
+      raw: false,
+    });
+
+    const source = new Selector({
+      type: 'database',
+      id: crypto.randomUUID(),
+    });
+
+    // Test --------------------------------------------------------------------
+
+    // Assert that `setContents` rejects with a `ResourceNotFoundError`.
+    expect(storage.setContents(selector, source)).rejects.toThrow(ResourceNotFoundError);
+  });
+
+  test('setContents(Database (non-existing), ByteStream)', async () => {
+    // Setup -------------------------------------------------------------------
+
+    const storage = new MemoryStorage({
+      driver: new BunDriver(),
+    });
+
+    await storage.start();
+
+    const selector = new Selector({
+      type: 'database',
+      id: crypto.randomUUID(),
+    });
+
+    // Test --------------------------------------------------------------------
+
+    // Assert that `setContents` rejects with a `ResourceNotFoundError`.
+    expect(
+      storage.setContents(selector, binaryToByteStream(SQLITE_FIXTURE)),
+    ).rejects.toThrow(ResourceNotFoundError);
+  });
+
+  test('setContents(Database (non-existing), Uint8Array)', async () => {
+    // Setup -------------------------------------------------------------------
+
+    const storage = new MemoryStorage({
+      driver: new BunDriver(),
+    });
+
+    await storage.start();
+
+    const selector = new Selector({
+      type: 'database',
+      id: crypto.randomUUID(),
+    });
+
+    // Test --------------------------------------------------------------------
+
+    // Assert that `setContents` rejects with a `ResourceNotFoundError`.
+    expect(storage.setContents(selector, SQLITE_FIXTURE)).rejects.toThrow(
+      ResourceNotFoundError,
+    );
+  });
+
+  test('setContents(Database (non-existing), Database)', async () => {
+    // Setup -------------------------------------------------------------------
+
+    const storage = new MemoryStorage({
+      driver: new BunDriver(),
+    });
+
+    await storage.start();
+
+    const selector = new Selector({
+      type: 'database',
+      id: crypto.randomUUID(),
+    });
+
+    const source = new Selector({
+      type: 'database',
+      id: crypto.randomUUID(),
+    });
+
+    // Test --------------------------------------------------------------------
+
+    // Assert that `setContents` rejects with a `ResourceNotFoundError`.
+    expect(storage.setContents(selector, source)).rejects.toThrow(ResourceNotFoundError);
+  });
+});

@@ -5,11 +5,10 @@
   "type": "module",
   "scripts": {
     "start": "bun run src/index.ts",
-    "typecheck": "tsc --noEmit",
-    "test": "bun test"
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@sqlite-engine/sdk": "workspace:*"
+    "@hive/sdk": "workspace:*"
   },
   "devDependencies": {
     "@types/bun": "latest"

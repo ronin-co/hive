@@ -1,7 +1,7 @@
-name: Release
+name: Publish
 
 env:
-  BUN_VERSION: 1.2.16
+  BUN_VERSION: 1.2.18
 
 on:
   push:
@@ -11,8 +11,8 @@ on:
 concurrency: ${{ github.workflow }}-${{ github.ref }}
 
 jobs:
-  release:
-    name: Release
+  publish:
+    name: Publish
     runs-on: ubuntu-latest
     permissions:
       contents: write

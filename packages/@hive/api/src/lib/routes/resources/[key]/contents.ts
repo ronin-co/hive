@@ -1,0 +1,132 @@
+import { InvalidSelectorError, RequestError, Selector } from '@hive/sdk';
+import { endTime, startTime } from 'hono/timing';
+import { z } from 'zod';
+import { factory } from '@/lib/factory';
+import { auth } from '@/lib/middleware';
+import { resource } from '@/lib/middleware/lib/resource';
+import type { ApiResponse } from '@/lib/response';
+
+/**
+ * Endpoint for retrieving the binary contents of a Resource.
+ *
+ * @returns `ApiResponse` containing the binary contents of the Resource.
+ */
+export const GetResourceContents = factory.createHandlers(
+  resource(),
+
+  (c, next) => auth({ resource: c.get('resource')! })(c, next),
+
+  async (c) => {
+    const trace = c.get('trace');
+    const selector = c.get('resource')!;
+
+    startTime(c, 'processing');
+
+    // Throw an `InvalidSelectorError` if an invalid Selector was provided.
+    if (!['database', 'snapshot', 'branch'].includes(selector.type))
+      throw new InvalidSelectorError(selector);
+
+    const contents = await c.env.storage.getContents(
+      selector as Selector<'database' | 'snapshot' | 'branch'>,
+      { trace },
+    );
+
+    endTime(c, 'processing');
+
+    return c.body(contents.stream, {
+      status: 200,
+      statusText: 'OK',
+      headers: {
+        'Content-Type': 'application/octet-stream',
+        'Content-Disposition': `attachment; filename=${selector.id}.sqlite`,
+      },
+    });
+  },
+);
+
+/**
+ * Endpoint for replacing the binary contents of a Resource.
+ *
+ * @returns `ApiResponse` containing the details of the updated Resource.
+ */
+export const SetResourceContents = factory.createHandlers(
+  resource(),
+
+  (c, next) => auth({ resource: c.get('resource')! })(c, next),
+
+  async (c) => {
+    const trace = c.get('trace');
+    const selector = c.get('resource')!;
+
+    startTime(c, 'processing');
+
+    // Throw an `InvalidSelectorError` if an invalid Selector was provided.
+    if (!['database', 'snapshot', 'branch'].includes(selector.type))
+      throw new InvalidSelectorError(selector);
+
+    const contentType = (c.req.header('content-type') ?? '').toLowerCase();
+
+    let body: { contents: Selector | File };
+
+    if (contentType.includes('application/json')) {
+      body = z
+        .object({
+          contents: z.string().transform((val) => new Selector(val)),
+        })
+        .parse(await c.req.json());
+    } else if (contentType.includes('multipart/form-data')) {
+      const form = await c.req.formData();
+      const parsed = Object.fromEntries(form.entries());
+
+      body = z
+        .object({
+          contents: z.union([
+            z.instanceof(File),
+            z.string().transform((val) => new Selector(val)),
+          ]),
+        })
+        .parse(parsed);
+    } else {
+      throw new RequestError(
+        'Content-Type must be one of `application/json` or `multipart/form-data`.',
+        {
+          status: 415,
+          statusText: 'Unsupported Media Type',
+        },
+      );
+    }
+
+    const contents =
+      body.contents instanceof File
+        ? new Uint8Array(await body.contents.arrayBuffer())
+        : (new Selector(body.contents) as Selector<'database' | 'snapshot' | 'branch'>);
+
+    // Throw an `InvalidSelectorError` if an invalid Selector was provided.
+    if (contents instanceof Selector)
+      if (!['database', 'snapshot', 'branch'].includes(contents.type))
+        throw new InvalidSelectorError(contents);
+
+    await c.env.storage.setContents(
+      selector as Selector<'database' | 'snapshot' | 'branch'>,
+      contents,
+      { trace },
+    );
+
+    endTime(c, 'processing');
+
+    const res: ApiResponse<{
+      resource: {
+        key: string;
+      };
+    }> = {
+      data: {
+        resource: {
+          key: selector.key,
+        },
+      },
+      error: null,
+    };
+
+    return c.json<typeof res>(res);
+  },
+);

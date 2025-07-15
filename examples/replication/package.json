@@ -5,14 +5,13 @@
   "type": "module",
   "scripts": {
     "start": "bun run src/index.ts",
-    "typecheck": "tsc --noEmit",
-    "test": "bun test"
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@sqlite-engine/sdk": "workspace:*",
-    "@sqlite-engine/server": "workspace:*",
-    "@sqlite-engine/memory-storage": "workspace:*",
-    "@sqlite-engine/remote-storage": "workspace:*"
+    "@hive/sdk": "workspace:*",
+    "@hive/server": "workspace:*",
+    "@hive/memory-storage": "workspace:*",
+    "@hive/remote-storage": "workspace:*"
   },
   "devDependencies": {
     "@types/bun": "latest"

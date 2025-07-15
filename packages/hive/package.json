@@ -64,10 +64,6 @@
       "import": "./dist/api/response.js",
       "types": "./dist/api/response.d.ts"
     },
-    "./api/routes": {
-      "import": "./dist/api/routes.js",
-      "types": "./dist/api/routes.d.ts"
-    },
     "./api-key-auth": {
       "import": "./dist/api-key-auth.js",
       "types": "./dist/api-key-auth.d.ts"

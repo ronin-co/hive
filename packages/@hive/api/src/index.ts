@@ -1,22 +1,22 @@
 import { timing } from 'hono/timing';
 import { factory } from '@/lib/factory';
 import { ErrorHandler, logging, NotFoundHandler, tracing } from '@/lib/middleware';
-import { GetInstanceDetails } from '@/lib/routes';
-import { GetHealth } from '@/lib/routes/health';
-import { CreateResource, ListResources } from '@/lib/routes/resources';
-import { DeleteResource, GetResourceDetails } from '@/lib/routes/resources/[key]';
+import { GetInstanceDetails } from '~/src/lib/routes/v1';
+import { GetHealth } from '~/src/lib/routes/v1/health';
+import { CreateResource, ListResources } from '~/src/lib/routes/v1/resources';
+import { DeleteResource, GetResourceDetails } from '~/src/lib/routes/v1/resources/[key]';
 import {
   GetResourceContents,
   SetResourceContents,
-} from '@/lib/routes/resources/[key]/contents';
-import { FreeResource } from '@/lib/routes/resources/[key]/free';
+} from '~/src/lib/routes/v1/resources/[key]/contents';
+import { FreeResource } from '~/src/lib/routes/v1/resources/[key]/free';
 import {
   GetResourceMetadata,
   SetResourceMetadata,
-} from '@/lib/routes/resources/[key]/metadata';
-import { QueryResource } from '@/lib/routes/resources/[key]/query';
-import { ListChildResources } from '@/lib/routes/resources/[key]/resources';
-import { GetResourceSize } from '@/lib/routes/resources/[key]/size';
+} from '~/src/lib/routes/v1/resources/[key]/metadata';
+import { QueryResource } from '~/src/lib/routes/v1/resources/[key]/query';
+import { ListChildResources } from '~/src/lib/routes/v1/resources/[key]/resources';
+import { GetResourceSize } from '~/src/lib/routes/v1/resources/[key]/size';
 
 export const api = factory
   .createApp()
@@ -25,21 +25,20 @@ export const api = factory
   .use(tracing())
   .use(logging())
 
-  .get('/', ...GetInstanceDetails)
-  .get('/health', ...GetHealth)
-
-  .get('/resources', ...ListResources)
-  .put('/resources', ...CreateResource)
-  .get('/resources/:key{.*?}/resources', ...ListChildResources)
-  .get('/resources/:key{.*?}/size', ...GetResourceSize)
-  .get('/resources/:key{.*?}/metadata', ...GetResourceMetadata)
-  .put('/resources/:key{.*?}/metadata', ...SetResourceMetadata)
-  .get('/resources/:key{.*?}/contents', ...GetResourceContents)
-  .put('/resources/:key{.*?}/contents', ...SetResourceContents)
-  .post('/resources/:key{.*?}/query', ...QueryResource)
-  .post('/resources/:key{.*?}/free', ...FreeResource)
-  .get('/resources/:key{.*?}', ...GetResourceDetails)
-  .delete('/resources/:key{.*?}', ...DeleteResource)
+  .get('/v1', ...GetInstanceDetails)
+  .get('/v1/health', ...GetHealth)
+  .get('/v1/resources', ...ListResources)
+  .put('/v1/resources', ...CreateResource)
+  .get('/v1/resources/:key{.*?}/resources', ...ListChildResources)
+  .get('/v1/resources/:key{.*?}/size', ...GetResourceSize)
+  .get('/v1/resources/:key{.*?}/metadata', ...GetResourceMetadata)
+  .put('/v1/resources/:key{.*?}/metadata', ...SetResourceMetadata)
+  .get('/v1/resources/:key{.*?}/contents', ...GetResourceContents)
+  .put('/v1/resources/:key{.*?}/contents', ...SetResourceContents)
+  .post('/v1/resources/:key{.*?}/query', ...QueryResource)
+  .post('/v1/resources/:key{.*?}/free', ...FreeResource)
+  .get('/v1/resources/:key{.*?}', ...GetResourceDetails)
+  .delete('/v1/resources/:key{.*?}', ...DeleteResource)
 
   .notFound(NotFoundHandler)
   .onError(ErrorHandler);

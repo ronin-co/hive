@@ -39,10 +39,6 @@
       "import": "./dist/middleware.js",
       "types": "./dist/middleware.d.ts"
     },
-    "./routes": {
-      "import": "./dist/routes.js",
-      "types": "./dist/routes.d.ts"
-    },
     "./client": {
       "import": "./dist/client.js",
       "types": "./dist/client.d.ts"

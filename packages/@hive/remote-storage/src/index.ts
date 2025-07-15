@@ -653,7 +653,7 @@ export class RemoteStorage extends Storage {
       form.append('metadata', JSON.stringify(metadata ?? {}));
 
       // Create the Resource on the remote instance.
-      await this.api.resources
+      await this.api.v1.resources
         .$put(
           {},
           {
@@ -702,7 +702,7 @@ export class RemoteStorage extends Storage {
           if (metadata) form.append('metadata', JSON.stringify(metadata));
 
           // Create the Resource on the remote instance.
-          await this.api.resources
+          await this.api.v1.resources
             .$put(
               {},
               {
@@ -724,7 +724,7 @@ export class RemoteStorage extends Storage {
           if (metadata) form.append('metadata', JSON.stringify(metadata));
 
           // Create the Resource on the remote instance.
-          await this.api.resources
+          await this.api.v1.resources
             .$put(
               {},
               {
@@ -746,7 +746,7 @@ export class RemoteStorage extends Storage {
           if (metadata) form.append('metadata', JSON.stringify(metadata));
 
           // Create the Resource on the remote instance.
-          await this.api.resources
+          await this.api.v1.resources
             .$put(
               {},
               {
@@ -835,7 +835,7 @@ export class RemoteStorage extends Storage {
     };
 
     const res = await (parent
-      ? this.api.resources[':key{.*?}'].resources.$get(
+      ? this.api.v1.resources[':key{.*?}'].resources.$get(
           {
             param: {
               key: parent.key,
@@ -843,7 +843,7 @@ export class RemoteStorage extends Storage {
           },
           { headers },
         )
-      : this.api.resources.$get({}, { headers })
+      : this.api.v1.resources.$get({}, { headers })
     )
       .then((res) => convertResponse<{ resources: Array<Selector['key']> }>(res))
       .then(({ resources }) => resources.map((resource) => new Selector(resource)));
@@ -893,7 +893,7 @@ export class RemoteStorage extends Storage {
       ...(this.remote.token ? { Authorization: `Bearer ${this.remote.token}` } : {}),
     };
 
-    const exists = await this.api.resources[':key{.*?}']
+    const exists = await this.api.v1.resources[':key{.*?}']
       .$get(
         {
           param: {
@@ -1089,7 +1089,7 @@ export class RemoteStorage extends Storage {
         ...(this.remote.token ? { Authorization: `Bearer ${this.remote.token}` } : {}),
       };
 
-      metadata = await this.api.resources[':key{.*?}'].metadata
+      metadata = await this.api.v1.resources[':key{.*?}'].metadata
         .$get(
           {
             param: {
@@ -1155,7 +1155,7 @@ export class RemoteStorage extends Storage {
     form.append('metadata', JSON.stringify(updated));
 
     // Update the metadata on the remote instance.
-    await this.api.resources[':key{.*?}'].metadata
+    await this.api.v1.resources[':key{.*?}'].metadata
       .$put(
         {
           param: {
@@ -1236,7 +1236,7 @@ export class RemoteStorage extends Storage {
         ...(this.remote.token ? { Authorization: `Bearer ${this.remote.token}` } : {}),
       };
 
-      size = await this.api.resources[':key{.*?}'].size
+      size = await this.api.v1.resources[':key{.*?}'].size
         .$get(
           {
             param: {
@@ -1301,7 +1301,7 @@ export class RemoteStorage extends Storage {
         ...(this.remote.token ? { Authorization: `Bearer ${this.remote.token}` } : {}),
       };
 
-      contents = await this.api.resources[':key{.*?}'].contents
+      contents = await this.api.v1.resources[':key{.*?}'].contents
         .$get(
           {
             param: {
@@ -1371,7 +1371,7 @@ export class RemoteStorage extends Storage {
           );
 
           // Replace the contents on the remote instance.
-          await this.api.resources[':key{.*?}'].contents
+          await this.api.v1.resources[':key{.*?}'].contents
             .$put(
               {
                 param: {
@@ -1409,7 +1409,7 @@ export class RemoteStorage extends Storage {
           );
 
           // Replace the contents on the remote instance.
-          await this.api.resources[':key{.*?}'].contents
+          await this.api.v1.resources[':key{.*?}'].contents
             .$put(
               {
                 param: {
@@ -1442,7 +1442,7 @@ export class RemoteStorage extends Storage {
           form.append('contents', new File([contents], selector.id));
 
           // Replace the contents on the remote instance.
-          await this.api.resources[':key{.*?}'].contents
+          await this.api.v1.resources[':key{.*?}'].contents
             .$put(
               {
                 param: {
@@ -1477,7 +1477,7 @@ export class RemoteStorage extends Storage {
           form.append('contents', new File([contents], selector.id));
 
           // Replace the contents on the remote instance.
-          await this.api.resources[':key{.*?}'].contents
+          await this.api.v1.resources[':key{.*?}'].contents
             .$put(
               {
                 param: {
@@ -1510,7 +1510,7 @@ export class RemoteStorage extends Storage {
           form.append('contents', contents.key);
 
           // Replace the contents on the remote instance.
-          await this.api.resources[':key{.*?}'].contents
+          await this.api.v1.resources[':key{.*?}'].contents
             .$put(
               {
                 param: {
@@ -1541,7 +1541,7 @@ export class RemoteStorage extends Storage {
           form.append('contents', contents.key);
 
           // Replace the contents on the remote instance.
-          await this.api.resources[':key{.*?}'].contents
+          await this.api.v1.resources[':key{.*?}'].contents
             .$put(
               {
                 param: {
@@ -1639,7 +1639,7 @@ export class RemoteStorage extends Storage {
         if (!res)
           res = await Promise.all([
             // Process the query on the remote instance.
-            this.api.resources[':key{.*?}'].query
+            this.api.v1.resources[':key{.*?}'].query
               .$post(
                 {
                   param: {
@@ -1731,7 +1731,7 @@ export class RemoteStorage extends Storage {
               : Promise.resolve(),
           ]).then(([res]) => res);
       } else {
-        res = await this.api.resources[':key{.*?}'].query
+        res = await this.api.v1.resources[':key{.*?}'].query
           .$post(
             {
               param: {
@@ -1765,7 +1765,7 @@ export class RemoteStorage extends Storage {
           );
       }
     } else {
-      res = await this.api.resources[':key{.*?}'].query
+      res = await this.api.v1.resources[':key{.*?}'].query
         .$post(
           {
             param: {
@@ -1879,7 +1879,7 @@ export class RemoteStorage extends Storage {
       ...(this.remote.token ? { Authorization: `Bearer ${this.remote.token}` } : {}),
     };
 
-    await this.api.resources[':key{.*?}']
+    await this.api.v1.resources[':key{.*?}']
       .$delete(
         {
           param: {

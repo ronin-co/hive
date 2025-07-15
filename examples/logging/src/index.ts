@@ -14,19 +14,23 @@ const logger = new SplitLogger([
 
 const hive = new Hive({
   logger,
-  storage: new MemoryStorage({
-    logger,
-    driver: new BunDriver({
+  storage: ({ logger }) =>
+    new MemoryStorage({
       logger,
+      driver: new BunDriver({
+        logger,
+      }),
     }),
-  }),
 });
 
 await hive.create({ type: 'database', id: crypto.randomUUID() });
 
 process.on('SIGINT', async () => {
+  // Shut down the Hive instance.
   await hive.stop();
-  await logger.stop();
+
+  // Shut down the Loki logger after the Hive instance.
+  await (logger.loggers[1] as LokiLogger).stop();
 
   process.exit(0);
 });

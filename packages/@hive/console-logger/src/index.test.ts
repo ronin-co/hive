@@ -1,6 +1,6 @@
-import { describe, test, expect } from 'bun:test';
-import { ConsoleLogger } from '@/index';
+import { describe, expect, test } from 'bun:test';
 import { LogLevel, type LogPayload } from '@hive/sdk';
+import { ConsoleLogger } from '@/index';
 
 const PAYLOAD = {
   labels: {

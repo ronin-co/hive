@@ -1,7 +1,10 @@
 import { Logger, type LogPayload } from '@hive/sdk';
 
 export class SplitLogger extends Logger {
-  private readonly loggers: Array<Logger>;
+  /**
+   * Array containing all configured `Logger` instances.
+   */
+  public readonly loggers: Array<Logger>;
 
   constructor(loggers: Array<Logger>) {
     super();

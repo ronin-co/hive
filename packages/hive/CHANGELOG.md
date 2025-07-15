@@ -1,5 +1,11 @@
 # hive
 
+## 1.0.2
+
+### Patch Changes
+
+- 798d9fd: Updated readme
+
 ## 1.0.1
 
 ### Patch Changes

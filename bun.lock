@@ -298,7 +298,7 @@
     },
     "packages/hive": {
       "name": "hive",
-      "version": "1.0.1",
+      "version": "1.0.2",
       "devDependencies": {
         "@hive/api": "workspace:*",
         "@hive/api-key-auth": "workspace:*",

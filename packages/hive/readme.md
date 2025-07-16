@@ -37,7 +37,6 @@ Its modular architecture and components allow it to scale from small in-memory d
 
 ## Contents
 
-
 - [Installation](#installation)<br />
   Learn how to add `hive` to your project.
 
@@ -45,7 +44,7 @@ Its modular architecture and components allow it to scale from small in-memory d
   Create, query, and manage your first databases.
 
 - [Examples](#components)<br />
-  The following examples showcase the most common setup scenarios. More examples for individual components can be found under [Components](#components).
+  The following examples showcase the most common setup scenarios. More examples for individual features can be found under [Components](#components).
 
   - [Automatic Snapshots](#automatic-snapshots)
   - [Namespaces](#namespaces)
@@ -112,84 +111,100 @@ process.on('SIGINT', async () => {
 
 This concise example illustrates how to create a new `Hive` instance, create a new database, execute queries, and enable graceful shutdowns.
 
-> [!NOTE]  
-> In future versions, a driver will be automatically selected depending on the current runtime.
+*In future versions, drivers will be selected automatically, according to which one is best optimized for the current runtime.*
 
 ## Components
 
-- [`hive`](/packages/hive)<br />
-  Main entry point, exporting the `Hive` class.
+### Hive
 
-  - [`hive/snapshots`](/packages/@hive/snapshots)<br />
-    <sup>[readme](/packages/@hive/snapshots/readme.md) ⋅ [examples](/packages/@hive/snapshots/readme.md#examples)</sup><br />
-    Automatic creation, retiring, and management of snapshots.
+- [`hive`](/packages/@hive/snapshots)<br />
+  <sup>readme ⋅ [examples](/packages/@hive/memory-storage/readme.md#examples)</sup><br />
+  Main entrypoint exporting the `Hive` class, which operates configured components.
 
-- Storage<br />
+### Storage
 
-  - [`hive/memory-storage`](/packages/@hive/memory-storage)<br />
-    <sup>[readme](/packages/@hive/memory-storage/readme.md) ⋅ [examples](/packages/@hive/memory-storage/readme.md#examples)</sup><br />
-    Persist database state in memory, useful for development, testing or migration scripts.
+Storage backends to use for retrieving and persisting state.
 
-  - [`hive/disk-storage`](/packages/@hive/disk-storage)<br />
-    <sup>[readme](/packages/@hive/disk-storage/readme.md) ⋅ [examples](/packages/@hive/disk-storage/readme.md#examples)</sup><br />
-    Persist database state on the file system, useful for simple monolithic APIs or temporary offloading.
+- [`hive/memory-storage`](/packages/@hive/memory-storage)<br />
+  <sup>[readme](/packages/@hive/memory-storage/readme.md) ⋅ [examples](/packages/@hive/memory-storage/readme.md#examples)</sup><br />
+  Persist database state in memory, useful for development, testing or migration scripts.
 
-  - [`hive/s3-storage`](/packages/@hive/s3-storage)<br />
-    <sup>[readme](/packages/@hive/s3-storage/readme.md) ⋅ [examples](/packages/@hive/s3-storage/readme.md#examples)</sup><br />
-    Persist database state in any S3-compatible Storage, useful for backups or when scaling.
+- [`hive/disk-storage`](/packages/@hive/disk-storage)<br />
+  <sup>[readme](/packages/@hive/disk-storage/readme.md) ⋅ [examples](/packages/@hive/disk-storage/readme.md#examples)</sup><br />
+  Persist database state on the file system, useful for simple monolithic APIs or temporary offloading.
 
-  - [`hive/remote-storage`](/packages/@hive/remote-storage)<br />
-    <sup>[readme](/packages/@hive/remote-storage/readme.md) ⋅ [examples](/packages/@hive/remote-storage/readme.md#examples)</sup><br />
-    Persist database state on a remote Hive instance, `fetch`-only by default but can replicate state locally if a `cache` is configured.
+- [`hive/s3-storage`](/packages/@hive/s3-storage)<br />
+  <sup>[readme](/packages/@hive/s3-storage/readme.md) ⋅ [examples](/packages/@hive/s3-storage/readme.md#examples)</sup><br />
+  Persist database state in any S3-compatible Storage, useful for backups or when scaling.
 
-- Drivers<br />
+- [`hive/remote-storage`](/packages/@hive/remote-storage)<br />
+  <sup>[readme](/packages/@hive/remote-storage/readme.md) ⋅ [examples](/packages/@hive/remote-storage/readme.md#examples)</sup><br />
+  Persist database state on a remote Hive instance, `fetch`-only by default but can replicate state locally if a `cache` is configured.
 
-  - [`hive/bun-driver`](/packages/@hive/bun-driver)<br />
-    <sup>[readme](/packages/@hive/bun-driver/readme.md) ⋅ [examples](/packages/@hive/bun-driver/readme.md#examples)</sup><br />
-    Adds native support for the Bun runtime.
+### Drivers
 
-- Networking<br />
+Runtime-specific implementations of SQLite.
 
-  - [`hive/server`](/packages/@hive/server)<br />
-    <sup>[readme](/packages/@hive/server/readme.md) ⋅ [examples](/packages/@hive/server/readme.md#examples)</sup><br />
-    Expose a Hive instance over the network.
+- [`hive/bun-driver`](/packages/@hive/bun-driver)<br />
+  <sup>[readme](/packages/@hive/bun-driver/readme.md) ⋅ [examples](/packages/@hive/bun-driver/readme.md#examples)</sup><br />
+  Native support for the Bun runtime, wrapping `bun:sqlite`.
 
-  - [`hive/api`](/packages/@hive/api)<br />
-    <sup>[readme](/packages/@hive/api/readme.md) ⋅ [examples](/packages/@hive/api/readme.md#examples)</sup><br />
-    Collection of endpoints for operating a Hive instance via HTTP, comes with a fully-typed client.
+### Resource Management
 
-  - [`hive/api-key-auth`](/packages/@hive/api-key-auth)<br />
-    <sup>[readme](/packages/@hive/api-key-auth/readme.md) ⋅ [examples](/packages/@hive/api-key-auth/readme.md#examples)</sup><br />
-    Secure an exposed Hive instance with granular API keys.
+Utilities for managing Resources.
 
-  - [`hive/static-auth`](/packages/@hive/static-auth)<br />
-    <sup>[readme](/packages/@hive/static-auth/readme.md) ⋅ [examples](/packages/@hive/static-auth/readme.md#examples)</sup><br />
-    Secure an exposed Hive instance with static shared secrets.
+- [`hive/snapshots`](/packages/@hive/snapshots)<br />
+  <sup>[readme](/packages/@hive/snapshots/readme.md) ⋅ [examples](/packages/@hive/snapshots/readme.md#examples)</sup><br />
+  Automatically create, clean-up and manage snapshots.
 
-  - [`hive/sockets`](/packages/@hive/sockets)<br />
-    <sup>[readme](/packages/@hive/sockets/readme.md) ⋅ [examples](/packages/@hive/sockets/readme.md#examples)</sup><br />
-    `WebSocketServer` and `WebSocketClient` implementation adding full-duplex  channel-based communication between instances.
+### Networking
 
-- Logging<br />
+Run a Hive instance on a Server.
 
-  - [`hive/console-logger`](/packages/@hive/console-logger)<br />
-    <sup>[readme](/packages/@hive/console-logger/readme.md) ⋅ [examples](/packages/@hive/console-logger/readme.md#examples)</sup><br />
-    Conveniently logs to the `console`.
+- [`hive/server`](/packages/@hive/server)<br />
+  <sup>[readme](/packages/@hive/server/readme.md) ⋅ [examples](/packages/@hive/server/readme.md#examples)</sup><br />
+  Expose a Hive instance over the network.
 
-  - [`hive/loki-logger`](/packages/@hive/loki-logger)<br />
-    <sup>[readme](/packages/@hive/loki-logger/readme.md) ⋅ [examples](/packages/@hive/loki-logger/readme.md#examples)</sup><br />
-    Batch and forward logs to a [Loki](https://github.com/grafana/loki) instance.
+- [`hive/api`](/packages/@hive/api)<br />
+  <sup>[readme](/packages/@hive/api/readme.md) ⋅ [examples](/packages/@hive/api/readme.md#examples)</sup><br />
+  Collection of endpoints for operating a Hive instance via HTTP, comes with a fully-typed client.
 
-  - [`hive/split-logger`](/packages/@hive/split-logger)<br />
-    <sup>[readme](/packages/@hive/split-logger/readme.md) ⋅ [examples](/packages/@hive/split-logger/readme.md#examples)</sup><br />
-    Forward logs to multiple Loggers.
+- [`hive/api-key-auth`](/packages/@hive/api-key-auth)<br />
+  <sup>[readme](/packages/@hive/api-key-auth/readme.md) ⋅ [examples](/packages/@hive/api-key-auth/readme.md#examples)</sup><br />
+  Secure an exposed Hive instance with granular API keys.
 
-- Customization and Development<br />
+- [`hive/static-auth`](/packages/@hive/static-auth)<br />
+  <sup>[readme](/packages/@hive/static-auth/readme.md) ⋅ [examples](/packages/@hive/static-auth/readme.md#examples)</sup><br />
+  Secure an exposed Hive instance with static shared secrets.
 
-  - [`hive/sdk`](/packages/@hive/sdk)<br />
-    <sup>[readme](/packages/@hive/sdk/readme.md) ⋅ [examples](/packages/@hive/sdk/readme.md#examples)</sup><br />
-    All the shared interfaces, types and utilties for building on top of Hive.
+### Logging
 
-  - [`hive/streams`](/packages/@hive/streams)<br />
-    <sup>[readme](/packages/@hive/streams/readme.md) ⋅ [examples](/packages/@hive/streams/readme.md#examples)</sup><br />
-    Collection of utilities for processing binary streams.
+Collect and distribute logs.
+
+- [`hive/console-logger`](/packages/@hive/console-logger)<br />
+  <sup>[readme](/packages/@hive/console-logger/readme.md) ⋅ [examples](/packages/@hive/console-logger/readme.md#examples)</sup><br />
+  Conveniently logs to the `console`.
+
+- [`hive/loki-logger`](/packages/@hive/loki-logger)<br />
+  <sup>[readme](/packages/@hive/loki-logger/readme.md) ⋅ [examples](/packages/@hive/loki-logger/readme.md#examples)</sup><br />
+  Batch and forward logs to a [Loki](https://github.com/grafana/loki) instance.
+
+- [`hive/split-logger`](/packages/@hive/split-logger)<br />
+  <sup>[readme](/packages/@hive/split-logger/readme.md) ⋅ [examples](/packages/@hive/split-logger/readme.md#examples)</sup><br />
+  Forward logs to multiple Loggers.
+
+### Customization and Development
+
+Collection of interfaces, types, and utilities allowing to easily build on top of Hive.
+
+- [`hive/sdk`](/packages/@hive/sdk)<br />
+  <sup>[readme](/packages/@hive/sdk/readme.md) ⋅ [examples](/packages/@hive/sdk/readme.md#examples)</sup><br />
+  All the shared interfaces, types and utilties used by Hive.
+
+- [`hive/streams`](/packages/@hive/streams)<br />
+  <sup>[readme](/packages/@hive/streams/readme.md) ⋅ [examples](/packages/@hive/streams/readme.md#examples)</sup><br />
+  Utilities for working with binary data streams.
+
+- [`hive/sockets`](/packages/@hive/sockets)<br />
+  <sup>[readme](/packages/@hive/sockets/readme.md) ⋅ [examples](/packages/@hive/sockets/readme.md#examples)</sup><br />
+  Custom WebSocket Server and Client implementation adding full-duplex, channel-based and authenticated communication between instances.

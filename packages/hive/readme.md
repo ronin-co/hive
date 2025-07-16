@@ -116,75 +116,75 @@ process.on('SIGINT', async () => {
   Main entry point, exporting the `Hive` class.
 
   - [`hive/snapshots`](/packages/@hive/snapshots)<br />
-    Automatic creation, retiring, and management of snapshots.<br />
-    [readme](/packages/@hive/snapshots/readme.md) ⋅ [examples](/packages/@hive/snapshots/readme.md#examples)
+    [readme](/packages/@hive/snapshots/readme.md) ⋅ [examples](/packages/@hive/snapshots/readme.md#examples)<br />
+    Automatic creation, retiring, and management of snapshots.
 
 - Storage<br />
 
   - [`hive/memory-storage`](/packages/@hive/memory-storage)<br />
-    Persist database state in memory, useful for testing or simple scripts.<br />
-    [readme](/packages/@hive/memory-storage/readme.md) ⋅ [examples](/packages/@hive/memory-storage/readme.md#examples)
+    [readme](/packages/@hive/memory-storage/readme.md) ⋅ [examples](/packages/@hive/memory-storage/readme.md#examples)<br />
+    Persist database state in memory, useful for testing or simple scripts.
 
   - [`hive/disk-storage`](/packages/@hive/disk-storage)<br />
-    Persist database state on the file system, useful for simple monolithic APIs or temporary offloading.<br />
-    [readme](/packages/@hive/disk-storage/readme.md) ⋅ [examples](/packages/@hive/disk-storage/readme.md#examples)
+    [readme](/packages/@hive/disk-storage/readme.md) ⋅ [examples](/packages/@hive/disk-storage/readme.md#examples)<br />
+    Persist database state on the file system, useful for simple monolithic APIs or temporary offloading.
 
   - [`hive/s3-storage`](/packages/@hive/s3-storage)<br />
-    Persist database state in S3, useful for when approaching scale.<br />
-    [readme](/packages/@hive/s3-storage/readme.md) ⋅ [examples](/packages/@hive/s3-storage/readme.md#examples)
+    [readme](/packages/@hive/s3-storage/readme.md) ⋅ [examples](/packages/@hive/s3-storage/readme.md#examples)<br />
+    Persist database state in S3, useful for when approaching scale.
 
   - [`hive/remote-storage`](/packages/@hive/remote-storage)<br />
-    Persist database state on a remote Hive instance, useful for replication.<br />
-    [readme](/packages/@hive/remote-storage/readme.md) ⋅ [examples](/packages/@hive/remote-storage/readme.md#examples)
+    [readme](/packages/@hive/remote-storage/readme.md) ⋅ [examples](/packages/@hive/remote-storage/readme.md#examples)<br />
+    Persist database state on a remote Hive instance, useful for replication.
 
 - Drivers<br />
 
   - [`hive/bun-driver`](/packages/@hive/bun-driver)<br />
-    Enables runtime support for the Bun runtime.<br />
-    [readme](/packages/@hive/bun-driver/readme.md) ⋅ [examples](/packages/@hive/bun-driver/readme.md#examples)
+    [readme](/packages/@hive/bun-driver/readme.md) ⋅ [examples](/packages/@hive/bun-driver/readme.md#examples)<br />
+    Enables runtime support for the Bun runtime.
 
 - Networking<br />
 
   - [`hive/server`](/packages/@hive/server)<br />
-    Expose a Hive instance over the network.<br />
-    [readme](/packages/@hive/server/readme.md) ⋅ [examples](/packages/@hive/server/readme.md#examples)
+    [readme](/packages/@hive/server/readme.md) ⋅ [examples](/packages/@hive/server/readme.md#examples)<br />
+    Expose a Hive instance over the network.
 
   - [`hive/api`](/packages/@hive/api)<br />
-    Restful API wrapping Hive functionality via HTTP.<br />
-    [readme](/packages/@hive/api/readme.md) ⋅ [examples](/packages/@hive/api/readme.md#examples)
+    [readme](/packages/@hive/api/readme.md) ⋅ [examples](/packages/@hive/api/readme.md#examples)<br />
+    Restful API wrapping Hive functionality via HTTP.
 
   - [`hive/api-key-auth`](/packages/@hive/api-key-auth)<br />
-    Secure an exposed Hive instance with granular API keys.<br />
-    [readme](/packages/@hive/api-key-auth/readme.md) ⋅ [examples](/packages/@hive/api-key-auth/readme.md#examples)
+    [readme](/packages/@hive/api-key-auth/readme.md) ⋅ [examples](/packages/@hive/api-key-auth/readme.md#examples)<br />
+    Secure an exposed Hive instance with granular API keys.
 
   - [`hive/static-auth`](/packages/@hive/static-auth)<br />
-    Secure an exposed Hive instance with static shared secrets.<br />
-    [readme](/packages/@hive/static-auth/readme.md) ⋅ [examples](/packages/@hive/static-auth/readme.md#examples)
+    [readme](/packages/@hive/static-auth/readme.md) ⋅ [examples](/packages/@hive/static-auth/readme.md#examples)<br />
+    Secure an exposed Hive instance with static shared secrets.
 
   - [`hive/sockets`](/packages/@hive/sockets)<br />
-    Custom `WebSocketServer` and `WebSocketClient` implementation adding channel-based full-duplex communication between instances.<br />
-    [readme](/packages/@hive/sockets/readme.md) ⋅ [examples](/packages/@hive/sockets/readme.md#examples)
+    [readme](/packages/@hive/sockets/readme.md) ⋅ [examples](/packages/@hive/sockets/readme.md#examples)<br />
+    Custom `WebSocketServer` and `WebSocketClient` implementation adding channel-based full-duplex communication between instances.
 
 - Logging<br />
 
   - [`hive/console-logger`](/packages/@hive/console-logger)<br />
-    Print logs through the `console` interface.<br />
-    [readme](/packages/@hive/console-logger/readme.md) ⋅ [examples](/packages/@hive/console-logger/readme.md#examples)
+    [readme](/packages/@hive/console-logger/readme.md) ⋅ [examples](/packages/@hive/console-logger/readme.md#examples)<br />
+    Print logs through the `console` interface.
 
   - [`hive/loki-logger`](/packages/@hive/loki-logger)<br />
-    Forward logs to a Loki instance.<br />
-    [readme](/packages/@hive/loki-logger/readme.md) ⋅ [examples](/packages/@hive/loki-logger/readme.md#examples)
+    [readme](/packages/@hive/loki-logger/readme.md) ⋅ [examples](/packages/@hive/loki-logger/readme.md#examples)<br />
+    Forward logs to a Loki instance.
 
   - [`hive/split-logger`](/packages/@hive/split-logger)<br />
-    Forward logs to multiple destinations.<br />
-    [readme](/packages/@hive/split-logger/readme.md) ⋅ [examples](/packages/@hive/split-logger/readme.md#examples)
+    [readme](/packages/@hive/split-logger/readme.md) ⋅ [examples](/packages/@hive/split-logger/readme.md#examples)<br />
+    Forward logs to multiple destinations.
 
 - Customization and Development<br />
 
-  - [`hive/sdk`](/packages/@hive/sdk)
-    Shared interfaces and utilities used to develop custom components.<br />
-    [readme](/packages/@hive/sdk/readme.md) ⋅ [examples](/packages/@hive/sdk/readme.md#examples)
+  - [`hive/sdk`](/packages/@hive/sdk)<br />
+    [readme](/packages/@hive/sdk/readme.md) ⋅ [examples](/packages/@hive/sdk/readme.md#examples)<br />
+    Shared interfaces and utilities used to develop custom components.
 
   - [`hive/streams`](/packages/@hive/streams)<br />
-    Utilities for working with streams of data.<br />
-    [readme](/packages/@hive/streams/readme.md) ⋅ [examples](/packages/@hive/streams/readme.md#examples)
+    [readme](/packages/@hive/streams/readme.md) ⋅ [examples](/packages/@hive/streams/readme.md#examples)<br />
+    Utilities for working with streams of data.

@@ -96,9 +96,7 @@ export class ApiKeyAuth extends Auth {
 
         // Create and provision a new Database.
         this.database = await this.storage.create(selector);
-        await this.database.query({
-          statements: [KEYS_TABLE_SCHEMA],
-        });
+        await this.database.query([KEYS_TABLE_SCHEMA]);
 
         resolve(this.database as Database);
 
@@ -128,18 +126,15 @@ export class ApiKeyAuth extends Auth {
 
     const key = uuidv7();
 
-    await database.query({
-      statements: [
-        {
-          sql: 'INSERT INTO keys (key, scope, created_at, expires_at) VALUES (?, ?, ?, ?);',
-          params: [key, scope?.key ?? null, Date.now(), expires?.getTime() ?? null],
-        },
-        {
-          sql: 'CREATE INDEX IF NOT EXISTS idx_keys_key ON keys (key);',
-          params: [],
-        },
-      ],
-    });
+    await database.query([
+      {
+        sql: 'INSERT INTO keys (key, scope, created_at, expires_at) VALUES (?, ?, ?, ?);',
+        params: [key, scope?.key ?? null, Date.now(), expires?.getTime() ?? null],
+      },
+      {
+        sql: 'CREATE INDEX IF NOT EXISTS idx_keys_key ON keys (key);',
+      },
+    ]);
 
     return key;
   };
@@ -167,14 +162,12 @@ export class ApiKeyAuth extends Auth {
       {
         rows: [key],
       },
-    ] = await database.query<[Key]>({
-      statements: [
-        {
-          sql: 'SELECT * FROM keys WHERE key = ?;',
-          params: [token],
-        },
-      ],
-    });
+    ] = await database.query<[Key]>([
+      {
+        sql: 'SELECT * FROM keys WHERE key = ?;',
+        params: [token],
+      },
+    ]);
 
     // If the key is not found, throw an `InvalidCredentialsError`.
     if (!key) throw new InvalidCredentialsError();
@@ -212,19 +205,17 @@ export class ApiKeyAuth extends Auth {
       {
         rows: [key],
       },
-    ] = await database.query<[Key]>({
-      statements: [
-        {
-          sql: 'UPDATE keys SET expires_at = ? WHERE key = ? RETURNING *;',
-          params: [
-            // Explicitly set the expiration to a past Date so that the key
-            // is ensured to be invalidated immediately.
-            Date.now() - 1,
-            token,
-          ],
-        },
-      ],
-    });
+    ] = await database.query<[Key]>([
+      {
+        sql: 'UPDATE keys SET expires_at = ? WHERE key = ? RETURNING *;',
+        params: [
+          // Explicitly set the expiration to a Date in the past so that the key
+          // is ensured to be invalidated immediately.
+          Date.now() - 1,
+          token,
+        ],
+      },
+    ]);
 
     // If the key was not found, throw an `InvalidCredentialsError`.
     if (!key) throw new InvalidCredentialsError();

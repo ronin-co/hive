@@ -15,6 +15,7 @@ import {
   NetworkError,
   Operation,
   type Query,
+  type QueryResult,
   ResourceGetContentsEvent,
   ResourceGetMetadataEvent,
   ResourceGetSizeEvent,
@@ -30,7 +31,6 @@ import {
   type SerializedResourceSetMetadataEvent,
   type SerializedStorageDeleteEvent,
   SQLITE_FIXTURE,
-  type StatementResult,
   Storage,
   StorageCreateEvent,
   StorageDeleteEvent,
@@ -1605,14 +1605,14 @@ export class RemoteStorage extends Storage {
     );
   }
 
-  public async query<T extends Array<Row>>(
+  public async query<T extends ReadonlyArray<Row>>(
     selector: Selector<'database' | 'snapshot' | 'branch'>,
     query: Query,
     opts?: {
       trace?: Trace | null | undefined;
       emit?: boolean | null | undefined;
     },
-  ): Promise<StatementResult<T>> {
+  ): Promise<QueryResult<T>> {
     const trace = opts?.trace ?? crypto.randomUUID();
     const emit = opts?.emit ?? true;
 
@@ -1621,7 +1621,7 @@ export class RemoteStorage extends Storage {
       trace,
     });
 
-    let res: StatementResult<T> | null = null;
+    let res: QueryResult<T> | null = null;
 
     const headers = {
       'X-Trace-Id': trace,
@@ -1671,7 +1671,7 @@ export class RemoteStorage extends Storage {
                   },
                 },
               )
-              .then((res) => convertResponse<{ results: StatementResult<T> }>(res))
+              .then((res) => convertResponse<{ results: QueryResult<T> }>(res))
               .then(({ results }) => results),
 
             // Wait until the Transaction has been confirmed and applied to the
@@ -1763,7 +1763,7 @@ export class RemoteStorage extends Storage {
               },
             },
           )
-          .then((res) => convertResponse<{ results: StatementResult<T> }>(res))
+          .then((res) => convertResponse<{ results: QueryResult<T> }>(res))
           .then(({ results }) => results);
 
         // If the Resource is not cached, invoke but not await `get` to trigger
@@ -1797,7 +1797,8 @@ export class RemoteStorage extends Storage {
             },
           },
         )
-        .then((res) => convertResponse<StatementResult<T>>(res));
+        .then((res) => convertResponse<{ results: QueryResult<T> }>(res))
+        .then(({ results }) => results);
 
       if (emit)
         this.events?.emit(
@@ -1815,7 +1816,7 @@ export class RemoteStorage extends Storage {
     // remote instance, which will cause the query to be applied to the
     // locally replicated Resource.
 
-    return res as StatementResult<T>;
+    return res as QueryResult<T>;
   }
 
   public async free(

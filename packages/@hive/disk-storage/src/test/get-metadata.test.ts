@@ -32,7 +32,6 @@ describe('DiskStorage', () => {
       await storage.query(selector, {
         statements: ['CREATE TABLE samples (sample TEXT);'],
         transaction: 'DEFERRED',
-        raw: false,
       });
 
       // Test --------------------------------------------------------------------
@@ -73,7 +72,6 @@ describe('DiskStorage', () => {
       await storage.query(selector, {
         statements: ['CREATE TABLE samples (sample TEXT);'],
         transaction: 'DEFERRED',
-        raw: false,
       });
 
       // Test --------------------------------------------------------------------

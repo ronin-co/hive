@@ -111,7 +111,6 @@ export class BunDriver extends Driver {
       await connection.query({
         statements: this.provision,
         transaction: false,
-        raw: false,
       });
 
     this.logger?.info(

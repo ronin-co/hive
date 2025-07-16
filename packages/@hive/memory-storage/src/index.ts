@@ -12,6 +12,7 @@ import {
   type NamespaceMetadata,
   Operation,
   type Query,
+  type QueryResult,
   ResourceExistsError,
   ResourceGetContentsEvent,
   ResourceGetMetadataEvent,
@@ -24,7 +25,6 @@ import {
   type Row,
   Selector,
   SQLITE_FIXTURE,
-  type StatementResult,
   Storage,
   StorageCreateEvent,
   StorageDeleteEvent,
@@ -720,14 +720,14 @@ export class MemoryStorage extends Storage {
       );
   }
 
-  public async query<T extends Array<Row>>(
+  public async query<T extends ReadonlyArray<Row> = ReadonlyArray<Row>>(
     selector: Selector<'database' | 'snapshot' | 'branch'>,
     query: Query,
     opts?: {
       trace?: Trace | null | undefined;
       emit?: boolean | null | undefined;
     },
-  ): Promise<StatementResult<T>> {
+  ): Promise<QueryResult<T>> {
     const trace = opts?.trace ?? crypto.randomUUID();
     const emit = opts?.emit ?? true;
 
@@ -739,7 +739,7 @@ export class MemoryStorage extends Storage {
     const connection = this.resources.get(selector.key) as Connection | null;
     if (!connection) throw new ResourceNotFoundError(selector);
 
-    const result = await connection.query(query, {
+    const result = await connection.query<T>(query, {
       trace,
     });
 
@@ -766,7 +766,7 @@ export class MemoryStorage extends Storage {
         }),
       );
 
-    return result as StatementResult<T>;
+    return result;
   }
 
   public async free(

@@ -28,6 +28,7 @@ import {
   type NamespaceMetadata,
   Operation,
   type Query,
+  type QueryResult,
   ResourceExistsError,
   ResourceGetContentsEvent,
   ResourceGetMetadataEvent,
@@ -40,7 +41,6 @@ import {
   type Row,
   Selector,
   SQLITE_FIXTURE,
-  type StatementResult,
   Storage,
   StorageCreateEvent,
   StorageDeleteEvent,
@@ -957,14 +957,14 @@ export class DiskStorage extends Storage {
       );
   }
 
-  public async query<T extends Array<Row>>(
+  public async query<T extends ReadonlyArray<Row> = ReadonlyArray<Row>>(
     selector: Selector<'database' | 'snapshot' | 'branch'>,
     query: Query,
     opts?: {
       trace?: Trace | null | undefined;
       emit?: boolean | null | undefined;
     },
-  ): Promise<StatementResult<T>> {
+  ): Promise<QueryResult<T>> {
     const trace = opts?.trace ?? crypto.randomUUID();
     const emit = opts?.emit ?? true;
 
@@ -989,9 +989,9 @@ export class DiskStorage extends Storage {
       this.connections.set(selector.key, connection);
     }
 
-    const res = (await connection.query(query, {
+    const res = await connection.query<T>(query, {
       trace,
-    })) as StatementResult<T>;
+    });
 
     this.logger?.info(
       `[${DiskStorage.name}] [${formatDuration(operation.duration)}] queried ${selector.name}`,

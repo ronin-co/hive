@@ -4,9 +4,9 @@
   "private": true,
   "workspaces": [
     "packages/*",
+    "packages/**/examples/*",
     "packages/@hive/*",
-    "examples/*",
-    "tests/*"
+    "packages/@hive/**/examples/*"
   ],
   "packageManager": "bun@1.2.18",
   "scripts": {

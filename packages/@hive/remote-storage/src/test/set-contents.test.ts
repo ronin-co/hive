@@ -29,7 +29,7 @@ describe('RemoteStorage', () => {
         }),
     }).start();
 
-    const server = new Server({
+    const server = await new Server({
       port,
       storage: remote.storage,
       events: remote.events,
@@ -63,7 +63,6 @@ describe('RemoteStorage', () => {
       await remote.storage.query(selector, {
         statements: ['CREATE TABLE samples (sample TEXT);'],
         transaction: 'DEFERRED',
-        raw: false,
       });
 
       // Assert that `setContents` resolves.
@@ -100,7 +99,7 @@ describe('RemoteStorage', () => {
         }),
     }).start();
 
-    const server = new Server({
+    const server = await new Server({
       port,
       storage: remote.storage,
       events: remote.events,
@@ -134,7 +133,6 @@ describe('RemoteStorage', () => {
       await remote.storage.query(selector, {
         statements: ['CREATE TABLE samples (sample TEXT);'],
         transaction: 'DEFERRED',
-        raw: false,
       });
 
       // Assert that `setContents` resolves.
@@ -169,7 +167,7 @@ describe('RemoteStorage', () => {
         }),
     }).start();
 
-    const server = new Server({
+    const server = await new Server({
       port,
       storage: remote.storage,
       events: remote.events,
@@ -210,7 +208,6 @@ describe('RemoteStorage', () => {
       await remote.storage.query(resource, {
         statements: ['CREATE TABLE samples (sample TEXT);'],
         transaction: 'DEFERRED',
-        raw: false,
       });
 
       // Assert that `setContents` resolves.
@@ -245,7 +242,7 @@ describe('RemoteStorage', () => {
         }),
     }).start();
 
-    const server = new Server({
+    const server = await new Server({
       port,
       storage: remote.storage,
       events: remote.events,
@@ -286,7 +283,6 @@ describe('RemoteStorage', () => {
       await remote.storage.query(resource, {
         statements: ['CREATE TABLE samples (sample TEXT);'],
         transaction: 'DEFERRED',
-        raw: false,
       });
 
       // Assert that `setContents` resolves.
@@ -321,7 +317,7 @@ describe('RemoteStorage', () => {
         }),
     }).start();
 
-    const server = new Server({
+    const server = await new Server({
       port,
       storage: remote.storage,
       events: remote.events,
@@ -380,7 +376,7 @@ describe('RemoteStorage', () => {
         }),
     }).start();
 
-    const server = new Server({
+    const server = await new Server({
       port,
       storage: remote.storage,
       events: remote.events,
@@ -414,7 +410,6 @@ describe('RemoteStorage', () => {
       await local.storage.query(resource, {
         statements: ['CREATE TABLE samples (sample TEXT);'],
         transaction: 'DEFERRED',
-        raw: false,
       });
 
       // Assert that `setContents` resolves.
@@ -451,7 +446,7 @@ describe('RemoteStorage', () => {
         }),
     }).start();
 
-    const server = new Server({
+    const server = await new Server({
       port,
       storage: remote.storage,
       events: remote.events,
@@ -485,7 +480,6 @@ describe('RemoteStorage', () => {
       await local.storage.query(resource, {
         statements: ['CREATE TABLE samples (sample TEXT);'],
         transaction: 'DEFERRED',
-        raw: false,
       });
 
       // Assert that `setContents(Selector (cached), Uint8Array)` resolves.
@@ -520,7 +514,7 @@ describe('RemoteStorage', () => {
         }),
     }).start();
 
-    const server = new Server({
+    const server = await new Server({
       port,
       storage: remote.storage,
       events: remote.events,
@@ -561,7 +555,6 @@ describe('RemoteStorage', () => {
       await local.storage.query(resource, {
         statements: ['CREATE TABLE samples (sample TEXT);'],
         transaction: 'DEFERRED',
-        raw: false,
       });
 
       // Assert that `setContents` resolves.
@@ -596,7 +589,7 @@ describe('RemoteStorage', () => {
         }),
     }).start();
 
-    const server = new Server({
+    const server = await new Server({
       port,
       storage: remote.storage,
       events: remote.events,
@@ -637,7 +630,6 @@ describe('RemoteStorage', () => {
       await local.storage.query(resource, {
         statements: ['CREATE TABLE samples (sample TEXT);'],
         transaction: 'DEFERRED',
-        raw: false,
       });
 
       // Assert that `setContents` resolves.
@@ -672,7 +664,7 @@ describe('RemoteStorage', () => {
         }),
     }).start();
 
-    const server = new Server({
+    const server = await new Server({
       port,
       storage: remote.storage,
       events: remote.events,
@@ -731,7 +723,7 @@ describe('RemoteStorage', () => {
         }),
     }).start();
 
-    const server = new Server({
+    const server = await new Server({
       port,
       storage: remote.storage,
       events: remote.events,
@@ -767,7 +759,6 @@ describe('RemoteStorage', () => {
       await remote.storage.query(selector, {
         statements: ['CREATE TABLE samples (sample TEXT);'],
         transaction: 'DEFERRED',
-        raw: false,
       });
 
       // Assert that `setContents` rejects with an `InvalidCredentialsError`.
@@ -804,7 +795,7 @@ describe('RemoteStorage', () => {
         }),
     }).start();
 
-    const server = new Server({
+    const server = await new Server({
       port,
       storage: remote.storage,
       events: remote.events,
@@ -840,7 +831,6 @@ describe('RemoteStorage', () => {
       await remote.storage.query(selector, {
         statements: ['CREATE TABLE samples (sample TEXT);'],
         transaction: 'DEFERRED',
-        raw: false,
       });
 
       // Assert that `setContents` rejects with a `MissingCredentialsError`.

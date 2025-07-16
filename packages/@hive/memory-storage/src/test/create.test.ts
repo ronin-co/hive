@@ -180,7 +180,6 @@ describe('MemoryStorage', () => {
     await storage.query(sourceSelector, {
       statements: ['CREATE TABLE samples (sample TEXT);'],
       transaction: 'DEFERRED',
-      raw: false,
     });
 
     // Test --------------------------------------------------------------------
@@ -229,7 +228,6 @@ describe('MemoryStorage', () => {
     await storage.query(sourceSelector, {
       statements: ['CREATE TABLE samples (sample TEXT);'],
       transaction: 'DEFERRED',
-      raw: false,
     });
 
     // Test --------------------------------------------------------------------
@@ -373,7 +371,6 @@ describe('MemoryStorage', () => {
     await storage.query(sourceSelector, {
       statements: ['CREATE TABLE samples (sample TEXT);'],
       transaction: 'DEFERRED',
-      raw: false,
     });
 
     const selector = new Selector({
@@ -480,7 +477,6 @@ describe('MemoryStorage', () => {
     await storage.query(sourceSelector, {
       statements: ['CREATE TABLE samples (sample TEXT);'],
       transaction: 'DEFERRED',
-      raw: false,
     });
 
     const parent = new Selector({

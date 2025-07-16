@@ -22,14 +22,12 @@ describe('ApiKeyAuth', () => {
     // Assert that the Database has been correctly initialized.
     expect(
       await database
-        .query<[{ name: string; sql: string }]>({
-          statements: [
-            {
-              sql: "SELECT * FROM sqlite_master WHERE type = 'table';",
-              params: [],
-            },
-          ],
-        })
+        .query<[{ name: string; sql: string }]>([
+          {
+            sql: "SELECT * FROM sqlite_master WHERE type = 'table';",
+            params: [],
+          },
+        ])
         .then(([{ rows }]) => rows.find((row) => row.name === 'keys')),
     ).toBeDefined();
   });
@@ -51,7 +49,6 @@ describe('ApiKeyAuth', () => {
 
     await storage.query(selector, {
       statements: [KEYS_TABLE_SCHEMA],
-      raw: false,
       transaction: 'DEFERRED',
     });
 
@@ -62,7 +59,6 @@ describe('ApiKeyAuth', () => {
           params: ['test', null, Date.now(), null],
         },
       ],
-      raw: false,
       transaction: 'DEFERRED',
     });
 
@@ -74,28 +70,24 @@ describe('ApiKeyAuth', () => {
     // Assert that the Database has been correctly initialized.
     expect(
       await database
-        .query<[{ name: string; sql: string }]>({
-          statements: [
-            {
-              sql: "SELECT * FROM sqlite_master WHERE type = 'table';",
-              params: [],
-            },
-          ],
-        })
+        .query<[{ name: string; sql: string }]>([
+          {
+            sql: "SELECT * FROM sqlite_master WHERE type = 'table';",
+            params: [],
+          },
+        ])
         .then(([{ rows }]) => rows.find((row) => row.name === 'keys')),
     ).toBeDefined();
 
     // Assert that the existing API Key has not been overridden.
     expect(
       await database
-        .query<[Key]>({
-          statements: [
-            {
-              sql: 'SELECT * FROM keys WHERE key = ?',
-              params: ['test'],
-            },
-          ],
-        })
+        .query<[Key]>([
+          {
+            sql: 'SELECT * FROM keys WHERE key = ?',
+            params: ['test'],
+          },
+        ])
         .then(([{ rows }]) => rows),
     ).toEqual([
       {

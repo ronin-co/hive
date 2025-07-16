@@ -1,6 +1,6 @@
 import type { ByteStream } from '@hive/streams';
 import type { Trace } from '@/lib/operation';
-import type { Query, QueryInput, Row, StatementResult } from '@/lib/query';
+import type { Query, QueryResult, Row, Statement } from '@/lib/query';
 import { Selector, type SelectorInput } from '@/lib/selector';
 import type { Storage } from '@/lib/storage';
 
@@ -188,21 +188,36 @@ export class Database<
    * @returns Promise resolving with the result of the query.
    *
    * @throws `ResourceNotFoundError` if the Database was not found.
+   *
+   * @example
+   * ```ts
+   * // Single query with typed result
+   * const [{ rows }] = await db.query<User>(['SELECT * FROM users']);
+   *
+   * // Multiple queries with tuple types
+   * const [{ rows: accounts }, { rows: products }] = await db.query<[Account, Product]>([
+   *   'SELECT * FROM accounts;',
+   *   'SELECT * FROM products;'
+   * ]);
+   * ```
    */
-  public readonly query = <T extends Array<Row>>(
-    opts: QueryInput & {
-      /**
-       * Trace to associate the operation with.
-       *
-       * @default `null`
-       */
-      trace?: Trace | null | undefined;
-    },
-  ): Promise<StatementResult<T>> => {
+  public readonly query = <T extends ReadonlyArray<Row> = ReadonlyArray<Row>>(
+    statements: Array<Statement>,
+    opts?:
+      | (Omit<Query, 'statements'> & {
+          /**
+           * Trace to associate the operation with.
+           *
+           * @default `null`
+           */
+          trace?: Trace | null | undefined;
+        })
+      | null
+      | undefined,
+  ): Promise<QueryResult<T>> => {
     const query: Query = {
-      statements: opts.statements ?? [],
-      transaction: opts.transaction ?? 'DEFERRED',
-      raw: opts.raw ?? false,
+      statements,
+      transaction: opts?.transaction ?? 'DEFERRED',
     };
 
     return this.storage.query(this, query, { trace: opts?.trace });

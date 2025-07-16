@@ -4,10 +4,10 @@ import {
   type MetadataFor,
   type NamespaceMetadata,
   type Query,
+  type QueryResult,
   type ReturnedMetadataFor,
   type Row,
   type Selector,
-  type StatementResult,
   Storage,
   type Trace,
 } from '@hive/sdk';
@@ -168,11 +168,11 @@ export class MockStorage extends Storage {
     return this.storage.setContents(resource, contents, opts);
   }
 
-  public override query<T extends Array<Row>>(
+  public override query<T extends ReadonlyArray<Row>>(
     resource: Selector<'database' | 'snapshot' | 'branch'>,
     query: Query,
     opts?: { trace?: Trace | null | undefined },
-  ): Promise<StatementResult<T>> {
+  ): Promise<QueryResult<T>> {
     this.invocations.query.push([resource, query, opts]);
 
     return this.storage.query(resource, query, opts);

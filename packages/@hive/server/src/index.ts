@@ -192,7 +192,7 @@ export class Server {
    *
    * @returns `Server` instance.
    */
-  public readonly start = (): Server => {
+  public readonly start = async (): Promise<Server> => {
     this.wsServer = new WebSocketServer<
       | SerializedStorageDeleteEvent
       | SerializedResourceQueryEvent

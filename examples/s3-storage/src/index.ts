@@ -51,7 +51,7 @@ const hive = await new Hive({
   }),
 }).start();
 
-const server = new Server({
+const server = await new Server({
   storage: hive.storage,
   logger: hive.logger,
   events: hive.events,

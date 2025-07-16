@@ -13,6 +13,7 @@ import {
   type NamespaceMetadata,
   Operation,
   type Query,
+  type QueryResult,
   ResourceExistsError,
   ResourceGetContentsEvent,
   ResourceGetMetadataEvent,
@@ -25,7 +26,6 @@ import {
   type Row,
   Selector,
   SQLITE_FIXTURE,
-  type StatementResult,
   Storage,
   StorageCreateEvent,
   StorageDeleteEvent,
@@ -1486,14 +1486,14 @@ export class S3Storage extends Storage {
       );
   }
 
-  public async query<T extends Array<Row>>(
+  public async query<T extends ReadonlyArray<Row>>(
     selector: Selector<'database' | 'snapshot' | 'branch'>,
     query: Query,
     opts?: {
       trace?: Trace | null | undefined;
       emit?: boolean | null | undefined;
     },
-  ): Promise<StatementResult<T>> {
+  ): Promise<QueryResult<T>> {
     const trace = opts?.trace ?? crypto.randomUUID();
     const emit = opts?.emit ?? true;
 
@@ -1573,7 +1573,7 @@ export class S3Storage extends Storage {
         new ResourceQueryEvent({ resource: selector, query, trace }),
       );
 
-    return res as StatementResult<T>;
+    return res as QueryResult<T>;
   }
 
   public async free(

@@ -128,7 +128,7 @@ This concise example illustrates how to create a new `Hive` instance, create a n
 
   - [`hive/memory-storage`](/packages/@hive/memory-storage)<br />
     <sup>[readme](/packages/@hive/memory-storage/readme.md) ⋅ [examples](/packages/@hive/memory-storage/readme.md#examples)</sup><br />
-    Persist database state in memory, useful for testing or simple scripts.
+    Persist database state in memory, useful for development, testing or migration scripts.
 
   - [`hive/disk-storage`](/packages/@hive/disk-storage)<br />
     <sup>[readme](/packages/@hive/disk-storage/readme.md) ⋅ [examples](/packages/@hive/disk-storage/readme.md#examples)</sup><br />
@@ -136,17 +136,17 @@ This concise example illustrates how to create a new `Hive` instance, create a n
 
   - [`hive/s3-storage`](/packages/@hive/s3-storage)<br />
     <sup>[readme](/packages/@hive/s3-storage/readme.md) ⋅ [examples](/packages/@hive/s3-storage/readme.md#examples)</sup><br />
-    Persist database state in S3, useful for when approaching scale.
+    Persist database state in any S3-compatible Storage, useful for backups or when scaling.
 
   - [`hive/remote-storage`](/packages/@hive/remote-storage)<br />
     <sup>[readme](/packages/@hive/remote-storage/readme.md) ⋅ [examples](/packages/@hive/remote-storage/readme.md#examples)</sup><br />
-    Persist database state on a remote Hive instance, useful for replication.
+    Persist database state on a remote Hive instance, `fetch`-only by default but can replicate state locally if a `cache` is configured.
 
 - Drivers<br />
 
   - [`hive/bun-driver`](/packages/@hive/bun-driver)<br />
     <sup>[readme](/packages/@hive/bun-driver/readme.md) ⋅ [examples](/packages/@hive/bun-driver/readme.md#examples)</sup><br />
-    Enables runtime support for the Bun runtime.
+    Adds native support for the Bun runtime.
 
 - Networking<br />
 
@@ -156,7 +156,7 @@ This concise example illustrates how to create a new `Hive` instance, create a n
 
   - [`hive/api`](/packages/@hive/api)<br />
     <sup>[readme](/packages/@hive/api/readme.md) ⋅ [examples](/packages/@hive/api/readme.md#examples)</sup><br />
-    Restful API wrapping Hive functionality via HTTP.
+    Collection of endpoints for operating a Hive instance via HTTP, comes with a fully-typed client.
 
   - [`hive/api-key-auth`](/packages/@hive/api-key-auth)<br />
     <sup>[readme](/packages/@hive/api-key-auth/readme.md) ⋅ [examples](/packages/@hive/api-key-auth/readme.md#examples)</sup><br />
@@ -174,22 +174,22 @@ This concise example illustrates how to create a new `Hive` instance, create a n
 
   - [`hive/console-logger`](/packages/@hive/console-logger)<br />
     <sup>[readme](/packages/@hive/console-logger/readme.md) ⋅ [examples](/packages/@hive/console-logger/readme.md#examples)</sup><br />
-    Print logs through the `console` interface.
+    Conveniently logs to the `console`.
 
   - [`hive/loki-logger`](/packages/@hive/loki-logger)<br />
     <sup>[readme](/packages/@hive/loki-logger/readme.md) ⋅ [examples](/packages/@hive/loki-logger/readme.md#examples)</sup><br />
-    Forward logs to a Loki instance.
+    Batch and forward logs to a [Loki](https://github.com/grafana/loki) instance.
 
   - [`hive/split-logger`](/packages/@hive/split-logger)<br />
     <sup>[readme](/packages/@hive/split-logger/readme.md) ⋅ [examples](/packages/@hive/split-logger/readme.md#examples)</sup><br />
-    Forward logs to multiple destinations.
+    Forward logs to multiple Loggers.
 
 - Customization and Development<br />
 
   - [`hive/sdk`](/packages/@hive/sdk)<br />
     <sup>[readme](/packages/@hive/sdk/readme.md) ⋅ [examples](/packages/@hive/sdk/readme.md#examples)</sup><br />
-    Shared interfaces and utilities used to develop custom components.
+    All the shared interfaces, types and utilties for building on top of Hive.
 
   - [`hive/streams`](/packages/@hive/streams)<br />
     <sup>[readme](/packages/@hive/streams/readme.md) ⋅ [examples](/packages/@hive/streams/readme.md#examples)</sup><br />
-    Utilities for working with streams of data.
+    Collection of utilities for processing binary streams.

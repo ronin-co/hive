@@ -21,7 +21,7 @@
     "publish": "bun run scripts/publish.ts"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.0.6",
+    "@biomejs/biome": "2.1.1",
     "@changesets/cli": "2.29.5",
     "@types/bun": "latest",
     "get-port": "7.1.0",

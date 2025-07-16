@@ -29,3 +29,15 @@ export class ResourceNotAccessibleError extends Error {
     this.name = 'ResourceNotAccessibleError';
   }
 }
+
+export class ResourceNotInitializedError extends Error {
+  static override readonly name = 'ResourceNotInitializedError';
+
+  constructor(resource?: Selector) {
+    super(
+      `${resource?.name ?? 'Resource'} is not initialized. Initialize it by passing it to either \`hive.create()\` or \`hive.get()\`.`,
+    );
+
+    this.name = 'ResourceNotInitializedError';
+  }
+}

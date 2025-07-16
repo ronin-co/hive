@@ -1,10 +1,6 @@
-import {
-  type DatabaseMetadata,
-  type NamespaceMetadata,
-  RequestError,
-  Selector,
-  SQLITE_FIXTURE,
-} from '@hive/sdk';
+import { RequestError, Selector, SQLITE_FIXTURE } from '@hive/sdk';
+import type { DatabaseMetadata } from '@hive/sdk/database';
+import type { NamespaceMetadata } from '@hive/sdk/namespace';
 import { factory } from '@hive/server/factory';
 import { auth } from '@hive/server/middleware';
 import { endTime, startTime } from 'hono/timing';

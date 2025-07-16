@@ -3,13 +3,13 @@ import { rm } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { BunDriver } from '@hive/bun-driver';
 import {
-  Database,
-  Namespace,
   ResourceExistsError,
   ResourceNotFoundError,
   Selector,
   SQLITE_FIXTURE,
 } from '@hive/sdk';
+import { Database } from '@hive/sdk/database';
+import { Namespace } from '@hive/sdk/namespace';
 import { binaryToByteStream, byteStreamToBinary } from '@hive/streams';
 import { DiskStorage } from '@/index';
 

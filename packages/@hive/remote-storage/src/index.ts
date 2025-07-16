@@ -1,8 +1,6 @@
 import { client } from '@hive/api';
 import { parseApiBinaryResponse, parseApiResponse } from '@hive/api/response';
 import {
-  Database,
-  type DatabaseMetadata,
   ErrorEvent,
   type EventEmitter,
   type EventMap,
@@ -10,8 +8,6 @@ import {
   isWrite,
   type Logger,
   type MetadataFor,
-  Namespace,
-  type NamespaceMetadata,
   NetworkError,
   Operation,
   type Query,
@@ -43,7 +39,9 @@ import {
   serializeError,
   type Trace,
 } from '@hive/sdk';
+import { Database, type DatabaseMetadata } from '@hive/sdk/database';
 import { formatDuration } from '@hive/sdk/format';
+import { Namespace, type NamespaceMetadata } from '@hive/sdk/namespace';
 import { WebSocketClient } from '@hive/sockets';
 import { ByteStream, byteStreamToBinary, splitStream } from '@hive/streams';
 
@@ -791,7 +789,7 @@ export class RemoteStorage extends Storage {
 
     const res =
       selector instanceof Namespace
-        ? selector
+        ? (selector as Namespace)
         : selector.type === 'namespace'
           ? new Namespace({
               id: selector.id,
@@ -799,13 +797,16 @@ export class RemoteStorage extends Storage {
               storage: this,
             })
           : selector instanceof Database
-            ? selector
+            ? (selector as Database)
             : new Database({
                 type: selector.type,
                 id: selector.id,
                 parent: selector.parent as Selector<'namespace' | 'database'>,
                 storage: this,
               });
+
+    // Assign the `Storage` instance to the Resource.
+    res.storage = this;
 
     this.logger?.info(
       `[${RemoteStorage.name}] [${formatDuration(operation.duration)}] created ${selector.name}`,
@@ -1045,7 +1046,7 @@ export class RemoteStorage extends Storage {
 
     const res =
       selector instanceof Namespace
-        ? selector
+        ? (selector as Namespace)
         : selector.type === 'namespace'
           ? new Namespace({
               id: selector.id,
@@ -1053,13 +1054,16 @@ export class RemoteStorage extends Storage {
               storage: this,
             })
           : selector instanceof Database
-            ? selector
+            ? (selector as Database)
             : new Database({
                 type: selector.type,
                 id: selector.id,
                 parent: selector.parent as Selector<'namespace' | 'database'>,
                 storage: this,
               });
+
+    // Assign the `Storage` instance to the Resource.
+    res.storage = this;
 
     this.logger?.info(
       `[${RemoteStorage.name}] [${formatDuration(operation.duration)}] retrieved ${selector.name}`,

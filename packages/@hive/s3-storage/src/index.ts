@@ -1,6 +1,4 @@
 import {
-  Database,
-  type DatabaseMetadata,
   type Driver,
   ErrorEvent,
   type EventEmitter,
@@ -9,8 +7,6 @@ import {
   isWrite,
   type Logger,
   type MetadataFor,
-  Namespace,
-  type NamespaceMetadata,
   Operation,
   type Query,
   type QueryResult,
@@ -37,7 +33,9 @@ import {
   StorageStopEvent,
   type Trace,
 } from '@hive/sdk';
+import { Database, type DatabaseMetadata } from '@hive/sdk/database';
 import { formatDuration } from '@hive/sdk/format';
+import { Namespace, type NamespaceMetadata } from '@hive/sdk/namespace';
 import {
   ByteStream,
   binaryToByteStream,
@@ -734,7 +732,7 @@ export class S3Storage extends Storage {
 
     const res =
       selector instanceof Namespace
-        ? selector
+        ? (selector as Namespace)
         : selector.type === 'namespace'
           ? new Namespace({
               id: selector.id,
@@ -742,13 +740,16 @@ export class S3Storage extends Storage {
               storage: this,
             })
           : selector instanceof Database
-            ? selector
+            ? (selector as Database)
             : new Database({
                 type: selector.type,
                 id: selector.id,
                 parent: selector.parent as Selector<'namespace' | 'database'>,
                 storage: this,
               });
+
+    // Assign the `Storage` instance to the Resource.
+    res.storage = this;
 
     this.logger?.info(
       `[${S3Storage.name}] [${formatDuration(operation.duration)}] created ${selector.name}`,
@@ -1041,7 +1042,7 @@ export class S3Storage extends Storage {
 
     const res =
       selector instanceof Namespace
-        ? selector
+        ? (selector as Namespace)
         : selector.type === 'namespace'
           ? new Namespace({
               id: selector.id,
@@ -1049,13 +1050,16 @@ export class S3Storage extends Storage {
               storage: this,
             })
           : selector instanceof Database
-            ? selector
+            ? (selector as Database)
             : new Database({
                 type: selector.type,
                 id: selector.id,
                 parent: selector.parent as Selector<'namespace' | 'database'>,
                 storage: this,
               });
+
+    // Assign the `Storage` instance to the Resource.
+    res.storage = this;
 
     this.logger?.info(
       `[${S3Storage.name}] [${formatDuration(operation.duration)}] retrieved ${selector.name}`,

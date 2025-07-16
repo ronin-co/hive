@@ -2,13 +2,13 @@ import { describe, expect, test } from 'bun:test';
 import { BunDriver } from '@hive/bun-driver';
 import { MemoryStorage } from '@hive/memory-storage';
 import {
-  Database,
-  Namespace,
   ResourceExistsError,
   ResourceNotFoundError,
   Selector,
   SQLITE_FIXTURE,
 } from '@hive/sdk';
+import { Database } from '@hive/sdk/database';
+import { Namespace } from '@hive/sdk/namespace';
 import { binaryToByteStream } from '@hive/streams';
 import { sleep } from 'bun';
 import mock from 'fetch-mock';

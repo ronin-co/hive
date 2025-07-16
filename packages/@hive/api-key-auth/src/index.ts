@@ -1,6 +1,5 @@
 import {
   Auth,
-  type Database,
   ExpiredCredentialsError,
   InvalidCredentialsError,
   type Logger,
@@ -9,6 +8,7 @@ import {
   Selector,
   type Storage,
 } from '@hive/sdk';
+import type { Database } from '@hive/sdk/database';
 import { uuidv7 } from 'uuidv7';
 
 export const KEYS_TABLE_SCHEMA = `

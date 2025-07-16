@@ -3,14 +3,14 @@ import { api } from '@hive/api';
 import { BunDriver } from '@hive/bun-driver';
 import { MemoryStorage } from '@hive/memory-storage';
 import {
-  Database,
   InvalidCredentialsError,
   MissingCredentialsError,
-  Namespace,
   ResourceNotFoundError,
   Selector,
   SQLITE_FIXTURE,
 } from '@hive/sdk';
+import { Database } from '@hive/sdk/database';
+import { Namespace } from '@hive/sdk/namespace';
 import { Server } from '@hive/server';
 import { StaticAuth } from '@hive/static-auth';
 import { byteStreamToBinary } from '@hive/streams';

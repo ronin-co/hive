@@ -2,7 +2,7 @@
 
 This example demonstrates how to expose a Hive instance via the REST API provided by the `hive/api` package, and how to interact with it using its fully type-inferred client.
 
-## Run
+## Run Example
 
 ```bash
 bun run src/index.ts

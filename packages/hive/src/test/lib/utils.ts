@@ -1,8 +1,6 @@
 import {
-  type DatabaseMetadata,
   type InstanceFor,
   type MetadataFor,
-  type NamespaceMetadata,
   type Query,
   type QueryResult,
   type ReturnedMetadataFor,
@@ -11,6 +9,8 @@ import {
   Storage,
   type Trace,
 } from '@hive/sdk';
+import type { DatabaseMetadata } from '@hive/sdk/database';
+import type { NamespaceMetadata } from '@hive/sdk/namespace';
 import type { ByteStream } from '@hive/streams';
 
 export const ARTIFICIAL_DELAY = 'GITHUB_ACTIONS' in process.env ? 50 : 10;

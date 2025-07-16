@@ -1,27 +1,10 @@
 # `@hive/split-logger`
 
-## Lifecycle
+Logger implementation allowing to divert logs to multiple destinations.
 
-### Develop
+## Usage
 
-```bash
-bun run dev
-```
+## Examples
 
-### Build
-
-```bash
-bun run build
-```
-
-### Types
-
-```bash
-bun run typecheck
-```
-
-### Test
-
-```bash
-bun run test
-```
+- [SplitLogger](/packages/@hive/split-logger/examples/split-logger)<br />
+  Forward received logs to both a `ConsoleLogger` as well as a ` LokiLogger`.

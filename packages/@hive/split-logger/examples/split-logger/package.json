@@ -1,5 +1,5 @@
 {
-  "name": "@examples/logging",
+  "name": "@examples/split-logger",
   "private": true,
   "module": "src/index.ts",
   "type": "module",
@@ -15,12 +15,5 @@
   },
   "peerDependencies": {
     "typescript": "^5"
-  },
-  "exports": {
-    "./package.json": "./package.json",
-    ".": {
-      "import": "./dist/index.js",
-      "types": "./dist/index.d.ts"
-    }
   }
 }

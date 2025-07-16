@@ -174,9 +174,7 @@ export const setup = async (): Promise<Context> => {
     storage: ({ events }) =>
       new RemoteStorage({
         events,
-        remote: {
-          host: `http://localhost:${l1APort}`,
-        },
+        remote: `http://localhost:${l1APort}/api`,
         cache: ({ logger }) =>
           new MemoryStorage({
             logger,
@@ -199,9 +197,7 @@ export const setup = async (): Promise<Context> => {
     storage: ({ events }) =>
       new RemoteStorage({
         events,
-        remote: {
-          host: `http://localhost:${l1APort}`,
-        },
+        remote: `http://localhost:${l1APort}/api`,
         cache: ({ logger }) =>
           new MemoryStorage({
             logger,
@@ -224,9 +220,7 @@ export const setup = async (): Promise<Context> => {
     storage: ({ events }) =>
       new RemoteStorage({
         events,
-        remote: {
-          host: `http://localhost:${l2APort}`,
-        },
+        remote: `http://localhost:${l2APort}/api`,
         cache: ({ logger }) =>
           new MemoryStorage({
             logger,
@@ -249,9 +243,7 @@ export const setup = async (): Promise<Context> => {
     storage: ({ events }) =>
       new RemoteStorage({
         events,
-        remote: {
-          host: `http://localhost:${l2APort}`,
-        },
+        remote: `http://localhost:${l2APort}/api`,
         cache: ({ logger }) =>
           new MemoryStorage({
             logger,
@@ -274,9 +266,7 @@ export const setup = async (): Promise<Context> => {
     storage: ({ events }) =>
       new RemoteStorage({
         events,
-        remote: {
-          host: `http://localhost:${l2BPort}`,
-        },
+        remote: `http://localhost:${l2BPort}/api`,
         cache: ({ logger }) =>
           new MemoryStorage({
             logger,

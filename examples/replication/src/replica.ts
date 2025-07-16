@@ -12,9 +12,7 @@ const hive = new Hive({
   logger,
   storage: new RemoteStorage({
     logger,
-    remote: {
-      host: 'http://localhost:3000',
-    },
+    remote: 'http://localhost:3000/api',
     cache: ({ logger }) =>
       new MemoryStorage({
         logger,

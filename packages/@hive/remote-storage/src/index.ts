@@ -47,11 +47,30 @@ import { formatDuration } from '@hive/sdk/format';
 import { WebSocketClient } from '@hive/sockets';
 import { ByteStream, byteStreamToBinary, splitStream } from '@hive/streams';
 
-export type RemoteConfig = {
+export type RemoteStorageConfig = {
   /**
-   * Host address of the remote `Hive` instance.
+   * Address to reach the API of the remote `Server` instance at.
+   *
+   * The `RemoteStorage` will automatically append the API version to the
+   * configured address.
+   *
+   * @example
+   * ```ts
+   * new RemoteStorage({
+   *   remote: 'http://localhost:3000/api',
+   *   //   => 'http://localhost:3000/api/v1'
+   * });
+   * ```
+   *
+   * @example
+   * ```ts
+   * new RemoteStorage({
+   *   remote: 'https://api.acme.co',
+   *   //   => 'https://api.acme.co/v1'
+   * });
+   * ```
    */
-  host: string;
+  remote: string;
 
   /**
    * Token to use for authentication.
@@ -59,13 +78,6 @@ export type RemoteConfig = {
    * @default null
    */
   token?: string | null | undefined;
-};
-
-export type RemoteStorageConfig = {
-  /**
-   * Remote `Hive` instance connection details.
-   */
-  remote: RemoteConfig;
 
   /**
    * Storage implementation to use for replicating Resource contents locally.
@@ -83,7 +95,7 @@ export type RemoteStorageConfig = {
    * ```ts
    * // Replicate databases in-memory.
    * new RemoteStorage({
-   *   remote: { ... },
+   *   remote: 'http://localhost:3000/api',
    *   cache: ({ logger }) => new MemoryStorage({
    *     logger,
    *     driver: new BunDriver(),
@@ -96,7 +108,7 @@ export type RemoteStorageConfig = {
    * ```ts
    * // Replicate databases on disk.
    * new RemoteStorage({
-   *   remote: { ... },
+   *   remote: 'http://localhost:3000/api',
    *   cache: ({ logger }) => new DiskStorage({
    *     logger,
    *     driver: new BunDriver(),
@@ -136,9 +148,14 @@ export class RemoteStorage extends Storage {
   public static readonly name = 'remote-storage';
 
   /**
-   * Remote `Hive` instance connection details.
+   * Address to reach the remote `Server` instance at.
    */
-  private readonly remote: RemoteConfig;
+  private readonly remote: string;
+
+  /**
+   * Token to use for authentication.
+   */
+  private readonly token: string | null = null;
 
   /**
    * Storage implementation to use for replicating Resource contents locally.
@@ -211,11 +228,12 @@ export class RemoteStorage extends Storage {
     super();
 
     this.remote = config.remote;
+    this.token = config.token ?? null;
     this.logger = config.logger ?? null;
     this.events = config.events ?? null;
     this.onError = config.onError ?? null;
 
-    this.api = client(`${this.remote.host}/api`);
+    this.api = client(this.remote);
 
     this.cache = config.cache
       ? typeof config.cache === 'function'
@@ -233,8 +251,8 @@ export class RemoteStorage extends Storage {
         | SerializedResourceSetMetadataEvent
       >({
         logger: this.logger,
-        url: `${this.remote.host}/ws`,
-        token: this.remote.token ?? null,
+        url: `${this.remote}/v1/stream`,
+        token: this.token,
       });
 
       this.ws.on('close', () => this.handleClose());
@@ -637,7 +655,7 @@ export class RemoteStorage extends Storage {
 
     const headers = {
       'X-Trace-Id': trace,
-      ...(this.remote.token ? { Authorization: `Bearer ${this.remote.token}` } : {}),
+      ...(this.token ? { Authorization: `Bearer ${this.token}` } : {}),
     };
 
     if (selector.type === 'namespace') {
@@ -831,7 +849,7 @@ export class RemoteStorage extends Storage {
 
     const headers = {
       'X-Trace-Id': trace,
-      ...(this.remote.token ? { Authorization: `Bearer ${this.remote.token}` } : {}),
+      ...(this.token ? { Authorization: `Bearer ${this.token}` } : {}),
     };
 
     const res = await (parent
@@ -890,7 +908,7 @@ export class RemoteStorage extends Storage {
 
     const headers = {
       'X-Trace-Id': trace,
-      ...(this.remote.token ? { Authorization: `Bearer ${this.remote.token}` } : {}),
+      ...(this.token ? { Authorization: `Bearer ${this.token}` } : {}),
     };
 
     const exists = await this.api.v1.resources[':key{.*?}']
@@ -1086,7 +1104,7 @@ export class RemoteStorage extends Storage {
     } else {
       const _headers = {
         'X-Trace-Id': trace,
-        ...(this.remote.token ? { Authorization: `Bearer ${this.remote.token}` } : {}),
+        ...(this.token ? { Authorization: `Bearer ${this.token}` } : {}),
       };
 
       metadata = await this.api.v1.resources[':key{.*?}'].metadata
@@ -1145,7 +1163,7 @@ export class RemoteStorage extends Storage {
 
     const headers = {
       'X-Trace-Id': trace,
-      ...(this.remote.token ? { Authorization: `Bearer ${this.remote.token}` } : {}),
+      ...(this.token ? { Authorization: `Bearer ${this.token}` } : {}),
     };
 
     const updated =
@@ -1233,7 +1251,7 @@ export class RemoteStorage extends Storage {
     } else {
       const headers = {
         'X-Trace-Id': trace,
-        ...(this.remote.token ? { Authorization: `Bearer ${this.remote.token}` } : {}),
+        ...(this.token ? { Authorization: `Bearer ${this.token}` } : {}),
       };
 
       size = await this.api.v1.resources[':key{.*?}'].size
@@ -1298,7 +1316,7 @@ export class RemoteStorage extends Storage {
     } else {
       const headers = {
         'X-Trace-Id': trace,
-        ...(this.remote.token ? { Authorization: `Bearer ${this.remote.token}` } : {}),
+        ...(this.token ? { Authorization: `Bearer ${this.token}` } : {}),
       };
 
       contents = await this.api.v1.resources[':key{.*?}'].contents
@@ -1355,7 +1373,7 @@ export class RemoteStorage extends Storage {
 
     const headers = {
       'X-Trace-Id': trace,
-      ...(this.remote.token ? { Authorization: `Bearer ${this.remote.token}` } : {}),
+      ...(this.token ? { Authorization: `Bearer ${this.token}` } : {}),
     };
 
     switch (true) {
@@ -1607,7 +1625,7 @@ export class RemoteStorage extends Storage {
 
     const headers = {
       'X-Trace-Id': trace,
-      ...(this.remote.token ? { Authorization: `Bearer ${this.remote.token}` } : {}),
+      ...(this.token ? { Authorization: `Bearer ${this.token}` } : {}),
     };
 
     const form = new FormData();
@@ -1876,7 +1894,7 @@ export class RemoteStorage extends Storage {
 
     const headers = {
       'X-Trace-Id': trace,
-      ...(this.remote.token ? { Authorization: `Bearer ${this.remote.token}` } : {}),
+      ...(this.token ? { Authorization: `Bearer ${this.token}` } : {}),
     };
 
     await this.api.v1.resources[':key{.*?}']

@@ -216,7 +216,7 @@ export class Server {
       port: this.port,
       fetch: (req, server) => {
         // Upgrade WebSocket connections.
-        if (new URL(req.url).pathname === '/ws') {
+        if (new URL(req.url).pathname === '/api/v1/stream') {
           const success = server.upgrade(req, {
             data: {
               id: crypto.randomUUID(),

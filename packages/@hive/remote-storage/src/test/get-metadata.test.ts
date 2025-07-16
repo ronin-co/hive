@@ -38,9 +38,7 @@ describe('RemoteStorage', () => {
       storage: ({ events }) =>
         new RemoteStorage({
           events,
-          remote: {
-            host: `http://localhost:${port}`,
-          },
+          remote: `http://localhost:${port}/api`,
           cache: ({ logger }) =>
             new MemoryStorage({
               logger,
@@ -99,9 +97,7 @@ describe('RemoteStorage', () => {
       storage: ({ events }) =>
         new RemoteStorage({
           events,
-          remote: {
-            host: `http://localhost:${port}`,
-          },
+          remote: `http://localhost:${port}/api`,
           cache: ({ logger }) =>
             new MemoryStorage({
               logger,
@@ -160,9 +156,7 @@ describe('RemoteStorage', () => {
       storage: ({ events }) =>
         new RemoteStorage({
           events,
-          remote: {
-            host: `http://localhost:${port}`,
-          },
+          remote: `http://localhost:${port}/api`,
           cache: ({ logger }) =>
             new MemoryStorage({
               logger,
@@ -218,9 +212,7 @@ describe('RemoteStorage', () => {
       storage: ({ events }) =>
         new RemoteStorage({
           events,
-          remote: {
-            host: `http://localhost:${port}`,
-          },
+          remote: `http://localhost:${port}/api`,
           cache: ({ logger }) =>
             new MemoryStorage({
               logger,
@@ -276,9 +268,7 @@ describe('RemoteStorage', () => {
       storage: ({ events }) =>
         new RemoteStorage({
           events,
-          remote: {
-            host: `http://localhost:${port}`,
-          },
+          remote: `http://localhost:${port}/api`,
           cache: ({ logger }) =>
             new MemoryStorage({
               logger,
@@ -329,10 +319,8 @@ describe('RemoteStorage', () => {
       storage: ({ events }) =>
         new RemoteStorage({
           events,
-          remote: {
-            host: `http://localhost:${port}`,
-            token: 'invalid',
-          },
+          remote: `http://localhost:${port}/api`,
+          token: 'invalid',
           cache: ({ logger }) =>
             new MemoryStorage({
               logger,
@@ -391,10 +379,8 @@ describe('RemoteStorage', () => {
       storage: ({ events }) =>
         new RemoteStorage({
           events,
-          remote: {
-            host: `http://localhost:${port}`,
-            token: null,
-          },
+          remote: `http://localhost:${port}/api`,
+          token: null,
           cache: ({ logger }) =>
             new MemoryStorage({
               logger,
@@ -452,9 +438,7 @@ describe('RemoteStorage', () => {
       storage: ({ events }) =>
         new RemoteStorage({
           events,
-          remote: {
-            host: `http://localhost:${port}`,
-          },
+          remote: `http://localhost:${port}/api`,
           cache: ({ logger }) =>
             new MemoryStorage({
               logger,
@@ -512,9 +496,7 @@ describe('RemoteStorage', () => {
       storage: ({ events }) =>
         new RemoteStorage({
           events,
-          remote: {
-            host: `http://localhost:${port}`,
-          },
+          remote: `http://localhost:${port}/api`,
           cache: ({ logger }) =>
             new MemoryStorage({
               logger,
@@ -572,9 +554,7 @@ describe('RemoteStorage', () => {
       storage: ({ events }) =>
         new RemoteStorage({
           events,
-          remote: {
-            host: `http://localhost:${port}`,
-          },
+          remote: `http://localhost:${port}/api`,
           cache: ({ logger }) =>
             new MemoryStorage({
               logger,
@@ -628,9 +608,7 @@ describe('RemoteStorage', () => {
       storage: ({ events }) =>
         new RemoteStorage({
           events,
-          remote: {
-            host: `http://localhost:${port}`,
-          },
+          remote: `http://localhost:${port}/api`,
           cache: ({ logger }) =>
             new MemoryStorage({
               logger,
@@ -684,9 +662,7 @@ describe('RemoteStorage', () => {
       storage: ({ events }) =>
         new RemoteStorage({
           events,
-          remote: {
-            host: `http://localhost:${port}`,
-          },
+          remote: `http://localhost:${port}/api`,
           cache: ({ logger }) =>
             new MemoryStorage({
               logger,
@@ -737,10 +713,8 @@ describe('RemoteStorage', () => {
       storage: ({ events }) =>
         new RemoteStorage({
           events,
-          remote: {
-            host: `http://localhost:${port}`,
-            token: 'invalid',
-          },
+          remote: `http://localhost:${port}/api`,
+          token: 'invalid',
           cache: ({ logger }) =>
             new MemoryStorage({
               logger,
@@ -799,10 +773,8 @@ describe('RemoteStorage', () => {
       storage: ({ events }) =>
         new RemoteStorage({
           events,
-          remote: {
-            host: `http://localhost:${port}`,
-            token: null,
-          },
+          remote: `http://localhost:${port}/api`,
+          token: null,
           cache: ({ logger }) =>
             new MemoryStorage({
               logger,

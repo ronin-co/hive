@@ -73,13 +73,12 @@ This concise example illustrates how to create a new `Hive` instance, create a n
 > [!NOTE]  
 > In future versions, a driver will be automatically selected depending on the current runtime.
 
-### 1. Create a Hive Instance
-
 ```ts
 import { Hive } from 'hive';
 import { MemoryStorage } from 'hive/memory-storage';
 import { BunDriver } from 'hive/bun-driver';
 
+// 1. Create a new Hive instance.
 const { create, stop } = new Hive({
   storage: ({ events }) =>
     new MemoryStorage({
@@ -88,22 +87,10 @@ const { create, stop } = new Hive({
     }),
 });
 
-// Recommended:
-process.on('SIGINT', async () => {
-  await stop();
-  process.exit(0);
-});
-```
-
-### 2. Create a Database
-
-```ts
+// 2. Create a new Database.
 const db = await create(new Database({ name: 'my-database' }));
-```
 
-### 3. Query the Database
-
-```ts
+// 3. Query the Database.
 await db.query([
   'CREATE TABLE users (id TEXT PRIMARY KEY, handle TEXT);',
   {
@@ -115,6 +102,12 @@ await db.query([
 const [{ rows: users }] = await db.query<[{ id: string; handle: string }]>([
   'SELECT * FROM users;',
 ]);
+
+// Recommended: Shut down gracefully.
+process.on('SIGINT', async () => {
+  await stop();
+  process.exit(0);
+});
 ```
 
 ## Components

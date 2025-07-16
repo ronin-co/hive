@@ -73,7 +73,7 @@ import { MemoryStorage } from 'hive/memory-storage';
 import { BunDriver } from 'hive/bun-driver';
 
 // 1. Create a new Hive instance.
-const { create, stop } = new Hive({
+const hive = new Hive({
   storage: ({ events }) =>
     new MemoryStorage({
       events,
@@ -82,7 +82,7 @@ const { create, stop } = new Hive({
 });
 
 // 2. Create a new Database.
-const db = await create(new Database({ id: 'auth' }));
+const db = await hive.create(new Database({ id: 'auth' }));
 
 // 3. Query the Database.
 interface User {
@@ -104,7 +104,7 @@ const [{ rows: users }] = await db.query<[User]>([
 
 // Recommended: Shut down gracefully.
 process.on('SIGINT', async () => {
-  await stop();
+  await hive.stop();
   process.exit(0);
 });
 ```

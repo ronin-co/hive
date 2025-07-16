@@ -1,4 +1,4 @@
-import { apiClient } from '@hive/api/client';
+import { client } from '@hive/api';
 import { convertBinaryResponse, convertResponse } from '@hive/api/response';
 import {
   Database,
@@ -181,7 +181,7 @@ export class RemoteStorage extends Storage {
    * `ApiClient` instance to use for interacting with the remote `Hive`
    * instance through its REST API.
    */
-  private readonly api: ReturnType<typeof apiClient>;
+  private readonly api: ReturnType<typeof client>;
 
   /**
    * `WebSocketClient` instance to use for streaming updates from the
@@ -215,7 +215,7 @@ export class RemoteStorage extends Storage {
     this.events = config.events ?? null;
     this.onError = config.onError ?? null;
 
-    this.api = apiClient(this.remote.host);
+    this.api = client(`${this.remote.host}/api`);
 
     this.cache = config.cache
       ? typeof config.cache === 'function'

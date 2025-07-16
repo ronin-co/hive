@@ -19,6 +19,7 @@
   "dependencies": {
     "@hive/sdk": "workspace:*",
     "@hive/streams": "workspace:*",
+    "@hive/server": "workspace:*",
     "hono": "4.8.4",
     "zod": "3.25.75"
   },
@@ -38,14 +39,6 @@
     "./middleware": {
       "import": "./dist/middleware.js",
       "types": "./dist/middleware.d.ts"
-    },
-    "./client": {
-      "import": "./dist/client.js",
-      "types": "./dist/client.d.ts"
-    },
-    "./factory": {
-      "import": "./dist/factory.js",
-      "types": "./dist/factory.d.ts"
     },
     "./response": {
       "import": "./dist/response.js",

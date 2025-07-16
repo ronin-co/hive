@@ -1,4 +1,3 @@
-import { api } from '@hive/api';
 import {
   type Auth,
   ErrorEvent,
@@ -20,30 +19,9 @@ import {
 } from '@hive/sdk';
 import { type WebSocketClientConnectionMetadata, WebSocketServer } from '@hive/sockets';
 import { serve, type WebSocketHandler } from 'bun';
-
-export type SocketsConfig = {
-  /**
-   * `EventEmitter` instance to use for forwarding emitted events.
-   */
-  events: EventEmitter<EventMap>;
-
-  /**
-   * Interval in milliseconds at which the `WebSocketServer` will send `ping`
-   * messages to the `Connection`.
-   *
-   * @default 5_000
-   */
-  pingInterval?: number | null | undefined;
-
-  /**
-   * Threshold in milliseconds at which the `WebSocketServer` will consider a
-   * `pong` message from a `WebSocketClient` to be late and terminate the
-   * connection.
-   *
-   * @default 1_000
-   */
-  pongThreshold?: number | null | undefined;
-};
+import { timing } from 'hono/timing';
+import { factory } from '@/lib/factory';
+import { logging, tracing } from '@/lib/middleware';
 
 export type ServerConfig = {
   /**
@@ -66,13 +44,6 @@ export type ServerConfig = {
   auth?: Auth | null | undefined;
 
   /**
-   * WebSocket configuration.
-   *
-   * @default null (disabled)
-   */
-  sockets?: SocketsConfig | null | undefined;
-
-  /**
    * Port the `Server` instance runs on.
    *
    * @default 3000
@@ -85,6 +56,35 @@ export type ServerConfig = {
    * @default `srv-${crypto.randomUUID().split('-')[0]}`
    */
   name?: string | null | undefined;
+
+  /**
+   * `EventEmitter` instance to use for forwarding emitted events.
+   */
+  events: EventEmitter<EventMap>;
+
+  /**
+   * Interval in milliseconds at which the `WebSocketServer` will send `ping`
+   * messages to the `Connection`.
+   *
+   * @default 5_000
+   */
+  pingInterval?: number | null | undefined;
+
+  /**
+   * Threshold in milliseconds at which the `WebSocketServer` will consider a
+   * `pong` message from a `WebSocketClient` to be late and terminate the
+   * connection.
+   *
+   * @default 1_000
+   */
+  pongThreshold?: number | null | undefined;
+
+  /**
+   * Extend the internal Router instance.
+   *
+   * @default null
+   */
+  extend?: ((router: ReturnType<typeof factory.createApp>) => void) | null | undefined;
 
   /**
    * Error handler to invoke with unexpected errors when they occur.
@@ -111,9 +111,9 @@ export class Server {
   public readonly auth: Auth | null;
 
   /**
-   * WebSocket configuration.
+   * Configuration the `Server` instance was created with.
    */
-  public readonly sockets: SocketsConfig | null;
+  public readonly config: ServerConfig;
 
   /**
    * Port the `Server` instance runs on.
@@ -129,6 +129,11 @@ export class Server {
    * Error handler to invoke with unexpected errors when they occur.
    */
   public readonly onError: ((event: ErrorEvent) => void) | null;
+
+  /**
+   * Hono instance used to handle incoming HTTP requests.
+   */
+  public readonly router: ReturnType<typeof factory.createApp>;
 
   /**
    * Internal `Server` instance.
@@ -149,13 +154,22 @@ export class Server {
   > | null = null;
 
   constructor(config: ServerConfig) {
+    this.config = config;
+
     this.logger = config.logger ?? null;
     this.storage = config.storage;
     this.auth = config.auth ?? null;
-    this.sockets = config.sockets ?? null;
     this.port = config.port ?? 3000;
     this.name = config.name ?? `srv-${crypto.randomUUID().split('-')[0]}`;
     this.onError = config.onError ?? null;
+
+    this.router = factory
+      .createApp()
+      .use(timing({ totalDescription: '' }))
+      .use(tracing())
+      .use(logging());
+
+    config.extend?.(this.router);
   }
 
   private readonly forwardEvent = (
@@ -179,26 +193,24 @@ export class Server {
    * @returns `Server` instance.
    */
   public readonly start = (): Server => {
-    if (this.sockets) {
-      this.wsServer = new WebSocketServer<
-        | SerializedStorageDeleteEvent
-        | SerializedResourceQueryEvent
-        | SerializedResourceSetContentsEvent
-        | SerializedResourceSetMetadataEvent,
-        never
-      >({
-        logger: this.logger,
-        name: this.name,
-        pingInterval: 5_000,
-        pongThreshold: 1_000,
-        auth: this.auth,
-      });
+    this.wsServer = new WebSocketServer<
+      | SerializedStorageDeleteEvent
+      | SerializedResourceQueryEvent
+      | SerializedResourceSetContentsEvent
+      | SerializedResourceSetMetadataEvent,
+      never
+    >({
+      logger: this.logger,
+      name: this.name,
+      pingInterval: 5_000,
+      pongThreshold: 1_000,
+      auth: this.auth,
+    });
 
-      this.sockets.events.on(StorageDeleteEvent.type, this.forwardEvent);
-      this.sockets.events.on(ResourceQueryEvent.type, this.forwardEvent);
-      this.sockets.events.on(ResourceSetContentsEvent.type, this.forwardEvent);
-      this.sockets.events.on(ResourceSetMetadataEvent.type, this.forwardEvent);
-    }
+    this.config.events.on(StorageDeleteEvent.type, this.forwardEvent);
+    this.config.events.on(ResourceQueryEvent.type, this.forwardEvent);
+    this.config.events.on(ResourceSetContentsEvent.type, this.forwardEvent);
+    this.config.events.on(ResourceSetMetadataEvent.type, this.forwardEvent);
 
     this.server = serve<WebSocketClientConnectionMetadata, Record<string, never>>({
       port: this.port,
@@ -238,10 +250,11 @@ export class Server {
               );
         }
 
-        return api.fetch(req, {
+        return this.router.fetch(req, {
           logger: this.logger,
           storage: this.storage,
           auth: this.auth,
+          ws: this.wsServer,
           onError: this.onError,
         });
       },
@@ -257,7 +270,7 @@ export class Server {
     });
 
     this.logger?.info(
-      `[${Server.name}] started listening on \`http://localhost:${this.port}\`, websocket connections ${this.sockets ? 'enabled' : 'disabled'}`,
+      `[${Server.name}] started listening on \`http://localhost:${this.port}\`}`,
       {
         labels: {
           component_name: 'server',
@@ -277,17 +290,15 @@ export class Server {
    *
    * @returns `Server` instance.
    */
-  public readonly stop = (): Server => {
-    this.server?.stop();
+  public readonly stop = async (): Promise<Server> => {
+    await this.server?.stop();
 
-    if (this.sockets) {
-      this.wsServer = null;
+    this.wsServer = null;
 
-      this.sockets.events.off(StorageDeleteEvent.type, this.forwardEvent);
-      this.sockets.events.off(ResourceQueryEvent.type, this.forwardEvent);
-      this.sockets.events.off(ResourceSetContentsEvent.type, this.forwardEvent);
-      this.sockets.events.off(ResourceSetMetadataEvent.type, this.forwardEvent);
-    }
+    this.config.events.off(StorageDeleteEvent.type, this.forwardEvent);
+    this.config.events.off(ResourceQueryEvent.type, this.forwardEvent);
+    this.config.events.off(ResourceSetContentsEvent.type, this.forwardEvent);
+    this.config.events.off(ResourceSetMetadataEvent.type, this.forwardEvent);
 
     this.logger?.info(`[${Server.name}] stopped server`, {
       labels: {

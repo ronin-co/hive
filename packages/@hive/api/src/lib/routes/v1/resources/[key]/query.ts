@@ -5,11 +5,10 @@ import {
   RequestError,
   type Selector,
 } from '@hive/sdk';
+import { factory } from '@hive/server/factory';
+import { auth, resource } from '@hive/server/middleware';
 import { endTime, startTime } from 'hono/timing';
 import { z } from 'zod';
-import { factory } from '@/lib/factory';
-import { auth } from '@/lib/middleware';
-import { resource } from '@/lib/middleware/lib/resource';
 import type { ApiResponse } from '@/lib/response';
 
 export const QueryResource = factory.createHandlers(

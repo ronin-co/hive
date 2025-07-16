@@ -1,6 +1,6 @@
-import { timing } from 'hono/timing';
-import { factory } from '@/lib/factory';
-import { ErrorHandler, logging, NotFoundHandler, tracing } from '@/lib/middleware';
+import { factory } from '@hive/server/factory';
+import { hc } from 'hono/client';
+import { ErrorHandler, NotFoundHandler } from '~/src/lib/middleware';
 import { GetInstanceDetails } from '~/src/lib/routes/v1';
 import { GetHealth } from '~/src/lib/routes/v1/health';
 import { CreateResource, ListResources } from '~/src/lib/routes/v1/resources';
@@ -21,10 +21,6 @@ import { GetResourceSize } from '~/src/lib/routes/v1/resources/[key]/size';
 export const api = factory
   .createApp()
 
-  .use(timing({ totalDescription: '' }))
-  .use(tracing())
-  .use(logging())
-
   .get('/v1', ...GetInstanceDetails)
   .get('/v1/health', ...GetHealth)
   .get('/v1/resources', ...ListResources)
@@ -44,3 +40,5 @@ export const api = factory
   .onError(ErrorHandler);
 
 export type Api = typeof api;
+
+export const client = hc<typeof api>;

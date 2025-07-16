@@ -1,39 +1,35 @@
-import { Selector } from '@hive/sdk';
 import { Hive } from 'hive';
 import { api, client } from 'hive/api';
-import { convertResponse } from 'hive/api/response';
+import { parseApiResponse } from 'hive/api/response';
 import { BunDriver } from 'hive/bun-driver';
-import { ConsoleLogger } from 'hive/console-logger';
 import { MemoryStorage } from 'hive/memory-storage';
 import { Server } from 'hive/server';
 
+// 1. Create a Hive instance.
 const hive = new Hive({
-  logger: new ConsoleLogger(),
-  storage: ({ logger, events }) =>
+  storage: ({ events }) =>
     new MemoryStorage({
-      logger,
       events,
       driver: new BunDriver(),
     }),
 });
 
+// 2. Create a Server instance.
 const server = await new Server({
-  logger: hive.logger,
   events: hive.events,
   storage: hive.storage,
+  // 3. Add API routes.
   extend: (router) => router.route('/api', api),
 }).start();
 
+// 4. Consume via client.
 await client(`http://localhost:${server.port}/api`)
   .v1.resources.$put(
     {},
     {
       init: {
         body: JSON.stringify({
-          resource: new Selector({
-            type: 'database',
-            id: crypto.randomUUID(),
-          }).key,
+          resource: 'db:main',
         }),
       },
       headers: {
@@ -41,14 +37,11 @@ await client(`http://localhost:${server.port}/api`)
       },
     },
   )
-  .then(convertResponse);
+  .then(parseApiResponse);
 
+// 5. Shut down gracefully.
 process.on('SIGINT', async () => {
-  // Shut down the Server instance.
   await server.stop();
-
-  // Shut down the Hive instance.
   await hive.stop();
-
   process.exit(0);
 });

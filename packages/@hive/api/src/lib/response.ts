@@ -39,7 +39,7 @@ export const ApiResponseSchema = z.union([
  * @throws If the response body contains an error, it is deserialized
  * and re-thrown.
  */
-export const convertResponse = async <T>(res: Response): Promise<T> => {
+export const parseApiResponse = async <T>(res: Response): Promise<T> => {
   // Handle errors.
   if (res.status >= 400) {
     // If the Response does not contain JSON data, throw a generic `RequestError`.
@@ -115,7 +115,7 @@ export const convertResponse = async <T>(res: Response): Promise<T> => {
  * @throws If the response body contains an error, it is deserialized
  * and re-thrown.
  */
-export const convertBinaryResponse = async (res: Response): Promise<ByteStream> => {
+export const parseApiBinaryResponse = async (res: Response): Promise<ByteStream> => {
   // Handle errors.
   if (res.status >= 400) {
     // If the Response does not contain JSON data, throw a generic `RequestError`.

@@ -1,27 +1,10 @@
 # `@hive/api`
 
-## Lifecycle
+Exports a collection of request handlers for operating a Hive instance over HTTP, comes with a fully type-inferred client.
 
-### Develop
+## Usage
 
-```bash
-bun run dev
-```
+## Examples
 
-### Build
-
-```bash
-bun run build
-```
-
-### Types
-
-```bash
-bun run typecheck
-```
-
-### Test
-
-```bash
-bun run test
-```
+- [API](/packages/@hive/api/examples/api)<br />
+  Expose a Hive instance via the REST API and interact with it using the fully type-inferred client.

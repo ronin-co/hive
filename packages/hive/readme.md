@@ -123,8 +123,6 @@ This concise example illustrates how to create a new `Hive` instance, create a n
 
 ### Storage
 
-Storage backends to use for retrieving and persisting state.
-
 - [`hive/memory-storage`](/packages/@hive/memory-storage)<br />
   <sup>[readme](/packages/@hive/memory-storage/readme.md) ⋅ [examples](/packages/@hive/memory-storage/readme.md#examples)</sup><br />
   Persist database state in memory, useful for development, testing or migration scripts.
@@ -143,15 +141,11 @@ Storage backends to use for retrieving and persisting state.
 
 ### Drivers
 
-Runtime-specific implementations of SQLite.
-
 - [`hive/bun-driver`](/packages/@hive/bun-driver)<br />
   <sup>[readme](/packages/@hive/bun-driver/readme.md) ⋅ [examples](/packages/@hive/bun-driver/readme.md#examples)</sup><br />
   Native support for the Bun runtime, wrapping `bun:sqlite`.
 
 ### Resource Management
-
-Utilities for managing Resources.
 
 - [`hive/snapshots`](/packages/@hive/snapshots)<br />
   <sup>[readme](/packages/@hive/snapshots/readme.md) ⋅ [examples](/packages/@hive/snapshots/readme.md#examples)</sup><br />
@@ -159,15 +153,13 @@ Utilities for managing Resources.
 
 ### Networking
 
-Run a Hive instance on a Server.
-
 - [`hive/server`](/packages/@hive/server)<br />
   <sup>[readme](/packages/@hive/server/readme.md) ⋅ [examples](/packages/@hive/server/readme.md#examples)</sup><br />
   Expose a Hive instance over the network.
 
 - [`hive/api`](/packages/@hive/api)<br />
   <sup>[readme](/packages/@hive/api/readme.md) ⋅ [examples](/packages/@hive/api/readme.md#examples)</sup><br />
-  Collection of endpoints for operating a Hive instance via HTTP, comes with a fully-typed client.
+  REST API for operating a Hive instance via HTTP, comes with a fully-typed client.
 
 - [`hive/api-key-auth`](/packages/@hive/api-key-auth)<br />
   <sup>[readme](/packages/@hive/api-key-auth/readme.md) ⋅ [examples](/packages/@hive/api-key-auth/readme.md#examples)</sup><br />
@@ -178,8 +170,6 @@ Run a Hive instance on a Server.
   Secure an exposed Hive instance with static shared secrets.
 
 ### Logging
-
-Collect and distribute logs.
 
 - [`hive/console-logger`](/packages/@hive/console-logger)<br />
   <sup>[readme](/packages/@hive/console-logger/readme.md) ⋅ [examples](/packages/@hive/console-logger/readme.md#examples)</sup><br />
@@ -195,11 +185,9 @@ Collect and distribute logs.
 
 ### Customization and Development
 
-Collection of interfaces, types, and utilities allowing to easily build on top of Hive.
-
 - [`hive/sdk`](/packages/@hive/sdk)<br />
   <sup>[readme](/packages/@hive/sdk/readme.md) ⋅ [examples](/packages/@hive/sdk/readme.md#examples)</sup><br />
-  All the shared interfaces, types and utilties used by Hive.
+  Collection of interfaces, types, and utilities allowing to easily build on top of Hive.
 
 - [`hive/streams`](/packages/@hive/streams)<br />
   <sup>[readme](/packages/@hive/streams/readme.md) ⋅ [examples](/packages/@hive/streams/readme.md#examples)</sup><br />

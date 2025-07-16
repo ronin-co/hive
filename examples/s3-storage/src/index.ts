@@ -1,4 +1,5 @@
 import { Hive } from 'hive';
+import { api } from 'hive/api';
 import { BunDriver } from 'hive/bun-driver';
 import { ConsoleLogger } from 'hive/console-logger';
 import { DiskStorage } from 'hive/disk-storage';
@@ -53,6 +54,8 @@ const hive = await new Hive({
 const server = new Server({
   storage: hive.storage,
   logger: hive.logger,
+  events: hive.events,
+  extend: (router) => router.route('/api', api),
 });
 
 server.start();

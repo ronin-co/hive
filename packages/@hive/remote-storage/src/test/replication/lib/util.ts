@@ -1,3 +1,4 @@
+import { api } from '@hive/api';
 import { BunDriver } from '@hive/bun-driver';
 import { MemoryStorage } from '@hive/memory-storage';
 import { EventEmitter, type EventMap, type Selector } from '@hive/sdk';
@@ -162,9 +163,8 @@ export const setup = async (): Promise<Context> => {
   const l1AServer = new Server({
     port: l1APort,
     storage: l1A.storage,
-    sockets: {
-      events: l1A.events,
-    },
+    events: l1A.events,
+    extend: (router) => router.route('/api', api),
   }).start();
 
   const l2AEvents = new MockEmitter();
@@ -174,9 +174,7 @@ export const setup = async (): Promise<Context> => {
     storage: ({ events }) =>
       new RemoteStorage({
         events,
-        remote: {
-          host: `http://localhost:${l1APort}`,
-        },
+        remote: `http://localhost:${l1APort}/api`,
         cache: ({ logger }) =>
           new MemoryStorage({
             logger,
@@ -188,9 +186,8 @@ export const setup = async (): Promise<Context> => {
   const l2AServer = new Server({
     port: l2APort,
     storage: l2A.storage,
-    sockets: {
-      events: l2A.events,
-    },
+    events: l2A.events,
+    extend: (router) => router.route('/api', api),
   }).start();
 
   const l2BEvents = new MockEmitter();
@@ -200,9 +197,7 @@ export const setup = async (): Promise<Context> => {
     storage: ({ events }) =>
       new RemoteStorage({
         events,
-        remote: {
-          host: `http://localhost:${l1APort}`,
-        },
+        remote: `http://localhost:${l1APort}/api`,
         cache: ({ logger }) =>
           new MemoryStorage({
             logger,
@@ -214,9 +209,8 @@ export const setup = async (): Promise<Context> => {
   const l2BServer = new Server({
     port: l2BPort,
     storage: l2B.storage,
-    sockets: {
-      events: l2B.events,
-    },
+    events: l2B.events,
+    extend: (router) => router.route('/api', api),
   }).start();
 
   const l3AAEvents = new MockEmitter();
@@ -226,9 +220,7 @@ export const setup = async (): Promise<Context> => {
     storage: ({ events }) =>
       new RemoteStorage({
         events,
-        remote: {
-          host: `http://localhost:${l2APort}`,
-        },
+        remote: `http://localhost:${l2APort}/api`,
         cache: ({ logger }) =>
           new MemoryStorage({
             logger,
@@ -240,9 +232,8 @@ export const setup = async (): Promise<Context> => {
   const l3AAServer = new Server({
     port: l3AAPort,
     storage: l3AA.storage,
-    sockets: {
-      events: l3AA.events,
-    },
+    events: l3AA.events,
+    extend: (router) => router.route('/api', api),
   }).start();
 
   const l3ABEvents = new MockEmitter();
@@ -252,9 +243,7 @@ export const setup = async (): Promise<Context> => {
     storage: ({ events }) =>
       new RemoteStorage({
         events,
-        remote: {
-          host: `http://localhost:${l2APort}`,
-        },
+        remote: `http://localhost:${l2APort}/api`,
         cache: ({ logger }) =>
           new MemoryStorage({
             logger,
@@ -266,9 +255,8 @@ export const setup = async (): Promise<Context> => {
   const l3ABServer = new Server({
     port: l3ABPort,
     storage: l3AB.storage,
-    sockets: {
-      events: l3AB.events,
-    },
+    events: l3AB.events,
+    extend: (router) => router.route('/api', api),
   }).start();
 
   const l3BAEvents = new MockEmitter();
@@ -278,9 +266,7 @@ export const setup = async (): Promise<Context> => {
     storage: ({ events }) =>
       new RemoteStorage({
         events,
-        remote: {
-          host: `http://localhost:${l2BPort}`,
-        },
+        remote: `http://localhost:${l2BPort}/api`,
         cache: ({ logger }) =>
           new MemoryStorage({
             logger,
@@ -292,9 +278,8 @@ export const setup = async (): Promise<Context> => {
   const l3BAServer = new Server({
     port: l3BAPort,
     storage: l3BA.storage,
-    sockets: {
-      events: l3BA.events,
-    },
+    events: l3BA.events,
+    extend: (router) => router.route('/api', api),
   }).start();
 
   const destroy: Destroy = async () => {

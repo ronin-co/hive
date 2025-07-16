@@ -1,4 +1,5 @@
 import { Hive } from 'hive';
+import { api } from 'hive/api';
 import { BunDriver } from 'hive/bun-driver';
 import { ConsoleLogger } from 'hive/console-logger';
 import { MemoryStorage } from 'hive/memory-storage';
@@ -19,10 +20,9 @@ const hive = new Hive({
 const server = new Server({
   logger,
   storage: hive.storage,
-  sockets: {
-    events: hive.events,
-  },
+  events: hive.events,
   port: 3000,
+  extend: (router) => router.route('/api', api),
 }).start();
 
 process.on('SIGINT', async () => {

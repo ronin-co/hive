@@ -1,4 +1,5 @@
 import { describe, test } from 'bun:test';
+import { api } from '@hive/api';
 import { BunDriver } from '@hive/bun-driver';
 import { MemoryStorage } from '@hive/memory-storage';
 import { Server } from '@hive/server';
@@ -22,18 +23,15 @@ describe('RemoteStorage', () => {
     const server = new Server({
       port,
       storage: remote.storage,
-      sockets: {
-        events: remote.events,
-      },
+      events: remote.events,
+      extend: (router) => router.route('/api', api),
     }).start();
 
     const local = await new Hive({
       storage: ({ events }) =>
         new RemoteStorage({
           events,
-          remote: {
-            host: `http://localhost:${port}`,
-          },
+          remote: `http://localhost:${port}/api`,
           cache: ({ logger }) =>
             new MemoryStorage({
               logger,
@@ -70,18 +68,15 @@ describe('RemoteStorage', () => {
     const server = new Server({
       port,
       storage: remote.storage,
-      sockets: {
-        events: remote.events,
-      },
+      events: remote.events,
+      extend: (router) => router.route('/api', api),
     }).start();
 
     const local = await new Hive({
       storage: ({ events }) =>
         new RemoteStorage({
           events,
-          remote: {
-            host: `http://localhost:${port}`,
-          },
+          remote: `http://localhost:${port}/api`,
           cache: ({ logger }) =>
             new MemoryStorage({
               logger,

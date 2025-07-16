@@ -1,6 +1,6 @@
+import { factory } from '@hive/server/factory';
+import { auth } from '@hive/server/middleware';
 import { endTime, startTime } from 'hono/timing';
-import { factory } from '@/lib/factory';
-import { auth } from '@/lib/middleware';
 import type { ApiResponse } from '@/lib/response';
 import { version } from '~/package.json';
 

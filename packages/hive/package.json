@@ -48,14 +48,6 @@
       "import": "./dist/api.js",
       "types": "./dist/api.d.ts"
     },
-    "./api/client": {
-      "import": "./dist/api/client.js",
-      "types": "./dist/api/client.d.ts"
-    },
-    "./api/factory": {
-      "import": "./dist/api/factory.js",
-      "types": "./dist/api/factory.d.ts"
-    },
     "./api/middleware": {
       "import": "./dist/api/middleware.js",
       "types": "./dist/api/middleware.d.ts"
@@ -163,6 +155,14 @@
     "./server": {
       "import": "./dist/server.js",
       "types": "./dist/server.d.ts"
+    },
+    "./server/factory": {
+      "import": "./dist/server/factory.js",
+      "types": "./dist/server/factory.d.ts"
+    },
+    "./server/middleware": {
+      "import": "./dist/server/middleware.js",
+      "types": "./dist/server/middleware.d.ts"
     },
     "./snapshots": {
       "import": "./dist/snapshots.js",

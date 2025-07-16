@@ -1,5 +1,5 @@
+import { factory } from '@hive/server/factory';
 import { endTime, startTime } from 'hono/timing';
-import { factory } from '@/lib/factory';
 import type { ApiResponse } from '@/lib/response';
 
 export const GetHealth = factory.createHandlers((c) => {

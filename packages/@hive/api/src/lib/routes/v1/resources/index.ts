@@ -5,10 +5,10 @@ import {
   Selector,
   SQLITE_FIXTURE,
 } from '@hive/sdk';
+import { factory } from '@hive/server/factory';
+import { auth } from '@hive/server/middleware';
 import { endTime, startTime } from 'hono/timing';
 import { z } from 'zod';
-import { factory } from '@/lib/factory';
-import { auth } from '@/lib/middleware';
 import type { ApiResponse } from '@/lib/response';
 
 export const ListResources = factory.createHandlers(

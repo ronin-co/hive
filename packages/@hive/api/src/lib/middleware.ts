@@ -1,7 +1,7 @@
 import { ErrorEvent, KNOWN_ERRORS, serializeError } from '@hive/sdk';
+import type { Bindings, Variables } from '@hive/server/factory';
 import type { Context } from 'hono';
 import type { HTTPResponseError } from 'hono/types';
-import type { Bindings, Variables } from '@/lib/factory';
 import type { ApiResponse } from '@/lib/response';
 
 export const ErrorHandler = (
@@ -55,3 +55,20 @@ export const ErrorHandler = (
     statusText: 'Internal Server Error',
   });
 };
+
+export const NotFoundHandler = (
+  c: Context<{ Bindings: Bindings; Variables: Variables }>,
+) =>
+  c.json(
+    {
+      data: null,
+      error: {
+        type: 'NotFoundError',
+        message: 'The requested endpoint was not found.',
+      },
+    },
+    {
+      status: 404,
+      statusText: 'Not Found',
+    },
+  );

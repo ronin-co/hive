@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test';
+import { api } from '@hive/api';
 import { BunDriver } from '@hive/bun-driver';
 import { MemoryStorage } from '@hive/memory-storage';
 import {
@@ -33,18 +34,15 @@ describe('RemoteStorage', () => {
     const server = new Server({
       port,
       storage: remote.storage,
-      sockets: {
-        events: remote.events,
-      },
+      events: remote.events,
+      extend: (router) => router.route('/api', api),
     }).start();
 
     const local = await new Hive({
       storage: ({ events }) =>
         new RemoteStorage({
           events,
-          remote: {
-            host: `http://localhost:${port}`,
-          },
+          remote: `http://localhost:${port}/api`,
           cache: ({ logger }) =>
             new MemoryStorage({
               logger,
@@ -105,18 +103,15 @@ describe('RemoteStorage', () => {
     const server = new Server({
       port,
       storage: remote.storage,
-      sockets: {
-        events: remote.events,
-      },
+      events: remote.events,
+      extend: (router) => router.route('/api', api),
     }).start();
 
     const local = await new Hive({
       storage: ({ events }) =>
         new RemoteStorage({
           events,
-          remote: {
-            host: `http://localhost:${port}`,
-          },
+          remote: `http://localhost:${port}/api`,
           cache: ({ logger }) =>
             new MemoryStorage({
               logger,
@@ -181,18 +176,15 @@ describe('RemoteStorage', () => {
     const server = new Server({
       port,
       storage: remote.storage,
-      sockets: {
-        events: remote.events,
-      },
+      events: remote.events,
+      extend: (router) => router.route('/api', api),
     }).start();
 
     const local = await new Hive({
       storage: ({ events }) =>
         new RemoteStorage({
           events,
-          remote: {
-            host: `http://localhost:${port}`,
-          },
+          remote: `http://localhost:${port}/api`,
           cache: ({ logger }) =>
             new MemoryStorage({
               logger,
@@ -250,18 +242,15 @@ describe('RemoteStorage', () => {
     const server = new Server({
       port,
       storage: remote.storage,
-      sockets: {
-        events: remote.events,
-      },
+      events: remote.events,
+      extend: (router) => router.route('/api', api),
     }).start();
 
     const local = await new Hive({
       storage: ({ events }) =>
         new RemoteStorage({
           events,
-          remote: {
-            host: `http://localhost:${port}`,
-          },
+          remote: `http://localhost:${port}/api`,
           cache: ({ logger }) =>
             new MemoryStorage({
               logger,
@@ -326,18 +315,15 @@ describe('RemoteStorage', () => {
     const server = new Server({
       port,
       storage: remote.storage,
-      sockets: {
-        events: remote.events,
-      },
+      events: remote.events,
+      extend: (router) => router.route('/api', api),
     }).start();
 
     const local = await new Hive({
       storage: ({ events }) =>
         new RemoteStorage({
           events,
-          remote: {
-            host: `http://localhost:${port}`,
-          },
+          remote: `http://localhost:${port}/api`,
           cache: ({ logger }) =>
             new MemoryStorage({
               logger,
@@ -385,18 +371,15 @@ describe('RemoteStorage', () => {
     const server = new Server({
       port,
       storage: remote.storage,
-      sockets: {
-        events: remote.events,
-      },
+      events: remote.events,
+      extend: (router) => router.route('/api', api),
     }).start();
 
     const local = await new Hive({
       storage: ({ events }) =>
         new RemoteStorage({
           events,
-          remote: {
-            host: `http://localhost:${port}`,
-          },
+          remote: `http://localhost:${port}/api`,
           cache: ({ logger }) =>
             new MemoryStorage({
               logger,
@@ -444,20 +427,17 @@ describe('RemoteStorage', () => {
     const server = new Server({
       port,
       storage: remote.storage,
-      sockets: {
-        events: remote.events,
-      },
+      events: remote.events,
       auth: new StaticAuth(['super-secret']),
+      extend: (router) => router.route('/api', api),
     }).start();
 
     const local = await new Hive({
       storage: ({ events }) =>
         new RemoteStorage({
           events,
-          remote: {
-            host: `http://localhost:${port}`,
-            token: 'invalid',
-          },
+          remote: `http://localhost:${port}/api`,
+          token: 'invalid',
           cache: ({ logger }) =>
             new MemoryStorage({
               logger,
@@ -507,20 +487,17 @@ describe('RemoteStorage', () => {
     const server = new Server({
       port,
       storage: remote.storage,
-      sockets: {
-        events: remote.events,
-      },
+      events: remote.events,
       auth: new StaticAuth(['super-secret']),
+      extend: (router) => router.route('/api', api),
     }).start();
 
     const local = await new Hive({
       storage: ({ events }) =>
         new RemoteStorage({
           events,
-          remote: {
-            host: `http://localhost:${port}`,
-            token: null,
-          },
+          remote: `http://localhost:${port}/api`,
+          token: null,
           cache: ({ logger }) =>
             new MemoryStorage({
               logger,

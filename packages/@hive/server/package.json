@@ -18,7 +18,6 @@
   ],
   "dependencies": {
     "@hive/sdk": "workspace:*",
-    "@hive/api": "workspace:*",
     "@hive/sockets": "workspace:*"
   },
   "devDependencies": {
@@ -32,6 +31,14 @@
     ".": {
       "import": "./dist/index.js",
       "types": "./dist/index.d.ts"
+    },
+    "./factory": {
+      "import": "./dist/factory.js",
+      "types": "./dist/factory.d.ts"
+    },
+    "./middleware": {
+      "import": "./dist/middleware.js",
+      "types": "./dist/middleware.d.ts"
     }
   }
 }

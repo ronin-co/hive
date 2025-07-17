@@ -21,12 +21,12 @@
     "publish": "bun run scripts/publish.ts"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.0.6",
+    "@biomejs/biome": "2.1.1",
     "@changesets/cli": "2.29.5",
     "@types/bun": "latest",
     "get-port": "7.1.0",
     "tsup": "8.5.0",
-    "turbo": "2.5.4"
+    "turbo": "2.5.5"
   },
   "peerDependencies": {
     "typescript": "5.8.3"

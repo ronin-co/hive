@@ -16,18 +16,15 @@ import { pipeline } from 'node:stream/promises';
 import type { ReadableStream as WebReadableStream } from 'node:stream/web';
 import {
   type Connection,
-  Database,
-  type DatabaseMetadata,
   type Driver,
   type EventEmitter,
   type EventMap,
   type InstanceFor,
   type Logger,
   type MetadataFor,
-  Namespace,
-  type NamespaceMetadata,
   Operation,
   type Query,
+  type QueryResult,
   ResourceExistsError,
   ResourceGetContentsEvent,
   ResourceGetMetadataEvent,
@@ -40,7 +37,6 @@ import {
   type Row,
   Selector,
   SQLITE_FIXTURE,
-  type StatementResult,
   Storage,
   StorageCreateEvent,
   StorageDeleteEvent,
@@ -52,7 +48,9 @@ import {
   StorageStopEvent,
   type Trace,
 } from '@hive/sdk';
+import { Database, type DatabaseMetadata } from '@hive/sdk/database';
 import { formatBytes, formatDuration } from '@hive/sdk/format';
+import { Namespace, type NamespaceMetadata } from '@hive/sdk/namespace';
 import { ByteStream, binaryToByteStream, trackProgress } from '@hive/streams';
 
 export type DiskStorageConfig = {
@@ -367,7 +365,7 @@ export class DiskStorage extends Storage {
 
     const res =
       selector instanceof Namespace
-        ? selector
+        ? (selector as Namespace)
         : selector.type === 'namespace'
           ? new Namespace({
               id: selector.id,
@@ -375,13 +373,16 @@ export class DiskStorage extends Storage {
               storage: this,
             })
           : selector instanceof Database
-            ? selector
+            ? (selector as Database)
             : new Database({
                 type: selector.type,
                 id: selector.id,
                 parent: selector.parent as Selector<'namespace' | 'database'>,
                 storage: this,
               });
+
+    // Assign the `Storage` instance to the Resource.
+    res.storage = this;
 
     this.logger?.info(
       `[${DiskStorage.name}] [${formatDuration(operation.duration)}] created ${selector.name}`,
@@ -574,7 +575,7 @@ export class DiskStorage extends Storage {
 
     const res =
       selector instanceof Namespace
-        ? selector
+        ? (selector as Namespace)
         : selector.type === 'namespace'
           ? new Namespace({
               id: selector.id,
@@ -582,13 +583,16 @@ export class DiskStorage extends Storage {
               storage: this,
             })
           : selector instanceof Database
-            ? selector
+            ? (selector as Database)
             : new Database({
                 type: selector.type,
                 id: selector.id,
                 parent: selector.parent as Selector<'namespace' | 'database'>,
                 storage: this,
               });
+
+    // Assign the `Storage` instance to the Resource.
+    res.storage = this;
 
     this.logger?.info(
       `[${DiskStorage.name}] [${formatDuration(operation.duration)}] retrieved ${selector.name}`,
@@ -957,14 +961,14 @@ export class DiskStorage extends Storage {
       );
   }
 
-  public async query<T extends Array<Row>>(
+  public async query<T extends ReadonlyArray<Row> = ReadonlyArray<Row>>(
     selector: Selector<'database' | 'snapshot' | 'branch'>,
     query: Query,
     opts?: {
       trace?: Trace | null | undefined;
       emit?: boolean | null | undefined;
     },
-  ): Promise<StatementResult<T>> {
+  ): Promise<QueryResult<T>> {
     const trace = opts?.trace ?? crypto.randomUUID();
     const emit = opts?.emit ?? true;
 
@@ -989,9 +993,9 @@ export class DiskStorage extends Storage {
       this.connections.set(selector.key, connection);
     }
 
-    const res = (await connection.query(query, {
+    const res = await connection.query<T>(query, {
       trace,
-    })) as StatementResult<T>;
+    });
 
     this.logger?.info(
       `[${DiskStorage.name}] [${formatDuration(operation.duration)}] queried ${selector.name}`,

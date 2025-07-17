@@ -1,5 +1,4 @@
 import {
-  type Database,
   ErrorEvent,
   type EventEmitter,
   type EventMap,
@@ -13,6 +12,7 @@ import {
   StorageDeleteEvent,
   type Trace,
 } from '@hive/sdk';
+import type { Database } from '@hive/sdk/database';
 import { formatDuration } from '@hive/sdk/format';
 import { type Cron, parseCronExpression } from 'cron-schedule';
 import { TimerBasedCronScheduler as Scheduler } from 'cron-schedule/schedulers/timer-based.js';

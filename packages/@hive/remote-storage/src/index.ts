@@ -1,8 +1,6 @@
 import { client } from '@hive/api';
-import { convertBinaryResponse, convertResponse } from '@hive/api/response';
+import { parseApiBinaryResponse, parseApiResponse } from '@hive/api/response';
 import {
-  Database,
-  type DatabaseMetadata,
   ErrorEvent,
   type EventEmitter,
   type EventMap,
@@ -10,11 +8,10 @@ import {
   isWrite,
   type Logger,
   type MetadataFor,
-  Namespace,
-  type NamespaceMetadata,
   NetworkError,
   Operation,
   type Query,
+  type QueryResult,
   ResourceGetContentsEvent,
   ResourceGetMetadataEvent,
   ResourceGetSizeEvent,
@@ -30,7 +27,6 @@ import {
   type SerializedResourceSetMetadataEvent,
   type SerializedStorageDeleteEvent,
   SQLITE_FIXTURE,
-  type StatementResult,
   Storage,
   StorageCreateEvent,
   StorageDeleteEvent,
@@ -43,7 +39,9 @@ import {
   serializeError,
   type Trace,
 } from '@hive/sdk';
+import { Database, type DatabaseMetadata } from '@hive/sdk/database';
 import { formatDuration } from '@hive/sdk/format';
+import { Namespace, type NamespaceMetadata } from '@hive/sdk/namespace';
 import { WebSocketClient } from '@hive/sockets';
 import { ByteStream, byteStreamToBinary, splitStream } from '@hive/streams';
 
@@ -681,7 +679,7 @@ export class RemoteStorage extends Storage {
             },
           },
         )
-        .then((res) => convertResponse(res));
+        .then((res) => parseApiResponse(res));
 
       // If configured, add the Resource to the local cache.
       if (this.cache)
@@ -730,7 +728,7 @@ export class RemoteStorage extends Storage {
                 },
               },
             )
-            .then((res) => convertResponse(res));
+            .then((res) => parseApiResponse(res));
 
           break;
         }
@@ -752,7 +750,7 @@ export class RemoteStorage extends Storage {
                 },
               },
             )
-            .then((res) => convertResponse(res));
+            .then((res) => parseApiResponse(res));
 
           break;
         }
@@ -774,7 +772,7 @@ export class RemoteStorage extends Storage {
                 },
               },
             )
-            .then((res) => convertResponse(res));
+            .then((res) => parseApiResponse(res));
 
           break;
         }
@@ -791,7 +789,7 @@ export class RemoteStorage extends Storage {
 
     const res =
       selector instanceof Namespace
-        ? selector
+        ? (selector as Namespace)
         : selector.type === 'namespace'
           ? new Namespace({
               id: selector.id,
@@ -799,13 +797,16 @@ export class RemoteStorage extends Storage {
               storage: this,
             })
           : selector instanceof Database
-            ? selector
+            ? (selector as Database)
             : new Database({
                 type: selector.type,
                 id: selector.id,
                 parent: selector.parent as Selector<'namespace' | 'database'>,
                 storage: this,
               });
+
+    // Assign the `Storage` instance to the Resource.
+    res.storage = this;
 
     this.logger?.info(
       `[${RemoteStorage.name}] [${formatDuration(operation.duration)}] created ${selector.name}`,
@@ -863,7 +864,7 @@ export class RemoteStorage extends Storage {
         )
       : this.api.v1.resources.$get({}, { headers })
     )
-      .then((res) => convertResponse<{ resources: Array<Selector['key']> }>(res))
+      .then((res) => parseApiResponse<{ resources: Array<Selector['key']> }>(res))
       .then(({ resources }) => resources.map((resource) => new Selector(resource)));
 
     this.logger?.info(
@@ -922,7 +923,7 @@ export class RemoteStorage extends Storage {
           headers,
         },
       )
-      .then((res) => convertResponse(res))
+      .then((res) => parseApiResponse(res))
       .then(() => true)
       .catch((err) => {
         if (err instanceof ResourceNotFoundError) return false;
@@ -1045,7 +1046,7 @@ export class RemoteStorage extends Storage {
 
     const res =
       selector instanceof Namespace
-        ? selector
+        ? (selector as Namespace)
         : selector.type === 'namespace'
           ? new Namespace({
               id: selector.id,
@@ -1053,13 +1054,16 @@ export class RemoteStorage extends Storage {
               storage: this,
             })
           : selector instanceof Database
-            ? selector
+            ? (selector as Database)
             : new Database({
                 type: selector.type,
                 id: selector.id,
                 parent: selector.parent as Selector<'namespace' | 'database'>,
                 storage: this,
               });
+
+    // Assign the `Storage` instance to the Resource.
+    res.storage = this;
 
     this.logger?.info(
       `[${RemoteStorage.name}] [${formatDuration(operation.duration)}] retrieved ${selector.name}`,
@@ -1119,7 +1123,7 @@ export class RemoteStorage extends Storage {
           },
         )
         .then((res) =>
-          convertResponse<{
+          parseApiResponse<{
             metadata: ReturnedMetadataFor<S>;
           }>(res),
         )
@@ -1187,7 +1191,7 @@ export class RemoteStorage extends Storage {
           },
         },
       )
-      .then((res) => convertResponse(res));
+      .then((res) => parseApiResponse(res));
 
     // If replicated, the metadata will be updated once the `StorageSetMetadataEvent`
     // is received from the remote instance.
@@ -1265,7 +1269,7 @@ export class RemoteStorage extends Storage {
             headers,
           },
         )
-        .then((res) => convertResponse<{ size: number }>(res))
+        .then((res) => parseApiResponse<{ size: number }>(res))
         .then(({ size }) => size);
     }
 
@@ -1330,7 +1334,7 @@ export class RemoteStorage extends Storage {
             headers,
           },
         )
-        .then((res) => convertBinaryResponse(res));
+        .then((res) => parseApiBinaryResponse(res));
     }
 
     this.logger?.info(
@@ -1403,7 +1407,7 @@ export class RemoteStorage extends Storage {
                 },
               },
             )
-            .then((res) => convertResponse(res));
+            .then((res) => parseApiResponse(res));
 
           // Purge the Resource from the cache.
           await this.cache.delete(selector, { trace, emit: false }).catch((err) => {
@@ -1441,7 +1445,7 @@ export class RemoteStorage extends Storage {
                 },
               },
             )
-            .then((res) => convertResponse(res));
+            .then((res) => parseApiResponse(res));
 
           if (emit)
             this.events?.emit(
@@ -1474,7 +1478,7 @@ export class RemoteStorage extends Storage {
                 },
               },
             )
-            .then((res) => convertResponse(res));
+            .then((res) => parseApiResponse(res));
 
           // Purge the Resource from the cache.
           await this.cache.delete(selector, { trace, emit: false }).catch((err) => {
@@ -1509,7 +1513,7 @@ export class RemoteStorage extends Storage {
                 },
               },
             )
-            .then((res) => convertResponse(res));
+            .then((res) => parseApiResponse(res));
 
           if (emit)
             this.events?.emit(
@@ -1542,7 +1546,7 @@ export class RemoteStorage extends Storage {
                 },
               },
             )
-            .then((res) => convertResponse(res));
+            .then((res) => parseApiResponse(res));
 
           // Delete the Resource from the cache.
           await this.cache.delete(selector, { trace, emit: false }).catch((err) => {
@@ -1573,7 +1577,7 @@ export class RemoteStorage extends Storage {
                 },
               },
             )
-            .then((res) => convertResponse(res));
+            .then((res) => parseApiResponse(res));
 
           if (emit)
             this.events?.emit(
@@ -1605,14 +1609,14 @@ export class RemoteStorage extends Storage {
     );
   }
 
-  public async query<T extends Array<Row>>(
+  public async query<T extends ReadonlyArray<Row>>(
     selector: Selector<'database' | 'snapshot' | 'branch'>,
     query: Query,
     opts?: {
       trace?: Trace | null | undefined;
       emit?: boolean | null | undefined;
     },
-  ): Promise<StatementResult<T>> {
+  ): Promise<QueryResult<T>> {
     const trace = opts?.trace ?? crypto.randomUUID();
     const emit = opts?.emit ?? true;
 
@@ -1621,7 +1625,7 @@ export class RemoteStorage extends Storage {
       trace,
     });
 
-    let res: StatementResult<T> | null = null;
+    let res: QueryResult<T> | null = null;
 
     const headers = {
       'X-Trace-Id': trace,
@@ -1671,7 +1675,7 @@ export class RemoteStorage extends Storage {
                   },
                 },
               )
-              .then((res) => convertResponse<{ results: StatementResult<T> }>(res))
+              .then((res) => parseApiResponse<{ results: QueryResult<T> }>(res))
               .then(({ results }) => results),
 
             // Wait until the Transaction has been confirmed and applied to the
@@ -1763,7 +1767,7 @@ export class RemoteStorage extends Storage {
               },
             },
           )
-          .then((res) => convertResponse<{ results: StatementResult<T> }>(res))
+          .then((res) => parseApiResponse<{ results: QueryResult<T> }>(res))
           .then(({ results }) => results);
 
         // If the Resource is not cached, invoke but not await `get` to trigger
@@ -1797,7 +1801,8 @@ export class RemoteStorage extends Storage {
             },
           },
         )
-        .then((res) => convertResponse<StatementResult<T>>(res));
+        .then((res) => parseApiResponse<{ results: QueryResult<T> }>(res))
+        .then(({ results }) => results);
 
       if (emit)
         this.events?.emit(
@@ -1815,7 +1820,7 @@ export class RemoteStorage extends Storage {
     // remote instance, which will cause the query to be applied to the
     // locally replicated Resource.
 
-    return res as StatementResult<T>;
+    return res as QueryResult<T>;
   }
 
   public async free(
@@ -1908,7 +1913,7 @@ export class RemoteStorage extends Storage {
           headers,
         },
       )
-      .then((res) => convertResponse(res));
+      .then((res) => parseApiResponse(res));
 
     this.logger?.info(
       `[${RemoteStorage.name}] [${formatDuration(operation.duration)}] deleted ${selector.name}`,

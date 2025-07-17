@@ -2,7 +2,7 @@ import type { ByteStream } from '@hive/streams';
 import type { DatabaseMetadata } from '@/lib/database';
 import type { NamespaceMetadata } from '@/lib/namespace';
 import type { Trace } from '@/lib/operation';
-import type { Query, Row, StatementResult } from '@/lib/query';
+import type { Query, QueryResult, Row } from '@/lib/query';
 import type {
   InstanceFor,
   MetadataFor,
@@ -562,7 +562,7 @@ export abstract class Storage {
    *
    * @emits `ResourceQueryEvent` when the Resource has been queried.
    */
-  public abstract query<T extends Array<Row>>(
+  public abstract query<T extends ReadonlyArray<Row> = ReadonlyArray<Row>>(
     selector: Selector<'database' | 'snapshot' | 'branch'>,
     query: Query,
     opts?: {
@@ -581,5 +581,5 @@ export abstract class Storage {
        */
       emit?: boolean | null | undefined;
     },
-  ): Promise<StatementResult<T>>;
+  ): Promise<QueryResult<T>>;
 }

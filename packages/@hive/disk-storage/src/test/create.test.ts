@@ -3,13 +3,13 @@ import { rm } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { BunDriver } from '@hive/bun-driver';
 import {
-  Database,
-  Namespace,
   ResourceExistsError,
   ResourceNotFoundError,
   Selector,
   SQLITE_FIXTURE,
 } from '@hive/sdk';
+import { Database } from '@hive/sdk/database';
+import { Namespace } from '@hive/sdk/namespace';
 import { binaryToByteStream, byteStreamToBinary } from '@hive/streams';
 import { DiskStorage } from '@/index';
 
@@ -170,7 +170,6 @@ describe('DiskStorage', () => {
       await storage.query(sourceSelector, {
         statements: ['CREATE TABLE samples (sample TEXT);'],
         transaction: 'DEFERRED',
-        raw: false,
       });
 
       // Test --------------------------------------------------------------------
@@ -229,7 +228,6 @@ describe('DiskStorage', () => {
       await storage.query(sourceSelector, {
         statements: ['CREATE TABLE samples (sample TEXT);'],
         transaction: 'DEFERRED',
-        raw: false,
       });
 
       // Test --------------------------------------------------------------------
@@ -403,7 +401,6 @@ describe('DiskStorage', () => {
       await storage.query(sourceSelector, {
         statements: ['CREATE TABLE samples (sample TEXT);'],
         transaction: 'DEFERRED',
-        raw: false,
       });
 
       const selector = new Selector({
@@ -533,7 +530,6 @@ describe('DiskStorage', () => {
       await storage.query(sourceSelector, {
         statements: ['CREATE TABLE samples (sample TEXT);'],
         transaction: 'DEFERRED',
-        raw: false,
       });
 
       const parent = new Selector({

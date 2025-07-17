@@ -39,7 +39,6 @@ describe('RemoteStorage', () => {
         await instances.l1A.storage.query(selector, {
           statements: ['CREATE TABLE IF NOT EXISTS samples (sample TEXT);'],
           transaction: 'DEFERRED',
-          raw: false,
         });
 
         // Propagate the Resource to the L2-A and L3-AA instances.
@@ -94,7 +93,6 @@ describe('RemoteStorage', () => {
         await instances.l1A.storage.query(selector, {
           statements: ['CREATE TABLE IF NOT EXISTS samples (sample TEXT);'],
           transaction: 'DEFERRED',
-          raw: false,
         });
 
         // Propagate the Resource to the L2-A and L3-AA instances.
@@ -148,7 +146,6 @@ describe('RemoteStorage', () => {
         await instances.l1A.storage.query(selector, {
           statements: ['CREATE TABLE IF NOT EXISTS samples (sample TEXT);'],
           transaction: 'DEFERRED',
-          raw: false,
         });
 
         // Propagate the Resource to the L2-A and L3-AA instances.
@@ -203,7 +200,6 @@ describe('RemoteStorage', () => {
         await instances.l1A.storage.query(selector, {
           statements: ['CREATE TABLE IF NOT EXISTS samples (sample TEXT);'],
           transaction: 'DEFERRED',
-          raw: false,
         });
 
         // Propagate the Resource to the L2-A and L3-AA instances.
@@ -258,7 +254,6 @@ describe('RemoteStorage', () => {
         await instances.l1A.storage.query(selector, {
           statements: ['CREATE TABLE IF NOT EXISTS samples (sample TEXT);'],
           transaction: 'DEFERRED',
-          raw: false,
         });
 
         // Propagate the Resource to the L2-A and L3-AA instances.
@@ -313,7 +308,6 @@ describe('RemoteStorage', () => {
         await instances.l1A.storage.query(selector, {
           statements: ['CREATE TABLE IF NOT EXISTS samples (sample TEXT);'],
           transaction: 'DEFERRED',
-          raw: false,
         });
 
         // Propagate the Resource to the L2-A and L3-AA instances.

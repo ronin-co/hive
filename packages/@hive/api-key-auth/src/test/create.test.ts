@@ -23,14 +23,12 @@ describe('ApiKeyAuth', () => {
     // Assert that the API Key has been correctly inserted into the Database.
     expect(
       await keys
-        .database!.query<[Key]>({
-          statements: [
-            {
-              sql: 'SELECT * FROM keys WHERE key = ?',
-              params: [key],
-            },
-          ],
-        })
+        .database!.query<[Key]>([
+          {
+            sql: 'SELECT * FROM keys WHERE key = ?',
+            params: [key],
+          },
+        ])
         .then(([{ rows }]) => rows),
     ).toEqual([
       {
@@ -63,14 +61,12 @@ describe('ApiKeyAuth', () => {
     // Assert that the API Key has been correctly inserted into the Database.
     expect(
       await keys
-        .database!.query<[Key]>({
-          statements: [
-            {
-              sql: 'SELECT * FROM keys WHERE key = ?',
-              params: [key],
-            },
-          ],
-        })
+        .database!.query<[Key]>([
+          {
+            sql: 'SELECT * FROM keys WHERE key = ?',
+            params: [key],
+          },
+        ])
         .then(([{ rows }]) => rows),
     ).toEqual([
       {
@@ -103,14 +99,12 @@ describe('ApiKeyAuth', () => {
     // Assert that the API Key has been correctly inserted into the Database.
     expect(
       await keys
-        .database!.query<[Key]>({
-          statements: [
-            {
-              sql: 'SELECT * FROM keys WHERE key = ?',
-              params: [key],
-            },
-          ],
-        })
+        .database!.query<[Key]>([
+          {
+            sql: 'SELECT * FROM keys WHERE key = ?',
+            params: [key],
+          },
+        ])
         .then(([{ rows }]) => rows),
     ).toEqual([
       {
@@ -144,14 +138,12 @@ describe('ApiKeyAuth', () => {
     // Assert that the API Key has been correctly inserted into the Database.
     expect(
       await keys
-        .database!.query<[Key]>({
-          statements: [
-            {
-              sql: 'SELECT * FROM keys WHERE key = ?',
-              params: [key],
-            },
-          ],
-        })
+        .database!.query<[Key]>([
+          {
+            sql: 'SELECT * FROM keys WHERE key = ?',
+            params: [key],
+          },
+        ])
         .then(([{ rows }]) => rows),
     ).toEqual([
       {

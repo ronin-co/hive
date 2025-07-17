@@ -1,15 +1,16 @@
-import { Database } from 'bun:sqlite';
+import { Database, type SQLQueryBindings } from 'bun:sqlite';
 import { createReadStream } from 'node:fs';
 import { stat } from 'node:fs/promises';
 import { Readable } from 'node:stream';
 import {
   Connection,
-  FeatureNotImplementedError,
   type Query,
+  type QueryResult,
   type Row,
   StatementExecutionError,
   StatementPreparationError,
   type StatementResult,
+  type Trace,
 } from '@hive/sdk';
 import { ByteStream, binaryToByteStream } from '@hive/streams';
 
@@ -66,22 +67,14 @@ export class BunDatabaseConnection extends Connection {
     return binaryToByteStream(this.db.serialize());
   };
 
-  public readonly query = <T extends Array<Row>>(
+  public readonly query = <T extends ReadonlyArray<Row> = ReadonlyArray<Row>>(
     query: Query,
-  ): Promise<StatementResult<T>> => {
-    const { raw, statements, transaction } = query;
+  ): Promise<QueryResult<T>> => {
+    const { statements, transaction } = query;
 
-    const results: StatementResult<T> = [] as StatementResult<T>;
+    const results: Array<StatementResult<T[number]>> = [];
 
     return new Promise((resolve, reject) => {
-      // If `raw` is set to `true`, throw a `FeatureNotImplementedError`.
-      // As of December 2024, this functionality is not yet implemented
-      // in `bun:sqlite`.
-      if (raw)
-        throw new FeatureNotImplementedError(
-          'The `raw` flag is not yet implemented for the Bun driver. This is because of a limitation in `bun:sqlite`.',
-        );
-
       try {
         // If the `transaction` flag is truthy, begin a new transaction.
         if (transaction) this.db.exec(`BEGIN ${transaction} TRANSACTION;`);
@@ -93,7 +86,10 @@ export class BunDatabaseConnection extends Connection {
             prepared =
               typeof statement === 'string'
                 ? this.db.prepare(statement)
-                : this.db.prepare(statement.sql, statement.params);
+                : this.db.prepare(
+                    statement.sql,
+                    (statement.params as SQLQueryBindings) ?? [],
+                  );
           } catch (err) {
             const error = err instanceof Error ? err : new Error(String(err));
             throw new StatementPreparationError(error.message, statement);
@@ -102,7 +98,7 @@ export class BunDatabaseConnection extends Connection {
           try {
             results.push({
               statement,
-              rows: prepared.all() as Array<Row>,
+              rows: prepared.all() as Array<T>,
             });
           } catch (err) {
             const error = err instanceof Error ? err : new Error(String(err));
@@ -113,7 +109,7 @@ export class BunDatabaseConnection extends Connection {
         // If the `transaction` flag is truthy, commit the transaction.
         if (transaction) this.db.exec('COMMIT;');
 
-        resolve(results);
+        resolve(results as QueryResult<T>);
       } catch (err) {
         // If the `transaction` flag is truthy, roll back the transaction.
         if (transaction) this.db.exec('ROLLBACK;');
@@ -129,7 +125,9 @@ export class BunDatabaseConnection extends Connection {
    * @returns Promise resolving when the `BunDatabaseConnection` instance has
    * been closed.
    */
-  public readonly close = (): Promise<BunDatabaseConnection> => {
+  public readonly close = (_opts?: {
+    trace?: Trace | null | undefined;
+  }): Promise<Connection> => {
     this.db.close();
 
     return Promise.resolve(this);

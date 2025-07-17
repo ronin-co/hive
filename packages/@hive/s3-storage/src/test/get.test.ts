@@ -1,13 +1,9 @@
 import { describe, expect, test } from 'bun:test';
 import { BunDriver } from '@hive/bun-driver';
 import { MemoryStorage } from '@hive/memory-storage';
-import {
-  Database,
-  Namespace,
-  ResourceNotFoundError,
-  Selector,
-  SQLITE_FIXTURE,
-} from '@hive/sdk';
+import { ResourceNotFoundError, Selector, SQLITE_FIXTURE } from '@hive/sdk';
+import { Database } from '@hive/sdk/database';
+import { Namespace } from '@hive/sdk/namespace';
 import { sleep } from 'bun';
 import mock from 'fetch-mock';
 import { S3Storage } from '@/index';

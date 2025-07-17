@@ -1,19 +1,6 @@
 import { z } from 'zod';
 
 /**
- * List of keywords that indicate a Statement modifies the contents of the
- * Database it is executed on.
- */
-const MODIFYING_KEYWORDS = [
-  'INSERT ',
-  'UPDATE ',
-  'DELETE ',
-  'ALTER ',
-  'CREATE ',
-  'DROP ',
-];
-
-/**
  * Over-simplified function to check if an Array of Statements modifies the
  * contents of the Database they are executed on.
  *
@@ -32,7 +19,13 @@ export const isWrite = (statements: Array<Statement>): boolean =>
 /**
  * Value of a parameter that is applied to a statement when it is prepared.
  */
-export type StatementParamValue = z.output<typeof StatementParamValueSchema>;
+export type StatementParamValue =
+  | string
+  | bigint
+  | number
+  | boolean
+  | null
+  | Record<string, string | bigint | number | boolean | null>;
 
 export const StatementParamValueSchema = z.any();
 
@@ -50,7 +43,7 @@ export const StatementParamValueSchema = z.any();
  * ]);
  * ```
  */
-export type StatementParamList = z.output<typeof StatementParamListSchema>;
+export type StatementParamList = Array<StatementParamValue>;
 
 export const StatementParamListSchema = z.array(StatementParamValueSchema);
 
@@ -68,7 +61,7 @@ export const StatementParamListSchema = z.array(StatementParamValueSchema);
  * ]);
  * ```
  */
-export type StatementParamNamed = z.output<typeof StatementParamNamedSchema>;
+export type StatementParamNamed = Record<string, StatementParamValue>;
 
 export const StatementParamNamedSchema = z.record(StatementParamValueSchema);
 
@@ -98,7 +91,9 @@ export const StatementParamNamedSchema = z.record(StatementParamValueSchema);
  * ]);
  * ```
  */
-export type Statement = z.output<typeof StatementSchema>;
+export type Statement =
+  | string
+  | { sql: string; params?: StatementParamList | StatementParamNamed | null | undefined };
 
 export const StatementSchema = z.union([
   z.string(),
@@ -109,9 +104,11 @@ export const StatementSchema = z.union([
 ]);
 
 /**
- * Contents of a row returned by the database.
+ * Contents of a row returned by the Database.
  */
-export type Row = z.output<typeof RowSchema>;
+
+// biome-ignore lint/suspicious/noExplicitAny: TODO (@juriadams): Narrow.
+export type Row = Record<any, any>;
 
 export const RowSchema = z.record(StatementParamValueSchema);
 
@@ -120,14 +117,70 @@ export const RowSchema = z.record(StatementParamValueSchema);
  *
  * Contains both the Statement that was executed and the rows returned for it.
  */
-export type StatementResult<T extends Row> = {
-  [K in keyof T]: {
-    statement: Statement;
-    rows: Array<T[K]>;
-  };
+export type StatementResult<T extends Row = Row> = {
+  statement: Statement;
+  rows: Array<T>;
 };
 
 export const StatementResultSchema = z.object({
   statement: StatementSchema,
   rows: z.array(RowSchema),
 });
+
+/**
+ * Query to execute on a Database.
+ */
+export type Query = {
+  /**
+   * Array of Statements to execute on the Database.
+   */
+  statements: Array<Statement>;
+
+  /**
+   * Transaction mode to use for the Query.
+   *
+   * If `false`, queries will be executed serially and not rolled back
+   * on failure.
+   *
+   * @default `'DEFERRED'`
+   */
+  transaction: 'DEFERRED' | 'IMMEDIATE' | 'EXCLUSIVE' | false;
+};
+
+export const QuerySchema = z.object({
+  statements: z.array(StatementSchema).default([]),
+  transaction: z
+    .union([
+      z.literal('DEFERRED'),
+      z.literal('IMMEDIATE'),
+      z.literal('EXCLUSIVE'),
+      z.literal(false),
+    ])
+    .default('DEFERRED'),
+});
+
+/**
+ * Maps a tuple of Row types to a tuple of StatementResult types.
+ *
+ * @example
+ * ```ts
+ * type Result = QueryResult<[Account, Product]>
+ * // Result is [StatementResult<Account>, StatementResult<Product>]
+ * ```
+ */
+export type QueryResult<T extends ReadonlyArray<Row>> = {
+  [K in keyof T]: StatementResult<T[K]>;
+};
+
+/**
+ * List of keywords that indicate a Statement modifies the contents of the
+ * Database it is executed on.
+ */
+const MODIFYING_KEYWORDS = [
+  'INSERT ',
+  'UPDATE ',
+  'DELETE ',
+  'ALTER ',
+  'CREATE ',
+  'DROP ',
+];

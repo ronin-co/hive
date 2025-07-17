@@ -48,7 +48,6 @@ describe('RemoteStorage', () => {
           await instances.l1A.storage.query<[{ 1: number }]>(selector, {
             statements: ['SELECT 1'],
             transaction: 'DEFERRED',
-            raw: false,
           });
 
           // Assert that a `ResourceQueryEvent` was emitted on
@@ -97,7 +96,6 @@ describe('RemoteStorage', () => {
           await instances.l2A.storage.query<[{ 1: number }]>(selector, {
             statements: ['SELECT 1'],
             transaction: 'DEFERRED',
-            raw: false,
           });
 
           await sleep(ARTIFICIAL_DELAY);
@@ -148,7 +146,6 @@ describe('RemoteStorage', () => {
           await instances.l2B.storage.query<[{ 1: number }]>(selector, {
             statements: ['SELECT 1'],
             transaction: 'DEFERRED',
-            raw: false,
           });
 
           // Assert that a `ResourceQueryEvent` was emitted on
@@ -197,7 +194,6 @@ describe('RemoteStorage', () => {
           await instances.l3AA.storage.query<[{ 1: number }]>(selector, {
             statements: ['SELECT 1'],
             transaction: 'DEFERRED',
-            raw: false,
           });
 
           // Assert that a `ResourceQueryEvent` was emitted on
@@ -246,7 +242,6 @@ describe('RemoteStorage', () => {
           await instances.l3AB.storage.query<[{ 1: number }]>(selector, {
             statements: ['SELECT 1'],
             transaction: 'DEFERRED',
-            raw: false,
           });
 
           // Assert that a `ResourceQueryEvent` was emitted on
@@ -295,7 +290,6 @@ describe('RemoteStorage', () => {
           await instances.l3BA.storage.query<[{ 1: number }]>(selector, {
             statements: ['SELECT 1'],
             transaction: 'DEFERRED',
-            raw: false,
           });
 
           // Assert that a `ResourceQueryEvent` was emitted on
@@ -346,7 +340,6 @@ describe('RemoteStorage', () => {
           await instances.l1A.storage.query(selector, {
             statements: ['CREATE TABLE IF NOT EXISTS samples (sample TEXT);'],
             transaction: 'DEFERRED',
-            raw: false,
           });
 
           // Wait for propagation to finish.
@@ -398,7 +391,6 @@ describe('RemoteStorage', () => {
           await instances.l2A.storage.query(selector, {
             statements: ['CREATE TABLE IF NOT EXISTS samples (sample TEXT);'],
             transaction: 'DEFERRED',
-            raw: false,
           });
 
           // Wait for propagation to finish.
@@ -450,7 +442,6 @@ describe('RemoteStorage', () => {
           await instances.l2B.storage.query(selector, {
             statements: ['CREATE TABLE IF NOT EXISTS samples (sample TEXT);'],
             transaction: 'DEFERRED',
-            raw: false,
           });
 
           await sleep(ARTIFICIAL_DELAY);
@@ -501,7 +492,6 @@ describe('RemoteStorage', () => {
           await instances.l3AA.storage.query(selector, {
             statements: ['CREATE TABLE IF NOT EXISTS samples (sample TEXT);'],
             transaction: 'DEFERRED',
-            raw: false,
           });
 
           await sleep(ARTIFICIAL_DELAY);
@@ -552,7 +542,6 @@ describe('RemoteStorage', () => {
           await instances.l3AB.storage.query(selector, {
             statements: ['CREATE TABLE IF NOT EXISTS samples (sample TEXT);'],
             transaction: 'DEFERRED',
-            raw: false,
           });
 
           await sleep(ARTIFICIAL_DELAY);
@@ -603,7 +592,6 @@ describe('RemoteStorage', () => {
           await instances.l3BA.storage.query(selector, {
             statements: ['CREATE TABLE IF NOT EXISTS samples (sample TEXT);'],
             transaction: 'DEFERRED',
-            raw: false,
           });
 
           await sleep(ARTIFICIAL_DELAY);

@@ -29,7 +29,7 @@ describe('RemoteStorage', () => {
         }),
     }).start();
 
-    const server = new Server({
+    const server = await new Server({
       port,
       storage: remote.storage,
       events: remote.events,
@@ -61,7 +61,6 @@ describe('RemoteStorage', () => {
     await remote.storage.query(selector, {
       statements: ['CREATE TABLE samples (sample TEXT);'],
       transaction: 'DEFERRED',
-      raw: false,
     });
 
     try {
@@ -91,7 +90,7 @@ describe('RemoteStorage', () => {
         }),
     }).start();
 
-    const server = new Server({
+    const server = await new Server({
       port,
       storage: remote.storage,
       events: remote.events,
@@ -123,7 +122,6 @@ describe('RemoteStorage', () => {
     await local.storage.query(selector, {
       statements: ['CREATE TABLE samples (sample TEXT);'],
       transaction: 'DEFERRED',
-      raw: false,
     });
 
     try {
@@ -155,7 +153,7 @@ describe('RemoteStorage', () => {
         }),
     }).start();
 
-    const server = new Server({
+    const server = await new Server({
       port,
       storage: remote.storage,
       events: remote.events,
@@ -205,7 +203,7 @@ describe('RemoteStorage', () => {
         }),
     }).start();
 
-    const server = new Server({
+    const server = await new Server({
       port,
       storage: remote.storage,
       events: remote.events,
@@ -239,7 +237,6 @@ describe('RemoteStorage', () => {
     await remote.storage.query(selector, {
       statements: ['CREATE TABLE samples (sample TEXT);'],
       transaction: 'DEFERRED',
-      raw: false,
     });
 
     try {
@@ -269,7 +266,7 @@ describe('RemoteStorage', () => {
         }),
     }).start();
 
-    const server = new Server({
+    const server = await new Server({
       port,
       storage: remote.storage,
       events: remote.events,
@@ -303,7 +300,6 @@ describe('RemoteStorage', () => {
     await remote.storage.query(selector, {
       statements: ['CREATE TABLE samples (sample TEXT);'],
       transaction: 'DEFERRED',
-      raw: false,
     });
 
     try {

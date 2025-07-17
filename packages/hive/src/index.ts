@@ -1,5 +1,4 @@
 import {
-  type Database,
   type ErrorEvent,
   EventEmitter,
   type EventMap,
@@ -14,7 +13,11 @@ import {
   serializeError,
   type Trace,
 } from '@hive/sdk';
+import type { Database } from '@hive/sdk/database';
 import { formatDuration } from '@hive/sdk/format';
+
+export * from '@hive/sdk/database';
+export * from '@hive/sdk/namespace';
 
 export type HiveDependencies = {
   /**

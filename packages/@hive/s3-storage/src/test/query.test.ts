@@ -50,7 +50,6 @@ describe('S3Storage', () => {
         await storage.query<[{ 1: number }]>(selector, {
           statements: ['SELECT 1'],
           transaction: 'DEFERRED',
-          raw: false,
         }),
       ).toEqual([{ statement: 'SELECT 1', rows: [{ 1: 1 }] }]);
 
@@ -107,7 +106,6 @@ describe('S3Storage', () => {
         await storage.query<[{ 1: number }]>(selector, {
           statements: ['CREATE TABLE samples (sample TEXT);'],
           transaction: 'DEFERRED',
-          raw: false,
         }),
       ).toEqual([{ statement: 'CREATE TABLE samples (sample TEXT);', rows: [] }]);
 
@@ -164,7 +162,6 @@ describe('S3Storage', () => {
         await storage.query<[{ 1: number }]>(selector, {
           statements: ['SELECT 1'],
           transaction: 'DEFERRED',
-          raw: false,
         }),
       ).toEqual([{ statement: 'SELECT 1', rows: [{ 1: 1 }] }]);
 
@@ -221,7 +218,6 @@ describe('S3Storage', () => {
         await storage.query<[{ 1: number }]>(selector, {
           statements: ['CREATE TABLE samples (sample TEXT);'],
           transaction: 'DEFERRED',
-          raw: false,
         }),
       ).toEqual([{ statement: 'CREATE TABLE samples (sample TEXT);', rows: [] }]);
 
@@ -271,7 +267,6 @@ describe('S3Storage', () => {
         storage.query<[{ 1: number }]>(selector, {
           statements: ['SELECT 1'],
           transaction: 'DEFERRED',
-          raw: false,
         }),
       ).rejects.toThrow(ResourceNotFoundError);
     } finally {
@@ -315,7 +310,6 @@ describe('S3Storage', () => {
         storage.query<[{ 1: number }]>(selector, {
           statements: ['CREATE TABLE samples (sample TEXT);'],
           transaction: 'DEFERRED',
-          raw: false,
         }),
       ).rejects.toThrow(ResourceNotFoundError);
     } finally {

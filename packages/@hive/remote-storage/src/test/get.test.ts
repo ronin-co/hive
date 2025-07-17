@@ -3,14 +3,14 @@ import { api } from '@hive/api';
 import { BunDriver } from '@hive/bun-driver';
 import { MemoryStorage } from '@hive/memory-storage';
 import {
-  Database,
   InvalidCredentialsError,
   MissingCredentialsError,
-  Namespace,
   ResourceNotFoundError,
   Selector,
   SQLITE_FIXTURE,
 } from '@hive/sdk';
+import { Database } from '@hive/sdk/database';
+import { Namespace } from '@hive/sdk/namespace';
 import { Server } from '@hive/server';
 import { StaticAuth } from '@hive/static-auth';
 import { byteStreamToBinary } from '@hive/streams';
@@ -31,7 +31,7 @@ describe('RemoteStorage', () => {
         }),
     }).start();
 
-    const server = new Server({
+    const server = await new Server({
       port,
       storage: remote.storage,
       events: remote.events,
@@ -86,7 +86,7 @@ describe('RemoteStorage', () => {
         }),
     }).start();
 
-    const server = new Server({
+    const server = await new Server({
       port,
       storage: remote.storage,
       events: remote.events,
@@ -141,7 +141,7 @@ describe('RemoteStorage', () => {
         }),
     }).start();
 
-    const server = new Server({
+    const server = await new Server({
       port,
       storage: remote.storage,
       events: remote.events,
@@ -175,7 +175,6 @@ describe('RemoteStorage', () => {
       await (local.storage as RemoteStorage).cache!.query(selector, {
         statements: ['CREATE TABLE samples (sample TEXT);'],
         transaction: 'DEFERRED',
-        raw: false,
       });
 
       // Assert that `get` resolves the expected Resource.
@@ -210,7 +209,7 @@ describe('RemoteStorage', () => {
         }),
     }).start();
 
-    const server = new Server({
+    const server = await new Server({
       port,
       storage: remote.storage,
       events: remote.events,
@@ -260,7 +259,7 @@ describe('RemoteStorage', () => {
         }),
     }).start();
 
-    const server = new Server({
+    const server = await new Server({
       port,
       storage: remote.storage,
       events: remote.events,
@@ -317,7 +316,7 @@ describe('RemoteStorage', () => {
         }),
     }).start();
 
-    const server = new Server({
+    const server = await new Server({
       port,
       storage: remote.storage,
       events: remote.events,
@@ -374,7 +373,7 @@ describe('RemoteStorage', () => {
         }),
     }).start();
 
-    const server = new Server({
+    const server = await new Server({
       port,
       storage: remote.storage,
       events: remote.events,
@@ -429,7 +428,7 @@ describe('RemoteStorage', () => {
         }),
     }).start();
 
-    const server = new Server({
+    const server = await new Server({
       port,
       storage: remote.storage,
       events: remote.events,
@@ -484,7 +483,7 @@ describe('RemoteStorage', () => {
         }),
     }).start();
 
-    const server = new Server({
+    const server = await new Server({
       port,
       storage: remote.storage,
       events: remote.events,
@@ -534,7 +533,7 @@ describe('RemoteStorage', () => {
         }),
     }).start();
 
-    const server = new Server({
+    const server = await new Server({
       port,
       storage: remote.storage,
       events: remote.events,
@@ -591,7 +590,7 @@ describe('RemoteStorage', () => {
         }),
     }).start();
 
-    const server = new Server({
+    const server = await new Server({
       port,
       storage: remote.storage,
       events: remote.events,

@@ -27,7 +27,7 @@ describe('RemoteStorage', () => {
         }),
     }).start();
 
-    const server = new Server({
+    const server = await new Server({
       port,
       storage: remote.storage,
       events: remote.events,
@@ -93,7 +93,7 @@ describe('RemoteStorage', () => {
         }),
     }).start();
 
-    const server = new Server({
+    const server = await new Server({
       port,
       storage: remote.storage,
       events: remote.events,
@@ -140,7 +140,7 @@ describe('RemoteStorage', () => {
         }),
     }).start();
 
-    const server = new Server({
+    const server = await new Server({
       port,
       storage: remote.storage,
       events: remote.events,
@@ -187,7 +187,7 @@ describe('RemoteStorage', () => {
         }),
     }).start();
 
-    const server = new Server({
+    const server = await new Server({
       port,
       storage: remote.storage,
       events: remote.events,
@@ -264,7 +264,7 @@ describe('RemoteStorage', () => {
         }),
     }).start();
 
-    const server = new Server({
+    const server = await new Server({
       port,
       storage: remote.storage,
       events: remote.events,
@@ -341,7 +341,7 @@ describe('RemoteStorage', () => {
         }),
     }).start();
 
-    const server = new Server({
+    const server = await new Server({
       port,
       storage: remote.storage,
       events: remote.events,
@@ -391,7 +391,7 @@ describe('RemoteStorage', () => {
         }),
     }).start();
 
-    const server = new Server({
+    const server = await new Server({
       port,
       storage: remote.storage,
       events: remote.events,
@@ -447,7 +447,7 @@ describe('RemoteStorage', () => {
         }),
     }).start();
 
-    const server = new Server({
+    const server = await new Server({
       port,
       storage: remote.storage,
       events: remote.events,
@@ -503,7 +503,7 @@ describe('RemoteStorage', () => {
         }),
     }).start();
 
-    const server = new Server({
+    const server = await new Server({
       port,
       storage: remote.storage,
       events: remote.events,
@@ -580,7 +580,7 @@ describe('RemoteStorage', () => {
         }),
     }).start();
 
-    const server = new Server({
+    const server = await new Server({
       port,
       storage: remote.storage,
       events: remote.events,
@@ -657,7 +657,7 @@ describe('RemoteStorage', () => {
         }),
     }).start();
 
-    const server = new Server({
+    const server = await new Server({
       port,
       storage: remote.storage,
       events: remote.events,
@@ -707,7 +707,7 @@ describe('RemoteStorage', () => {
         }),
     }).start();
 
-    const server = new Server({
+    const server = await new Server({
       port,
       storage: remote.storage,
       events: remote.events,
@@ -763,7 +763,7 @@ describe('RemoteStorage', () => {
         }),
     }).start();
 
-    const server = new Server({
+    const server = await new Server({
       port,
       storage: remote.storage,
       events: remote.events,

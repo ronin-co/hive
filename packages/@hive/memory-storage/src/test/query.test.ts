@@ -27,7 +27,6 @@ describe('MemoryStorage', () => {
       await storage.query<[{ 1: number }]>(selector, {
         statements: ['SELECT 1'],
         transaction: 'DEFERRED',
-        raw: false,
       }),
     ).toEqual([{ statement: 'SELECT 1', rows: [{ 1: 1 }] }]);
   });
@@ -53,7 +52,6 @@ describe('MemoryStorage', () => {
       storage.query<[{ 1: number }]>(selector, {
         statements: ['SELECT 1'],
         transaction: 'DEFERRED',
-        raw: false,
       }),
     ).rejects.toThrow(ResourceNotFoundError);
   });

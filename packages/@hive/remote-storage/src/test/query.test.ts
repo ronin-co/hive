@@ -31,7 +31,7 @@ describe('RemoteStorage', () => {
         }),
     }).start();
 
-    const server = new Server({
+    const server = await new Server({
       port,
       storage: remote.storage,
       events: remote.events,
@@ -66,7 +66,6 @@ describe('RemoteStorage', () => {
         await local.storage.query<[{ 1: number }]>(selector, {
           statements: ['SELECT 1'],
           transaction: 'DEFERRED',
-          raw: false,
         }),
       ).toEqual([{ statement: 'SELECT 1', rows: [{ 1: 1 }] }]);
 
@@ -100,7 +99,7 @@ describe('RemoteStorage', () => {
         }),
     }).start();
 
-    const server = new Server({
+    const server = await new Server({
       port,
       storage: remote.storage,
       events: remote.events,
@@ -135,7 +134,6 @@ describe('RemoteStorage', () => {
         await local.storage.query<[{ 1: number }]>(selector, {
           statements: ['CREATE TABLE samples (sample TEXT);'],
           transaction: 'DEFERRED',
-          raw: false,
         }),
       ).toEqual([
         {
@@ -173,7 +171,7 @@ describe('RemoteStorage', () => {
         }),
     }).start();
 
-    const server = new Server({
+    const server = await new Server({
       port,
       storage: remote.storage,
       events: remote.events,
@@ -208,7 +206,6 @@ describe('RemoteStorage', () => {
         await local.storage.query<[{ 1: number }]>(selector, {
           statements: ['SELECT 1'],
           transaction: 'DEFERRED',
-          raw: false,
         }),
       ).toEqual([{ statement: 'SELECT 1', rows: [{ 1: 1 }] }]);
 
@@ -239,7 +236,7 @@ describe('RemoteStorage', () => {
         }),
     }).start();
 
-    const server = new Server({
+    const server = await new Server({
       port,
       storage: remote.storage,
       events: remote.events,
@@ -274,7 +271,6 @@ describe('RemoteStorage', () => {
         await local.storage.query<[{ 1: number }]>(selector, {
           statements: ['CREATE TABLE samples (sample TEXT);'],
           transaction: 'DEFERRED',
-          raw: false,
         }),
       ).toEqual([
         {
@@ -312,7 +308,7 @@ describe('RemoteStorage', () => {
         }),
     }).start();
 
-    const server = new Server({
+    const server = await new Server({
       port,
       storage: remote.storage,
       events: remote.events,
@@ -345,7 +341,6 @@ describe('RemoteStorage', () => {
         local.storage.query<[{ 1: number }]>(selector, {
           statements: ['SELECT 1'],
           transaction: 'DEFERRED',
-          raw: false,
         }),
       ).rejects.toThrow(ResourceNotFoundError);
     } finally {
@@ -368,7 +363,7 @@ describe('RemoteStorage', () => {
         }),
     }).start();
 
-    const server = new Server({
+    const server = await new Server({
       port,
       storage: remote.storage,
       events: remote.events,
@@ -401,7 +396,6 @@ describe('RemoteStorage', () => {
         local.storage.query<[{ 1: number }]>(selector, {
           statements: ['CREATE TABLE samples (sample TEXT);'],
           transaction: 'DEFERRED',
-          raw: false,
         }),
       ).rejects.toThrow(ResourceNotFoundError);
     } finally {
@@ -424,7 +418,7 @@ describe('RemoteStorage', () => {
         }),
     }).start();
 
-    const server = new Server({
+    const server = await new Server({
       port,
       storage: remote.storage,
       events: remote.events,
@@ -461,7 +455,6 @@ describe('RemoteStorage', () => {
         local.storage.query<[{ 1: number }]>(selector, {
           statements: ['SELECT 1'],
           transaction: 'DEFERRED',
-          raw: false,
         }),
       ).rejects.toThrow(InvalidCredentialsError);
     } finally {
@@ -484,7 +477,7 @@ describe('RemoteStorage', () => {
         }),
     }).start();
 
-    const server = new Server({
+    const server = await new Server({
       port,
       storage: remote.storage,
       events: remote.events,
@@ -521,7 +514,6 @@ describe('RemoteStorage', () => {
         local.storage.query<[{ 1: number }]>(selector, {
           statements: ['SELECT 1'],
           transaction: 'DEFERRED',
-          raw: false,
         }),
       ).rejects.toThrow(MissingCredentialsError);
     } finally {

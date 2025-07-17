@@ -1,6 +1,6 @@
 import type { ByteStream } from '@hive/streams';
 import type { Trace } from '@/lib/operation';
-import type { Query, Row, StatementResult } from '@/lib/query';
+import type { Query, QueryResult, Row } from '@/lib/query';
 
 /**
  * A `Connection` wraps a runtime-specific implementation of an open
@@ -18,12 +18,12 @@ export abstract class Connection {
    * containing the statement that was executed and the rows returned by the
    * database after executing the statement.
    */
-  public abstract query: <T extends Array<Row>>(
+  public abstract query: <T extends ReadonlyArray<Row> = ReadonlyArray<Row>>(
     query: Query,
     opts?: {
       trace?: Trace | null | undefined;
     },
-  ) => Promise<StatementResult<T>>;
+  ) => Promise<QueryResult<T>>;
 
   /**
    * Close the `Connection` instance.

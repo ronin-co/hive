@@ -10,7 +10,7 @@ export default defineConfig(() => ({
     auth: 'src/lib/auth.ts',
     errors: 'src/lib/errors/index.ts',
     events: 'src/lib/events/index.ts',
-    query: 'src/lib/query/index.ts',
+    query: 'src/lib/query.ts',
     connection: 'src/lib/connection.ts',
     database: 'src/lib/database.ts',
     driver: 'src/lib/driver.ts',

@@ -1,3 +1,4 @@
+import { ResourceNotInitializedError } from '@/lib/errors/lib/resource';
 import type { Trace } from '@/lib/operation';
 import { Selector, type SelectorInput } from '@/lib/selector';
 import type { Storage } from '@/lib/storage';
@@ -20,25 +21,33 @@ export type NamespaceConfig = Omit<SelectorInput, 'type' | 'id'> & {
   parent?: Selector['key'] | Selector<'namespace'> | null | undefined;
 
   /**
-   * `Storage` instance managing the Namespace.
+   * `Storage` instance to use for persisting the Namespace.
+   *
+   * If not passed, the Namespace must be initialized by passing it to either
+   * `hive.create()` or `hive.get()`.
+   *
+   * @default `null`
    */
-  storage: Storage;
+  storage?: Storage | null | undefined;
 };
 
 export class Namespace extends Selector<'namespace'> {
   /**
-   * `Storage` instance managing the Namespace.
+   * `Storage` instance to use for persisting the Namespace.
+   *
+   * If not set, the Namespace must be initialized by passing it to either
+   * `hive.create()` or `hive.get()`.
    */
-  private readonly storage: Storage;
+  public storage: Storage | null = null;
 
-  constructor(config: NamespaceConfig) {
+  constructor(config?: NamespaceConfig | null | undefined) {
     super({
       type: 'namespace',
-      id: config.id ?? crypto.randomUUID(),
-      parent: config.parent ?? null,
+      id: config?.id ?? crypto.randomUUID(),
+      parent: config?.parent ?? null,
     });
 
-    this.storage = config.storage;
+    this.storage = config?.storage ?? null;
   }
 
   /**
@@ -49,6 +58,8 @@ export class Namespace extends Selector<'namespace'> {
    * @returns Promise resolving with the metadata stored for the Namespace.
    *
    * @throws `ResourceNotFoundError` if the Namespace was not found.
+   * @throws `ResourceNotInitializedError` if the Namespace is not initialized.
+   * To initialize the Namespace, pass it to either `hive.create()` or `hive.get()`.
    */
   public readonly getMetadata = (opts?: {
     /**
@@ -57,8 +68,11 @@ export class Namespace extends Selector<'namespace'> {
      * @default `null`
      */
     trace?: Trace | null | undefined;
-  }): Promise<NamespaceMetadata> =>
-    this.storage.getMetadata(this, { trace: opts?.trace });
+  }): Promise<NamespaceMetadata> => {
+    if (!this.storage) throw new ResourceNotInitializedError(this);
+
+    return this.storage.getMetadata(this, { trace: opts?.trace });
+  };
 
   /**
    * Update the metadata stored for the Namespace.
@@ -70,6 +84,8 @@ export class Namespace extends Selector<'namespace'> {
    * been stored.
    *
    * @throws `ResourceNotFoundError` if the Namespace was not found.
+   * @throws `ResourceNotInitializedError` if the Namespace is not initialized.
+   * To initialize the Namespace, pass it to either `hive.create()` or `hive.get()`.
    */
   public readonly setMetadata = (
     metadata: NamespaceMetadata,
@@ -81,8 +97,11 @@ export class Namespace extends Selector<'namespace'> {
        */
       trace?: Trace | null | undefined;
     },
-  ): Promise<NamespaceMetadata> =>
-    this.storage.setMetadata(this as Selector<'namespace'>, metadata, {
+  ): Promise<NamespaceMetadata> => {
+    if (!this.storage) throw new ResourceNotInitializedError(this);
+
+    return this.storage.setMetadata(this as Selector<'namespace'>, metadata, {
       trace: opts?.trace,
     }) as Promise<NamespaceMetadata>;
+  };
 }

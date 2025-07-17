@@ -160,7 +160,7 @@ export const setup = async (): Promise<Context> => {
       }),
   }).start();
 
-  const l1AServer = new Server({
+  const l1AServer = await new Server({
     port: l1APort,
     storage: l1A.storage,
     events: l1A.events,
@@ -183,7 +183,7 @@ export const setup = async (): Promise<Context> => {
       }),
   }).start();
 
-  const l2AServer = new Server({
+  const l2AServer = await new Server({
     port: l2APort,
     storage: l2A.storage,
     events: l2A.events,
@@ -206,7 +206,7 @@ export const setup = async (): Promise<Context> => {
       }),
   }).start();
 
-  const l2BServer = new Server({
+  const l2BServer = await new Server({
     port: l2BPort,
     storage: l2B.storage,
     events: l2B.events,
@@ -229,7 +229,7 @@ export const setup = async (): Promise<Context> => {
       }),
   }).start();
 
-  const l3AAServer = new Server({
+  const l3AAServer = await new Server({
     port: l3AAPort,
     storage: l3AA.storage,
     events: l3AA.events,
@@ -252,7 +252,7 @@ export const setup = async (): Promise<Context> => {
       }),
   }).start();
 
-  const l3ABServer = new Server({
+  const l3ABServer = await new Server({
     port: l3ABPort,
     storage: l3AB.storage,
     events: l3AB.events,
@@ -275,7 +275,7 @@ export const setup = async (): Promise<Context> => {
       }),
   }).start();
 
-  const l3BAServer = new Server({
+  const l3BAServer = await new Server({
     port: l3BAPort,
     storage: l3BA.storage,
     events: l3BA.events,

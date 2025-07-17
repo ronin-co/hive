@@ -1,5 +1,15 @@
 # @hive/server
 
+## 1.0.3
+
+### Patch Changes
+
+- 4feef14: Adjusted create, get and query APIs
+- 585b30c: Improved API routing, simplified `RemoteStorage` configuration options.
+- Updated dependencies [4feef14]
+  - @hive/sdk@1.0.3
+  - @hive/sockets@1.0.3
+
 ## 0.0.1
 
 ### Patch Changes

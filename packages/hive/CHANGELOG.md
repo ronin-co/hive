@@ -1,5 +1,13 @@
 # hive
 
+## 1.0.3
+
+### Patch Changes
+
+- d23d9c8: Added API Versioning
+- 4feef14: Adjusted create, get and query APIs
+- 585b30c: Improved API routing, simplified `RemoteStorage` configuration options.
+
 ## 1.0.2
 
 ### Patch Changes

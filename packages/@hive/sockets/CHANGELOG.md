@@ -1,5 +1,12 @@
 # @hive/sockets
 
+## 1.0.3
+
+### Patch Changes
+
+- Updated dependencies [4feef14]
+  - @hive/sdk@1.0.3
+
 ## 0.0.1
 
 ### Patch Changes

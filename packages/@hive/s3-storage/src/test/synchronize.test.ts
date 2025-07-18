@@ -1,11 +1,13 @@
 import { describe, expect, test } from 'bun:test';
 import { BunDriver } from '@hive/bun-driver';
 import { MemoryStorage } from '@hive/memory-storage';
-import { type ErrorEvent, Selector, SQLITE_FIXTURE } from '@hive/sdk';
+import type { UnexpectedErrorEvent } from '@hive/sdk/events';
+import { Selector } from '@hive/sdk/selector';
+import { SQLITE_FIXTURE } from '@hive/sdk/sqlite';
 import { sleep } from 'bun';
 import mock from 'fetch-mock';
 import { S3Storage } from '@/index';
-import { ObjectNotAccessibleError } from '@/lib/s3-client';
+import { ObjectNotAccessibleError } from '@/s3-client';
 
 const ARTIFICIAL_DELAY = 'GITHUB_ACTIONS' in process.env ? 50 : 10;
 
@@ -81,7 +83,7 @@ describe('S3Storage', () => {
 
       mock.mockGlobal();
 
-      const errors = new Array<ErrorEvent>();
+      const errors = new Array<UnexpectedErrorEvent>();
 
       const storage = new S3Storage({
         driver: new BunDriver(),
@@ -448,7 +450,7 @@ describe('S3Storage', () => {
 
       mock.mockGlobal();
 
-      const errors = new Array<ErrorEvent>();
+      const errors = new Array<UnexpectedErrorEvent>();
 
       const storage = new S3Storage({
         driver: new BunDriver(),
@@ -740,7 +742,7 @@ describe('S3Storage', () => {
 
       mock.mockGlobal();
 
-      const errors = new Array<ErrorEvent>();
+      const errors = new Array<UnexpectedErrorEvent>();
 
       const storage = new S3Storage({
         driver: new BunDriver(),

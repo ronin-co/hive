@@ -1,7 +1,8 @@
 import { describe, expect, test } from 'bun:test';
 import { BunDriver } from '@hive/bun-driver';
 import { MemoryStorage } from '@hive/memory-storage';
-import { Selector, StorageFreeEvent } from '@hive/sdk';
+import { StorageFreeEvent } from '@hive/sdk/events';
+import { Selector } from '@hive/sdk/selector';
 import { Hive } from '@/index';
 import { MockStorage } from './lib/utils.ts';
 

@@ -5,8 +5,8 @@ import {
   ExpiredCredentialsError,
   InvalidCredentialsError,
   MissingCredentialsError,
-  Selector,
-} from '@hive/sdk';
+} from '@hive/sdk/errors';
+import { Selector } from '@hive/sdk/selector';
 import { ApiKeyAuth } from '@/index';
 
 describe('ApiKeyAuth', () => {

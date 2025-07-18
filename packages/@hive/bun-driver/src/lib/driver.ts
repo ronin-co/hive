@@ -1,6 +1,10 @@
 import { exists } from 'node:fs/promises';
-import { Driver, type Logger, Operation, type Statement, type Trace } from '@hive/sdk';
+import { Driver } from '@hive/sdk/driver';
 import { formatDuration } from '@hive/sdk/format';
+import type { Logger } from '@hive/sdk/logger';
+import type { Trace } from '@hive/sdk/operation';
+import { Operation } from '@hive/sdk/operation';
+import type { Statement } from '@hive/sdk/query';
 import { BunDatabaseConnection } from '@/lib/connection';
 
 type BunDriverConfig = {

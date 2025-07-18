@@ -2,9 +2,11 @@ import { describe, expect, test } from 'bun:test';
 import { rm } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { BunDriver } from '@hive/bun-driver';
-import { ResourceNotFoundError, Selector, SQLITE_FIXTURE } from '@hive/sdk';
 import { Database } from '@hive/sdk/database';
+import { ResourceNotFoundError } from '@hive/sdk/errors';
 import { Namespace } from '@hive/sdk/namespace';
+import { Selector } from '@hive/sdk/selector';
+import { SQLITE_FIXTURE } from '@hive/sdk/sqlite';
 import { DiskStorage } from '@/index';
 
 describe('DiskStorage', () => {

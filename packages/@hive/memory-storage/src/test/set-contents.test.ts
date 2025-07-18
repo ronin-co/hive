@@ -1,6 +1,8 @@
 import { describe, expect, test } from 'bun:test';
 import { BunDriver } from '@hive/bun-driver';
-import { ResourceNotFoundError, Selector, SQLITE_FIXTURE } from '@hive/sdk';
+import { ResourceNotFoundError } from '@hive/sdk/errors';
+import { Selector } from '@hive/sdk/selector';
+import { SQLITE_FIXTURE } from '@hive/sdk/sqlite';
 import { binaryToByteStream, byteStreamToBinary } from '@hive/streams';
 import { MemoryStorage } from '@/index';
 

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { LogLevel, type LogPayload } from '@hive/sdk';
+import { LogLevel, type LogPayload } from '@hive/sdk/logger';
 import { ConsoleLogger } from '@/index';
 
 const PAYLOAD = {

@@ -1,14 +1,20 @@
 {
   "name": "hive",
-  "type": "module",
-  "private": true,
-  "workspaces": [
-    "packages/*",
-    "packages/**/examples/*",
-    "packages/@hive/*",
-    "packages/@hive/**/examples/*"
-  ],
+  "devDependencies": {
+    "@arethetypeswrong/cli": "0.18.2",
+    "@biomejs/biome": "2.0.6",
+    "@changesets/cli": "2.29.5",
+    "@types/bun": "latest",
+    "dts-bundle-generator": "9.5.1",
+    "get-port": "7.1.0",
+    "turbo": "2.5.4",
+    "unbuild": "3.5.0"
+  },
+  "peerDependencies": {
+    "typescript": "^5"
+  },
   "packageManager": "bun@1.2.18",
+  "private": true,
   "scripts": {
     "dev": "turbo dev --concurrency 24",
     "build": "turbo build",
@@ -20,15 +26,11 @@
     "version": "changeset version && biome lint --write . && biome format --write . && rm -f bun.lock && bun install --force",
     "publish": "bun run scripts/publish.ts"
   },
-  "devDependencies": {
-    "@biomejs/biome": "2.0.6",
-    "@changesets/cli": "2.29.5",
-    "@types/bun": "latest",
-    "get-port": "7.1.0",
-    "tsup": "8.5.0",
-    "turbo": "2.5.4"
-  },
-  "peerDependencies": {
-    "typescript": "5.8.3"
-  }
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "packages/**/examples/*",
+    "packages/@hive/*",
+    "packages/@hive/**/examples/*"
+  ]
 }

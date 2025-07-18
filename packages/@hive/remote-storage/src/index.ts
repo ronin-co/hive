@@ -1,33 +1,20 @@
 import { client } from '@hive/api';
 import { parseApiBinaryResponse, parseApiResponse } from '@hive/api/response';
+import { Database, type DatabaseMetadata } from '@hive/sdk/database';
+import { NetworkError, ResourceNotFoundError, serializeError } from '@hive/sdk/errors';
 import {
-  ErrorEvent,
   type EventEmitter,
   type EventMap,
-  type InstanceFor,
-  isWrite,
-  type Logger,
-  type MetadataFor,
-  NetworkError,
-  Operation,
-  type Query,
-  type QueryResult,
   ResourceGetContentsEvent,
   ResourceGetMetadataEvent,
   ResourceGetSizeEvent,
-  ResourceNotFoundError,
   ResourceQueryEvent,
   ResourceSetContentsEvent,
   ResourceSetMetadataEvent,
-  type ReturnedMetadataFor,
-  type Row,
-  Selector,
   type SerializedResourceQueryEvent,
   type SerializedResourceSetContentsEvent,
   type SerializedResourceSetMetadataEvent,
   type SerializedStorageDeleteEvent,
-  SQLITE_FIXTURE,
-  Storage,
   StorageCreateEvent,
   StorageDeleteEvent,
   StorageFreeEvent,
@@ -36,12 +23,21 @@ import {
   StorageListEvent,
   StorageStartEvent,
   StorageStopEvent,
-  serializeError,
-  type Trace,
-} from '@hive/sdk';
-import { Database, type DatabaseMetadata } from '@hive/sdk/database';
+  UnexpectedErrorEvent,
+} from '@hive/sdk/events';
 import { formatDuration } from '@hive/sdk/format';
+import type { Logger } from '@hive/sdk/logger';
 import { Namespace, type NamespaceMetadata } from '@hive/sdk/namespace';
+import { Operation, type Trace } from '@hive/sdk/operation';
+import { isWrite, type Query, type QueryResult, type Row } from '@hive/sdk/query';
+import {
+  type InstanceFor,
+  type MetadataFor,
+  type ReturnedMetadataFor,
+  Selector,
+} from '@hive/sdk/selector';
+import { SQLITE_FIXTURE } from '@hive/sdk/sqlite';
+import { Storage } from '@hive/sdk/storage';
 import { WebSocketClient } from '@hive/sockets';
 import { ByteStream, byteStreamToBinary, splitStream } from '@hive/streams';
 
@@ -139,7 +135,7 @@ export type RemoteStorageConfig = {
    *
    * @default null
    */
-  onError?: ((event: ErrorEvent) => void) | null | undefined;
+  onError?: ((event: UnexpectedErrorEvent) => void) | null | undefined;
 };
 
 export class RemoteStorage extends Storage {
@@ -174,7 +170,7 @@ export class RemoteStorage extends Storage {
    * Error handler to invoke when an error occurs inside of a background
    * synchronization operation.
    */
-  private readonly onError: ((event: ErrorEvent) => void) | null;
+  private readonly onError: ((event: UnexpectedErrorEvent) => void) | null;
 
   /**
    * Map keeping track of all operations awaiting confirmation from the
@@ -334,7 +330,7 @@ export class RemoteStorage extends Storage {
           );
 
           this.onError?.(
-            new ErrorEvent({
+            new UnexpectedErrorEvent({
               trace,
               error,
             }),
@@ -388,7 +384,7 @@ export class RemoteStorage extends Storage {
             );
 
             this.onError?.(
-              new ErrorEvent({
+              new UnexpectedErrorEvent({
                 trace,
                 error,
               }),
@@ -443,7 +439,7 @@ export class RemoteStorage extends Storage {
           );
 
           this.onError?.(
-            new ErrorEvent({
+            new UnexpectedErrorEvent({
               trace,
               error,
             }),
@@ -1703,7 +1699,7 @@ export class RemoteStorage extends Storage {
                     );
 
                     this.onError?.(
-                      new ErrorEvent({
+                      new UnexpectedErrorEvent({
                         trace,
                         error,
                       }),
@@ -1728,7 +1724,7 @@ export class RemoteStorage extends Storage {
                       );
 
                       this.onError?.(
-                        new ErrorEvent({
+                        new UnexpectedErrorEvent({
                           trace,
                           error,
                         }),
@@ -1773,7 +1769,7 @@ export class RemoteStorage extends Storage {
         // If the Resource is not cached, invoke but not await `get` to trigger
         // the Resource to be replicated.
         this.get(selector, { trace, emit: false }).catch((err) =>
-          this.onError?.(new ErrorEvent({ trace, error: err })),
+          this.onError?.(new UnexpectedErrorEvent({ trace, error: err })),
         );
 
         if (emit)

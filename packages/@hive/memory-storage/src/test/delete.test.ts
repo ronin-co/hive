@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { BunDriver } from '@hive/bun-driver';
-import { ResourceNotFoundError, Selector } from '@hive/sdk';
+import { ResourceNotFoundError } from '@hive/sdk/errors';
+import { Selector } from '@hive/sdk/selector';
 import { MemoryStorage } from '@/index';
 
 describe('MemoryStorage', () => {

@@ -1,7 +1,8 @@
 import { describe, expect, test } from 'bun:test';
 import { BunDriver } from '@hive/bun-driver';
 import { MemoryStorage } from '@hive/memory-storage';
-import { Selector, SQLITE_FIXTURE } from '@hive/sdk';
+import { Selector } from '@hive/sdk/selector';
+import { SQLITE_FIXTURE } from '@hive/sdk/sqlite';
 import { sleep } from 'bun';
 import mock from 'fetch-mock';
 import { S3Storage } from '@/index';

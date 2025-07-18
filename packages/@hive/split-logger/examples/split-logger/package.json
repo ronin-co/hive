@@ -7,11 +7,9 @@
     "start": "bun run src/index.ts",
     "typecheck": "tsc --noEmit"
   },
-  "dependencies": {
-    "@hive/sdk": "workspace:*"
-  },
   "devDependencies": {
-    "@types/bun": "latest"
+    "@types/bun": "latest",
+    "@hive/sdk": "workspace:*"
   },
   "peerDependencies": {
     "typescript": "^5"

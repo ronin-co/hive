@@ -1,11 +1,11 @@
 import { describe, test } from 'bun:test';
-import { api } from '@hive/api';
-import { BunDriver } from '@hive/bun-driver';
-import { MemoryStorage } from '@hive/memory-storage';
-import { Server } from '@hive/server';
 import getPort from 'get-port';
 import { Hive } from 'hive';
-import { RemoteStorage } from '@/index';
+import { api } from 'hive/api';
+import { BunDriver } from 'hive/bun-driver';
+import { MemoryStorage } from 'hive/memory-storage';
+import { RemoteStorage } from 'hive/remote-storage';
+import { Server } from 'hive/server';
 
 describe('RemoteStorage', () => {
   test('start()', async () => {

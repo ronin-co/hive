@@ -1,9 +1,6 @@
-import {
-  Auth,
-  InvalidCredentialsError,
-  MissingCredentialsError,
-  type Selector,
-} from '@hive/sdk';
+import { Auth } from '@hive/sdk/auth';
+import { InvalidCredentialsError, MissingCredentialsError } from '@hive/sdk/errors';
+import type { Selector } from '@hive/sdk/selector';
 
 /**
  * `Auth` implementation that validates access against a static set of tokens.

@@ -1,4 +1,4 @@
-import { Logger, type LogPayload } from '@hive/sdk';
+import { Logger, type LogPayload } from '@hive/sdk/logger';
 
 export class SplitLogger extends Logger {
   /**

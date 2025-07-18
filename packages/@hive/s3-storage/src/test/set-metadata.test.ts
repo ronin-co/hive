@@ -1,7 +1,8 @@
 import { describe, expect, test } from 'bun:test';
 import { BunDriver } from '@hive/bun-driver';
 import { MemoryStorage } from '@hive/memory-storage';
-import { ResourceNotFoundError, Selector } from '@hive/sdk';
+import { ResourceNotFoundError } from '@hive/sdk/errors';
+import { Selector } from '@hive/sdk/selector';
 import { sleep } from 'bun';
 import mock from 'fetch-mock';
 import { S3Storage } from '@/index';

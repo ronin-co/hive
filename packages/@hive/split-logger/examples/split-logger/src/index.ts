@@ -1,8 +1,9 @@
-import { Database, Hive } from 'hive';
+import { Hive } from 'hive';
 import { BunDriver } from 'hive/bun-driver';
 import { ConsoleLogger } from 'hive/console-logger';
 import { LokiLogger } from 'hive/loki-logger';
 import { MemoryStorage } from 'hive/memory-storage';
+import { Database } from 'hive/sdk/database';
 import { SplitLogger } from 'hive/split-logger';
 
 // Configure the LokiLogger separately.

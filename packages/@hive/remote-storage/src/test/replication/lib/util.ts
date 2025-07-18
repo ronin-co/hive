@@ -1,12 +1,13 @@
-import { api } from '@hive/api';
-import { BunDriver } from '@hive/bun-driver';
-import { MemoryStorage } from '@hive/memory-storage';
-import { EventEmitter, type EventMap, type Selector } from '@hive/sdk';
-import { Server } from '@hive/server';
-import { byteStreamToBinary } from '@hive/streams';
 import getPort from 'get-port';
 import { Hive } from 'hive';
-import { RemoteStorage } from '@/index';
+import { api } from 'hive/api';
+import { BunDriver } from 'hive/bun-driver';
+import { MemoryStorage } from 'hive/memory-storage';
+import { RemoteStorage } from 'hive/remote-storage';
+import { EventEmitter, type EventMap } from 'hive/sdk/events';
+import type { Selector } from 'hive/sdk/selector';
+import { Server } from 'hive/server';
+import { byteStreamToBinary } from 'hive/streams';
 
 export const ARTIFICIAL_DELAY = 'GITHUB_ACTIONS' in process.env ? 50 : 10;
 

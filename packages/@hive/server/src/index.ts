@@ -1,11 +1,8 @@
+import type { Auth } from '@hive/sdk/auth';
+import { NetworkError, serializeError } from '@hive/sdk/errors';
 import {
-  type Auth,
-  ErrorEvent,
   type EventEmitter,
   type EventMap,
-  isWrite,
-  type Logger,
-  NetworkError,
   ResourceQueryEvent,
   ResourceSetContentsEvent,
   ResourceSetMetadataEvent,
@@ -13,15 +10,17 @@ import {
   type SerializedResourceSetContentsEvent,
   type SerializedResourceSetMetadataEvent,
   type SerializedStorageDeleteEvent,
-  type Storage,
   StorageDeleteEvent,
-  serializeError,
-} from '@hive/sdk';
+  UnexpectedErrorEvent,
+} from '@hive/sdk/events';
+import type { Logger } from '@hive/sdk/logger';
+import { isWrite } from '@hive/sdk/query';
+import type { Storage } from '@hive/sdk/storage';
 import { type WebSocketClientConnectionMetadata, WebSocketServer } from '@hive/sockets';
 import { serve, type WebSocketHandler } from 'bun';
 import { timing } from 'hono/timing';
-import { factory } from '@/lib/factory';
-import { logging, tracing } from '@/lib/middleware';
+import { factory } from '@/factory';
+import { logging, tracing } from '@/middleware';
 
 export type ServerConfig = {
   /**
@@ -89,7 +88,7 @@ export type ServerConfig = {
   /**
    * Error handler to invoke with unexpected errors when they occur.
    */
-  onError?: ((event: ErrorEvent) => void) | null | undefined;
+  onError?: ((event: UnexpectedErrorEvent) => void) | null | undefined;
 };
 
 export class Server {
@@ -128,7 +127,7 @@ export class Server {
   /**
    * Error handler to invoke with unexpected errors when they occur.
    */
-  public readonly onError: ((event: ErrorEvent) => void) | null;
+  public readonly onError: ((event: UnexpectedErrorEvent) => void) | null;
 
   /**
    * Hono instance used to handle incoming HTTP requests.
@@ -227,7 +226,7 @@ export class Server {
             const error = new NetworkError('Error upgrading WebSocket connection.');
 
             this.onError?.(
-              new ErrorEvent({
+              new UnexpectedErrorEvent({
                 trace: req.headers.get('X-Trace-Id'),
                 error,
               }),
@@ -254,7 +253,7 @@ export class Server {
           logger: this.logger,
           storage: this.storage,
           auth: this.auth,
-          ws: this.wsServer,
+          server: this,
           onError: this.onError,
         });
       },

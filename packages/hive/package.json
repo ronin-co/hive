@@ -7,7 +7,7 @@
   "type": "module",
   "scripts": {
     "dev": "unbuild --watch",
-    "build": "unbuild && attw --pack . --profile esm-only",
+    "build": "NODE_OPTIONS=--max-old-space-size=8192 unbuild && attw --pack . --profile esm-only",
     "typecheck": "tsc --noEmit",
     "test": "bun test"
   },

@@ -2,16 +2,10 @@ import { Database, type SQLQueryBindings } from 'bun:sqlite';
 import { createReadStream } from 'node:fs';
 import { stat } from 'node:fs/promises';
 import { Readable } from 'node:stream';
-import {
-  Connection,
-  type Query,
-  type QueryResult,
-  type Row,
-  StatementExecutionError,
-  StatementPreparationError,
-  type StatementResult,
-  type Trace,
-} from '@hive/sdk';
+import { Connection } from '@hive/sdk/connection';
+import { StatementExecutionError, StatementPreparationError } from '@hive/sdk/errors';
+import type { Trace } from '@hive/sdk/operation';
+import type { Query, QueryResult, Row, StatementResult } from '@hive/sdk/query';
 import { ByteStream, binaryToByteStream } from '@hive/streams';
 
 export class BunDatabaseConnection extends Connection {

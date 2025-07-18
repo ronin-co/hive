@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { BunDriver } from '@hive/bun-driver';
 import { MemoryStorage } from '@hive/memory-storage';
-import { InstanceStopEvent } from '@hive/sdk';
+import { InstanceStopEvent } from '@hive/sdk/events';
 import { Hive } from '@/index';
 import { MockStorage } from './lib/utils.ts';
 

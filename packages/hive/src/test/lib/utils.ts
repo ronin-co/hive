@@ -1,16 +1,14 @@
-import {
-  type InstanceFor,
-  type MetadataFor,
-  type Query,
-  type QueryResult,
-  type ReturnedMetadataFor,
-  type Row,
-  type Selector,
-  Storage,
-  type Trace,
-} from '@hive/sdk';
 import type { DatabaseMetadata } from '@hive/sdk/database';
 import type { NamespaceMetadata } from '@hive/sdk/namespace';
+import type { Trace } from '@hive/sdk/operation';
+import type { Query, QueryResult, Row } from '@hive/sdk/query';
+import type {
+  InstanceFor,
+  MetadataFor,
+  ReturnedMetadataFor,
+  Selector,
+} from '@hive/sdk/selector';
+import { Storage } from '@hive/sdk/storage';
 import type { ByteStream } from '@hive/streams';
 
 export const ARTIFICIAL_DELAY = 'GITHUB_ACTIONS' in process.env ? 50 : 10;

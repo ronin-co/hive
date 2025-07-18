@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test';
-import { InvalidCredentialsError, MissingCredentialsError, Selector } from '@hive/sdk';
+import { InvalidCredentialsError, MissingCredentialsError } from '@hive/sdk/errors';
+import { Selector } from '@hive/sdk/selector';
 import { StaticAuth } from '@/index';
 
 describe('StaticAuth', () => {

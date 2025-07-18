@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { BunDriver } from '@hive/bun-driver';
-import { Selector } from '@hive/sdk';
+import { Selector } from '@hive/sdk/selector';
 import { MemoryStorage } from '@/index';
 
 describe('MemoryStorage', () => {

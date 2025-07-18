@@ -1,22 +1,22 @@
 import { factory } from '@hive/server/factory';
 import { hc } from 'hono/client';
-import { ErrorHandler, NotFoundHandler } from '~/src/lib/middleware';
-import { GetInstanceDetails } from '~/src/lib/routes/v1';
-import { GetHealth } from '~/src/lib/routes/v1/health';
-import { CreateResource, ListResources } from '~/src/lib/routes/v1/resources';
-import { DeleteResource, GetResourceDetails } from '~/src/lib/routes/v1/resources/[key]';
+import { GetInstanceDetails } from '@/lib/v1';
+import { GetHealth } from '@/lib/v1/health';
+import { CreateResource, ListResources } from '@/lib/v1/resources';
+import { DeleteResource, GetResourceDetails } from '@/lib/v1/resources/[key]';
 import {
   GetResourceContents,
   SetResourceContents,
-} from '~/src/lib/routes/v1/resources/[key]/contents';
-import { FreeResource } from '~/src/lib/routes/v1/resources/[key]/free';
+} from '@/lib/v1/resources/[key]/contents';
+import { FreeResource } from '@/lib/v1/resources/[key]/free';
 import {
   GetResourceMetadata,
   SetResourceMetadata,
-} from '~/src/lib/routes/v1/resources/[key]/metadata';
-import { QueryResource } from '~/src/lib/routes/v1/resources/[key]/query';
-import { ListChildResources } from '~/src/lib/routes/v1/resources/[key]/resources';
-import { GetResourceSize } from '~/src/lib/routes/v1/resources/[key]/size';
+} from '@/lib/v1/resources/[key]/metadata';
+import { QueryResource } from '@/lib/v1/resources/[key]/query';
+import { ListChildResources } from '@/lib/v1/resources/[key]/resources';
+import { GetResourceSize } from '@/lib/v1/resources/[key]/size';
+import { ErrorHandler, NotFoundHandler } from '@/middleware';
 
 export const api = factory
   .createApp()

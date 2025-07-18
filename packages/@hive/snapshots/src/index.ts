@@ -1,19 +1,17 @@
+import type { Database } from '@hive/sdk/database';
+import { InvalidSelectorError } from '@hive/sdk/errors';
 import {
-  ErrorEvent,
   type EventEmitter,
   type EventMap,
-  InvalidSelectorError,
-  isWrite,
-  type Logger,
-  Operation,
   ResourceQueryEvent,
-  Selector,
-  type Storage,
   StorageDeleteEvent,
-  type Trace,
-} from '@hive/sdk';
-import type { Database } from '@hive/sdk/database';
+  UnexpectedErrorEvent,
+} from '@hive/sdk/events';
 import { formatDuration } from '@hive/sdk/format';
+import type { Logger } from '@hive/sdk/logger';
+import { Operation, type Trace } from '@hive/sdk/operation';
+import { isWrite } from '@hive/sdk/query';
+import { Selector } from '@hive/sdk/selector';
 import { type Cron, parseCronExpression } from 'cron-schedule';
 import { TimerBasedCronScheduler as Scheduler } from 'cron-schedule/schedulers/timer-based.js';
 
@@ -76,7 +74,7 @@ export type SnapshotManagerConfig = {
    *
    * @default null
    */
-  onError?: ((event: ErrorEvent) => void) | null | undefined;
+  onError?: ((event: UnexpectedErrorEvent) => void) | null | undefined;
 };
 
 export class SnapshotManager {
@@ -123,7 +121,7 @@ export class SnapshotManager {
    * Error handler to invoke with any errors which might occur during
    * background tasks.
    */
-  private readonly onError: ((event: ErrorEvent) => void) | null = null;
+  private readonly onError: ((event: UnexpectedErrorEvent) => void) | null = null;
 
   constructor(config: SnapshotManagerConfig) {
     this.storage = config.storage;
@@ -272,7 +270,7 @@ export class SnapshotManager {
           const error = err instanceof Error ? err : new Error(String(err));
 
           this.onError?.(
-            new ErrorEvent({
+            new UnexpectedErrorEvent({
               error,
             }),
           );
@@ -387,7 +385,7 @@ export class SnapshotManager {
               );
 
               this.onError?.(
-                new ErrorEvent({
+                new UnexpectedErrorEvent({
                   error,
                   trace,
                 }),

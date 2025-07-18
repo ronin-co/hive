@@ -2,11 +2,12 @@
   "name": "@hive/console-logger",
   "version": "1.0.3",
   "private": false,
-  "module": "src/index.ts",
+  "module": "dist/index.mjs",
+  "types": "dist/index.d.ts",
   "type": "module",
   "scripts": {
-    "dev": "tsup --watch",
-    "build": "tsup",
+    "dev": "unbuild --watch",
+    "build": "unbuild && attw --pack . --profile esm-only",
     "typecheck": "tsc --noEmit",
     "test": "bun test"
   },
@@ -19,17 +20,19 @@
   "dependencies": {
     "@hive/sdk": "workspace:*"
   },
+  "peerDependencies": {
+    "typescript": "^5"
+  },
   "devDependencies": {
     "@types/bun": "latest"
-  },
-  "peerDependencies": {
-    "typescript": "5.8.3"
   },
   "exports": {
     "./package.json": "./package.json",
     ".": {
-      "import": "./dist/index.js",
-      "types": "./dist/index.d.ts"
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.mjs"
+      }
     }
   }
 }

@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { BunDriver } from '@hive/bun-driver';
 import { MemoryStorage } from '@hive/memory-storage';
-import { Selector } from '@hive/sdk';
+import { Selector } from '@hive/sdk/selector';
 import { ApiKeyAuth, type Key } from '@/index';
 
 describe('ApiKeyAuth', () => {

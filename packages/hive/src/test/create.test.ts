@@ -1,13 +1,11 @@
 import { describe, expect, test } from 'bun:test';
 import { BunDriver } from '@hive/bun-driver';
 import { MemoryStorage } from '@hive/memory-storage';
-import {
-  ResourceExistsError,
-  Selector,
-  SQLITE_FIXTURE,
-  StorageCreateEvent,
-} from '@hive/sdk';
 import { Database } from '@hive/sdk/database';
+import { ResourceExistsError } from '@hive/sdk/errors';
+import { StorageCreateEvent } from '@hive/sdk/events';
+import { Selector } from '@hive/sdk/selector';
+import { SQLITE_FIXTURE } from '@hive/sdk/sqlite';
 import { Hive } from '@/index';
 import { MockStorage } from './lib/utils.ts';
 

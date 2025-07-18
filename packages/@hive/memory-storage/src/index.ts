@@ -1,27 +1,16 @@
+import { Connection } from '@hive/sdk/connection';
+import { Database, type DatabaseMetadata } from '@hive/sdk/database';
+import type { Driver } from '@hive/sdk/driver';
+import { ResourceExistsError, ResourceNotFoundError } from '@hive/sdk/errors';
 import {
-  Connection,
-  type Driver,
   type EventEmitter,
   type EventMap,
-  type InstanceFor,
-  type Logger,
-  type MetadataFor,
-  Operation,
-  type Query,
-  type QueryResult,
-  ResourceExistsError,
   ResourceGetContentsEvent,
   ResourceGetMetadataEvent,
   ResourceGetSizeEvent,
-  ResourceNotFoundError,
   ResourceQueryEvent,
   ResourceSetContentsEvent,
   ResourceSetMetadataEvent,
-  type ReturnedMetadataFor,
-  type Row,
-  Selector,
-  SQLITE_FIXTURE,
-  Storage,
   StorageCreateEvent,
   StorageDeleteEvent,
   StorageFreeEvent,
@@ -30,11 +19,20 @@ import {
   StorageListEvent,
   StorageStartEvent,
   StorageStopEvent,
-  type Trace,
-} from '@hive/sdk';
-import { Database, type DatabaseMetadata } from '@hive/sdk/database';
+} from '@hive/sdk/events';
 import { formatDuration } from '@hive/sdk/format';
+import type { Logger } from '@hive/sdk/logger';
 import { Namespace, type NamespaceMetadata } from '@hive/sdk/namespace';
+import { Operation, type Trace } from '@hive/sdk/operation';
+import type { Query, QueryResult, Row } from '@hive/sdk/query';
+import {
+  type InstanceFor,
+  type MetadataFor,
+  type ReturnedMetadataFor,
+  Selector,
+} from '@hive/sdk/selector';
+import { SQLITE_FIXTURE } from '@hive/sdk/sqlite';
+import { Storage } from '@hive/sdk/storage';
 import { ByteStream, byteStreamToBinary } from '@hive/streams';
 
 /**

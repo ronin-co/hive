@@ -6,7 +6,7 @@ import {
   type WebSocketClientConnectionMetadata,
   WebSocketServer,
 } from '@/index';
-import { Client } from '@/lib/server/lib/client';
+import { Client } from '@/server/lib/client';
 import { ARTIFICIAL_DELAY } from './lib/utils.ts';
 
 interface ClientSampleMessage {

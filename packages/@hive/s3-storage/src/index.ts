@@ -1,28 +1,15 @@
+import { Database, type DatabaseMetadata } from '@hive/sdk/database';
+import type { Driver } from '@hive/sdk/driver';
+import { ResourceExistsError, ResourceNotFoundError } from '@hive/sdk/errors';
 import {
-  type Driver,
-  ErrorEvent,
   type EventEmitter,
   type EventMap,
-  type InstanceFor,
-  isWrite,
-  type Logger,
-  type MetadataFor,
-  Operation,
-  type Query,
-  type QueryResult,
-  ResourceExistsError,
   ResourceGetContentsEvent,
   ResourceGetMetadataEvent,
   ResourceGetSizeEvent,
-  ResourceNotFoundError,
   ResourceQueryEvent,
   ResourceSetContentsEvent,
   ResourceSetMetadataEvent,
-  type ReturnedMetadataFor,
-  type Row,
-  Selector,
-  SQLITE_FIXTURE,
-  Storage,
   StorageCreateEvent,
   StorageDeleteEvent,
   StorageFreeEvent,
@@ -31,18 +18,28 @@ import {
   StorageListEvent,
   StorageStartEvent,
   StorageStopEvent,
-  type Trace,
-} from '@hive/sdk';
-import { Database, type DatabaseMetadata } from '@hive/sdk/database';
+  UnexpectedErrorEvent,
+} from '@hive/sdk/events';
 import { formatDuration } from '@hive/sdk/format';
+import type { Logger } from '@hive/sdk/logger';
 import { Namespace, type NamespaceMetadata } from '@hive/sdk/namespace';
+import { Operation, type Trace } from '@hive/sdk/operation';
+import { isWrite, type Query, type QueryResult, type Row } from '@hive/sdk/query';
+import {
+  type InstanceFor,
+  type MetadataFor,
+  type ReturnedMetadataFor,
+  Selector,
+} from '@hive/sdk/selector';
+import { SQLITE_FIXTURE } from '@hive/sdk/sqlite';
+import { Storage } from '@hive/sdk/storage';
 import {
   ByteStream,
   binaryToByteStream,
   byteStreamToBinary,
   splitStream,
 } from '@hive/streams';
-import { ObjectNotFoundError, S3Client, type S3ClientConfig } from '@/lib/s3-client';
+import { ObjectNotFoundError, S3Client, type S3ClientConfig } from '@/s3-client';
 
 export type S3StorageConfig = {
   /**
@@ -127,7 +124,7 @@ export type S3StorageConfig = {
    * Error handler to invoke when an error occurs inside of a background
    * synchronization operation.
    */
-  onError?: ((event: ErrorEvent) => void) | null | undefined;
+  onError?: ((event: UnexpectedErrorEvent) => void) | null | undefined;
 };
 
 export class S3Storage extends Storage {
@@ -182,7 +179,7 @@ export class S3Storage extends Storage {
    * Error handler to invoke when an error occurs inside of a background
    * synchronization operation.
    */
-  private readonly onError: ((event: ErrorEvent) => void) | null;
+  private readonly onError: ((event: UnexpectedErrorEvent) => void) | null;
 
   /**
    * Map keeping track of all currently managed Resources.
@@ -399,7 +396,7 @@ export class S3Storage extends Storage {
             );
 
             this.onError?.(
-              new ErrorEvent({
+              new UnexpectedErrorEvent({
                 trace,
                 error,
               }),
@@ -1550,7 +1547,7 @@ export class S3Storage extends Storage {
       );
 
       this.onError?.(
-        new ErrorEvent({
+        new UnexpectedErrorEvent({
           trace,
           error,
         }),

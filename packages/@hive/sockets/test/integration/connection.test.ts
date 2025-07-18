@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { InvalidCredentialsError, MissingCredentialsError } from '@hive/sdk';
+import { InvalidCredentialsError, MissingCredentialsError } from '@hive/sdk/errors';
 import { StaticAuth } from '@hive/static-auth';
 import { serve, sleep } from 'bun';
 import getPort from 'get-port';

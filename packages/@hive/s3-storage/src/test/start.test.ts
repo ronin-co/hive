@@ -4,7 +4,7 @@ import { MemoryStorage } from '@hive/memory-storage';
 import { sleep } from 'bun';
 import mock from 'fetch-mock';
 import { S3Storage } from '@/index';
-import { BucketNotAccessibleError } from '@/lib/s3-client';
+import { BucketNotAccessibleError } from '@/s3-client';
 
 const MOCK_S3_STORAGE = {
   host: 'https://s3.acme.co/state',

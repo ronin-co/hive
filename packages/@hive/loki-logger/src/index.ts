@@ -1,4 +1,4 @@
-import { Logger, LogLevel, type LogPayload } from '@hive/sdk';
+import { Logger, LogLevel, type LogPayload } from '@hive/sdk/logger';
 
 type LokiLoggerConfig = {
   /**

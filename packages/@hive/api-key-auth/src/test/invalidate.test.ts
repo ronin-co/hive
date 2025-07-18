@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { BunDriver } from '@hive/bun-driver';
 import { MemoryStorage } from '@hive/memory-storage';
-import { ExpiredCredentialsError, InvalidCredentialsError } from '@hive/sdk';
+import { ExpiredCredentialsError, InvalidCredentialsError } from '@hive/sdk/errors';
 import { ApiKeyAuth } from '@/index';
 
 describe('ApiKeyAuth', () => {

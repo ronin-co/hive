@@ -1,22 +1,22 @@
 import { describe, expect, test } from 'bun:test';
-import { api } from '@hive/api';
-import { BunDriver } from '@hive/bun-driver';
-import { MemoryStorage } from '@hive/memory-storage';
+import getPort from 'get-port';
+import { Hive } from 'hive';
+import { api } from 'hive/api';
+import { BunDriver } from 'hive/bun-driver';
+import { MemoryStorage } from 'hive/memory-storage';
+import { RemoteStorage } from 'hive/remote-storage';
+import { Database } from 'hive/sdk/database';
 import {
   InvalidCredentialsError,
   MissingCredentialsError,
   ResourceNotFoundError,
-  Selector,
-  SQLITE_FIXTURE,
-} from '@hive/sdk';
-import { Database } from '@hive/sdk/database';
-import { Namespace } from '@hive/sdk/namespace';
-import { Server } from '@hive/server';
-import { StaticAuth } from '@hive/static-auth';
-import { byteStreamToBinary } from '@hive/streams';
-import getPort from 'get-port';
-import { Hive } from 'hive';
-import { RemoteStorage } from '@/index';
+} from 'hive/sdk/errors';
+import { Namespace } from 'hive/sdk/namespace';
+import { Selector } from 'hive/sdk/selector';
+import { SQLITE_FIXTURE } from 'hive/sdk/sqlite';
+import { Server } from 'hive/server';
+import { StaticAuth } from 'hive/static-auth';
+import { byteStreamToBinary } from 'hive/streams';
 
 describe('RemoteStorage', () => {
   test('get(Database)', async () => {

@@ -1,8 +1,10 @@
 import { describe, expect, test } from 'bun:test';
 import { BunDriver } from '@hive/bun-driver';
 import { MemoryStorage } from '@hive/memory-storage';
-import { ResourceNotFoundError, Selector, StorageGetEvent } from '@hive/sdk';
 import { Database } from '@hive/sdk/database';
+import { ResourceNotFoundError } from '@hive/sdk/errors';
+import { StorageGetEvent } from '@hive/sdk/events';
+import { Selector } from '@hive/sdk/selector';
 import { Hive } from '@/index';
 import { MockStorage } from './lib/utils.ts';
 

@@ -1,23 +1,22 @@
+import type { Database } from '@hive/sdk/database';
+import { serializeError } from '@hive/sdk/errors';
 import {
-  type ErrorEvent,
   EventEmitter,
   type EventMap,
   InstanceStartEvent,
   InstanceStopEvent,
-  type Logger,
-  Operation,
-  Selector,
-  type SelectorInput,
-  SQLITE_FIXTURE,
-  type Storage,
-  serializeError,
-  type Trace,
-} from '@hive/sdk';
-import type { Database } from '@hive/sdk/database';
+  type UnexpectedErrorEvent,
+} from '@hive/sdk/events';
 import { formatDuration } from '@hive/sdk/format';
+import type { Logger } from '@hive/sdk/logger';
+import { Operation, type Trace } from '@hive/sdk/operation';
+import { Selector, type SelectorInput } from '@hive/sdk/selector';
+import { SQLITE_FIXTURE } from '@hive/sdk/sqlite';
+import type { Storage } from '@hive/sdk/storage';
 
-export * from '@hive/sdk/database';
-export * from '@hive/sdk/namespace';
+export { Database } from '@hive/sdk/database';
+export { Namespace } from '@hive/sdk/namespace';
+export { Selector } from '@hive/sdk/selector';
 
 export type HiveDependencies = {
   /**
@@ -91,7 +90,7 @@ export type HiveConfig = {
    *
    * @default null
    */
-  onError?: ((event: ErrorEvent) => void) | null | undefined;
+  onError?: ((event: UnexpectedErrorEvent) => void) | null | undefined;
 };
 
 export class Hive {
@@ -124,7 +123,7 @@ export class Hive {
   /**
    * Error handler invoked when an error occurs.
    */
-  public readonly onError: (event: ErrorEvent) => void;
+  public readonly onError: (event: UnexpectedErrorEvent) => void;
 
   /**
    * If currently starting, the Promise resolving when the `Hive` instance

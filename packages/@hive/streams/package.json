@@ -1,6 +1,6 @@
 {
   "name": "@hive/streams",
-  "version": "0.0.1",
+  "version": "1.0.4",
   "private": false,
   "module": "dist/index.mjs",
   "types": "dist/index.d.ts",

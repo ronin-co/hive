@@ -1,5 +1,17 @@
 # @hive/remote-storage
 
+## 1.0.4
+
+### Patch Changes
+
+- 0ce2240: Replaced tsup in favor of unbuild
+- Updated dependencies [0ce2240]
+  - @hive/static-auth@1.0.4
+  - @hive/sockets@1.0.4
+  - @hive/streams@1.0.4
+  - @hive/api@1.0.4
+  - @hive/sdk@1.0.4
+
 ## 1.0.3
 
 ### Patch Changes

@@ -1,6 +1,6 @@
 {
   "name": "@hive/memory-storage",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "private": false,
   "module": "dist/index.mjs",
   "types": "dist/index.d.ts",

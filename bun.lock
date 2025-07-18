@@ -19,7 +19,7 @@
     },
     "packages/@hive/api": {
       "name": "@hive/api",
-      "version": "1.0.3",
+      "version": "1.0.4",
       "dependencies": {
         "@hive/sdk": "workspace:*",
         "@hive/server": "workspace:*",
@@ -37,7 +37,7 @@
     },
     "packages/@hive/api-key-auth": {
       "name": "@hive/api-key-auth",
-      "version": "1.0.3",
+      "version": "1.0.4",
       "dependencies": {
         "@hive/sdk": "workspace:*",
         "uuidv7": "1.0.2",
@@ -63,7 +63,7 @@
     },
     "packages/@hive/bun-driver": {
       "name": "@hive/bun-driver",
-      "version": "1.0.3",
+      "version": "1.0.4",
       "dependencies": {
         "@hive/sdk": "workspace:*",
         "@hive/streams": "workspace:*",
@@ -77,7 +77,7 @@
     },
     "packages/@hive/console-logger": {
       "name": "@hive/console-logger",
-      "version": "1.0.3",
+      "version": "1.0.4",
       "dependencies": {
         "@hive/sdk": "workspace:*",
       },
@@ -90,7 +90,7 @@
     },
     "packages/@hive/disk-storage": {
       "name": "@hive/disk-storage",
-      "version": "1.0.3",
+      "version": "1.0.4",
       "dependencies": {
         "@hive/sdk": "workspace:*",
         "@hive/streams": "workspace:*",
@@ -104,7 +104,7 @@
     },
     "packages/@hive/loki-logger": {
       "name": "@hive/loki-logger",
-      "version": "1.0.3",
+      "version": "1.0.4",
       "dependencies": {
         "@hive/sdk": "workspace:*",
       },
@@ -117,7 +117,7 @@
     },
     "packages/@hive/memory-storage": {
       "name": "@hive/memory-storage",
-      "version": "1.0.3",
+      "version": "1.0.4",
       "dependencies": {
         "@hive/sdk": "workspace:*",
         "@hive/streams": "workspace:*",
@@ -131,7 +131,7 @@
     },
     "packages/@hive/remote-storage": {
       "name": "@hive/remote-storage",
-      "version": "1.0.3",
+      "version": "1.0.4",
       "dependencies": {
         "@hive/api": "workspace:*",
         "@hive/sdk": "workspace:*",
@@ -148,7 +148,7 @@
     },
     "packages/@hive/s3-storage": {
       "name": "@hive/s3-storage",
-      "version": "1.0.3",
+      "version": "1.0.4",
       "dependencies": {
         "@hive/disk-storage": "workspace:*",
         "@hive/sdk": "workspace:*",
@@ -166,7 +166,7 @@
     },
     "packages/@hive/sdk": {
       "name": "@hive/sdk",
-      "version": "1.0.3",
+      "version": "1.0.4",
       "dependencies": {
         "@hive/streams": "workspace:*",
         "bytes": "3.1.2",
@@ -184,7 +184,7 @@
     },
     "packages/@hive/server": {
       "name": "@hive/server",
-      "version": "1.0.3",
+      "version": "1.0.4",
       "dependencies": {
         "@hive/sdk": "workspace:*",
         "@hive/sockets": "workspace:*",
@@ -199,7 +199,7 @@
     },
     "packages/@hive/snapshots": {
       "name": "@hive/snapshots",
-      "version": "1.0.3",
+      "version": "1.0.4",
       "dependencies": {
         "@hive/sdk": "workspace:*",
         "cron-schedule": "5.0.4",
@@ -213,7 +213,7 @@
     },
     "packages/@hive/sockets": {
       "name": "@hive/sockets",
-      "version": "1.0.3",
+      "version": "1.0.4",
       "dependencies": {
         "@hive/sdk": "workspace:*",
       },
@@ -226,7 +226,7 @@
     },
     "packages/@hive/split-logger": {
       "name": "@hive/split-logger",
-      "version": "1.0.3",
+      "version": "1.0.4",
       "dependencies": {
         "@hive/sdk": "workspace:*",
       },
@@ -239,10 +239,8 @@
     },
     "packages/@hive/split-logger/examples/split-logger": {
       "name": "@examples/split-logger",
-      "dependencies": {
-        "@hive/sdk": "workspace:*",
-      },
       "devDependencies": {
+        "@hive/sdk": "workspace:*",
         "@types/bun": "latest",
       },
       "peerDependencies": {
@@ -251,7 +249,7 @@
     },
     "packages/@hive/static-auth": {
       "name": "@hive/static-auth",
-      "version": "1.0.3",
+      "version": "1.0.4",
       "dependencies": {
         "@hive/sdk": "workspace:*",
       },
@@ -264,7 +262,7 @@
     },
     "packages/@hive/streams": {
       "name": "@hive/streams",
-      "version": "0.0.1",
+      "version": "1.0.4",
       "devDependencies": {
         "@types/bun": "latest",
       },
@@ -274,7 +272,7 @@
     },
     "packages/hive": {
       "name": "hive",
-      "version": "1.0.3",
+      "version": "1.0.4",
       "dependencies": {
         "hono": "4.8.4",
         "zod": "3.25.75",

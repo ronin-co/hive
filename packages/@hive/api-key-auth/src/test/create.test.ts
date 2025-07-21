@@ -33,6 +33,7 @@ describe('ApiKeyAuth', () => {
     ).toEqual([
       {
         id: expect.any(Number),
+        name: expect.any(String),
         key,
         scope: null,
         created_at: expect.any(Number),
@@ -71,6 +72,7 @@ describe('ApiKeyAuth', () => {
     ).toEqual([
       {
         id: expect.any(Number),
+        name: expect.any(String),
         key,
         scope: scope.key,
         created_at: expect.any(Number),
@@ -109,6 +111,7 @@ describe('ApiKeyAuth', () => {
     ).toEqual([
       {
         id: expect.any(Number),
+        name: expect.any(String),
         key,
         scope: null,
         created_at: expect.any(Number),
@@ -148,6 +151,7 @@ describe('ApiKeyAuth', () => {
     ).toEqual([
       {
         id: expect.any(Number),
+        name: expect.any(String),
         key,
         scope: scope.key,
         created_at: expect.any(Number),

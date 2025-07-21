@@ -14,6 +14,7 @@ import { uuidv7 } from 'uuidv7';
 export const KEYS_TABLE_SCHEMA = `
   CREATE TABLE keys (
     id INTEGER PRIMARY KEY,
+    name TEXT NOT NULL,
     key TEXT NOT NULL,
     scope TEXT,
     created_at INTEGER NOT NULL,
@@ -36,6 +37,7 @@ export interface ApiKeyAuthConfig {
 
 export interface Key {
   id: number;
+  name: string;
   key: string;
   scope: string | null;
   created_at: number;
@@ -78,7 +80,7 @@ export class ApiKeyAuth extends Auth {
 
     // biome-ignore lint/suspicious/noAsyncPromiseExecutor: Desired behavior.
     this.starting = new Promise(async (resolve, reject) => {
-      const selector = new Selector({ type: 'database', id: 'api-keys' });
+      const selector = new Selector({ type: 'database', id: '.api-keys' });
 
       try {
         const existing = await this.storage.get(selector).catch((err) => {
@@ -117,10 +119,11 @@ export class ApiKeyAuth extends Auth {
    * @returns Promise resolving the created API Key.
    */
   public readonly create = async (opts?: {
+    name?: string | null | undefined;
     scope?: Selector | null | undefined;
     expires?: Date | null | undefined;
   }): Promise<string> => {
-    const { scope, expires } = opts ?? {};
+    const { name, scope, expires } = opts ?? {};
 
     const database = await this.start();
 
@@ -128,11 +131,20 @@ export class ApiKeyAuth extends Auth {
 
     await database.query([
       {
-        sql: 'INSERT INTO keys (key, scope, created_at, expires_at) VALUES (?, ?, ?, ?);',
-        params: [key, scope?.key ?? null, Date.now(), expires?.getTime() ?? null],
+        sql: 'INSERT INTO keys (name, key, scope, created_at, expires_at) VALUES (?, ?, ?, ?, ?);',
+        params: [
+          name ?? crypto.randomUUID(),
+          key,
+          scope?.key ?? null,
+          Date.now(),
+          expires?.getTime() ?? null,
+        ],
       },
       {
         sql: 'CREATE INDEX IF NOT EXISTS idx_keys_key ON keys (key);',
+      },
+      {
+        sql: 'CREATE INDEX IF NOT EXISTS idx_keys_scope ON keys (scope);',
       },
     ]);
 

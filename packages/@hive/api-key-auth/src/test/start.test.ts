@@ -2,6 +2,7 @@ import { describe, expect, test } from 'bun:test';
 import { BunDriver } from '@hive/bun-driver';
 import { MemoryStorage } from '@hive/memory-storage';
 import { Selector } from '@hive/sdk/selector';
+import { uuidv7 } from 'uuidv7';
 import { ApiKeyAuth, KEYS_TABLE_SCHEMA, type Key } from '@/index';
 
 describe('ApiKeyAuth', () => {
@@ -43,7 +44,7 @@ describe('ApiKeyAuth', () => {
       storage,
     });
 
-    const selector = new Selector({ type: 'database', id: 'api-keys' });
+    const selector = new Selector({ type: 'database', id: '.api-keys' });
 
     await storage.create(selector);
 
@@ -52,11 +53,15 @@ describe('ApiKeyAuth', () => {
       transaction: 'DEFERRED',
     });
 
-    await storage.query(selector, {
+    const [
+      {
+        rows: [key],
+      },
+    ] = await storage.query<[Key]>(selector, {
       statements: [
         {
-          sql: 'INSERT INTO keys (key, scope, created_at, expires_at) VALUES (?, ?, ?, ?)',
-          params: ['test', null, Date.now(), null],
+          sql: 'INSERT INTO keys (name, key, scope, created_at, expires_at) VALUES (?, ?, ?, ?, ?) RETURNING *;',
+          params: ['sample api key', uuidv7(), null, Date.now(), null],
         },
       ],
       transaction: 'DEFERRED',
@@ -85,14 +90,15 @@ describe('ApiKeyAuth', () => {
         .query<[Key]>([
           {
             sql: 'SELECT * FROM keys WHERE key = ?',
-            params: ['test'],
+            params: [key!.key],
           },
         ])
         .then(([{ rows }]) => rows),
     ).toEqual([
       {
         id: expect.any(Number),
-        key: 'test',
+        name: 'sample api key',
+        key: expect.any(String),
         scope: null,
         created_at: expect.any(Number),
         expires_at: null,

@@ -154,15 +154,20 @@ export const parseApiBinaryResponse = async (res: Response): Promise<ByteStream>
     throw err;
   }
 
-  // If the response body does not contain a `Content-Length` header,
-  // throw a `RequestError`.
-  const length = Number(res.headers.get('content-length') ?? Number.NaN);
+  // If the response body does not contain a `Content-Length` (or `Binary-Size`)
+  // header, throw a `RequestError`.
+  const length = Number(
+    res.headers.get('content-length') ?? res.headers.get('binary-size') ?? Number.NaN,
+  );
 
   if (!length || Number.isNaN(length)) {
-    throw new RequestError('An unexpected error occurred. (Invalid `Content-Length`)', {
-      status: 500,
-      statusText: 'Internal Server Error',
-    });
+    throw new RequestError(
+      'An unexpected error occurred. (Invalid `Content-Length` or `Binary-Size`)',
+      {
+        status: 500,
+        statusText: 'Internal Server Error',
+      },
+    );
   }
 
   // Convert the response body to a `ByteStream`.

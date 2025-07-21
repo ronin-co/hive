@@ -40,6 +40,12 @@ export const GetResourceContents = factory.createHandlers(
         'Content-Type': 'application/octet-stream',
         'Content-Disposition': `attachment; filename=${selector.id}.sqlite`,
         'Content-Length': contents.length.toString(),
+
+        // There's currently an issue where a `Response` object omits the
+        // `Content-Length` header when it also contains a `Content-Type`
+        // header. This workaround ensures that the length of the binary
+        // contents can still be correctly read by clients.
+        'Binary-Size': contents.length.toString(),
       },
     });
   },

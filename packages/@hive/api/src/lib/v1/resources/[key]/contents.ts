@@ -39,6 +39,7 @@ export const GetResourceContents = factory.createHandlers(
       headers: {
         'Content-Type': 'application/octet-stream',
         'Content-Disposition': `attachment; filename=${selector.id}.sqlite`,
+        'Content-Length': contents.length.toString(),
       },
     });
   },

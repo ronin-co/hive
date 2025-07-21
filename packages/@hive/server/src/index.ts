@@ -83,7 +83,7 @@ export type ServerConfig = {
    *
    * @default null
    */
-  extend?: ((router: ReturnType<typeof factory.createApp>) => void) | null | undefined;
+  route?: ((router: ReturnType<typeof factory.createApp>) => void) | null | undefined;
 
   /**
    * Error handler to invoke with unexpected errors when they occur.
@@ -168,7 +168,7 @@ export class Server {
       .use(tracing())
       .use(logging());
 
-    config.extend?.(this.router);
+    config.route?.(this.router);
   }
 
   private readonly forwardEvent = (

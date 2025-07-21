@@ -1,5 +1,11 @@
 # hive
 
+## 1.0.7
+
+### Patch Changes
+
+- 2d70933: Added missing `Content-Length` header
+
 ## 1.0.6
 
 ### Patch Changes

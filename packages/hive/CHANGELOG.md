@@ -1,5 +1,11 @@
 # hive
 
+## 1.0.6
+
+### Patch Changes
+
+- 71e68a1: Bumped `hive` to `1.0.5`
+
 ## 1.0.2
 
 ### Patch Changes

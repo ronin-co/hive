@@ -19,7 +19,7 @@
     },
     "packages/@hive/api": {
       "name": "@hive/api",
-      "version": "1.0.7",
+      "version": "1.0.8",
       "dependencies": {
         "@hive/sdk": "workspace:*",
         "@hive/server": "workspace:*",
@@ -131,7 +131,7 @@
     },
     "packages/@hive/remote-storage": {
       "name": "@hive/remote-storage",
-      "version": "1.0.7",
+      "version": "1.0.8",
       "dependencies": {
         "@hive/api": "workspace:*",
         "@hive/sdk": "workspace:*",
@@ -272,7 +272,7 @@
     },
     "packages/hive": {
       "name": "hive",
-      "version": "1.0.7",
+      "version": "1.0.8",
       "dependencies": {
         "hono": "4.8.4",
         "zod": "3.25.75",

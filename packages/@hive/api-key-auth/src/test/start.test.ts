@@ -2,8 +2,8 @@ import { describe, expect, test } from 'bun:test';
 import { BunDriver } from '@hive/bun-driver';
 import { MemoryStorage } from '@hive/memory-storage';
 import { Selector } from '@hive/sdk/selector';
-import { ApiKeyAuth, KEYS_TABLE_SCHEMA, type Key } from '@/index';
 import { uuidv7 } from 'uuidv7';
+import { ApiKeyAuth, KEYS_TABLE_SCHEMA, type Key } from '@/index';
 
 describe('ApiKeyAuth', () => {
   test('start()', async () => {
@@ -53,7 +53,11 @@ describe('ApiKeyAuth', () => {
       transaction: 'DEFERRED',
     });
 
-   const [{ rows: [key] }] = await storage.query<[Key]>(selector, {
+    const [
+      {
+        rows: [key],
+      },
+    ] = await storage.query<[Key]>(selector, {
       statements: [
         {
           sql: 'INSERT INTO keys (name, key, scope, created_at, expires_at) VALUES (?, ?, ?, ?, ?) RETURNING *;',
@@ -62,7 +66,6 @@ describe('ApiKeyAuth', () => {
       ],
       transaction: 'DEFERRED',
     });
-
 
     // Test --------------------------------------------------------------------
 

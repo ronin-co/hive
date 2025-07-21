@@ -132,7 +132,13 @@ export class ApiKeyAuth extends Auth {
     await database.query([
       {
         sql: 'INSERT INTO keys (name, key, scope, created_at, expires_at) VALUES (?, ?, ?, ?, ?);',
-        params: [name ?? crypto.randomUUID(), key, scope?.key ?? null, Date.now(), expires?.getTime() ?? null],
+        params: [
+          name ?? crypto.randomUUID(),
+          key,
+          scope?.key ?? null,
+          Date.now(),
+          expires?.getTime() ?? null,
+        ],
       },
       {
         sql: 'CREATE INDEX IF NOT EXISTS idx_keys_key ON keys (key);',

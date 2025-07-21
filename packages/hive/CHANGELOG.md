@@ -1,5 +1,11 @@
 # hive
 
+## 1.0.8
+
+### Patch Changes
+
+- 002d295: Added `Binary-Size` Fallback Header
+
 ## 1.0.7
 
 ### Patch Changes

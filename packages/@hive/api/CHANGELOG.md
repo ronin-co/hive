@@ -1,5 +1,12 @@
 # @hive/api
 
+## 1.0.5
+
+### Patch Changes
+
+- Updated dependencies [d71912f]
+  - @hive/server@1.0.5
+
 ## 0.0.1
 
 ### Patch Changes

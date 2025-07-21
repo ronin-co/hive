@@ -1,5 +1,12 @@
 # @hive/remote-storage
 
+## 1.0.5
+
+### Patch Changes
+
+- d71912f: Renamed `extend` config option to `route`
+  - @hive/api@1.0.5
+
 ## 0.0.1
 
 ### Patch Changes

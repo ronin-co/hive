@@ -1,5 +1,11 @@
 # @hive/server
 
+## 1.0.5
+
+### Patch Changes
+
+- d71912f: Renamed `extend` config option to `route`
+
 ## 0.0.1
 
 ### Patch Changes

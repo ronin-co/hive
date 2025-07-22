@@ -68,7 +68,7 @@ bun add hive
 ## Usage
 
 ```ts
-import { Hive } from 'hive';
+import { Database, Hive } from 'hive';
 import { MemoryStorage } from 'hive/memory-storage';
 import { BunDriver } from 'hive/bun-driver';
 

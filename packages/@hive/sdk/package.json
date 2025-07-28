@@ -20,7 +20,7 @@
   "dependencies": {
     "bytes": "3.1.2",
     "ms": "2.1.3",
-    "zod": "3.25.75",
+    "zod": "4.0.10",
     "@hive/streams": "workspace:*"
   },
   "peerDependencies": {

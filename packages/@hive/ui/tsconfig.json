@@ -3,16 +3,17 @@
     "baseUrl": ".",
     "paths": {
       "~/*": ["./*"],
-      "@/*": ["src/*"]
+      "@/*": ["app/*"]
     },
 
     // Environment setup & latest features
-    "lib": ["esnext", "DOM"],
+    "rootDirs": [".", "./.react-router/types"],
+    "lib": ["esnext", "DOM", "DOM.Iterable"],
+    "types": ["vite/client"],
     "target": "ESNext",
     "module": "ESNext",
     "moduleDetection": "force",
     "jsx": "react-jsx",
-    "jsxImportSource": "hono/jsx",
     "allowJs": true,
 
     // Bundler mode

@@ -6,8 +6,8 @@
   "types": "dist/index.d.ts",
   "type": "module",
   "scripts": {
-    "dev": "unbuild --watch",
-    "build": "unbuild && attw --pack . --profile esm-only",
+    "dev": "react-router dev",
+    "build": "react-router build && unbuild && cp -r build/client/assets dist/ && attw --pack . --profile esm-only",
     "typecheck": "tsc --noEmit",
     "test": "bun test"
   },
@@ -22,16 +22,30 @@
     "@hive/server": "workspace:*",
     "@hive/streams": "workspace:*",
     "@hono/zod-validator": "0.7.0",
+    "@react-router/node": "7.7.1",
+    "@react-router/serve": "7.7.1",
     "hono": "4.8.4",
-    "react": "19.1.1",
+    "isbot": "5.1.27",
+    "react": "19.1.0",
+    "react-dom": "19.1.0",
+    "react-router": "7.7.1",
+    "react-router-dom": "7.7.1",
     "zod": "3.25.75"
   },
   "peerDependencies": {
     "typescript": "^5"
   },
   "devDependencies": {
+    "@hono/vite-dev-server": "0.20.1",
+    "@react-router/dev": "7.7.1",
+    "@tailwindcss/vite": "4.1.4",
     "@types/bun": "latest",
-    "clsx": "2.1.1"
+    "@types/react": "19.1.2",
+    "@types/react-dom": "19.1.2",
+    "clsx": "2.1.1",
+    "tailwindcss": "4.1.4",
+    "vite": "6.3.3",
+    "vite-tsconfig-paths": "5.1.4"
   },
   "exports": {
     "./package.json": "./package.json",

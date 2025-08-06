@@ -270,6 +270,38 @@
         "typescript": "^5",
       },
     },
+    "packages/@hive/ui": {
+      "name": "@hive/ui",
+      "version": "1.0.0",
+      "dependencies": {
+        "@hive/sdk": "workspace:*",
+        "@hive/server": "workspace:*",
+        "@hive/streams": "workspace:*",
+        "@hono/zod-validator": "0.7.0",
+        "hono": "4.8.4",
+        "zod": "3.25.75",
+      },
+      "devDependencies": {
+        "@types/bun": "latest",
+        "clsx": "2.1.1",
+        "react": "19.1.1",
+      },
+      "peerDependencies": {
+        "typescript": "^5",
+      },
+    },
+    "packages/@hive/ui/examples/ui": {
+      "name": "@examples/ui",
+      "dependencies": {
+        "hive": "workspace:*",
+      },
+      "devDependencies": {
+        "@types/bun": "latest",
+      },
+      "peerDependencies": {
+        "typescript": "^5",
+      },
+    },
     "packages/hive": {
       "name": "hive",
       "version": "1.0.8",
@@ -294,6 +326,7 @@
         "@hive/split-logger": "workspace:*",
         "@hive/static-auth": "workspace:*",
         "@hive/streams": "workspace:*",
+        "@hive/ui": "workspace:*",
         "@types/bun": "latest",
       },
       "peerDependencies": {
@@ -426,6 +459,8 @@
 
     "@examples/split-logger": ["@examples/split-logger@workspace:packages/@hive/split-logger/examples/split-logger"],
 
+    "@examples/ui": ["@examples/ui@workspace:packages/@hive/ui/examples/ui"],
+
     "@hive/api": ["@hive/api@workspace:packages/@hive/api"],
 
     "@hive/api-key-auth": ["@hive/api-key-auth@workspace:packages/@hive/api-key-auth"],
@@ -457,6 +492,8 @@
     "@hive/static-auth": ["@hive/static-auth@workspace:packages/@hive/static-auth"],
 
     "@hive/streams": ["@hive/streams@workspace:packages/@hive/streams"],
+
+    "@hive/ui": ["@hive/ui@workspace:packages/@hive/ui"],
 
     "@hono/zod-validator": ["@hono/zod-validator@0.7.0", "", { "peerDependencies": { "hono": ">=3.9.0", "zod": "^3.25.0" } }, "sha512-qe2ZE6sHFE98dcUrbYMtS3bAV8hqcCOflykvZga2S7XhmNSZzT+dIz4OuMILsjLHkJw9JMn912/dB7dQOmuPvg=="],
 
@@ -597,6 +634,8 @@
     "cli-table3": ["cli-table3@0.6.5", "", { "dependencies": { "string-width": "^4.2.0" }, "optionalDependencies": { "@colors/colors": "1.5.0" } }, "sha512-+W/5efTR7y5HRD7gACw9yQjqMVvEMLBHmboM/kPWam+H+Hmyrgjh6YncVKK122YZkXrLudzTuAukUw9FnMf7IQ=="],
 
     "cliui": ["cliui@8.0.1", "", { "dependencies": { "string-width": "^4.2.0", "strip-ansi": "^6.0.1", "wrap-ansi": "^7.0.0" } }, "sha512-BSeNnyus75C4//NQ9gQt1/csTXyo/8Sb+afLAkzAptFuMsod9HFokGNudZpi/oQV73hnVK+sR+5PVRMd+Dr7YQ=="],
+
+    "clsx": ["clsx@2.1.1", "", {}, "sha512-eYm0QWBtUrBWZWG0d386OGAw16Z995PiOVo2B7bjWSbHedGl5e0ZWaq65kOGgUSNesEIDkB9ISbTg/JK9dhCZA=="],
 
     "color-convert": ["color-convert@2.0.1", "", { "dependencies": { "color-name": "~1.1.4" } }, "sha512-RRECPsj7iu/xb5oKYcsFHSppFNnsj/52OVTRKb4zP5onXwVF3zVmmToNcOfGC+CRDpfK/U584fMg38ZHCaElKQ=="],
 
@@ -921,6 +960,8 @@
     "quansync": ["quansync@0.2.10", "", {}, "sha512-t41VRkMYbkHyCYmOvx/6URnN80H7k4X0lLdBMGsz+maAwrJQYB1djpV6vHrQIBE0WBSGqhtEHrK9U3DWWH8v7A=="],
 
     "queue-microtask": ["queue-microtask@1.2.3", "", {}, "sha512-NuaNSa6flKT5JaSYQzJok04JzTL1CA6aGhv5rfLW3PgqA+M2ChpZQnAC8h8i4ZFkBS8X5RqkDBHA7r4hej3K9A=="],
+
+    "react": ["react@19.1.1", "", {}, "sha512-w8nqGImo45dmMIfljjMwOGtbmC/mk4CMYhWIicdSflH91J9TyCyczcPFXJzrZ/ZXcgGRFeP6BU0BEJTw6tZdfQ=="],
 
     "read-yaml-file": ["read-yaml-file@1.1.0", "", { "dependencies": { "graceful-fs": "^4.1.5", "js-yaml": "^3.6.1", "pify": "^4.0.1", "strip-bom": "^3.0.0" } }, "sha512-VIMnQi/Z4HT2Fxuwg5KrY174U1VdUIASQVWXXyqtNRtxSr9IYkn1rsI6Tb6HsrHCmB7gVpNwX6JxPTHcH6IoTA=="],
 

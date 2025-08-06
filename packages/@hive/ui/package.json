@@ -1,0 +1,45 @@
+{
+  "name": "@hive/ui",
+  "version": "1.0.0",
+  "private": false,
+  "module": "dist/index.mjs",
+  "types": "dist/index.d.ts",
+  "type": "module",
+  "scripts": {
+    "dev": "unbuild --watch",
+    "build": "unbuild && attw --pack . --profile esm-only",
+    "typecheck": "tsc --noEmit",
+    "test": "bun test"
+  },
+  "files": [
+    "dist",
+    "package.json",
+    "readme.md",
+    "changelog.md"
+  ],
+  "dependencies": {
+    "@hive/sdk": "workspace:*",
+    "@hive/server": "workspace:*",
+    "@hive/streams": "workspace:*",
+    "@hono/zod-validator": "0.7.0",
+    "hono": "4.8.4",
+    "react": "19.1.1",
+    "zod": "3.25.75"
+  },
+  "peerDependencies": {
+    "typescript": "^5"
+  },
+  "devDependencies": {
+    "@types/bun": "latest",
+    "clsx": "2.1.1"
+  },
+  "exports": {
+    "./package.json": "./package.json",
+    ".": {
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.mjs"
+      }
+    }
+  }
+}

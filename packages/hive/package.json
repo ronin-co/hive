@@ -41,7 +41,8 @@
     "@hive/sockets": "workspace:*",
     "@hive/split-logger": "workspace:*",
     "@hive/static-auth": "workspace:*",
-    "@hive/streams": "workspace:*"
+    "@hive/streams": "workspace:*",
+    "@hive/ui": "workspace:*"
   },
   "exports": {
     "./package.json": "./package.json",
@@ -271,6 +272,12 @@
       "import": {
         "types": "./dist/streams/index.d.ts",
         "default": "./dist/streams/index.mjs"
+      }
+    },
+    "./ui": {
+      "import": {
+        "types": "./dist/ui/index.d.ts",
+        "default": "./dist/ui/index.mjs"
       }
     }
   }

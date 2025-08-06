@@ -41,6 +41,7 @@ export default defineBuildConfig({
     'src/split-logger/index.ts',
     'src/static-auth/index.ts',
     'src/streams/index.ts',
+    'src/ui/index.ts',
   ],
   declaration: true,
   sourcemap: true,

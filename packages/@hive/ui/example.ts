@@ -1,10 +1,9 @@
-import { Hive } from 'hive';
 import { api } from '@hive/api';
-// import { ui } from '@/index';
-import { ui } from '@hive/ui';
 import { BunDriver } from '@hive/bun-driver';
 import { DiskStorage } from '@hive/disk-storage';
+import { Hive } from '@hive/hive';
 import { Server } from '@hive/server';
+import { ui } from '@hive/ui';
 
 // 1. Create a Hive instance.
 const hive = new Hive({

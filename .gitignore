@@ -20,7 +20,7 @@ build
 
 # state
 .state
-.cache\
+.cache
 
 # react-router
 .react-router

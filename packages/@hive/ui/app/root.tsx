@@ -9,6 +9,7 @@ import {
 
 import type { Route } from './+types/root';
 import './app.css';
+import type { FunctionComponent, ReactNode } from 'react';
 
 export const links: Route.LinksFunction = () => [
   { rel: 'preconnect', href: 'https://fonts.googleapis.com' },
@@ -19,11 +20,13 @@ export const links: Route.LinksFunction = () => [
   },
   {
     rel: 'stylesheet',
-    href: 'https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap',
+    href: 'https://fonts.googleapis.com/css2?family=Geist:wght@100..900&family=Instrument+Serif:ital@0;1&display=swap',
   },
 ];
 
-export function Layout({ children }: { children: React.ReactNode }) {
+export const Layout: FunctionComponent<
+  Route.ComponentProps & { children: ReactNode }
+> = ({ children }) => {
   return (
     <html lang='en'>
       <head>
@@ -42,11 +45,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
       </body>
     </html>
   );
-}
-
-export default function App() {
-  return <Outlet />;
-}
+};
 
 export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
   let message = 'Oops!';
@@ -76,3 +75,7 @@ export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
     </main>
   );
 }
+
+const App: FunctionComponent<Route.ComponentProps> = () => <Outlet />;
+
+export default App;

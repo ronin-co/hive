@@ -42,7 +42,8 @@
     "@hive/split-logger": "workspace:*",
     "@hive/static-auth": "workspace:*",
     "@hive/streams": "workspace:*",
-    "@hive/ui": "workspace:*"
+    "@hive/ui": "workspace:*",
+    "@hive/hive": "workspace:*"
   },
   "exports": {
     "./package.json": "./package.json",

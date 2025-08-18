@@ -2,13 +2,13 @@
   "name": "hive",
   "devDependencies": {
     "@arethetypeswrong/cli": "0.18.2",
-    "@biomejs/biome": "2.0.6",
-    "@changesets/cli": "2.29.5",
+    "@biomejs/biome": "2.2.0",
+    "@changesets/cli": "2.29.6",
     "@types/bun": "latest",
     "dts-bundle-generator": "9.5.1",
     "get-port": "7.1.0",
-    "turbo": "2.5.4",
-    "unbuild": "3.5.0"
+    "turbo": "2.5.6",
+    "unbuild": "3.6.1"
   },
   "peerDependencies": {
     "typescript": "^5"

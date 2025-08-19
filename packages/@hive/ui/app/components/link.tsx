@@ -1,21 +1,18 @@
 import type { FunctionComponent, PropsWithChildren } from 'react';
-import { LinkIcon } from '@/components/icon';
+import { Link as RouterLink } from 'react-router';
+import { cn } from '@/utils/classes';
 
 export const Link: FunctionComponent<
-  PropsWithChildren<{ href: string; arrow?: boolean }>
-> = ({ children, href, arrow = true }) => {
+  PropsWithChildren<{ to: string; className?: string }>
+> = ({ children, className, to }) => {
   return (
-    <a
-      className='group inline-flex flex-row items-center gap-1 font-medium text-neutral-900 transition duration-300 hover:duration-0 dark:text-neutral-100'
-      href={href}>
+    <RouterLink
+      to={to}
+      className={cn(
+        'group inline-flex flex-row items-center gap-1 font-medium text-primary underline decoration-transparent transition-all duration-300 hover:decoration-primary hover:duration-0',
+        className,
+      )}>
       {children}
-
-      {arrow && (
-        <LinkIcon
-          size={14}
-          strokeWidth={2.5}
-        />
-      )}
-    </a>
+    </RouterLink>
   );
 };

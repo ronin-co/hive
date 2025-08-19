@@ -1,15 +1,7 @@
 import type { FunctionComponent } from 'react';
-import { Body } from '@/components/body';
-import {
-  Breadcrumb,
-  BreadcrumbItem,
-  BreadcrumbLink,
-  BreadcrumbList,
-  BreadcrumbPage,
-  BreadcrumbSeparator,
-} from '@/components/breadcrumbs';
-import { HiveIcon } from '@/components/icon';
-import type { Route } from '../+types/root';
+import { DatabaseIcon, ImportIcon } from '@/components/icon';
+import { PageBody } from '@/components/layout/page';
+import type { Route } from './+types/index';
 
 export const meta = () => [
   { title: 'Overview ⋅ Hive' },
@@ -18,31 +10,43 @@ export const meta = () => [
 
 const Page: FunctionComponent<Route.ComponentProps> = () => {
   return (
-    <>
-      <header className='flex h-16 shrink-0 items-center gap-2 transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-12'>
-        <div className='flex items-center gap-2 px-6'>
-          <Breadcrumb>
-            <BreadcrumbList>
-              <BreadcrumbItem className='hidden md:block'>
-                <BreadcrumbLink href='/'>
-                  <HiveIcon />
-                </BreadcrumbLink>
-              </BreadcrumbItem>
+    <PageBody className='items-center'>
+      <div className='flex w-full max-w-2xl flex-col gap-10 pt-48'>
+        <div className='flex flex-col gap-1.5'>
+          <h1 className='font-medium text-3xl text-primary'>Welcome to Hive!</h1>
 
-              <BreadcrumbSeparator className='hidden md:block' />
-
-              <BreadcrumbItem>
-                <BreadcrumbPage>Overview</BreadcrumbPage>
-              </BreadcrumbItem>
-            </BreadcrumbList>
-          </Breadcrumb>
+          <p className='text-muted-foreground text-sm'>
+            Create, store and manage your Databases.
+          </p>
         </div>
-      </header>
 
-      <Body>
-        <p>Hello, world!</p>
-      </Body>
-    </>
+        <div className='grid grid-cols-2 gap-4'>
+          <div className='flex flex-col gap-1 rounded-2xl border border-card-border bg-card px-5 py-4'>
+            <div className='mt-1 mb-4 flex aspect-square size-10 items-center justify-center rounded-lg bg-card-foreground text-primary-foreground'>
+              <DatabaseIcon size={22} />
+            </div>
+
+            <h2 className='font-medium'>Create an Empty Database</h2>
+
+            <p className='text-muted-foreground text-sm'>
+              Create a fully managed and replicated database in milliseconds.
+            </p>
+          </div>
+
+          <div className='flex flex-col gap-1 rounded-2xl border border-card-border bg-card px-5 py-4'>
+            <div className='mt-1 mb-4 flex aspect-square size-10 items-center justify-center rounded-lg bg-card-foreground text-primary-foreground'>
+              <ImportIcon size={22} />
+            </div>
+
+            <h2 className='font-medium'>Import a Database</h2>
+
+            <p className='text-muted-foreground text-sm'>
+              Import data from an existing SQLite database.
+            </p>
+          </div>
+        </div>
+      </div>
+    </PageBody>
   );
 };
 

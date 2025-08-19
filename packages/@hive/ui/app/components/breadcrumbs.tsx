@@ -1,72 +1,54 @@
-import { Slot } from '@radix-ui/react-slot';
 import clsx from 'clsx';
-import { ChevronRight, MoreHorizontal } from 'lucide-react';
-import type * as React from 'react';
-import type { FunctionComponent } from 'react';
+import { MoreHorizontal } from 'lucide-react';
+import { Fragment, type FunctionComponent, type ReactNode } from 'react';
+import { Link } from 'react-router';
+import { ChevronRightIcon } from './icon';
 
-export const Breadcrumb: FunctionComponent<React.ComponentProps<'nav'>> = ({
-  ...props
-}) => (
+export interface Breadcrumb {
+  label: ReactNode;
+  href?: string | null | undefined;
+}
+
+export const Breadcrumbs: FunctionComponent<{
+  breadcrumbs: Array<Breadcrumb>;
+  className?: string;
+}> = ({ breadcrumbs, className }) => (
   <nav
     aria-label='breadcrumb'
     data-slot='breadcrumb'
-    {...props}
-  />
+    className={className}>
+    <ol
+      data-slot='breadcrumb-list'
+      className='flex flex-wrap items-center gap-1.5 break-words text-muted-foreground text-sm sm:gap-2.5'>
+      {breadcrumbs.map((breadcrumb, index) => (
+        <Fragment key={breadcrumb.href ?? index}>
+          <Breadcrumb href={breadcrumb.href}>{breadcrumb.label}</Breadcrumb>
+          {index < breadcrumbs.length - 1 && <BreadcrumbSeparator />}
+        </Fragment>
+      ))}
+    </ol>
+  </nav>
 );
 
-export const BreadcrumbList: FunctionComponent<React.ComponentProps<'ol'>> = ({
-  className,
-  ...props
-}) => (
-  <ol
-    data-slot='breadcrumb-list'
-    className={clsx(
-      'flex flex-wrap items-center gap-1.5 break-words text-muted-foreground text-sm sm:gap-2.5',
-      className,
-    )}
-    {...props}
-  />
-);
-
-export const BreadcrumbItem: FunctionComponent<React.ComponentProps<'li'>> = ({
-  className,
-  ...props
-}) => (
+export const Breadcrumb: FunctionComponent<{
+  children: ReactNode;
+  href?: string | null | undefined;
+}> = ({ children, href }) => (
   <li
     data-slot='breadcrumb-item'
-    className={clsx('inline-flex items-center gap-1.5', className)}
-    {...props}
-  />
-);
-
-export const BreadcrumbLink: FunctionComponent<
-  React.ComponentProps<'a'> & { asChild?: boolean }
-> = ({ asChild, className, ...props }) => {
-  const Comp = asChild ? Slot : 'a';
-
-  return (
-    <Comp
-      data-slot='breadcrumb-link'
-      className={clsx(
-        'select-none transition-colors duration-200 hover:text-foreground hover:duration-0 active:scale-99',
-        className,
-      )}
-      {...props}
-    />
-  );
-};
-
-export const BreadcrumbPage: FunctionComponent<React.ComponentProps<'span'>> = ({
-  className,
-  ...props
-}) => (
-  <span
-    data-slot='breadcrumb-page'
-    aria-disabled='true'
-    aria-current='page'
-    className={clsx('font-normal text-foreground', className)}
-    {...props}
-  />
+    className='inline-flex items-center'>
+    {href ? (
+      <Link
+        to={href}
+        className='flex select-none items-center gap-1.5 transition-colors duration-200 hover:text-foreground hover:duration-0 active:scale-99'>
+        {children}
+      </Link>
+    ) : (
+      <span className='flex select-none items-center gap-1.5 font-normal text-muted-foreground'>
+        {children}
+      </span>
+    )}
+  </li>
 );
 
 export const BreadcrumbSeparator: FunctionComponent<React.ComponentProps<'li'>> = ({
@@ -80,7 +62,7 @@ export const BreadcrumbSeparator: FunctionComponent<React.ComponentProps<'li'>> 
     aria-hidden='true'
     className={clsx('[&>svg]:size-3.5', className)}
     {...props}>
-    {children ?? <ChevronRight />}
+    {children ?? <ChevronRightIcon />}
   </li>
 );
 

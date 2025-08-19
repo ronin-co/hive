@@ -69,7 +69,7 @@ export const List: FunctionComponent<{
               // biome-ignore lint/suspicious/noArrayIndexKey: Negligible.
               key={index}
               scope='col'
-              className='sticky top-0 z-10 border-neutral-200 border-b bg-white py-2 pr-3 pl-2 text-left font-medium text-neutral-900 text-sm dark:border-neutral-800 dark:bg-black dark:text-neutral-100'>
+              className='sticky top-0 z-10 border-neutral-200 border-b bg-background py-2 pr-3 pl-2 text-left font-medium text-neutral-900 text-sm dark:border-neutral-800 dark:bg-black dark:text-neutral-100'>
               {child}
             </th>
           ))}

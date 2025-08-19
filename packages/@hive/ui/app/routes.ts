@@ -3,9 +3,14 @@ import { index, layout, prefix, type RouteConfig, route } from '@react-router/de
 export default [
   layout('pages/layout.tsx', [
     index('pages/index.tsx'),
-    route('/storage', 'pages/storage.tsx'),
+    route('/metrics', 'pages/metrics.tsx'),
     route('/auth', 'pages/auth.tsx'),
     route('/preferences', 'pages/preferences.tsx'),
+
+    ...prefix('resources', [
+      route('/', 'pages/resources/index.tsx'),
+      route('/*', 'pages/resources/[key]/index.tsx'),
+    ]),
   ]),
 
   ...prefix('auth', [
@@ -14,4 +19,6 @@ export default [
       route('/sign-out', 'pages/auth/sign-out.tsx'),
     ]),
   ]),
+
+  route('*', 'pages/not-found.tsx'),
 ] satisfies RouteConfig;

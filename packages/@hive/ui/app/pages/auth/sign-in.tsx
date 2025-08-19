@@ -8,11 +8,11 @@ import {
   CardFooter,
   CardTitle,
 } from '@/components/card';
+import { HiveIcon } from '@/components/icon';
 import { Input } from '@/components/input';
 import { Label } from '@/components/label';
 import { auth } from '@/utils/auth';
 import { tokenCookie } from '@/utils/cookies';
-import { HiveIcon } from '~/app/components/icon';
 import type { Route } from './+types/sign-in';
 
 export const meta = () => [

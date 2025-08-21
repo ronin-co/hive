@@ -1,4 +1,4 @@
-import { Auth } from '@hive/sdk/auth';
+import { Auth, type ValidateTokenOptions } from '@hive/sdk/auth';
 import type { Database } from '@hive/sdk/database';
 import {
   ExpiredCredentialsError,
@@ -155,8 +155,8 @@ export class ApiKeyAuth extends Auth {
    * Check the validity of an API Key and whether it has access to the
    * specified Resource.
    *
-   * @param resource Resource to validate access for, `null` for root-access.
-   * @param token API Key to validate access for.
+   * @param opts Object containing the `token` and `resource` to validate
+   * access for.
    *
    * @returns Promise resolving the validated API Key.
    *
@@ -165,9 +165,10 @@ export class ApiKeyAuth extends Auth {
    * @throws `ExpiredCredentialsError` if the provided API Key has expired.
    */
   public readonly validate = async (
-    resource: Selector | null,
-    token: string | null,
+    opts: ValidateTokenOptions,
   ): Promise<{ scope: Selector['key'] | null }> => {
+    const { token, resource } = opts;
+
     const database = await this.start();
 
     // If no token is provided, throw a `MissingCredentialsError`.
@@ -191,15 +192,18 @@ export class ApiKeyAuth extends Auth {
     if (key.expires_at && key.expires_at < Date.now())
       throw new ExpiredCredentialsError();
 
+    // If no Resource is provided to validate access to, allow access.
+    if (resource === undefined) return { scope: key.scope };
+
     // If the resolved API Key is not limited to a specific scope, allow access.
     if (!key.scope) return { scope: null };
 
-    // If root access is requested but the API Key is scoped, deny.
-    if (!resource) throw new InvalidCredentialsError();
+    // If root-access is requested but the API Key is scoped, deny access.
+    if (resource === null) throw new InvalidCredentialsError();
 
-    // If access to a specific Resource is requested, check if the key has access.
-    if (resource && !resource.key.startsWith(key.scope))
-      throw new InvalidCredentialsError();
+    // If access to a specific Resource is requested, check if the Resource
+    // lies within the scope of the API Key.
+    if (!resource.key.startsWith(key.scope)) throw new InvalidCredentialsError();
 
     return { scope: key.scope };
   };

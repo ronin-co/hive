@@ -44,7 +44,10 @@ export const auth = ({ resource }: AuthMiddlewareConfig) =>
       null;
 
     // Validate access to the Resource.
-    await c.env.auth.validate(resource, token);
+    await c.env.auth.validate({
+      resource,
+      token,
+    });
 
     await next();
   });

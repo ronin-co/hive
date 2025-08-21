@@ -34,31 +34,30 @@ export const loader = async ({ request, params, context }: Route.LoaderArgs) => 
   // If no `token` cookie is present, redirect to the sign-in page.
   if (!token) return redirect('/auth/sign-in');
 
-  const res = await (target
-    ? // If a specific Resource is being accessed, validate access for it.
-      ctx.auth.validate(new Selector(target), token)
-    : // If no specific Resource is being accessed, validate that the token
-      // exists and has not been invalidated.
-      ctx.auth.exists(token)
-  ).catch(async (err) => {
-    // If a `MissingCredentialsError` or `ExpiredCredentialsError` is thrown,
-    // clear the token cookie and redirect to the sign-in page.
-    if (
-      err.name === MissingCredentialsError.name ||
-      err.name === ExpiredCredentialsError.name ||
-      err.name === InvalidCredentialsError.name
-    )
-      return redirect('/auth/sign-in', {
-        headers: {
-          'Set-Cookie': await tokenCookie.serialize(null, {
-            maxAge: 0,
-            path: '/',
-          }),
-        },
-      });
+  const res = await ctx.auth
+    .validate({
+      token,
+      resource: target ? new Selector(target) : undefined,
+    })
+    .catch(async (err) => {
+      // If a `MissingCredentialsError` or `ExpiredCredentialsError` is thrown,
+      // clear the token cookie and redirect to the sign-in page.
+      if (
+        err.name === MissingCredentialsError.name ||
+        err.name === ExpiredCredentialsError.name ||
+        err.name === InvalidCredentialsError.name
+      )
+        return redirect('/auth/sign-in', {
+          headers: {
+            'Set-Cookie': await tokenCookie.serialize(null, {
+              maxAge: 0,
+              path: '/',
+            }),
+          },
+        });
 
-    throw err;
-  });
+      throw err;
+    });
 
   // If the `auth` middleware returns a `Response` (redirect), return it.
   if (res instanceof Response) return res;

@@ -24,7 +24,10 @@ const server = await new Server({
     storage: hive.storage,
   }),
   // 3. Add API and UI routes.
-  route: (router) => router.route('/api', api()).route('/', ui()),
+  route: (router) => {
+    router.route('/api', api());
+    router.route('/', ui());
+  },
 }).start();
 
 console.info(

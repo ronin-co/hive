@@ -10,7 +10,7 @@ import { Selector } from '@hive/sdk/selector';
 import { ApiKeyAuth } from '@/index';
 
 describe('ApiKeyAuth', () => {
-  test('validate(null, null)', async () => {
+  test('validate({ resource: null, token: null })', async () => {
     // Setup -------------------------------------------------------------------
 
     const keys = new ApiKeyAuth({
@@ -24,10 +24,15 @@ describe('ApiKeyAuth', () => {
     // Test --------------------------------------------------------------------
 
     // Assert that `validate` throws a `MissingCredentialsError`.
-    expect(keys.validate(null, null)).rejects.toThrow(MissingCredentialsError);
+    expect(
+      keys.validate({
+        resource: null,
+        token: null,
+      }),
+    ).rejects.toThrow(MissingCredentialsError);
   });
 
-  test('validate(null, API Key)', async () => {
+  test('validate({ resource: null, token: API Key })', async () => {
     // Setup -------------------------------------------------------------------
 
     const keys = new ApiKeyAuth({
@@ -43,10 +48,15 @@ describe('ApiKeyAuth', () => {
     // Test --------------------------------------------------------------------
 
     // Assert that `validate` resolves.
-    expect(await keys.validate(null, key)).toBeUndefined();
+    expect(
+      await keys.validate({
+        resource: null,
+        token: key,
+      }),
+    ).toEqual({ scope: null });
   });
 
-  test('validate(null, API Key (invalid))', async () => {
+  test('validate({ resource: null, token: API Key (invalid) })', async () => {
     // Setup -------------------------------------------------------------------
 
     const keys = new ApiKeyAuth({
@@ -60,10 +70,15 @@ describe('ApiKeyAuth', () => {
     // Test --------------------------------------------------------------------
 
     // Assert that `validate` throws a `InvalidCredentialsError`.
-    expect(keys.validate(null, 'invalid')).rejects.toThrow(InvalidCredentialsError);
+    expect(
+      keys.validate({
+        resource: null,
+        token: 'invalid',
+      }),
+    ).rejects.toThrow(InvalidCredentialsError);
   });
 
-  test('validate(null, API Key (invalid scope))', async () => {
+  test('validate({ resource: null, token: API Key (invalid scope) })', async () => {
     // Setup -------------------------------------------------------------------
 
     const keys = new ApiKeyAuth({
@@ -81,10 +96,15 @@ describe('ApiKeyAuth', () => {
     // Test --------------------------------------------------------------------
 
     // Assert that `validate` throws a `InvalidCredentialsError`.
-    expect(keys.validate(null, key)).rejects.toThrow(InvalidCredentialsError);
+    expect(
+      keys.validate({
+        resource: null,
+        token: key,
+      }),
+    ).rejects.toThrow(InvalidCredentialsError);
   });
 
-  test('validate(null, API Key (expired))', async () => {
+  test('validate({ resource: null, token: API Key (expired) })', async () => {
     // Setup -------------------------------------------------------------------
 
     const keys = new ApiKeyAuth({
@@ -100,10 +120,15 @@ describe('ApiKeyAuth', () => {
     // Test --------------------------------------------------------------------
 
     // Assert that `validate` throws a `ExpiredCredentialsError`.
-    expect(keys.validate(null, key)).rejects.toThrow(ExpiredCredentialsError);
+    expect(
+      keys.validate({
+        resource: null,
+        token: key,
+      }),
+    ).rejects.toThrow(ExpiredCredentialsError);
   });
 
-  test('validate(Selector, null)', async () => {
+  test('validate({ resource: Selector, token: null })', async () => {
     // Setup -------------------------------------------------------------------
 
     const keys = new ApiKeyAuth({
@@ -119,10 +144,15 @@ describe('ApiKeyAuth', () => {
     // Test --------------------------------------------------------------------
 
     // Assert that `validate` throws a `MissingCredentialsError`.
-    expect(keys.validate(target, null)).rejects.toThrow(MissingCredentialsError);
+    expect(
+      keys.validate({
+        resource: target,
+        token: null,
+      }),
+    ).rejects.toThrow(MissingCredentialsError);
   });
 
-  test('validate(Selector, API Key)', async () => {
+  test('validate({ resource: Selector, token: API Key })', async () => {
     // Setup -------------------------------------------------------------------
 
     const keys = new ApiKeyAuth({
@@ -140,10 +170,15 @@ describe('ApiKeyAuth', () => {
     // Test --------------------------------------------------------------------
 
     // Assert that `validate` resolves.
-    expect(await keys.validate(target, key)).toBeUndefined();
+    expect(
+      await keys.validate({
+        resource: target,
+        token: key,
+      }),
+    ).toEqual({ scope: null });
   });
 
-  test('validate(Selector, API Key (invalid))', async () => {
+  test('validate({ resource: Selector, token: API Key (invalid) })', async () => {
     // Setup -------------------------------------------------------------------
 
     const keys = new ApiKeyAuth({
@@ -159,10 +194,15 @@ describe('ApiKeyAuth', () => {
     // Test --------------------------------------------------------------------
 
     // Assert that `validate` throws a `InvalidCredentialsError`.
-    expect(keys.validate(target, 'invalid')).rejects.toThrow(InvalidCredentialsError);
+    expect(
+      keys.validate({
+        resource: target,
+        token: 'invalid',
+      }),
+    ).rejects.toThrow(InvalidCredentialsError);
   });
 
-  test('validate(Selector, API Key (invalid scope))', async () => {
+  test('validate({ resource: Selector, token: API Key (invalid scope) })', async () => {
     // Setup -------------------------------------------------------------------
 
     const keys = new ApiKeyAuth({
@@ -182,10 +222,15 @@ describe('ApiKeyAuth', () => {
     // Test --------------------------------------------------------------------
 
     // Assert that `validate` throws a `InvalidCredentialsError`.
-    expect(keys.validate(target, key)).rejects.toThrow(InvalidCredentialsError);
+    expect(
+      keys.validate({
+        resource: target,
+        token: key,
+      }),
+    ).rejects.toThrow(InvalidCredentialsError);
   });
 
-  test('validate(Selector, API Key (expired))', async () => {
+  test('validate({ resource: Selector, token: API Key (expired) })', async () => {
     // Setup -------------------------------------------------------------------
 
     const keys = new ApiKeyAuth({
@@ -203,6 +248,11 @@ describe('ApiKeyAuth', () => {
     // Test --------------------------------------------------------------------
 
     // Assert that `validate` throws a `ExpiredCredentialsError`.
-    expect(keys.validate(target, key)).rejects.toThrow(ExpiredCredentialsError);
+    expect(
+      keys.validate({
+        resource: target,
+        token: key,
+      }),
+    ).rejects.toThrow(ExpiredCredentialsError);
   });
 });

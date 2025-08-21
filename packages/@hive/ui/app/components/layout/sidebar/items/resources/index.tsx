@@ -17,10 +17,10 @@ export const Resources: FunctionComponent<{
     scope ? `/api/resources/${scope.key}/resources` : '/api/resources',
     () =>
       fetch(scope ? `/api/v1/resources/${scope.key}/resources` : '/api/v1/resources')
-        .then(
+        .then((res) =>
           parseApiResponse<{
             resources: Array<Selector<'namespace' | 'database'>['key']>;
-          }>,
+          }>(res),
         )
         .then(({ resources }) => resources.map((resource) => new Selector(resource))),
   );

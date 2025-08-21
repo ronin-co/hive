@@ -16,11 +16,11 @@ export const NamespaceItem: FunctionComponent<{
   const [namespaces, setNamespaces] = useState<Array<Selector<'namespace'>>>([]);
 
   const { data } = useSWR(`/api/resources/${resource.key}/resources`, () =>
-    fetch(`/api/v1/resources/${resource.key}/resources`).then(
+    fetch(`/api/v1/resources/${resource.key}/resources`).then((res) =>
       parseApiResponse<{
         resource: Selector<'namespace'>['key'];
         resources: Array<Selector<'namespace' | 'database'>['key']>;
-      }>,
+      }>(res),
     ),
   );
 

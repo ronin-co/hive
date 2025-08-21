@@ -1,7 +1,9 @@
-import type { FunctionComponent } from 'react';
-import { DatabaseIcon, ImportIcon } from '@/components/icon';
+import { useState, type FunctionComponent } from 'react';
+import { DatabaseIcon, NamespaceIconOpen } from '@/components/icon';
 import { PageBody } from '@/components/layout/page';
 import type { Route } from './+types/index';
+import { Link } from 'react-router';
+import { CreateResourceDialog } from '../components/dialogs/create-resource';
 
 export const meta = () => [
   { title: 'Overview ⋅ Hive' },
@@ -9,6 +11,8 @@ export const meta = () => [
 ];
 
 const Page: FunctionComponent<Route.ComponentProps> = () => {
+  const [isCreating, setIsCreating] = useState(false);
+
   return (
     <PageBody className='items-center'>
       <div className='flex w-full max-w-2xl flex-col gap-10 pt-48'>
@@ -21,29 +25,47 @@ const Page: FunctionComponent<Route.ComponentProps> = () => {
         </div>
 
         <div className='grid grid-cols-2 gap-4'>
-          <div className='flex flex-col gap-1 rounded-2xl border border-card-border bg-card px-5 py-4'>
+          <Link
+            to='/resources'
+            className='flex flex-col gap-1 rounded-2xl border border-card-border bg-card px-5 py-4 transition-colors duration-200 hover:bg-card-hover hover:duration-0'>
             <div className='mt-1 mb-4 flex aspect-square size-10 items-center justify-center rounded-lg bg-card-foreground text-primary-foreground'>
-              <DatabaseIcon size={22} />
+              <NamespaceIconOpen
+                fill
+                size={22}
+              />
             </div>
 
-            <h2 className='font-medium'>Create an Empty Database</h2>
+            <h2 className='font-medium'>Explore Resources</h2>
 
             <p className='text-muted-foreground text-sm'>
-              Create a fully managed and replicated database in milliseconds.
+              Explore your existing Databases and Namespaces.
             </p>
-          </div>
+          </Link>
 
-          <div className='flex flex-col gap-1 rounded-2xl border border-card-border bg-card px-5 py-4'>
+          <button
+            type='button'
+            className='flex cursor-pointer flex-col gap-1 rounded-2xl border border-card-border bg-card px-5 py-4 text-left transition-colors duration-200 hover:bg-card-hover hover:duration-0'
+            onClick={() => setIsCreating(true)}>
             <div className='mt-1 mb-4 flex aspect-square size-10 items-center justify-center rounded-lg bg-card-foreground text-primary-foreground'>
-              <ImportIcon size={22} />
+              <DatabaseIcon
+                fill
+                size={22}
+              />
             </div>
 
-            <h2 className='font-medium'>Import a Database</h2>
+            <h2 className='font-medium'>Create a New Database</h2>
 
             <p className='text-muted-foreground text-sm'>
-              Import data from an existing SQLite database.
+              Create a fully managed and replicated Database in milliseconds.
             </p>
-          </div>
+          </button>
+
+          <CreateResourceDialog
+            parent={null}
+            type='database'
+            open={isCreating}
+            onOpenChange={setIsCreating}
+          />
         </div>
       </div>
     </PageBody>

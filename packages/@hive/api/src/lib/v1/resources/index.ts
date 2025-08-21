@@ -4,7 +4,7 @@ import type { NamespaceMetadata } from '@hive/sdk/namespace';
 import { Selector } from '@hive/sdk/selector';
 import { SQLITE_FIXTURE } from '@hive/sdk/sqlite';
 import { factory } from '@hive/server/factory';
-import { auth } from '@hive/server/middleware';
+import { auth, parseTokenCookie } from '@hive/server/middleware';
 import { endTime, startTime } from 'hono/timing';
 import { z } from 'zod';
 import type { ApiResponse } from '@/response';
@@ -95,7 +95,11 @@ export const CreateResource = factory.createHandlers(async (c) => {
   const resource = new Selector(body.resource);
 
   // Validate access to the parent Resource.
-  const token = c.req.header('Authorization')?.replace('Bearer ', '') ?? null;
+  const token =
+    c.req.header('Authorization')?.replace('Bearer ', '') ??
+    parseTokenCookie(c.req.header('Cookie') ?? '') ??
+    null;
+
   await c.env.auth?.validate(resource.parent, token);
 
   const contents = body.contents

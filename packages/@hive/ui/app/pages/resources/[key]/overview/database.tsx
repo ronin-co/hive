@@ -86,7 +86,7 @@ export const DatabaseOverview: FunctionComponent<{
                 <DropdownMenuGroup>
                   <DropdownMenuItem
                     variant='destructive'
-                    onClick={() => setIsDeleting(true)}>
+                    onSelect={() => setIsDeleting(true)}>
                     <TrashIcon size={16} />
                     Delete
                   </DropdownMenuItem>

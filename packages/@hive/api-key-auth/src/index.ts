@@ -164,7 +164,10 @@ export class ApiKeyAuth extends Auth {
    * @throws `InvalidCredentialsError` if the provided API Key is invalid.
    * @throws `ExpiredCredentialsError` if the provided API Key has expired.
    */
-  public readonly validate = async (resource: Selector | null, token: string | null) => {
+  public readonly validate = async (
+    resource: Selector | null,
+    token: string | null,
+  ): Promise<{ scope: Selector['key'] | null }> => {
     const database = await this.start();
 
     // If no token is provided, throw a `MissingCredentialsError`.
@@ -189,7 +192,7 @@ export class ApiKeyAuth extends Auth {
       throw new ExpiredCredentialsError();
 
     // If the resolved API Key is not limited to a specific scope, allow access.
-    if (!key.scope) return;
+    if (!key.scope) return { scope: null };
 
     // If root access is requested but the API Key is scoped, deny.
     if (!resource) throw new InvalidCredentialsError();
@@ -197,6 +200,8 @@ export class ApiKeyAuth extends Auth {
     // If access to a specific Resource is requested, check if the key has access.
     if (resource && !resource.key.startsWith(key.scope))
       throw new InvalidCredentialsError();
+
+    return { scope: key.scope };
   };
 
   /**
@@ -231,5 +236,41 @@ export class ApiKeyAuth extends Auth {
 
     // If the key was not found, throw an `InvalidCredentialsError`.
     if (!key) throw new InvalidCredentialsError();
+  };
+
+  /**
+   * Check if a provided API Key is valid, without checking its access.
+   *
+   * @param token API Key to check if exists for.
+   *
+   * @returns Promise resolving if the provided API Key is valid.
+   *
+   * @throws `InvalidCredentialsError` if the provided API Key is invalid.
+   * @throws `ExpiredCredentialsError` if the provided API Key has expired.
+   */
+  public readonly exists = async (
+    token: string,
+  ): Promise<{ scope: Selector['key'] | null }> => {
+    const database = await this.start();
+
+    const [
+      {
+        rows: [key],
+      },
+    ] = await database.query<[Key]>([
+      {
+        sql: 'SELECT * FROM keys WHERE key = ?;',
+        params: [token],
+      },
+    ]);
+
+    // If the key is not found, throw an `InvalidCredentialsError`.
+    if (!key) throw new InvalidCredentialsError();
+
+    // If the key is expired, throw an `ExpiredCredentialsError`.
+    if (key.expires_at && key.expires_at < Date.now())
+      throw new ExpiredCredentialsError();
+
+    return { scope: key.scope };
   };
 }

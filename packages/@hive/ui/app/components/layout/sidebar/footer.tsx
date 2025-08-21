@@ -11,7 +11,7 @@ import { MoreIcon, SettingsIcon, SignOutIcon, UserIcon } from '@/components/icon
 import { useSidebar } from '@/components/layout/sidebar/provider';
 import { cn } from '@/utils/classes';
 
-export const SidebarFooter: FunctionComponent = () => {
+export const SidebarFooter: FunctionComponent<{ auth: boolean }> = ({ auth }) => {
   const navigate = useNavigate();
   const { collapsed } = useSidebar();
 
@@ -72,16 +72,20 @@ export const SidebarFooter: FunctionComponent = () => {
           Preferences
         </DropdownMenuItem>
 
-        <DropdownMenuSeparator />
+        {auth && (
+          <>
+            <DropdownMenuSeparator />
 
-        <DropdownMenuItem
-          variant='destructive'
-          onClick={() => {
-            navigate('/auth/sign-out');
-          }}>
-          <SignOutIcon size={18} />
-          Sign Out
-        </DropdownMenuItem>
+            <DropdownMenuItem
+              variant='destructive'
+              onClick={() => {
+                navigate('/auth/sign-out');
+              }}>
+              <SignOutIcon size={18} />
+              Sign Out
+            </DropdownMenuItem>
+          </>
+        )}
       </DropdownMenuContent>
     </DropdownMenu>
   );

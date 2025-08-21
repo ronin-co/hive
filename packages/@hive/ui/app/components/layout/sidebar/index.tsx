@@ -4,8 +4,12 @@ import { SidebarFooter } from '@/components/layout/sidebar/footer';
 import { SidebarHeader } from '@/components/layout/sidebar/header';
 import { useSidebar } from '@/components/layout/sidebar/provider';
 import { cn } from '@/utils/classes';
+import type { Selector } from '@hive/sdk/selector';
 
-export const Sidebar: FunctionComponent = () => {
+export const Sidebar: FunctionComponent<{
+  auth: boolean;
+  scope: Selector | null;
+}> = ({ auth, scope }) => {
   const { collapsed, setCollapsed } = useSidebar();
 
   return (
@@ -21,8 +25,8 @@ export const Sidebar: FunctionComponent = () => {
       {/* Sidebar Content */}
       <div className='flex h-full flex-col gap-8 p-2'>
         <SidebarHeader />
-        <SidebarBody />
-        <SidebarFooter />
+        <SidebarBody scope={scope} />
+        <SidebarFooter auth={auth} />
       </div>
 
       {/* Sidebar Rail */}

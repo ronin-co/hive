@@ -33,7 +33,7 @@ export const Section: FunctionComponent<{
   <div className={cn('flex flex-col gap-3', className)}>
     {title}
 
-    <div className='flex flex-col gap-6 rounded-lg border border-border bg-card p-4'>
+    <div className='flex flex-col gap-6 rounded-xl border border-border bg-card p-4'>
       {children}
     </div>
   </div>

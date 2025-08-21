@@ -12,15 +12,36 @@ interface AuthMiddlewareConfig {
 }
 
 /**
+ * Parse the `token` from a provided `Cookie` header.
+ *
+ * @param cookie Raw value of the `Cookie` header.
+ *
+ * @returns Extracted `token` or `null` if no token was found.
+ */
+export const parseTokenCookie = (cookie: string) => {
+  const raw = cookie
+    .split('; ')
+    .find((cookie) => cookie.startsWith('token='))
+    ?.split('=')[1];
+
+  if (!raw) return null;
+
+  return atob(decodeURIComponent(raw)).replace(/"/g, '');
+};
+
+/**
  * Middleware to use for validating access to a Resource.
  */
 export const auth = ({ resource }: AuthMiddlewareConfig) =>
   factory.createMiddleware(async (c, next) => {
-    // If no Auth instances are configured, proceed.
+    // If no `auth` instance is configured, pass through.
     if (!c.env.auth) return next();
 
     // Extract the token from the request headers.
-    const token = c.req.header('Authorization')?.replace('Bearer ', '') ?? null;
+    const token =
+      c.req.header('Authorization')?.replace('Bearer ', '') ??
+      parseTokenCookie(c.req.header('Cookie') ?? '') ??
+      null;
 
     // Validate access to the Resource.
     await c.env.auth.validate(resource, token);

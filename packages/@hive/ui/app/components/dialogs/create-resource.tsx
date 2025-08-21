@@ -88,11 +88,16 @@ export const CreateResourceDialog: FunctionComponent<{
   parent: Selector | null;
   type: Selector['type'];
   children?: ReactNode | null | undefined;
-}> = ({ parent, type, children }) => {
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+}> = ({ parent, type, children, open: controlledOpen, onOpenChange }) => {
   const navigate = useNavigate();
   const { mutate } = useSWRConfig();
 
-  const [open, setOpen] = useState(false);
+  const [internalOpen, setInternalOpen] = useState(false);
+
+  const open = controlledOpen ?? internalOpen;
+  const setOpen = onOpenChange ?? setInternalOpen;
 
   const form = useForm<z.input<typeof schema>>({
     // biome-ignore lint/suspicious/noExplicitAny: Required while zod v4 implementation is not yet supported.

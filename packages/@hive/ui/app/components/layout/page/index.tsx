@@ -2,6 +2,7 @@ import type { FunctionComponent, PropsWithChildren, ReactNode } from 'react';
 import { type Breadcrumb, Breadcrumbs } from '@/components/breadcrumbs';
 import { Sidebar } from '@/components/layout/sidebar';
 import { cn } from '@/utils/classes';
+import type { Selector } from '@hive/sdk/selector';
 
 export const PageTitle: FunctionComponent<{
   hint?: ReactNode | null | undefined;
@@ -41,10 +42,15 @@ export const PageBody: FunctionComponent<PropsWithChildren & { className?: strin
   );
 };
 
-export const Page: FunctionComponent<PropsWithChildren> = ({ children }) => {
+export const Page: FunctionComponent<
+  PropsWithChildren & { auth: boolean; scope: Selector | null }
+> = ({ children, auth, scope }) => {
   return (
     <>
-      <Sidebar />
+      <Sidebar
+        scope={scope}
+        auth={auth}
+      />
 
       <main className='flex flex-1 flex-col gap-10'>{children}</main>
     </>

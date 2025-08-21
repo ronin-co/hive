@@ -67,7 +67,7 @@ export const ErrorBoundary: FunctionComponent<Route.ErrorBoundaryProps> = ({ err
             <CardTitle>An unexpected error occurred.</CardTitle>
 
             <CardDescription>
-              Something went wrong while rendering this page. Please try again.
+              Something unexpected went wrong. Please try again.
             </CardDescription>
           </div>
 

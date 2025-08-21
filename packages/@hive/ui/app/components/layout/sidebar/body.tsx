@@ -4,13 +4,16 @@ import { Metrics } from '@/components/layout/sidebar/items/metrics';
 import { Overview } from '@/components/layout/sidebar/items/overview';
 import { Resources } from '@/components/layout/sidebar/items/resources';
 import { SidebarItemGroup } from '@/components/layout/sidebar/menu';
+import type { Selector } from '@hive/sdk/selector';
 
-export const SidebarBody: FunctionComponent = () => {
+export const SidebarBody: FunctionComponent<{
+  scope: Selector | null;
+}> = ({ scope }) => {
   return (
     <div className='flex flex-1 flex-col gap-2'>
       <SidebarItemGroup label='Platform'>
         <Overview />
-        <Resources />
+        <Resources scope={scope} />
         <Metrics />
         <Auth />
       </SidebarItemGroup>

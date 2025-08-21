@@ -3,9 +3,9 @@ import { index, layout, prefix, type RouteConfig, route } from '@react-router/de
 export default [
   layout('pages/layout.tsx', [
     index('pages/index.tsx'),
-    route('/metrics', 'pages/metrics.tsx'),
-    route('/auth', 'pages/auth.tsx'),
-    route('/preferences', 'pages/preferences.tsx'),
+    route('/metrics', 'pages/metrics/index.tsx'),
+    route('/access', 'pages/access/index.tsx'),
+    route('/preferences', 'pages/preferences/index.tsx'),
 
     ...prefix('resources', [
       route('/', 'pages/resources/index.tsx'),

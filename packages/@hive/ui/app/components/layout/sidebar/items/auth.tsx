@@ -1,6 +1,6 @@
 import type { FunctionComponent } from 'react';
 import { useLocation } from 'react-router';
-import { AuthIcon } from '@/components/icon';
+import { AccessIcon } from '@/components/icon';
 import { SidebarItem } from '@/components/layout/sidebar/menu';
 
 export const Auth: FunctionComponent = () => {
@@ -8,9 +8,9 @@ export const Auth: FunctionComponent = () => {
 
   return (
     <SidebarItem
-      href='/auth'
-      icon={<AuthIcon fill={location.pathname === '/auth'} />}>
-      Auth
+      href='/access'
+      icon={<AccessIcon fill={location.pathname === '/access'} />}>
+      Access
     </SidebarItem>
   );
 };

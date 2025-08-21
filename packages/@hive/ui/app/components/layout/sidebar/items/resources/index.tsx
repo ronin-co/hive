@@ -8,17 +8,21 @@ import { DatabaseItem } from '@/components/layout/sidebar/items/resources/databa
 import { NamespaceItem } from '@/components/layout/sidebar/items/resources/namespace';
 import { SidebarItem } from '@/components/layout/sidebar/menu';
 
-export const Resources: FunctionComponent = () => {
+export const Resources: FunctionComponent<{
+  scope: Selector | null;
+}> = ({ scope }) => {
   const location = useLocation();
 
-  const { data: resources } = useSWR('/api/resources', () =>
-    fetch('/api/v1/resources')
-      .then(
-        parseApiResponse<{
-          resources: Array<Selector<'namespace' | 'database'>['key']>;
-        }>,
-      )
-      .then(({ resources }) => resources.map((resource) => new Selector(resource))),
+  const { data: resources } = useSWR(
+    scope ? `/api/resources/${scope.key}/resources` : '/api/resources',
+    () =>
+      fetch(scope ? `/api/v1/resources/${scope.key}/resources` : '/api/v1/resources')
+        .then(
+          parseApiResponse<{
+            resources: Array<Selector<'namespace' | 'database'>['key']>;
+          }>,
+        )
+        .then(({ resources }) => resources.map((resource) => new Selector(resource))),
   );
 
   return (

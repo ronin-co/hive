@@ -33,8 +33,8 @@ import {
 import { Link } from '@/components/link';
 import { Table, TableBody, TableCell, TableRow } from '@/components/table';
 import { cn } from '@/utils/classes';
-import { RestoreSnapshotDialog } from '../../dialogs/restore-snapshot';
-import { MergeBranchDialog } from '../../dialogs/merge-branch';
+import { RestoreSnapshotDialog } from '@/components/dialogs/restore-snapshot';
+import { MergeBranchDialog } from '@/components/dialogs/merge-branch';
 
 export type Resource = {
   id: string;

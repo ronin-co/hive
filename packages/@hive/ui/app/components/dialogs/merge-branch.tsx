@@ -62,7 +62,7 @@ export const MergeBranchDialog: FunctionComponent<{
     <Dialog
       open={open}
       onOpenChange={setOpen}>
-      <DialogTrigger asChild>{children}</DialogTrigger>
+      {children && <DialogTrigger asChild>{children}</DialogTrigger>}
 
       <DialogContent className='sm:max-w-[425px]'>
         <DialogBody>
@@ -73,8 +73,8 @@ export const MergeBranchDialog: FunctionComponent<{
             </DialogTitle>
 
             <DialogDescription>
-              When merging a Branch, the contents of the Branch will be merged with the
-              contents of the Branch.
+              Merging a Branch will replace the contents of the Branch with the contents
+              of the Branch.
             </DialogDescription>
           </DialogHeader>
         </DialogBody>

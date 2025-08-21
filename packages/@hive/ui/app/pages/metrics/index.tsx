@@ -1,21 +1,15 @@
-import { MetricsIcon } from '@/components/icon';
 import { PageTitle } from '@/components/layout/page';
 
 export const meta = () => [
   { title: 'Metrics ⋅ Hive' },
   {
     name: 'description',
-    content: 'Review Instance and Resource metrics.',
+    content: 'Review metrics for the Hive instance and individual resources.',
   },
 ];
 
 const Page = () => {
-  return (
-    <PageTitle
-      icon={<MetricsIcon fill />}
-      title='Metrics'
-    />
-  );
+  return <PageTitle title='Metrics' />;
 };
 
 export default Page;

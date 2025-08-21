@@ -1,3 +1,8 @@
+import {
+  ExpiredCredentialsError,
+  InvalidCredentialsError,
+  MissingCredentialsError,
+} from '@hive/sdk/errors';
 import { Selector } from '@hive/sdk/selector';
 import type { FunctionComponent } from 'react';
 import { Outlet, redirect } from 'react-router';
@@ -6,11 +11,6 @@ import { getContext } from '@/utils/context';
 import type { Route } from '../+types/root';
 import { Page } from '../components/layout/page';
 import { tokenCookie } from '../utils/cookies';
-import {
-  ExpiredCredentialsError,
-  InvalidCredentialsError,
-  MissingCredentialsError,
-} from '@hive/sdk/errors';
 
 const PAGE_REGEX = /^(.*?)(\/explore|\/console)?$/;
 

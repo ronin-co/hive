@@ -1,10 +1,10 @@
+import type { Selector } from '@hive/sdk/selector';
 import type { FunctionComponent } from 'react';
 import { SidebarBody } from '@/components/layout/sidebar/body';
 import { SidebarFooter } from '@/components/layout/sidebar/footer';
 import { SidebarHeader } from '@/components/layout/sidebar/header';
 import { useSidebar } from '@/components/layout/sidebar/provider';
 import { cn } from '@/utils/classes';
-import type { Selector } from '@hive/sdk/selector';
 
 export const Sidebar: FunctionComponent<{
   auth: boolean;

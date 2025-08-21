@@ -1,13 +1,13 @@
 import { Selector } from '@hive/sdk/selector';
 import type { FunctionComponent } from 'react';
+import { Console } from '@/pages/resources/[key]/console';
+import { Explorer } from '@/pages/resources/[key]/explorer';
 import { getContext } from '@/utils/context';
 import type { Route } from './+types/index';
 import { BranchOverview } from './overview/branch';
 import { DatabaseOverview } from './overview/database';
 import { NamespaceOverview } from './overview/namespace';
 import { SnapshotOverview } from './overview/snapshot';
-import { Console } from '@/pages/resources/[key]/console';
-import { Explorer } from '@/pages/resources/[key]/explorer';
 
 const PAGE_REGEX = /^(.*?)(\/explore|\/console)?$/;
 

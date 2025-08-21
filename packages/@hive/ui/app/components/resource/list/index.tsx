@@ -10,6 +10,8 @@ import { useNavigate } from 'react-router';
 import { toast } from 'sonner';
 import { Button } from '@/components/button';
 import { DeleteResourceDialog } from '@/components/dialogs/delete-resource';
+import { MergeBranchDialog } from '@/components/dialogs/merge-branch';
+import { RestoreSnapshotDialog } from '@/components/dialogs/restore-snapshot';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -33,8 +35,6 @@ import {
 import { Link } from '@/components/link';
 import { Table, TableBody, TableCell, TableRow } from '@/components/table';
 import { cn } from '@/utils/classes';
-import { RestoreSnapshotDialog } from '@/components/dialogs/restore-snapshot';
-import { MergeBranchDialog } from '@/components/dialogs/merge-branch';
 
 export type Resource = {
   id: string;

@@ -1,9 +1,9 @@
-import { useState, type FunctionComponent } from 'react';
+import { type FunctionComponent, useState } from 'react';
+import { Link } from 'react-router';
 import { DatabaseIcon, NamespaceIconOpen } from '@/components/icon';
 import { PageBody } from '@/components/layout/page';
-import type { Route } from './+types/index';
-import { Link } from 'react-router';
 import { CreateResourceDialog } from '../components/dialogs/create-resource';
+import type { Route } from './+types/index';
 
 export const meta = () => [
   { title: 'Overview ⋅ Hive' },

@@ -1,10 +1,10 @@
 import { Hive } from 'hive';
 import { api } from 'hive/api';
+import { ApiKeyAuth } from 'hive/api-key-auth';
 import { BunDriver } from 'hive/bun-driver';
 import { MemoryStorage } from 'hive/memory-storage';
 import { Server } from 'hive/server';
 import { ui } from 'hive/ui';
-import { ApiKeyAuth } from 'hive/api-key-auth';
 
 // 1. Create a Hive instance.
 const hive = new Hive({

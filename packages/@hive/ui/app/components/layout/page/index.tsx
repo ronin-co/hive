@@ -1,8 +1,8 @@
+import type { Selector } from '@hive/sdk/selector';
 import type { FunctionComponent, PropsWithChildren, ReactNode } from 'react';
 import { type Breadcrumb, Breadcrumbs } from '@/components/breadcrumbs';
 import { Sidebar } from '@/components/layout/sidebar';
 import { cn } from '@/utils/classes';
-import type { Selector } from '@hive/sdk/selector';
 
 export const PageTitle: FunctionComponent<{
   hint?: ReactNode | null | undefined;

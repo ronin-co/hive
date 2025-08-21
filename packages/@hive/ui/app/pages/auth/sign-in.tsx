@@ -1,9 +1,7 @@
+import { ExpiredCredentialsError, InvalidCredentialsError } from '@hive/sdk/errors';
 import type { FunctionComponent } from 'react';
 import { data, Form, redirect, useActionData } from 'react-router';
-import { getContext } from '~/app/utils/context';
-import type { Route } from './+types/sign-in';
-import { ExpiredCredentialsError, InvalidCredentialsError } from '@hive/sdk/errors';
-import { tokenCookie } from '~/app/utils/cookies';
+import { Button } from '~/app/components/button';
 import {
   Card,
   CardContent,
@@ -12,10 +10,11 @@ import {
   CardTitle,
 } from '~/app/components/card';
 import { HiveIcon } from '~/app/components/icon';
-import { FormMessage } from '~/app/components/form';
 import { Input } from '~/app/components/input';
-import { Button } from '~/app/components/button';
 import { cn } from '~/app/utils/classes';
+import { getContext } from '~/app/utils/context';
+import { tokenCookie } from '~/app/utils/cookies';
+import type { Route } from './+types/sign-in';
 
 export const meta = () => [
   { title: 'Sign In ⋅ Hive' },
@@ -118,7 +117,11 @@ const Page: FunctionComponent = () => {
               required
             />
 
-            {data?.errors?.token && <FormMessage message={data.errors.token} />}
+            {data?.errors?.token && (
+              <p className='-mt-1 font-medium text-destructive text-xs'>
+                {data.errors.token}
+              </p>
+            )}
           </div>
         </Form>
       </CardContent>

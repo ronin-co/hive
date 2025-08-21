@@ -145,17 +145,6 @@ export const FormDescription: FunctionComponent<ComponentProps<'p'>> = ({
 export const FormMessage: FunctionComponent<
   ComponentProps<'p'> & { message?: string }
 > = ({ className, message, ...props }) => {
-  if (message) {
-    return (
-      <p
-        data-slot='form-message'
-        className={cn('-mt-1 font-medium text-destructive text-xs', className)}
-        {...props}>
-        {message}
-      </p>
-    );
-  }
-
   const { error, formMessageId } = useFormField();
   const body = error ? String(error?.message ?? '') : props.children;
 

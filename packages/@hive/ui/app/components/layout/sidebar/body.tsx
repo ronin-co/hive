@@ -1,10 +1,10 @@
+import type { Selector } from '@hive/sdk/selector';
 import type { FunctionComponent } from 'react';
 import { Auth } from '@/components/layout/sidebar/items/auth';
 import { Metrics } from '@/components/layout/sidebar/items/metrics';
 import { Overview } from '@/components/layout/sidebar/items/overview';
 import { Resources } from '@/components/layout/sidebar/items/resources';
 import { SidebarItemGroup } from '@/components/layout/sidebar/menu';
-import type { Selector } from '@hive/sdk/selector';
 
 export const SidebarBody: FunctionComponent<{
   scope: Selector | null;

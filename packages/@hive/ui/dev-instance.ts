@@ -21,7 +21,7 @@ export const server = new Server({
   events: hive.events,
   port: 3000,
   route: (router) => {
-    router.route('/api', api);
+    router.route('/api', api());
   },
 });
 

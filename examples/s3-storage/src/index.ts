@@ -55,7 +55,7 @@ const server = await new Server({
   storage: hive.storage,
   logger: hive.logger,
   events: hive.events,
-  route: (router) => router.route('/api', api),
+  route: (router) => router.route('/api', api()),
 });
 
 server.start();

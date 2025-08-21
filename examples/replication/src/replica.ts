@@ -26,7 +26,7 @@ const server = await new Server({
   storage: hive.storage,
   events: hive.events,
   port: 3001,
-  route: (router) => router.route('/api', api),
+  route: (router) => router.route('/api', api()),
 }).start();
 
 process.on('SIGINT', async () => {

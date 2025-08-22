@@ -26,7 +26,7 @@ export const meta = () => [
   { title: 'Resources ⋅ Hive' },
   {
     name: 'description',
-    content: 'View and manage resources.',
+    content: 'View and manage Resources.',
   },
 ];
 

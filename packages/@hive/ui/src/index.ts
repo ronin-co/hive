@@ -2,7 +2,7 @@ import { type Bindings, factory } from '@hive/server/factory';
 import { serveStatic } from 'hono/bun';
 import { createRequestHandler, type ServerBuild } from 'react-router';
 import * as build from '~/build/server';
-import { getAssetsDirectory } from './lib/assets';
+import { resolveAssetsDirectory } from './lib/assets';
 
 declare module 'react-router' {
   interface AppLoadContext extends Bindings {}
@@ -27,7 +27,7 @@ export const ui = (config?: UiConfig | null | undefined) =>
     .use(
       '/assets/*',
       serveStatic({
-        root: config?.assets ?? getAssetsDirectory(),
+        root: config?.assets ?? resolveAssetsDirectory(),
         rewriteRequestPath: (path) => path.replace(/^\/assets/, ''),
       }),
     )

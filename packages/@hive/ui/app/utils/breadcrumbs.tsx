@@ -13,7 +13,7 @@ export const getResourceBreadcrumbs = (resource: Selector) => {
           <ResourceIcon
             type={current.type}
             fill
-          />{' '}
+          />
           {current.id}
         </>
       ),

@@ -6,8 +6,6 @@ import { useNavigate } from 'react-router';
 import { toast } from 'sonner';
 import { useSWRConfig } from 'swr';
 import { Button } from '@/components/button';
-import { WarningIcon } from '@/components/icon';
-import { RESOURCE_SINGULAR } from '@/utils/resource';
 import {
   Dialog,
   DialogActions,
@@ -18,7 +16,9 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-} from '../dialog';
+} from '@/components/dialog';
+import { WarningIcon } from '@/components/icon';
+import { RESOURCE_SINGULAR } from '@/utils/resource';
 
 const TOAST_TITLE = new Map<Selector['type'], string>([
   ['namespace', 'Namespace Deleted'],

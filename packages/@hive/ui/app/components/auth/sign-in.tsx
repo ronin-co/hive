@@ -2,12 +2,25 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { type FunctionComponent, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import z from 'zod';
-import { Button } from '../button';
-import { Card, CardContent, CardDescription, CardFooter, CardTitle } from '../card';
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '../form';
-import { FormBody } from '../form/body';
-import { HiveIcon } from '../icon';
-import { Input } from '../input';
+import { Button } from '@/components/button';
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardTitle,
+} from '@/components/card';
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from '@/components/form';
+import { FormBody } from '@/components/form/body';
+import { HiveIcon } from '@/components/icon';
+import { Input } from '@/components/input';
 
 export const schema = z.object({
   token: z.string().min(1),

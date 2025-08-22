@@ -1,21 +1,28 @@
+import { api } from '@hive/api';
 import { BunDriver } from '@hive/bun-driver';
+import { ConsoleLogger } from '@hive/console-logger';
+import { DiskStorage } from '@hive/disk-storage';
 import { Hive } from '@hive/hive';
-import { MemoryStorage } from '@hive/memory-storage';
-import type { Server } from '@hive/server';
-import type { Bindings } from '@hive/server/factory';
+import { Server } from '@hive/server';
 
-const hive = new Hive({
+export const hive = new Hive({
+  logger: new ConsoleLogger(),
   storage: ({ events }) =>
-    new MemoryStorage({
+    new DiskStorage({
       events,
       driver: new BunDriver(),
+      dir: '.state/',
     }),
 });
 
-export const getContext: Bindings = {
+export const server = new Server({
   logger: hive.logger,
-  auth: null,
   storage: hive.storage,
-  onError: hive.onError,
-  server: null as unknown as Server,
-};
+  events: hive.events,
+  port: 3000,
+  route: (router) => {
+    router.route('/api', api());
+  },
+});
+
+server.start();

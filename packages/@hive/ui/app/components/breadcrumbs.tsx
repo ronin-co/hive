@@ -2,7 +2,7 @@ import clsx from 'clsx';
 import { MoreHorizontal } from 'lucide-react';
 import { Fragment, type FunctionComponent, type ReactNode } from 'react';
 import { Link } from 'react-router';
-import { ChevronRightIcon } from './icon';
+import { ChevronRightIcon } from '@/components/icon';
 
 export interface Breadcrumb {
   label: ReactNode;

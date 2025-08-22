@@ -6,11 +6,11 @@ import {
 import { Selector } from '@hive/sdk/selector';
 import type { FunctionComponent } from 'react';
 import { Outlet, redirect } from 'react-router';
+import { Page } from '@/components/layout/page';
 import { SidebarProvider } from '@/components/layout/sidebar/provider';
 import { getContext } from '@/utils/context';
-import type { Route } from '../+types/root';
-import { Page } from '../components/layout/page';
-import { tokenCookie } from '../utils/cookies';
+import { tokenCookie } from '@/utils/cookies';
+import type { Route } from './+types/layout';
 
 const PAGE_REGEX = /^(.*?)(\/explore|\/console)?$/;
 

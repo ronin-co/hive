@@ -1,6 +1,6 @@
 import clsx from 'clsx';
 import type { ComponentProps, FunctionComponent } from 'react';
-import { cn } from '../utils/classes';
+import { cn } from '@/utils/classes';
 
 export const Table: FunctionComponent<ComponentProps<'table'>> = ({
   className,

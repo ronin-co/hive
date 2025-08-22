@@ -1,19 +1,19 @@
 import { ExpiredCredentialsError, InvalidCredentialsError } from '@hive/sdk/errors';
 import type { FunctionComponent } from 'react';
 import { data, Form, redirect, useActionData } from 'react-router';
-import { Button } from '~/app/components/button';
+import { Button } from '@/components/button';
 import {
   Card,
   CardContent,
   CardDescription,
   CardFooter,
   CardTitle,
-} from '~/app/components/card';
-import { HiveIcon } from '~/app/components/icon';
-import { Input } from '~/app/components/input';
-import { cn } from '~/app/utils/classes';
-import { getContext } from '~/app/utils/context';
-import { tokenCookie } from '~/app/utils/cookies';
+} from '@/components/card';
+import { HiveIcon } from '@/components/icon';
+import { Input } from '@/components/input';
+import { cn } from '@/utils/classes';
+import { getContext } from '@/utils/context';
+import { tokenCookie } from '@/utils/cookies';
 import type { Route } from './+types/sign-in';
 
 export const meta = () => [

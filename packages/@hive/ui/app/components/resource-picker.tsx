@@ -2,7 +2,7 @@ import { Selector } from '@hive/sdk/selector';
 import clsx from 'clsx';
 import { CheckIcon } from 'lucide-react';
 import { type FunctionComponent, useState } from 'react';
-import { Button } from './button';
+import { Button } from '@/components/button';
 import {
   Command,
   CommandEmpty,
@@ -10,15 +10,15 @@ import {
   CommandInput,
   CommandItem,
   CommandList,
-} from './command';
+} from '@/components/command';
 import {
   BranchIcon,
   ChevronUpDownIcon,
   DatabaseIcon,
   NamespaceIcon,
   SnapshotIcon,
-} from './icon';
-import { Popover, PopoverContent, PopoverTrigger } from './popover';
+} from '@/components/icon';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/popover';
 
 export const ResourcePicker: FunctionComponent<{
   resources: Array<Selector>;

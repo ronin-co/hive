@@ -3,10 +3,10 @@ import { Links, Meta, Outlet, Scripts, ScrollRestoration } from 'react-router';
 import type { Route } from './+types/root';
 import './app.css';
 import type { FunctionComponent, ReactNode } from 'react';
+import { Card, CardDescription, CardTitle } from '@/components/card';
 import { WarningIcon } from '@/components/icon';
+import { ThemeProvider } from '@/components/theme-provider';
 import { Toaster } from '@/components/toaster';
-import { Card, CardDescription, CardTitle } from './components/card';
-import { ThemeProvider } from './components/theme-provider';
 
 export const links: Route.LinksFunction = () => [
   { rel: 'preconnect', href: 'https://fonts.googleapis.com' },

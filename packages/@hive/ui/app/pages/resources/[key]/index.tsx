@@ -2,12 +2,12 @@ import { Selector } from '@hive/sdk/selector';
 import type { FunctionComponent } from 'react';
 import { Console } from '@/pages/resources/[key]/console';
 import { Explorer } from '@/pages/resources/[key]/explorer';
+import { BranchOverview } from '@/pages/resources/[key]/overview/branch';
+import { DatabaseOverview } from '@/pages/resources/[key]/overview/database';
+import { NamespaceOverview } from '@/pages/resources/[key]/overview/namespace';
+import { SnapshotOverview } from '@/pages/resources/[key]/overview/snapshot';
 import { getContext } from '@/utils/context';
 import type { Route } from './+types/index';
-import { BranchOverview } from './overview/branch';
-import { DatabaseOverview } from './overview/database';
-import { NamespaceOverview } from './overview/namespace';
-import { SnapshotOverview } from './overview/snapshot';
 
 const PAGE_REGEX = /^(.*?)(\/explore|\/console)?$/;
 

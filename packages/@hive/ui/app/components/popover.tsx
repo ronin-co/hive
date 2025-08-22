@@ -1,6 +1,6 @@
 import * as PopoverPrimitive from '@radix-ui/react-popover';
 import type { ComponentProps, FunctionComponent } from 'react';
-import { cn } from '../utils/classes';
+import { cn } from '@/utils/classes';
 
 export const Popover: FunctionComponent<ComponentProps<typeof PopoverPrimitive.Root>> = ({
   ...props

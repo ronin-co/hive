@@ -6,11 +6,11 @@
 let dir: string | null = null;
 
 /**
- * Get the directory containing the client-side assets.
+ * Resolve the directory containing the client-side assets.
  *
  * @returns Path to the directory containing the client-side assets.
  */
-export const getAssetsDirectory = (): string => {
+export const resolveAssetsDirectory = (): string => {
   // Return the cached value if it exists.
   if (dir) return dir;
 

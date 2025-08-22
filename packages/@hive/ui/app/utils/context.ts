@@ -5,7 +5,7 @@ let context: AppLoadContext | null = null;
 const initDevContext = async (): Promise<AppLoadContext> => {
   if (context) return context;
 
-  const { hive, server } = await import('../../dev-instance');
+  const { hive, server } = await import('../../context.dev');
 
   context = {
     storage: hive.storage,

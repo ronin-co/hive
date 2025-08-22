@@ -6,6 +6,7 @@ node_modules
 
 # output
 dist
+build
 
 # dotenv environment variable files
 .env
@@ -20,3 +21,6 @@ dist
 # state
 .state
 .cache
+
+# react-router
+.react-router

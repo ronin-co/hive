@@ -19,7 +19,7 @@ const server = await new Server({
   events: hive.events,
   storage: hive.storage,
   // 3. Add API routes.
-  route: (router) => router.route('/api', api),
+  route: (router) => router.route('/api', api()),
 }).start();
 
 // 4. Consume via client.

@@ -165,7 +165,7 @@ export const setup = async (): Promise<Context> => {
     port: l1APort,
     storage: l1A.storage,
     events: l1A.events,
-    route: (router) => router.route('/api', api),
+    route: (router) => router.route('/api', api()),
   }).start();
 
   const l2AEvents = new MockEmitter();
@@ -188,7 +188,7 @@ export const setup = async (): Promise<Context> => {
     port: l2APort,
     storage: l2A.storage,
     events: l2A.events,
-    route: (router) => router.route('/api', api),
+    route: (router) => router.route('/api', api()),
   }).start();
 
   const l2BEvents = new MockEmitter();
@@ -211,7 +211,7 @@ export const setup = async (): Promise<Context> => {
     port: l2BPort,
     storage: l2B.storage,
     events: l2B.events,
-    route: (router) => router.route('/api', api),
+    route: (router) => router.route('/api', api()),
   }).start();
 
   const l3AAEvents = new MockEmitter();
@@ -234,7 +234,7 @@ export const setup = async (): Promise<Context> => {
     port: l3AAPort,
     storage: l3AA.storage,
     events: l3AA.events,
-    route: (router) => router.route('/api', api),
+    route: (router) => router.route('/api', api()),
   }).start();
 
   const l3ABEvents = new MockEmitter();
@@ -257,7 +257,7 @@ export const setup = async (): Promise<Context> => {
     port: l3ABPort,
     storage: l3AB.storage,
     events: l3AB.events,
-    route: (router) => router.route('/api', api),
+    route: (router) => router.route('/api', api()),
   }).start();
 
   const l3BAEvents = new MockEmitter();
@@ -280,7 +280,7 @@ export const setup = async (): Promise<Context> => {
     port: l3BAPort,
     storage: l3BA.storage,
     events: l3BA.events,
-    route: (router) => router.route('/api', api),
+    route: (router) => router.route('/api', api()),
   }).start();
 
   const destroy: Destroy = async () => {

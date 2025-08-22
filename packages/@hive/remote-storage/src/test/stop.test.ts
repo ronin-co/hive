@@ -24,7 +24,7 @@ describe('RemoteStorage', () => {
       port,
       storage: remote.storage,
       events: remote.events,
-      route: (router) => router.route('/api', api),
+      route: (router) => router.route('/api', api()),
     }).start();
 
     const local = await new Hive({
@@ -69,7 +69,7 @@ describe('RemoteStorage', () => {
       port,
       storage: remote.storage,
       events: remote.events,
-      route: (router) => router.route('/api', api),
+      route: (router) => router.route('/api', api()),
     }).start();
 
     const local = await new Hive({

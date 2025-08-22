@@ -7,7 +7,7 @@
   "type": "module",
   "scripts": {
     "dev": "unbuild --watch",
-    "build": "NODE_OPTIONS=--max-old-space-size=8192 unbuild && attw --pack . --profile esm-only",
+    "build": "NODE_OPTIONS=--max-old-space-size=8192 unbuild && attw --pack . --profile esm-only && cp -r ../@hive/ui/dist/assets dist/ui/",
     "typecheck": "tsc --noEmit",
     "test": "bun test"
   },
@@ -41,7 +41,9 @@
     "@hive/sockets": "workspace:*",
     "@hive/split-logger": "workspace:*",
     "@hive/static-auth": "workspace:*",
-    "@hive/streams": "workspace:*"
+    "@hive/streams": "workspace:*",
+    "@hive/ui": "workspace:*",
+    "@hive/hive": "workspace:*"
   },
   "exports": {
     "./package.json": "./package.json",
@@ -271,6 +273,12 @@
       "import": {
         "types": "./dist/streams/index.d.ts",
         "default": "./dist/streams/index.mjs"
+      }
+    },
+    "./ui": {
+      "import": {
+        "types": "./dist/ui/index.d.ts",
+        "default": "./dist/ui/index.mjs"
       }
     }
   }

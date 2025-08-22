@@ -176,7 +176,12 @@ export class WebSocketServer<TPayloadSend = unknown, TPayloadReceive = unknown> 
     const allowed = this.auth
       ? msg.scope
         ? await Promise.all(
-            msg.scope.map((scope) => this.auth!.validate(new Selector(scope), msg.token)),
+            msg.scope.map((scope) =>
+              this.auth!.validate({
+                resource: new Selector(scope),
+                token: msg.token,
+              }),
+            ),
           )
             .then(() => true)
             .catch((err) => {
@@ -193,7 +198,10 @@ export class WebSocketServer<TPayloadSend = unknown, TPayloadReceive = unknown> 
 
               return false;
             })
-        : await this.auth!.validate(null, msg.token)
+        : await this.auth!.validate({
+            resource: null,
+            token: msg.token,
+          })
             .then(() => true)
             .catch((err) => {
               client.send(
@@ -252,10 +260,10 @@ export class WebSocketServer<TPayloadSend = unknown, TPayloadReceive = unknown> 
     // If configured, perform authentication.
     if (this.auth) {
       try {
-        await this.auth.validate(
-          msg.channel ? new Selector(msg.channel) : null,
-          msg.token,
-        );
+        await this.auth.validate({
+          resource: msg.channel ? new Selector(msg.channel) : null,
+          token: msg.token,
+        });
       } catch (err) {
         client.send(
           new JoinResponseMessage({

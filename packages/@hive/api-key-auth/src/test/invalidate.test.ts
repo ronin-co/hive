@@ -22,7 +22,12 @@ describe('ApiKeyAuth', () => {
     expect(await keys.invalidate(key)).toBeUndefined();
 
     // Assert that the API Key is no longer valid.
-    expect(keys.validate(null, key)).rejects.toThrow(ExpiredCredentialsError);
+    expect(
+      keys.validate({
+        token: key,
+        resource: null,
+      }),
+    ).rejects.toThrow(ExpiredCredentialsError);
   });
 
   test('invalidate(API Key (invalid))', async () => {

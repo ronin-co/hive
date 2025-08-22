@@ -7,7 +7,7 @@
   "type": "module",
   "scripts": {
     "dev": "bunx --bun react-router dev",
-    "build": "bunx --bun react-router build && unbuild && cp -r build/client/assets dist/ && attw --pack . --profile esm-only",
+    "build": "bunx --bun react-router typegen && bunx --bun react-router build && unbuild && cp -r build/client/assets dist/ && attw --pack . --profile esm-only",
     "typecheck": "tsc --noEmit",
     "test": "bun test"
   },

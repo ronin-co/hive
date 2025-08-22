@@ -13,7 +13,56 @@ on:
       - main
 
 jobs:
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repo
+        uses: actions/checkout@v4
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v1
+        with:
+          bun-version: ${{ env.BUN_VERSION }}
+
+      - name: Install Dependencies
+        run: bun install
+
+      - id: restore-build-cache
+        name: Restore build cache
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            .turbo
+            packages/**/.turbo
+            packages/**/dist
+            packages/**/build
+            packages/**/.react-router
+            examples/**/.turbo
+            examples/**/dist
+          key: turbo-${{ runner.os }}-${{ github.sha }}
+          restore-keys: |
+            turbo-${{ runner.os }}-
+
+      - name: Build Packages
+        run: bun run build
+
+      - name: Save build cache
+        if: steps.restore-build-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            .turbo
+            packages/**/.turbo
+            packages/**/dist
+            packages/**/build
+            packages/**/.react-router
+            examples/**/.turbo
+            examples/**/dist
+          key: turbo-${{ runner.os }}-${{ github.sha }}
+
   lint:
+    needs: build
     name: Lint
     runs-on: ubuntu-latest
     steps:
@@ -28,13 +77,24 @@ jobs:
       - name: Install Dependencies
         run: bun install
 
-      - name: Build Packages
-        run: bun run build
+      - name: Restore build cache
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            .turbo
+            packages/**/.turbo
+            packages/**/dist
+            packages/**/build
+            packages/**/.react-router
+            examples/**/.turbo
+            examples/**/dist
+          key: turbo-${{ runner.os }}-${{ github.sha }}
 
       - name: Lint Packages
         run: bun run lint
 
   typecheck:
+    needs: build
     name: Types
     runs-on: ubuntu-latest
     steps:
@@ -49,14 +109,25 @@ jobs:
       - name: Install Dependencies
         run: bun install
 
-      - name: Build Packages
-        run: bun run build
+      - name: Restore build cache
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            .turbo
+            packages/**/.turbo
+            packages/**/dist
+            packages/**/build
+            packages/**/.react-router
+            examples/**/.turbo
+            examples/**/dist
+          key: turbo-${{ runner.os }}-${{ github.sha }}
 
       - name: Typecheck Packages
         run: bun run typecheck
 
   test:
     name: Test
+    needs: build
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Repo
@@ -70,8 +141,18 @@ jobs:
       - name: Install Dependencies
         run: bun install
 
-      - name: Build Packages
-        run: bun run build
+      - name: Restore build cache
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            .turbo
+            packages/**/.turbo
+            packages/**/dist
+            packages/**/build
+            packages/**/.react-router
+            examples/**/.turbo
+            examples/**/dist
+          key: turbo-${{ runner.os }}-${{ github.sha }}
 
       - name: Test Packages
         run: bun run test

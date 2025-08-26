@@ -553,6 +553,7 @@ export class S3Client {
           body: stream.stream,
           headers: {
             'Content-Type': 'application/octet-stream',
+            'Content-Length': contents.length.toString(),
           },
         })
         .then((res) => {

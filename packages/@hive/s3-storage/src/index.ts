@@ -262,13 +262,6 @@ export class S3Storage extends Storage {
 
     const operation = new Operation({ trace });
 
-    // Check if the Resource is managed or cached.
-    if (
-      !this.managed.has(selector.key) ||
-      !(await this.cache.has(selector, { trace, emit: false }))
-    )
-      return;
-
     if (!force) {
       // If the Resource is not currently managed, skip.
       const state = this.managed.get(selector.key);
@@ -286,6 +279,11 @@ export class S3Storage extends Storage {
 
       if (!(thresholdExceeded || durationExceeded)) return;
     }
+
+    // Check if the Resource is cached.
+    if (!(await this.cache.has(selector, { trace, emit: false }))) return;
+
+    console.log('\n\nSynchronizing resource\n\n');
 
     if (selector.type === 'namespace') {
       const metadata = await this.cache

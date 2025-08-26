@@ -1,5 +1,5 @@
 import type { Database } from '@hive/sdk/database';
-import { InvalidSelectorError } from '@hive/sdk/errors';
+import { InvalidSelectorError, serializeError } from '@hive/sdk/errors';
 import {
   type EventEmitter,
   type EventMap,
@@ -166,19 +166,6 @@ export class SnapshotManager {
 
         const reason = opts?.reason ?? 'manual creation';
 
-        this.logger?.info(
-          `[${SnapshotManager.name}] creating snapshot of ${selector.name} (${reason})`,
-          {
-            labels: {
-              component_name: SnapshotManager.name,
-              resource_key: selector.key,
-            },
-            metadata: {
-              trace_id: trace,
-            },
-          },
-        );
-
         const snapshot = new Selector({
           type: 'snapshot',
           id: `snapshot-${Date.now()}`,
@@ -190,18 +177,18 @@ export class SnapshotManager {
           trace,
         });
 
-        this.logger?.info(
-          `[${SnapshotManager.name}] [${formatDuration(operation.duration)}] created snapshot of ${selector.name} (${reason})`,
-          {
-            labels: {
-              component_name: SnapshotManager.name,
-              resource_key: snapshot.key,
-            },
-            metadata: {
-              trace_id: trace,
-            },
+        this.logger?.info('created snapshot', {
+          labels: {
+            module: SnapshotManager.name,
+            resource: selector.key,
+            snapshot: snapshot.key,
           },
-        );
+          metadata: {
+            trace: trace,
+            dur: formatDuration(operation.duration),
+            reason,
+          },
+        });
 
         this.modifications.delete(selector.key);
 
@@ -342,17 +329,16 @@ export class SnapshotManager {
 
     const reason: SnapshotCreationReason = opts?.reason ?? 'MANUAL';
 
-    this.logger?.info(
-      `[${SnapshotManager.name}] creating snapshots of ${this.modifications.size} resources (${reason})`,
-      {
-        labels: {
-          component_name: SnapshotManager.name,
-        },
-        metadata: {
-          trace_id: trace,
-        },
+    this.logger?.info('snapshot creation scheduled', {
+      labels: {
+        module: SnapshotManager.name,
       },
-    );
+      metadata: {
+        trace: trace,
+        dur: formatDuration(operation.duration),
+        reason: reason,
+      },
+    });
 
     const created = new Set<Selector>();
     const failed = new Set<Selector>();
@@ -371,18 +357,17 @@ export class SnapshotManager {
             .catch((err) => {
               const error = err instanceof Error ? err : new Error(String(err));
 
-              this.logger?.error(
-                `[${SnapshotManager.name}] failed to create snapshot of ${selector.name}: ${error.message}`,
-                {
-                  labels: {
-                    component_name: SnapshotManager.name,
-                    resource_key: selector.key,
-                  },
-                  metadata: {
-                    trace_id: trace,
-                  },
+              this.logger?.error(`error creating snapshot (${error.message})`, {
+                labels: {
+                  module: SnapshotManager.name,
+                  resource: selector.key,
                 },
-              );
+                metadata: {
+                  trace: trace,
+                  dur: formatDuration(operation.duration),
+                  err: JSON.stringify(serializeError(error)),
+                },
+              });
 
               this.onError?.(
                 new UnexpectedErrorEvent({
@@ -396,31 +381,40 @@ export class SnapshotManager {
         ),
     );
 
-    if (created.size > 0)
-      this.logger?.info(
-        `[${SnapshotManager.name}] [${formatDuration(operation.duration)}] created snapshots of ${created.size} resources (${reason})`,
-        {
-          labels: {
-            component_name: SnapshotManager.name,
-          },
-          metadata: {
-            trace_id: trace,
-          },
+    if (created.size === 0 && failed.size === 0)
+      this.logger?.info('no resources to snapshot', {
+        labels: {
+          module: SnapshotManager.name,
         },
-      );
+        metadata: {
+          trace: trace,
+          dur: formatDuration(operation.duration),
+        },
+      });
+
+    if (created.size > 0)
+      this.logger?.info('created snapshots', {
+        labels: {
+          module: SnapshotManager.name,
+        },
+        metadata: {
+          trace: trace,
+          dur: formatDuration(operation.duration),
+          count: created.size.toString(),
+        },
+      });
 
     if (failed.size > 0) {
-      this.logger?.warn(
-        `[${SnapshotManager.name}] [${formatDuration(operation.duration)}] failed to create snapshots of ${failed.size} resources`,
-        {
-          labels: {
-            component_name: SnapshotManager.name,
-          },
-          metadata: {
-            trace_id: trace,
-          },
+      this.logger?.warn('error creating some snapshots', {
+        labels: {
+          module: SnapshotManager.name,
         },
-      );
+        metadata: {
+          trace: trace,
+          dur: formatDuration(operation.duration),
+          count: failed.size.toString(),
+        },
+      });
 
       throw new Error(`Failed to create snapshots of ${failed.size} resources.`);
     }
@@ -463,18 +457,17 @@ export class SnapshotManager {
       trace,
     });
 
-    this.logger?.info(
-      `[${SnapshotManager.name}] [${formatDuration(operation.duration)}] created snapshot of ${source.name}`,
-      {
-        labels: {
-          component_name: SnapshotManager.name,
-          resource_key: snapshot.key,
-        },
-        metadata: {
-          trace_id: trace,
-        },
+    this.logger?.info('created snapshot', {
+      labels: {
+        module: SnapshotManager.name,
+        resource: source.key,
+        snapshot: snapshot.key,
       },
-    );
+      metadata: {
+        trace: trace,
+        dur: formatDuration(operation.duration),
+      },
+    });
 
     return res;
   };
@@ -502,17 +495,16 @@ export class SnapshotManager {
 
     await this.storage.setContents(target, source, { trace });
 
-    this.logger?.info(
-      `[${SnapshotManager.name}] [${formatDuration(operation.duration)}] restored ${source.name} to ${target.name}`,
-      {
-        labels: {
-          component_name: SnapshotManager.name,
-          resource_key: target.key,
-        },
-        metadata: {
-          trace_id: trace,
-        },
+    this.logger?.info('restored snapshot', {
+      labels: {
+        module: SnapshotManager.name,
+        resource: target.key,
+        snapshot: source.key,
       },
-    );
+      metadata: {
+        trace: trace,
+        dur: formatDuration(operation.duration),
+      },
+    });
   };
 }

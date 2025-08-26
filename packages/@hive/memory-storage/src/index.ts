@@ -111,17 +111,15 @@ export class MemoryStorage extends Storage {
       trace,
     });
 
-    this.logger?.info(
-      `[${MemoryStorage.name}] [${formatDuration(operation.duration)}] started ${MemoryStorage.name} instance`,
-      {
-        labels: {
-          component_name: MemoryStorage.name,
-        },
-        metadata: {
-          trace_id: trace,
-        },
+    this.logger?.info('initialized storage instance', {
+      labels: {
+        module: MemoryStorage.name,
       },
-    );
+      metadata: {
+        trace: trace,
+        dur: formatDuration(operation.duration),
+      },
+    });
 
     if (emit)
       this.events?.emit(
@@ -152,17 +150,15 @@ export class MemoryStorage extends Storage {
       ),
     );
 
-    this.logger?.info(
-      `[${MemoryStorage.name}] [${formatDuration(operation.duration)}] stopped ${MemoryStorage.name} instance`,
-      {
-        labels: {
-          component_name: MemoryStorage.name,
-        },
-        metadata: {
-          trace_id: trace,
-        },
+    this.logger?.info('closed storage instance', {
+      labels: {
+        module: MemoryStorage.name,
       },
-    );
+      metadata: {
+        trace: trace,
+        dur: formatDuration(operation.duration),
+      },
+    });
 
     if (emit)
       this.events?.emit(
@@ -281,18 +277,16 @@ export class MemoryStorage extends Storage {
     // Assign the `Storage` instance to the Resource.
     res.storage = this;
 
-    this.logger?.info(
-      `[${MemoryStorage.name}] [${formatDuration(operation.duration)}] created ${selector.name}`,
-      {
-        labels: {
-          component_name: MemoryStorage.name,
-          resource_key: selector.key,
-        },
-        metadata: {
-          trace_id: trace,
-        },
+    this.logger?.info('created resource', {
+      labels: {
+        module: MemoryStorage.name,
+        resource: selector.key,
       },
-    );
+      metadata: {
+        trace: trace,
+        dur: formatDuration(operation.duration),
+      },
+    });
 
     if (emit)
       this.events?.emit(
@@ -359,18 +353,16 @@ export class MemoryStorage extends Storage {
 
     const res = this.resources.has(selector.key);
 
-    this.logger?.info(
-      `[${MemoryStorage.name}] [${formatDuration(operation.duration)}] checked if ${selector.name} exists`,
-      {
-        labels: {
-          component_name: MemoryStorage.name,
-          resource_key: selector.key,
-        },
-        metadata: {
-          trace_id: trace,
-        },
+    this.logger?.info('checked resource', {
+      labels: {
+        module: MemoryStorage.name,
+        resource: selector.key,
       },
-    );
+      metadata: {
+        trace: trace,
+        dur: formatDuration(operation.duration),
+      },
+    });
 
     if (emit)
       this.events?.emit(
@@ -423,18 +415,16 @@ export class MemoryStorage extends Storage {
     // Assign the `Storage` instance to the Resource.
     res.storage = this;
 
-    this.logger?.info(
-      `[${MemoryStorage.name}] [${formatDuration(operation.duration)}] retrieved ${selector.name}`,
-      {
-        labels: {
-          component_name: MemoryStorage.name,
-          resource_key: selector.key,
-        },
-        metadata: {
-          trace_id: trace,
-        },
+    this.logger?.info('retrieved resource', {
+      labels: {
+        module: MemoryStorage.name,
+        resource: selector.key,
       },
-    );
+      metadata: {
+        trace: trace,
+        dur: formatDuration(operation.duration),
+      },
+    });
 
     if (emit)
       this.events?.emit(
@@ -475,18 +465,16 @@ export class MemoryStorage extends Storage {
           }
         : this.metadata.get(selector.key);
 
-    this.logger?.info(
-      `[${MemoryStorage.name}] [${formatDuration(operation.duration)}] retrieved metadata of ${selector.name}`,
-      {
-        labels: {
-          component_name: MemoryStorage.name,
-          resource_key: selector.key,
-        },
-        metadata: {
-          trace_id: trace,
-        },
+    this.logger?.info('retrieved resource metadata', {
+      labels: {
+        module: MemoryStorage.name,
+        resource: selector.key,
       },
-    );
+      metadata: {
+        trace: trace,
+        dur: formatDuration(operation.duration),
+      },
+    });
 
     if (emit)
       this.events?.emit(
@@ -549,18 +537,16 @@ export class MemoryStorage extends Storage {
             ),
           };
 
-    this.logger?.info(
-      `[${MemoryStorage.name}] [${formatDuration(operation.duration)}] updated metadata of ${selector.name}`,
-      {
-        labels: {
-          component_name: MemoryStorage.name,
-          resource_key: selector.key,
-        },
-        metadata: {
-          trace_id: trace,
-        },
+    this.logger?.info('updated resource metadata', {
+      labels: {
+        module: MemoryStorage.name,
+        resource: selector.key,
       },
-    );
+      metadata: {
+        trace: trace,
+        dur: formatDuration(operation.duration),
+      },
+    });
 
     if (emit)
       this.events?.emit(
@@ -595,18 +581,17 @@ export class MemoryStorage extends Storage {
 
     const res = await connection.getSize();
 
-    this.logger?.info(
-      `[${MemoryStorage.name}] [${formatDuration(operation.duration)}] retrieved size of ${selector.name}`,
-      {
-        labels: {
-          component_name: MemoryStorage.name,
-          resource_key: selector.key,
-        },
-        metadata: {
-          trace_id: trace,
-        },
+    this.logger?.info('retrieved resource size', {
+      labels: {
+        module: MemoryStorage.name,
+        resource: selector.key,
       },
-    );
+      metadata: {
+        trace: trace,
+        dur: formatDuration(operation.duration),
+        size: res.toString(),
+      },
+    });
 
     if (emit)
       this.events?.emit(
@@ -640,18 +625,16 @@ export class MemoryStorage extends Storage {
 
     const res = await connection.getContents();
 
-    this.logger?.info(
-      `[${MemoryStorage.name}] [${formatDuration(operation.duration)}] retrieved contents of ${selector.name}`,
-      {
-        labels: {
-          component_name: MemoryStorage.name,
-          resource_key: selector.key,
-        },
-        metadata: {
-          trace_id: trace,
-        },
+    this.logger?.info('retrieved resource contents', {
+      labels: {
+        module: MemoryStorage.name,
+        resource: selector.key,
       },
-    );
+      metadata: {
+        trace: trace,
+        dur: formatDuration(operation.duration),
+      },
+    });
 
     if (emit)
       this.events?.emit(
@@ -699,18 +682,16 @@ export class MemoryStorage extends Storage {
     // Close the previous `Connection`.
     await connection.close();
 
-    this.logger?.info(
-      `[${MemoryStorage.name}] [${formatDuration(operation.duration)}] updated contents of ${selector.name}`,
-      {
-        labels: {
-          component_name: MemoryStorage.name,
-          resource_key: selector.key,
-        },
-        metadata: {
-          trace_id: trace,
-        },
+    this.logger?.info('updated resource contents', {
+      labels: {
+        module: MemoryStorage.name,
+        resource: selector.key,
       },
-    );
+      metadata: {
+        trace: trace,
+        dur: formatDuration(operation.duration),
+      },
+    });
 
     if (emit)
       this.events?.emit(
@@ -745,18 +726,17 @@ export class MemoryStorage extends Storage {
       trace,
     });
 
-    this.logger?.info(
-      `[${MemoryStorage.name}] [${formatDuration(operation.duration)}] queried ${selector.name}`,
-      {
-        labels: {
-          component_name: MemoryStorage.name,
-          resource_key: selector.key,
-        },
-        metadata: {
-          trace_id: trace,
-        },
+    this.logger?.info('applied transaction', {
+      labels: {
+        module: MemoryStorage.name,
+        resource: selector.key,
       },
-    );
+      metadata: {
+        trace: trace,
+        dur: formatDuration(operation.duration),
+        statements: JSON.stringify(query.statements),
+      },
+    });
 
     if (emit)
       this.events?.emit(
@@ -790,18 +770,16 @@ export class MemoryStorage extends Storage {
     // `MemoryStorage` instance is managed entirely in-memory, we don't need
     // to do anything here.
 
-    this.logger?.info(
-      `[${MemoryStorage.name}] [${formatDuration(operation.duration)}] freed ${selector.name}`,
-      {
-        labels: {
-          component_name: MemoryStorage.name,
-          resource_key: selector.key,
-        },
-        metadata: {
-          trace_id: trace,
-        },
+    this.logger?.info('freed resource', {
+      labels: {
+        module: MemoryStorage.name,
+        resource: selector.key,
       },
-    );
+      metadata: {
+        trace: trace,
+        dur: formatDuration(operation.duration),
+      },
+    });
 
     if (emit)
       this.events?.emit(
@@ -838,18 +816,16 @@ export class MemoryStorage extends Storage {
     this.resources.delete(selector.key);
     this.metadata.delete(selector.key);
 
-    this.logger?.info(
-      `[${MemoryStorage.name}] [${formatDuration(operation.duration)}] deleted ${selector.name}`,
-      {
-        labels: {
-          component_name: MemoryStorage.name,
-          resource_key: selector.key,
-        },
-        metadata: {
-          trace_id: trace,
-        },
+    this.logger?.info('deleted resource', {
+      labels: {
+        module: MemoryStorage.name,
+        resource: selector.key,
       },
-    );
+      metadata: {
+        trace: trace,
+        dur: formatDuration(operation.duration),
+      },
+    });
 
     if (emit)
       this.events?.emit(

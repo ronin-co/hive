@@ -28,6 +28,7 @@
   },
   "type": "module",
   "workspaces": [
+    "examples/*",
     "packages/*",
     "packages/**/examples/*",
     "packages/@hive/*",

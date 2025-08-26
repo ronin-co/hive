@@ -187,17 +187,15 @@ export class Hive {
         // Start the `Storage` instance.
         await this.storage.start({ trace });
 
-        this.logger?.info(
-          `[${Hive.name}] [${formatDuration(operation.duration)}] instance started`,
-          {
-            labels: {
-              component_name: Hive.name,
-            },
-            metadata: {
-              trace_id: trace,
-            },
+        this.logger?.info('initialized instance', {
+          labels: {
+            module: Hive.name,
           },
-        );
+          metadata: {
+            trace: trace,
+            dur: formatDuration(operation.duration),
+          },
+        });
 
         this.events.emit(
           InstanceStartEvent.type,
@@ -210,18 +208,16 @@ export class Hive {
       } catch (err) {
         const error = err instanceof Error ? err : new Error(String(err));
 
-        this.logger?.error(
-          `[${Hive.name}] [${formatDuration(operation.duration)}] error starting instance: ${error.message}`,
-          {
-            labels: {
-              component_name: Hive.name,
-            },
-            metadata: {
-              trace_id: trace,
-              error: JSON.stringify(serializeError(error)),
-            },
+        this.logger?.error(`error initializing instance (${error.message})`, {
+          labels: {
+            module: Hive.name,
           },
-        );
+          metadata: {
+            trace: trace,
+            dur: formatDuration(operation.duration),
+            err: JSON.stringify(serializeError(error)),
+          },
+        });
 
         reject(err);
       } finally {
@@ -262,17 +258,15 @@ export class Hive {
         // Stop the `Storage` instance.
         await this.storage.stop({ trace });
 
-        this.logger?.info(
-          `[${Hive.name}] [${formatDuration(operation.duration)}] instance stopped`,
-          {
-            labels: {
-              component_name: Hive.name,
-            },
-            metadata: {
-              trace_id: trace,
-            },
+        this.logger?.info('closed instance', {
+          labels: {
+            module: Hive.name,
           },
-        );
+          metadata: {
+            trace: trace,
+            dur: formatDuration(operation.duration),
+          },
+        });
 
         this.events.emit(
           InstanceStopEvent.type,
@@ -285,18 +279,16 @@ export class Hive {
       } catch (err) {
         const error = err instanceof Error ? err : new Error(String(err));
 
-        this.logger?.error(
-          `[${Hive.name}] [${formatDuration(operation.duration)}] error stopping instance: ${error.message}`,
-          {
-            labels: {
-              component_name: Hive.name,
-            },
-            metadata: {
-              trace_id: trace,
-              error: JSON.stringify(serializeError(error)),
-            },
+        this.logger?.error('error closing instance', {
+          labels: {
+            module: Hive.name,
           },
-        );
+          metadata: {
+            trace: trace,
+            dur: formatDuration(operation.duration),
+            err: JSON.stringify(serializeError(error)),
+          },
+        });
 
         reject(err);
       } finally {

@@ -176,34 +176,32 @@ export class S3Client {
           return res;
         });
 
-      this.logger?.info(
-        `[${S3Client.name}] [${formatDuration(operation.duration)}] validated access to bucket \`${this.host}\``,
-        {
-          labels: {
-            component_name: S3Client.name,
-          },
-          metadata: {
-            trace_id: trace,
-            s3_host: this.host,
-          },
+      this.logger?.debug('validated bucket access', {
+        labels: {
+          module: S3Client.name,
         },
-      );
+        metadata: {
+          trace: trace,
+          dur: formatDuration(operation.duration),
+          host: this.host,
+          bucket: this.bucket,
+        },
+      });
     } catch (err) {
       const error = err instanceof Error ? err : new Error(String(err));
 
-      this.logger?.error(
-        `[${S3Client.name}] [${formatDuration(operation.duration)}] error validating access to bucket \`${this.host}\`: ${error.message}`,
-        {
-          labels: {
-            component_name: S3Client.name,
-          },
-          metadata: {
-            trace_id: trace,
-            s3_host: this.host,
-            error: JSON.stringify(serializeError(error)),
-          },
+      this.logger?.error(`error validating bucket access (${error.message})`, {
+        labels: {
+          module: S3Client.name,
         },
-      );
+        metadata: {
+          trace: trace,
+          dur: formatDuration(operation.duration),
+          host: this.host,
+          bucket: this.bucket,
+          err: JSON.stringify(serializeError(error)),
+        },
+      });
 
       throw err;
     }
@@ -286,50 +284,55 @@ export class S3Client {
           }
         }
 
-        this.logger?.debug(
-          `[${S3Client.name}] [${formatDuration(operation.duration)}] listed ${paths.size} (prefix: \`${prefix}\`, delimiter: \`${delimiter}\`) objects`,
-          {
-            labels: {
-              component_name: S3Client.name,
-            },
-            metadata: {
-              trace_id: trace,
-              s3_host: this.host,
-            },
-          },
-        );
-      } while (continuationToken);
-
-      this.logger?.info(
-        `[${S3Client.name}] [${formatDuration(operation.duration)}] listed ${paths.size} total (prefix: \`${prefix}\`, delimiter: \`${delimiter}\`) objects`,
-        {
+        this.logger?.debug('listed objects (page)', {
           labels: {
-            component_name: S3Client.name,
+            module: S3Client.name,
           },
           metadata: {
-            trace_id: trace,
-            s3_host: this.host,
+            trace: trace,
+            dur: formatDuration(operation.duration),
+            host: this.host,
+            bucket: this.bucket,
+            prefix: prefix,
+            delimiter: delimiter,
+            count: paths.size.toString(),
           },
+        });
+      } while (continuationToken);
+
+      this.logger?.debug('listed objects', {
+        labels: {
+          module: S3Client.name,
         },
-      );
+        metadata: {
+          trace: trace,
+          dur: formatDuration(operation.duration),
+          host: this.host,
+          bucket: this.bucket,
+          prefix: prefix,
+          delimiter: delimiter,
+          count: paths.size.toString(),
+        },
+      });
 
       return Array.from(paths);
     } catch (err) {
       const error = err instanceof Error ? err : new Error(String(err));
 
-      this.logger?.error(
-        `[${S3Client.name}] [${formatDuration(operation.duration)}] error listing objects: ${error.message}`,
-        {
-          labels: {
-            component_name: S3Client.name,
-          },
-          metadata: {
-            trace_id: trace,
-            s3_host: this.host,
-            error: JSON.stringify(serializeError(error)),
-          },
+      this.logger?.error(`error listing objects (${error.message})`, {
+        labels: {
+          module: S3Client.name,
         },
-      );
+        metadata: {
+          trace: trace,
+          dur: formatDuration(operation.duration),
+          host: this.host,
+          bucket: this.bucket,
+          prefix: prefix,
+          delimiter: delimiter,
+          err: JSON.stringify(serializeError(error)),
+        },
+      });
 
       throw err;
     }
@@ -379,40 +382,36 @@ export class S3Client {
         })
         .then((res) => res.headers.toJSON() as unknown as S3ObjectHeaders);
 
-      this.logger?.info(
-        `[${S3Client.name}] [${formatDuration(operation.duration)}] retrieved metadata of object \`${selector.key}\``,
-        {
-          labels: {
-            component_name: S3Client.name,
-          },
-          metadata: {
-            trace_id: trace,
-            s3_host: this.host,
-            s3_bucket: selector.bucket,
-            s3_object: selector.key,
-          },
+      this.logger?.debug('retrieved object metadata', {
+        labels: {
+          module: S3Client.name,
         },
-      );
+        metadata: {
+          trace: trace,
+          dur: formatDuration(operation.duration),
+          host: this.host,
+          bucket: selector.bucket,
+          object: selector.key,
+        },
+      });
 
       return res;
     } catch (err) {
       const error = err instanceof Error ? err : new Error(String(err));
 
-      this.logger?.error(
-        `[${S3Client.name}] [${formatDuration(operation.duration)}] error retrieving metadata of object \`${selector.key}\``,
-        {
-          labels: {
-            component_name: S3Client.name,
-          },
-          metadata: {
-            trace_id: trace,
-            s3_host: this.host,
-            s3_bucket: selector.bucket,
-            s3_object: selector.key,
-            error: JSON.stringify(serializeError(error)),
-          },
+      this.logger?.error(`error retrieving object metadata (${error.message})`, {
+        labels: {
+          module: S3Client.name,
         },
-      );
+        metadata: {
+          trace: trace,
+          dur: formatDuration(operation.duration),
+          host: this.host,
+          bucket: selector.bucket,
+          object: selector.key,
+          err: JSON.stringify(serializeError(error)),
+        },
+      });
 
       throw err;
     }
@@ -466,41 +465,37 @@ export class S3Client {
           return new ByteStream(res.body!, { length });
         });
 
-      this.logger?.info(
-        `[${S3Client.name}] [${formatDuration(operation.duration)}] retrieved object \`${selector.key}\` (${formatBytes(res.length)}) from bucket \`${selector.bucket}\``,
-        {
-          labels: {
-            component_name: S3Client.name,
-          },
-          metadata: {
-            trace_id: trace,
-            s3_host: this.host,
-            s3_bucket: selector.bucket,
-            s3_object: selector.key,
-            s3_object_size: res.length.toString(),
-          },
+      this.logger?.debug('retrieved object contents', {
+        labels: {
+          module: S3Client.name,
         },
-      );
+        metadata: {
+          trace: trace,
+          dur: formatDuration(operation.duration),
+          host: this.host,
+          bucket: selector.bucket,
+          object: selector.key,
+          size: res.length.toString(),
+        },
+      });
 
       return res;
     } catch (err) {
       const error = err instanceof Error ? err : new Error(String(err));
 
-      this.logger?.error(
-        `[${S3Client.name}] [${formatDuration(operation.duration)}] error retrieving object \`${selector.key}\` from bucket \`${selector.bucket}\`: ${error.message}`,
-        {
-          labels: {
-            component_name: S3Client.name,
-          },
-          metadata: {
-            trace_id: trace,
-            s3_host: this.host,
-            s3_bucket: selector.bucket,
-            s3_object: selector.key,
-            error: JSON.stringify(serializeError(error)),
-          },
+      this.logger?.error(`error retrieving object contents (${error.message})`, {
+        labels: {
+          module: S3Client.name,
         },
-      );
+        metadata: {
+          trace: trace,
+          dur: formatDuration(operation.duration),
+          host: this.host,
+          bucket: selector.bucket,
+          object: selector.key,
+          err: JSON.stringify(serializeError(error)),
+        },
+      });
 
       throw err;
     }
@@ -530,18 +525,21 @@ export class S3Client {
 
     const stream = trackProgress(contents, {
       progress: ({ processed, total, percent, duration, eta }) => {
-        this.logger?.info(
-          `[${S3Client.name}] [${formatDuration(duration)}] uploaded ${formatBytes(processed)}/${formatBytes(total)} to s3 (${percent.toFixed(2)}%${eta ? `, ${formatDuration(eta)} remaining` : ''})`,
+        this.logger?.debug(
+          `uploading object contents (${formatBytes(processed)}/${formatBytes(total)}, ${percent.toFixed(2)}%${eta ? `, ${formatDuration(eta)} remaining` : ''})`,
           {
             labels: {
-              component_name: S3Client.name,
+              module: S3Client.name,
             },
             metadata: {
-              trace_id: trace,
-              s3_host: this.host,
-              s3_bucket: selector.bucket!,
-              s3_object: selector.key,
-              s3_object_size: total.toString(),
+              trace: trace,
+              dur: formatDuration(duration),
+              host: this.host,
+              bucket: selector.bucket!,
+              object: selector.key,
+              processed: processed.toString(),
+              total: total.toString(),
+              percent: percent.toFixed(2),
             },
           },
         );
@@ -569,39 +567,35 @@ export class S3Client {
           return res;
         });
 
-      this.logger?.info(
-        `[${S3Client.name}] [${formatDuration(operation.duration)}] uploaded object \`${selector.key}\` (${formatBytes(contents.length)}) to bucket \`${selector.bucket}\``,
-        {
-          labels: {
-            component_name: S3Client.name,
-          },
-          metadata: {
-            trace_id: trace,
-            s3_host: this.host,
-            s3_bucket: selector.bucket,
-            s3_object: selector.key,
-            s3_object_size: contents.length.toString(),
-          },
+      this.logger?.debug('uploaded object contents', {
+        labels: {
+          module: S3Client.name,
         },
-      );
+        metadata: {
+          trace: trace,
+          dur: formatDuration(operation.duration),
+          host: this.host,
+          bucket: selector.bucket,
+          object: selector.key,
+          size: contents.length.toString(),
+        },
+      });
     } catch (err) {
       const error = err instanceof Error ? err : new Error(String(err));
 
-      this.logger?.error(
-        `[${S3Client.name}] [${formatDuration(operation.duration)}] error uploading object \`${selector.key}\` to bucket \`${selector.bucket}\`: ${error.message}`,
-        {
-          labels: {
-            component_name: S3Client.name,
-          },
-          metadata: {
-            trace_id: trace,
-            s3_host: this.host,
-            s3_bucket: selector.bucket,
-            s3_object: selector.key,
-            error: JSON.stringify(serializeError(error)),
-          },
+      this.logger?.error(`error uploading object contents (${error.message})`, {
+        labels: {
+          module: S3Client.name,
         },
-      );
+        metadata: {
+          trace: trace,
+          dur: formatDuration(operation.duration),
+          host: this.host,
+          bucket: selector.bucket,
+          object: selector.key,
+          err: JSON.stringify(serializeError(error)),
+        },
+      });
 
       throw err;
     }
@@ -652,42 +646,38 @@ export class S3Client {
           return res;
         });
 
-      this.logger?.info(
-        `[${S3Client.name}] [${formatDuration(operation.duration)}] copied object \`${source.bucket}/${source.key}\` to \`${target.bucket}/${target.key}\``,
-        {
-          labels: {
-            component_name: S3Client.name,
-          },
-          metadata: {
-            trace_id: trace,
-            s3_host: this.host,
-            s3_source_bucket: source.bucket,
-            s3_source_object: source.key,
-            s3_target_bucket: target.bucket,
-            s3_target_object: target.key,
-          },
+      this.logger?.debug('copied object', {
+        labels: {
+          module: S3Client.name,
         },
-      );
+        metadata: {
+          trace: trace,
+          dur: formatDuration(operation.duration),
+          host: this.host,
+          source_bucket: source.bucket,
+          source_object: source.key,
+          target_bucket: target.bucket,
+          target_object: target.key,
+        },
+      });
     } catch (err) {
       const error = err instanceof Error ? err : new Error(String(err));
 
-      this.logger?.error(
-        `[${S3Client.name}] [${formatDuration(operation.duration)}] error copying object \`${source.bucket}/${source.key}\` to \`${target.bucket}/${target.key}\`: ${error.message}`,
-        {
-          labels: {
-            component_name: S3Client.name,
-          },
-          metadata: {
-            trace_id: trace,
-            s3_host: this.host,
-            s3_source_bucket: source.bucket,
-            s3_source_object: source.key,
-            s3_target_bucket: target.bucket,
-            s3_target_object: target.key,
-            error: JSON.stringify(serializeError(error)),
-          },
+      this.logger?.error(`error copying object (${error.message})`, {
+        labels: {
+          module: S3Client.name,
         },
-      );
+        metadata: {
+          trace: trace,
+          dur: formatDuration(operation.duration),
+          host: this.host,
+          source_bucket: source.bucket,
+          source_object: source.key,
+          target_bucket: target.bucket,
+          target_object: target.key,
+          err: JSON.stringify(serializeError(error)),
+        },
+      });
 
       throw err;
     }
@@ -730,38 +720,34 @@ export class S3Client {
           return res;
         });
 
-      this.logger?.info(
-        `[${S3Client.name}] [${formatDuration(operation.duration)}] deleted object \`${selector.bucket}/${selector.key}\``,
-        {
-          labels: {
-            component_name: S3Client.name,
-          },
-          metadata: {
-            trace_id: trace,
-            s3_host: this.host,
-            s3_bucket: selector.bucket,
-            s3_object: selector.key,
-          },
+      this.logger?.debug('deleted object', {
+        labels: {
+          module: S3Client.name,
         },
-      );
+        metadata: {
+          trace: trace,
+          dur: formatDuration(operation.duration),
+          host: this.host,
+          bucket: selector.bucket,
+          object: selector.key,
+        },
+      });
     } catch (err) {
       const error = err instanceof Error ? err : new Error(String(err));
 
-      this.logger?.error(
-        `[${S3Client.name}] [${formatDuration(operation.duration)}] error deleting object \`${selector.bucket}/${selector.key}\`: ${error.message}`,
-        {
-          labels: {
-            component_name: S3Client.name,
-          },
-          metadata: {
-            trace_id: trace,
-            s3_host: this.host,
-            s3_bucket: selector.bucket,
-            s3_object: selector.key,
-            error: JSON.stringify(serializeError(error)),
-          },
+      this.logger?.error(`error deleting object (${error.message})`, {
+        labels: {
+          module: S3Client.name,
         },
-      );
+        metadata: {
+          trace: trace,
+          dur: formatDuration(operation.duration),
+          host: this.host,
+          bucket: selector.bucket,
+          object: selector.key,
+          err: JSON.stringify(serializeError(error)),
+        },
+      });
 
       throw err;
     }

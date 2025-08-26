@@ -1,5 +1,15 @@
 # @hive/s3-storage
 
+## 1.0.9
+
+### Patch Changes
+
+- 503da61: Improved logging
+- Updated dependencies [503da61]
+- Updated dependencies [95e2b51]
+  - @hive/disk-storage@1.0.9
+  - @hive/sdk@1.0.9
+
 ## 0.0.1
 
 ### Patch Changes

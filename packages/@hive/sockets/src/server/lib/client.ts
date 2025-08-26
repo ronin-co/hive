@@ -94,14 +94,13 @@ export class Client<_TPayloadSend = unknown, _TPayloadReceive = unknown> {
   public send = <T extends Message>(msg: T): T => {
     this.socket.send(JSON.stringify(msg.toJSON()));
 
-    this.logger?.debug(`[ws-server] send message to client \`${this.name}\``, {
+    this.logger?.debug('sent message', {
       labels: {
-        component_name: 'ws-server',
+        module: 'ws-server',
       },
       metadata: {
-        client_id: this.id,
-        client_name: this.name,
-        message: JSON.stringify(msg),
+        id: this.id,
+        payload: JSON.stringify(msg),
       },
     });
 

@@ -65,18 +65,6 @@ export class Operation {
   }
 
   /**
-   * Set of labels to use for tracing, logging, and filtering.
-   */
-  public get labels(): Record<string, string | null> {
-    return {
-      trace_id: this.trace,
-      operation_id: this.id,
-      operation_type: this.type,
-      operation_duration: this.duration?.toFixed(2) ?? null,
-    };
-  }
-
-  /**
    * Serializes the `Operation` into a plain JSON-like object.
    *
    * @returns Object matching the `SerializedOperation` type.

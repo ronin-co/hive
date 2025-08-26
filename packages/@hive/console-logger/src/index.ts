@@ -2,11 +2,11 @@ import { Logger, LogLevel, type LogPayload } from '@hive/sdk/logger';
 
 export type ConsoleLoggerConfig = {
   /**
-   * Optional prefix to prepend to all log messages.
+   * Optional default labels to prepend to all log messages.
    *
    * @default null
    */
-  prefix?: string | null | undefined;
+  labels?: Record<string, string> | null | undefined;
 
   /**
    * Optional minimum log level to display.
@@ -18,9 +18,9 @@ export type ConsoleLoggerConfig = {
 
 export class ConsoleLogger extends Logger {
   /**
-   * Optional prefix to prepend to all log messages.
+   * Optional default labels to prepend to all log messages.
    */
-  private readonly prefix: string | null;
+  private readonly labels: Record<string, string> | null;
 
   /**
    * Minimum log level to display.
@@ -30,35 +30,71 @@ export class ConsoleLogger extends Logger {
   constructor(config?: ConsoleLoggerConfig) {
     super();
 
-    this.prefix = config?.prefix ?? null;
+    this.labels = config?.labels ?? null;
     this.min = config?.min ?? LogLevel.INFO;
-  }
-
-  /**
-   * Label to prepend to all log messages.
-   */
-  private get label(): string {
-    return [new Date().toISOString(), this.prefix]
-      .filter(Boolean)
-      .map((v) => `[${v}]`)
-      .join(' ');
   }
 
   public readonly debug = (msg: string, payload: LogPayload) => {
     if (this.min <= LogLevel.DEBUG)
-      console.debug(`${this.label} ${msg}`, payload.metadata);
+      console.debug(
+        [
+          'level=debug',
+          `ts=${Date.now()}`,
+          ...(this.labels
+            ? Object.entries(this.labels).map(([k, v]) => `${k}=${v}`)
+            : []),
+          ...Object.entries(payload.metadata).map(([k, v]) => `${k}=${v}`),
+          ...Object.entries(payload.labels).map(([k, v]) => `${k}=${v}`),
+          `msg=${msg}`,
+        ].join(' '),
+      );
   };
 
   public readonly info = (msg: string, payload: LogPayload) => {
-    if (this.min <= LogLevel.INFO) console.info(`${this.label} ${msg}`, payload.metadata);
+    if (this.min <= LogLevel.INFO)
+      console.info(
+        [
+          'level=info',
+          `ts=${Date.now()}`,
+          ...(this.labels
+            ? Object.entries(this.labels).map(([k, v]) => `${k}=${v}`)
+            : []),
+          ...Object.entries(payload.metadata).map(([k, v]) => `${k}=${v}`),
+          ...Object.entries(payload.labels).map(([k, v]) => `${k}=${v}`),
+          `msg=${msg}`,
+        ].join(' '),
+      );
   };
 
   public readonly warn = (msg: string, payload: LogPayload) => {
-    if (this.min <= LogLevel.WARN) console.warn(`${this.label} ${msg}`, payload.metadata);
+    if (this.min <= LogLevel.WARN)
+      console.warn(
+        [
+          'level=warn',
+          `ts=${Date.now()}`,
+          ...(this.labels
+            ? Object.entries(this.labels).map(([k, v]) => `${k}=${v}`)
+            : []),
+          ...Object.entries(payload.metadata).map(([k, v]) => `${k}=${v}`),
+          ...Object.entries(payload.labels).map(([k, v]) => `${k}=${v}`),
+          `msg=${msg}`,
+        ].join(' '),
+      );
   };
 
   public readonly error = (msg: string, payload: LogPayload) => {
     if (this.min <= LogLevel.ERROR)
-      console.error(`${this.label} ${msg}`, payload.metadata);
+      console.error(
+        [
+          'level=error',
+          `ts=${Date.now()}`,
+          ...(this.labels
+            ? Object.entries(this.labels).map(([k, v]) => `${k}=${v}`)
+            : []),
+          ...Object.entries(payload.metadata).map(([k, v]) => `${k}=${v}`),
+          ...Object.entries(payload.labels).map(([k, v]) => `${k}=${v}`),
+          `msg=${msg}`,
+        ].join(' '),
+      );
   };
 }

@@ -26,13 +26,13 @@ export const ErrorHandler = (
 
   if (!c.env.logger) console.error(err);
 
-  c.env.logger?.error(`[api] error processing request: ${err.message}`, {
+  c.env.logger?.error(`error processing request (${err.message})`, {
     labels: {
-      component_name: 'api',
+      module: 'api',
     },
     metadata: {
-      trace_id: c.get('trace'),
-      error: JSON.stringify(serializeError(err)),
+      trace: c.get('trace'),
+      err: JSON.stringify(serializeError(err)),
     },
   });
 

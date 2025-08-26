@@ -1249,6 +1249,7 @@ export class S3Storage extends Storage {
       metadata: {
         trace: trace,
         dur: formatDuration(operation.duration),
+        size: size.toString(),
       },
     });
 
@@ -1300,6 +1301,7 @@ export class S3Storage extends Storage {
       metadata: {
         trace: trace,
         dur: formatDuration(operation.duration),
+        size: contents.length.toString(),
       },
     });
 

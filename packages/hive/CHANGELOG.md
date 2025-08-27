@@ -1,5 +1,11 @@
 # hive
 
+## 1.0.9
+
+### Patch Changes
+
+- 95e2b51: Added basic UI
+
 ## 1.0.8
 
 ### Patch Changes

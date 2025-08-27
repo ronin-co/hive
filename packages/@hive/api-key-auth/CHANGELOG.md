@@ -1,5 +1,14 @@
 # @hive/api-key-auth
 
+## 1.0.9
+
+### Patch Changes
+
+- 95e2b51: Added basic UI
+- Updated dependencies [503da61]
+- Updated dependencies [95e2b51]
+  - @hive/sdk@1.0.9
+
 ## 1.0.5
 
 ### Patch Changes

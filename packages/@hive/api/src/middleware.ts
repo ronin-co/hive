@@ -48,6 +48,7 @@ export const ErrorHandler = (
     error: {
       name: 'UnexpectedException',
       message: 'An unexpected exception occurred.',
+      properties: {},
     },
   };
 

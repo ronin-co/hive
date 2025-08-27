@@ -1,5 +1,14 @@
 # @hive/loki-logger
 
+## 1.0.10
+
+### Patch Changes
+
+- Updated dependencies [63c4d35]
+- Updated dependencies [63c4d35]
+- Updated dependencies [63c4d35]
+  - @hive/sdk@1.0.10
+
 ## 1.0.9
 
 ### Patch Changes

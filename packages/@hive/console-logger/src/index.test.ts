@@ -38,7 +38,7 @@ describe('ConsoleLogger', () => {
   test('debug() ({ min: LogLevel.DEBUG, prefix: null })', () => {
     // Setup -------------------------------------------------------------------
 
-    const logger = new ConsoleLogger({ min: LogLevel.DEBUG, prefix: null });
+    const logger = new ConsoleLogger({ min: LogLevel.DEBUG, labels: null });
 
     const debug = console.debug;
     const invocations = new Array<Parameters<typeof console.debug>>();
@@ -50,11 +50,11 @@ describe('ConsoleLogger', () => {
 
       logger.debug('test', PAYLOAD);
 
-      expect(invocations[0]![0]).toMatch(/^\[.*\] test$/);
-
-      expect(invocations[0]![1]).toEqual({
-        'example-metadata': 'example-value',
-      });
+      expect(invocations[0]![0]).toContain('level=debug');
+      expect(invocations[0]![0]).toContain('example-label=example-value');
+      expect(invocations[0]![0]).toContain('example-metadata=example-value');
+      expect(invocations[0]![0]).toContain('example-label=example-value');
+      expect(invocations[0]![0]).toContain('msg=test');
     } finally {
       // Cleanup ---------------------------------------------------------------
 
@@ -65,7 +65,10 @@ describe('ConsoleLogger', () => {
   test("debug() ({ min: LogLevel.DEBUG, prefix: 'sample-prefix' })", () => {
     // Setup -------------------------------------------------------------------
 
-    const logger = new ConsoleLogger({ min: LogLevel.DEBUG, prefix: 'sample-prefix' });
+    const logger = new ConsoleLogger({
+      min: LogLevel.DEBUG,
+      labels: { 'sample-label': 'sample-value' },
+    });
 
     const debug = console.debug;
     const invocations = new Array<Parameters<typeof console.debug>>();
@@ -77,11 +80,10 @@ describe('ConsoleLogger', () => {
 
       logger.debug('test', PAYLOAD);
 
-      expect(invocations[0]![0]).toMatch(/^\[.*\] \[sample-prefix\] test$/);
-
-      expect(invocations[0]![1]).toEqual({
-        'example-metadata': 'example-value',
-      });
+      expect(invocations[0]![0]).toContain('level=debug');
+      expect(invocations[0]![0]).toContain('sample-label=sample-value');
+      expect(invocations[0]![0]).toContain('example-metadata=example-value');
+      expect(invocations[0]![0]).toContain('msg=test');
     } finally {
       // Cleanup ---------------------------------------------------------------
 
@@ -92,7 +94,7 @@ describe('ConsoleLogger', () => {
   test('info() ({ prefix: null })', () => {
     // Setup -------------------------------------------------------------------
 
-    const logger = new ConsoleLogger({ prefix: null });
+    const logger = new ConsoleLogger({ labels: null });
 
     const info = console.info;
     const invocations = new Array<Parameters<typeof console.info>>();
@@ -104,11 +106,11 @@ describe('ConsoleLogger', () => {
 
       logger.info('test', PAYLOAD);
 
-      expect(invocations[0]![0]).toMatch(/^\[.*\] test$/);
-
-      expect(invocations[0]![1]).toEqual({
-        'example-metadata': 'example-value',
-      });
+      expect(invocations[0]![0]).toContain('level=info');
+      expect(invocations[0]![0]).toContain('example-label=example-value');
+      expect(invocations[0]![0]).toContain('example-metadata=example-value');
+      expect(invocations[0]![0]).toContain('example-label=example-value');
+      expect(invocations[0]![0]).toContain('msg=test');
     } finally {
       // Cleanup ---------------------------------------------------------------
 
@@ -119,7 +121,7 @@ describe('ConsoleLogger', () => {
   test("info() ({ prefix: 'sample-prefix' })", () => {
     // Setup -------------------------------------------------------------------
 
-    const logger = new ConsoleLogger({ prefix: 'sample-prefix' });
+    const logger = new ConsoleLogger({ labels: { 'sample-label': 'sample-value' } });
 
     const info = console.info;
     const invocations = new Array<Parameters<typeof console.info>>();
@@ -131,11 +133,11 @@ describe('ConsoleLogger', () => {
 
       logger.info('test', PAYLOAD);
 
-      expect(invocations[0]![0]).toMatch(/^\[.*\] \[sample-prefix\] test$/);
-
-      expect(invocations[0]![1]).toEqual({
-        'example-metadata': 'example-value',
-      });
+      expect(invocations[0]![0]).toContain('level=info');
+      expect(invocations[0]![0]).toContain('sample-label=sample-value');
+      expect(invocations[0]![0]).toContain('example-metadata=example-value');
+      expect(invocations[0]![0]).toContain('example-label=example-value');
+      expect(invocations[0]![0]).toContain('msg=test');
     } finally {
       // Cleanup ---------------------------------------------------------------
 
@@ -146,7 +148,7 @@ describe('ConsoleLogger', () => {
   test('warn() ({ prefix: null })', () => {
     // Setup -------------------------------------------------------------------
 
-    const logger = new ConsoleLogger({ prefix: null });
+    const logger = new ConsoleLogger({ labels: null });
 
     const warn = console.warn;
     const invocations = new Array<Parameters<typeof console.warn>>();
@@ -158,11 +160,10 @@ describe('ConsoleLogger', () => {
 
       logger.warn('test', PAYLOAD);
 
-      expect(invocations[0]![0]).toMatch(/^\[.*\] test$/);
-
-      expect(invocations[0]![1]).toEqual({
-        'example-metadata': 'example-value',
-      });
+      expect(invocations[0]![0]).toContain('level=warn');
+      expect(invocations[0]![0]).toContain('example-label=example-value');
+      expect(invocations[0]![0]).toContain('example-metadata=example-value');
+      expect(invocations[0]![0]).toContain('msg=test');
     } finally {
       // Cleanup ---------------------------------------------------------------
 
@@ -173,7 +174,7 @@ describe('ConsoleLogger', () => {
   test("warn() ({ prefix: 'sample-prefix' })", () => {
     // Setup -------------------------------------------------------------------
 
-    const logger = new ConsoleLogger({ prefix: 'sample-prefix' });
+    const logger = new ConsoleLogger({ labels: { 'sample-label': 'sample-value' } });
 
     const warn = console.warn;
     const invocations = new Array<Parameters<typeof console.warn>>();
@@ -185,11 +186,11 @@ describe('ConsoleLogger', () => {
 
       logger.warn('test', PAYLOAD);
 
-      expect(invocations[0]![0]).toMatch(/^\[.*\] \[sample-prefix\] test$/);
-
-      expect(invocations[0]![1]).toEqual({
-        'example-metadata': 'example-value',
-      });
+      expect(invocations[0]![0]).toContain('level=warn');
+      expect(invocations[0]![0]).toContain('sample-label=sample-value');
+      expect(invocations[0]![0]).toContain('example-metadata=example-value');
+      expect(invocations[0]![0]).toContain('example-label=example-value');
+      expect(invocations[0]![0]).toContain('msg=test');
     } finally {
       // Cleanup ---------------------------------------------------------------
 
@@ -200,7 +201,7 @@ describe('ConsoleLogger', () => {
   test('error() ({ prefix: null })', () => {
     // Setup -------------------------------------------------------------------
 
-    const logger = new ConsoleLogger({ prefix: null });
+    const logger = new ConsoleLogger({ labels: null });
 
     const error = console.error;
     const invocations = new Array<Parameters<typeof console.error>>();
@@ -212,11 +213,11 @@ describe('ConsoleLogger', () => {
 
       logger.error('test', PAYLOAD);
 
-      expect(invocations[0]![0]).toMatch(/^\[.*\] test$/);
-
-      expect(invocations[0]![1]).toEqual({
-        'example-metadata': 'example-value',
-      });
+      expect(invocations[0]![0]).toContain('level=error');
+      expect(invocations[0]![0]).toContain('example-label=example-value');
+      expect(invocations[0]![0]).toContain('example-metadata=example-value');
+      expect(invocations[0]![0]).toContain('example-label=example-value');
+      expect(invocations[0]![0]).toContain('msg=test');
     } finally {
       // Cleanup ---------------------------------------------------------------
 
@@ -227,7 +228,7 @@ describe('ConsoleLogger', () => {
   test("error() ({ prefix: 'sample-prefix' })", () => {
     // Setup -------------------------------------------------------------------
 
-    const logger = new ConsoleLogger({ prefix: 'sample-prefix' });
+    const logger = new ConsoleLogger({ labels: { 'sample-label': 'sample-value' } });
 
     const error = console.error;
     const invocations = new Array<Parameters<typeof console.error>>();
@@ -239,11 +240,11 @@ describe('ConsoleLogger', () => {
 
       logger.error('test', PAYLOAD);
 
-      expect(invocations[0]![0]).toMatch(/^\[.*\] \[sample-prefix\] test$/);
-
-      expect(invocations[0]![1]).toEqual({
-        'example-metadata': 'example-value',
-      });
+      expect(invocations[0]![0]).toContain('level=error');
+      expect(invocations[0]![0]).toContain('sample-label=sample-value');
+      expect(invocations[0]![0]).toContain('example-metadata=example-value');
+      expect(invocations[0]![0]).toContain('example-label=example-value');
+      expect(invocations[0]![0]).toContain('msg=test');
     } finally {
       // Cleanup ---------------------------------------------------------------
 

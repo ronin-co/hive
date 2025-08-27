@@ -268,18 +268,14 @@ export class Server {
           (undefined as unknown as WebSocketHandler<WebSocketClientConnectionMetadata>),
     });
 
-    this.logger?.info(
-      `[${Server.name}] started listening on \`http://localhost:${this.port}\`}`,
-      {
-        labels: {
-          component_name: 'server',
-        },
-        metadata: {
-          server_address: `http://localhost:${this.port}`,
-          server_port: `${this.port}`,
-        },
+    this.logger?.info(`started listening on http://localhost:${this.port}`, {
+      labels: {
+        module: Server.name,
       },
-    );
+      metadata: {
+        port: `${this.port}`,
+      },
+    });
 
     return this;
   };
@@ -299,13 +295,12 @@ export class Server {
     this.config.events.off(ResourceSetContentsEvent.type, this.forwardEvent);
     this.config.events.off(ResourceSetMetadataEvent.type, this.forwardEvent);
 
-    this.logger?.info(`[${Server.name}] stopped server`, {
+    this.logger?.info('stopped listening', {
       labels: {
-        component_name: 'server',
+        module: Server.name,
       },
       metadata: {
-        server_address: `http://localhost:${this.port}`,
-        server_port: `${this.port}`,
+        port: `${this.port}`,
       },
     });
 

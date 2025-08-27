@@ -193,20 +193,16 @@ export class WebSocketClient<TPayloadSend = unknown, TPayloadReceive = unknown> 
     // Emit the message to the Channel.
     channel.emit('message', msg.payload);
 
-    this.logger?.debug(
-      `[${WebSocketClient.name}] received message in channel \`${msg.channel}\``,
-      {
-        labels: {
-          component_name: WebSocketClient.name,
-        },
-        metadata: {
-          remote_url: this.url,
-          remote_name: this.remoteName,
-          channel_name: msg.channel,
-          message: JSON.stringify(msg.payload),
-        },
+    this.logger?.debug('received message envelope', {
+      labels: {
+        module: WebSocketClient.name,
       },
-    );
+      metadata: {
+        remote: this.url,
+        channel: msg.channel,
+        payload: JSON.stringify(msg.payload),
+      },
+    });
 
     this.emit('message', msg.channel, msg.payload);
   };
@@ -226,6 +222,17 @@ export class WebSocketClient<TPayloadSend = unknown, TPayloadReceive = unknown> 
         typeof event.data === 'string' ? event.data : Buffer.from(event.data).toString(),
       ) as SerializedServerMessage<TPayloadReceive>;
 
+      this.logger?.debug(`received ${parsed.type} message`, {
+        labels: {
+          module: WebSocketClient.name,
+        },
+        metadata: {
+          remote: this.url,
+          name: this.remoteName,
+          payload: JSON.stringify(parsed),
+        },
+      });
+
       // Handle the received Message based on its type.
       switch (parsed.type) {
         case PingMessage.type: {
@@ -243,35 +250,21 @@ export class WebSocketClient<TPayloadSend = unknown, TPayloadReceive = unknown> 
         }
       }
 
-      this.logger?.debug(`[${WebSocketClient.name}] received message from remote`, {
-        labels: {
-          component_name: WebSocketClient.name,
-        },
-        metadata: {
-          remote_url: this.url,
-          remote_name: this.remoteName,
-          message: JSON.stringify(parsed),
-        },
-      });
-
       // Emit the internal message event for any received message after parsing.
       this.emit('internal:message', parsed);
     } catch (err) {
       const error = err instanceof Error ? err : new Error(String(err));
 
-      this.logger?.error(
-        `[${WebSocketClient.name}] error processing message from remote: ${error.message}`,
-        {
-          labels: {
-            component_name: WebSocketClient.name,
-          },
-          metadata: {
-            remote_url: this.url,
-            remote_name: this.remoteName,
-            error: JSON.stringify(serializeError(error)),
-          },
+      this.logger?.error(`error processing message (${error.message})`, {
+        labels: {
+          module: WebSocketClient.name,
         },
-      );
+        metadata: {
+          remote: this.url,
+          name: this.remoteName,
+          err: JSON.stringify(serializeError(error)),
+        },
+      });
 
       this.emit('internal:error', error);
     }
@@ -286,13 +279,13 @@ export class WebSocketClient<TPayloadSend = unknown, TPayloadReceive = unknown> 
     // Mark all active Channels as inactive.
     for (const channel of this.channels.values()) channel.active = false;
 
-    this.logger?.info(`[${WebSocketClient.name}] connection to remote closed`, {
+    this.logger?.info('connection closed', {
       labels: {
-        component_name: WebSocketClient.name,
+        module: WebSocketClient.name,
       },
       metadata: {
-        remote_url: this.url,
-        remote_name: this.remoteName,
+        remote: this.url,
+        name: this.remoteName,
       },
     });
 
@@ -315,23 +308,20 @@ export class WebSocketClient<TPayloadSend = unknown, TPayloadReceive = unknown> 
    */
   private readonly onError = (event: WebSocketEventMap['error']) => {
     const msg = 'message' in event ? event.message : 'unknown';
-    const err = new NetworkError(`Error during communication with remote: ${msg}`);
+    const error = new NetworkError(`Error during communication with remote: ${msg}`);
 
-    this.logger?.error(
-      `[${WebSocketClient.name}] error during communication with remote: ${msg}`,
-      {
-        labels: {
-          component_name: WebSocketClient.name,
-        },
-        metadata: {
-          remote_url: this.url,
-          remote_name: this.remoteName,
-          error: JSON.stringify(serializeError(err)),
-        },
+    this.logger?.error(`error during communication with remote (${error.message})`, {
+      labels: {
+        module: WebSocketClient.name,
       },
-    );
+      metadata: {
+        remote: this.url,
+        name: this.remoteName,
+        err: JSON.stringify(serializeError(error)),
+      },
+    });
 
-    this.emit('internal:error', err);
+    this.emit('internal:error', error);
   };
 
   /**
@@ -358,14 +348,14 @@ export class WebSocketClient<TPayloadSend = unknown, TPayloadReceive = unknown> 
       const timeout = setTimeout(() => {
         const err = new Error('Handshake timed out after 1000ms.');
 
-        this.logger?.error(`[${WebSocketClient.name}] handshake timed out after 1000ms`, {
+        this.logger?.error('handshake timed out after 1000ms', {
           labels: {
-            component_name: WebSocketClient.name,
+            module: WebSocketClient.name,
           },
           metadata: {
-            remote_url: this.url,
-            remote_name: this.remoteName,
-            error: JSON.stringify(serializeError(err)),
+            remote: this.url,
+            name: this.remoteName,
+            err: JSON.stringify(serializeError(err)),
           },
         });
 
@@ -420,14 +410,14 @@ export class WebSocketClient<TPayloadSend = unknown, TPayloadReceive = unknown> 
           ) {
             const err = new NetworkError('Ping timed out.');
 
-            this.logger?.error(`[${WebSocketClient.name}] ping timed out`, {
+            this.logger?.error('ping timed out', {
               labels: {
-                component_name: WebSocketClient.name,
+                module: WebSocketClient.name,
               },
               metadata: {
-                remote_url: this.url,
-                remote_name: this.remoteName,
-                error: JSON.stringify(serializeError(err)),
+                remote: this.url,
+                name: this.remoteName,
+                err: JSON.stringify(serializeError(err)),
               },
             });
 
@@ -438,13 +428,13 @@ export class WebSocketClient<TPayloadSend = unknown, TPayloadReceive = unknown> 
           }
         }, received.pingInterval);
 
-        this.logger?.info(`[${WebSocketClient.name}] completed handshake with remote`, {
+        this.logger?.debug('completed handshake', {
           labels: {
-            component_name: WebSocketClient.name,
+            module: WebSocketClient.name,
           },
           metadata: {
-            remote_url: this.url,
-            remote_name: this.remoteName,
+            remote: this.url,
+            name: this.remoteName,
           },
         });
 
@@ -474,14 +464,14 @@ export class WebSocketClient<TPayloadSend = unknown, TPayloadReceive = unknown> 
 
     this.ws.send(JSON.stringify(msg.toJSON()));
 
-    this.logger?.debug(`[${WebSocketClient.name}] sent message to remote`, {
+    this.logger?.debug('sent message', {
       labels: {
-        component_name: WebSocketClient.name,
+        module: WebSocketClient.name,
       },
       metadata: {
-        remote_url: this.url,
-        remote_name: this.remoteName,
-        message: JSON.stringify(msg),
+        remote: this.url,
+        name: this.remoteName,
+        payload: JSON.stringify(msg),
       },
     });
 
@@ -531,19 +521,16 @@ export class WebSocketClient<TPayloadSend = unknown, TPayloadReceive = unknown> 
           `Connection to remote \`${this.url}\` timed out after 1000ms`,
         );
 
-        this.logger?.error(
-          `[${WebSocketClient.name}] connection attempt timed out after 1000ms`,
-          {
-            labels: {
-              component_name: WebSocketClient.name,
-            },
-            metadata: {
-              remote_url: this.url,
-              remote_name: this.remoteName,
-              error: JSON.stringify(serializeError(err)),
-            },
+        this.logger?.error('connection attempt timed out after 1000ms', {
+          labels: {
+            module: WebSocketClient.name,
           },
-        );
+          metadata: {
+            remote: this.url,
+            name: this.remoteName,
+            err: JSON.stringify(serializeError(err)),
+          },
+        });
 
         this.emit('internal:error', err);
 
@@ -561,13 +548,13 @@ export class WebSocketClient<TPayloadSend = unknown, TPayloadReceive = unknown> 
         // Reset the connection attempts counter.
         this.connectionAttempts = 0;
 
-        this.logger?.info(`[${WebSocketClient.name}] established connection to remote`, {
+        this.logger?.info('established connection', {
           labels: {
-            component_name: WebSocketClient.name,
+            module: WebSocketClient.name,
           },
           metadata: {
-            remote_url: this.url,
-            remote_name: this.remoteName,
+            remote: this.url,
+            name: this.remoteName,
           },
         });
 
@@ -623,19 +610,16 @@ export class WebSocketClient<TPayloadSend = unknown, TPayloadReceive = unknown> 
       if (this.connectionAttempts > 8) {
         const err = new NetworkError('Maximum connection attempts reached.');
 
-        this.logger?.error(
-          `[${WebSocketClient.name}] maximum connection attempts reached`,
-          {
-            labels: {
-              component_name: WebSocketClient.name,
-            },
-            metadata: {
-              remote_url: this.url,
-              remote_name: this.remoteName,
-              error: JSON.stringify(serializeError(err)),
-            },
+        this.logger?.error('maximum connection attempts reached', {
+          labels: {
+            module: WebSocketClient.name,
           },
-        );
+          metadata: {
+            remote: this.url,
+            name: this.remoteName,
+            err: JSON.stringify(serializeError(err)),
+          },
+        });
 
         this.emit('internal:error', err);
 
@@ -645,16 +629,16 @@ export class WebSocketClient<TPayloadSend = unknown, TPayloadReceive = unknown> 
       // Apply an exponential backoff to the connection attempt.
       const delay = 100 * 2 ** (this.connectionAttempts - 1);
 
-      this.logger?.info(`[${WebSocketClient.name}] retrying connection in ${delay}ms`, {
+      this.logger?.info(`trying to reconnect in ${delay}ms`, {
         labels: {
-          component_name: WebSocketClient.name,
+          module: WebSocketClient.name,
         },
         metadata: {
-          remote_url: this.url,
-          remote_name: this.remoteName,
-          connection_attempt_current: this.connectionAttempts.toString(),
-          connection_attempt_max: '8',
-          connection_attempt_delay: delay.toString(),
+          remote: this.url,
+          name: this.remoteName,
+          attempt: this.connectionAttempts.toString(),
+          max: '8',
+          delay: delay.toString(),
         },
       });
 
@@ -669,14 +653,14 @@ export class WebSocketClient<TPayloadSend = unknown, TPayloadReceive = unknown> 
         scope: Array.from(this.channels.keys()),
         token: this.token,
       }).catch((err) => {
-        this.logger?.warn(`[${WebSocketClient.name}] connection attempt failed`, {
+        this.logger?.warn('connection attempt failed', {
           labels: {
-            component_name: WebSocketClient.name,
+            module: WebSocketClient.name,
           },
           metadata: {
-            remote_url: this.url,
-            remote_name: this.remoteName,
-            error: JSON.stringify(serializeError(err)),
+            remote: this.url,
+            name: this.remoteName,
+            err: JSON.stringify(serializeError(err)),
           },
         });
 
@@ -712,14 +696,14 @@ export class WebSocketClient<TPayloadSend = unknown, TPayloadReceive = unknown> 
     // Join the `Channel`.
     await channel.join();
 
-    this.logger?.info(`[${WebSocketClient.name}] joined channel \`${name}\``, {
+    this.logger?.info(`joined channel ${name}`, {
       labels: {
-        component_name: WebSocketClient.name,
+        module: WebSocketClient.name,
       },
       metadata: {
-        remote_url: this.url,
-        remote_name: this.remoteName,
-        channel_name: name,
+        remote: this.url,
+        name: this.remoteName,
+        channel: name,
       },
     });
 
@@ -745,14 +729,14 @@ export class WebSocketClient<TPayloadSend = unknown, TPayloadReceive = unknown> 
     // Leave the `Channel`.
     await channel.leave();
 
-    this.logger?.info(`[${WebSocketClient.name}] left channel \`${name}\``, {
+    this.logger?.info(`left channel ${name}`, {
       labels: {
-        component_name: WebSocketClient.name,
+        module: WebSocketClient.name,
       },
       metadata: {
-        remote_url: this.url,
-        remote_name: this.remoteName,
-        channel_name: name,
+        remote: this.url,
+        name: this.remoteName,
+        channel: name,
       },
     });
 

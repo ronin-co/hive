@@ -51,17 +51,15 @@ export class BunDriver extends Driver {
       trace,
     });
 
-    this.logger?.info(
-      `[${BunDriver.name}] [${formatDuration(operation.duration)}] started bun driver`,
-      {
-        labels: {
-          component_name: BunDriver.name,
-        },
-        metadata: {
-          trace_id: trace,
-        },
+    this.logger?.info('initialized driver instance', {
+      labels: {
+        module: BunDriver.name,
       },
-    );
+      metadata: {
+        trace: trace,
+        dur: formatDuration(operation.duration),
+      },
+    });
 
     return Promise.resolve(this);
   };
@@ -72,17 +70,15 @@ export class BunDriver extends Driver {
       trace,
     });
 
-    this.logger?.info(
-      `[${BunDriver.name}] [${formatDuration(operation.duration)}] stopped bun driver`,
-      {
-        labels: {
-          component_name: BunDriver.name,
-        },
-        metadata: {
-          trace_id: trace,
-        },
+    this.logger?.info('closed driver instance', {
+      labels: {
+        module: BunDriver.name,
       },
-    );
+      metadata: {
+        trace: trace,
+        dur: formatDuration(operation.duration),
+      },
+    });
 
     return Promise.resolve(this);
   };
@@ -117,17 +113,16 @@ export class BunDriver extends Driver {
         transaction: false,
       });
 
-    this.logger?.info(
-      `[${BunDriver.name}] [${formatDuration(operation.duration)}] opened connection`,
-      {
-        labels: {
-          component_name: BunDriver.name,
-        },
-        metadata: {
-          trace_id: trace,
-        },
+    this.logger?.debug('opened connection', {
+      labels: {
+        module: BunDriver.name,
       },
-    );
+      metadata: {
+        trace: trace,
+        dur: formatDuration(operation.duration),
+        path: typeof contents === 'string' ? contents : ':memory:',
+      },
+    });
 
     return connection;
   };

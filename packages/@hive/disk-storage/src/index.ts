@@ -146,17 +146,16 @@ export class DiskStorage extends Storage {
 
         if (!exists)
           return mkdir(this.dir, { recursive: true }).then(() => {
-            this.logger?.info(
-              `[${DiskStorage.name}] [${formatDuration(operation.duration)}] prepared directory \`${this.dir}\``,
-              {
-                labels: {
-                  component_name: DiskStorage.name,
-                },
-                metadata: {
-                  trace_id: trace,
-                },
+            this.logger?.info('prepared directory', {
+              labels: {
+                module: DiskStorage.name,
               },
-            );
+              metadata: {
+                trace: trace,
+                dur: formatDuration(operation.duration),
+                path: this.dir,
+              },
+            });
           });
       })
       .catch((err) => {
@@ -172,17 +171,15 @@ export class DiskStorage extends Storage {
         throw error;
       });
 
-    this.logger?.info(
-      `[${DiskStorage.name}] [${formatDuration(operation.duration)}] started \`DiskStorage\` instance`,
-      {
-        labels: {
-          component_name: DiskStorage.name,
-        },
-        metadata: {
-          trace_id: trace,
-        },
+    this.logger?.info('initialized storage instance', {
+      labels: {
+        module: DiskStorage.name,
       },
-    );
+      metadata: {
+        trace: trace,
+        dur: formatDuration(operation.duration),
+      },
+    });
 
     if (emit) this.events?.emit(StorageStartEvent.type, new StorageStartEvent({ trace }));
 
@@ -208,17 +205,15 @@ export class DiskStorage extends Storage {
     for (const key of this.connections.keys())
       await this.free(new Selector(key), { trace, emit: false });
 
-    this.logger?.info(
-      `[${DiskStorage.name}] [${formatDuration(operation.duration)}] stopped \`DiskStorage\` instance`,
-      {
-        labels: {
-          component_name: DiskStorage.name,
-        },
-        metadata: {
-          trace_id: trace,
-        },
+    this.logger?.info('closed storage instance', {
+      labels: {
+        module: DiskStorage.name,
       },
-    );
+      metadata: {
+        trace: trace,
+        dur: formatDuration(operation.duration),
+      },
+    });
 
     if (emit) this.events?.emit(StorageStopEvent.type, new StorageStopEvent({ trace }));
 
@@ -304,15 +299,21 @@ export class DiskStorage extends Storage {
 
           const stream = trackProgress(contents, {
             progress: ({ processed, total, percent, duration, eta }) => {
-              this.logger?.info(
-                `[${DiskStorage.name}] [${formatDuration(duration)}] wrote ${formatBytes(processed)}/${formatBytes(total)} to disk (${percent.toFixed(2)}%${eta ? `, ${formatDuration(eta)} remaining` : ''})`,
+              this.logger?.debug(
+                `writing to disk (${formatBytes(processed)}/${formatBytes(total)}, ${percent.toFixed(2)}%${eta ? `, ${formatDuration(eta)} remaining` : ''})`,
                 {
                   labels: {
-                    component_name: DiskStorage.name,
-                    resource_key: selector.key,
+                    module: DiskStorage.name,
+                    resource: selector.key,
                   },
                   metadata: {
-                    trace_id: trace,
+                    trace: trace,
+                    dur: formatDuration(duration),
+                    file: file,
+                    processed: processed.toString(),
+                    total: total.toString(),
+                    percent: percent.toFixed(2),
+                    eta: eta ? formatDuration(eta) : null,
                   },
                 },
               );
@@ -382,18 +383,16 @@ export class DiskStorage extends Storage {
     // Assign the `Storage` instance to the Resource.
     res.storage = this;
 
-    this.logger?.info(
-      `[${DiskStorage.name}] [${formatDuration(operation.duration)}] created ${selector.name}`,
-      {
-        labels: {
-          component_name: DiskStorage.name,
-          resource_key: selector.key,
-        },
-        metadata: {
-          trace_id: trace,
-        },
+    this.logger?.info('created resource', {
+      labels: {
+        module: DiskStorage.name,
+        resource: selector.key,
       },
-    );
+      metadata: {
+        trace: trace,
+        dur: formatDuration(operation.duration),
+      },
+    });
 
     if (emit)
       this.events?.emit(
@@ -470,17 +469,17 @@ export class DiskStorage extends Storage {
       }
     }
 
-    this.logger?.info(
-      `[${DiskStorage.name}] [${formatDuration(operation.duration)}] listed ${results.length} resources`,
-      {
-        labels: {
-          component_name: DiskStorage.name,
-        },
-        metadata: {
-          trace_id: trace,
-        },
+    this.logger?.info('listed resources', {
+      labels: {
+        module: DiskStorage.name,
       },
-    );
+      metadata: {
+        trace: trace,
+        dur: formatDuration(operation.duration),
+        parent: parent?.key ?? null,
+        results: results.length.toString(),
+      },
+    });
 
     if (emit)
       this.events?.emit(
@@ -518,18 +517,16 @@ export class DiskStorage extends Storage {
         : this.connections.has(selector.key) ||
           (await exists(resolve(this.dir, selector.path, 'db.sqlite')));
 
-    this.logger?.info(
-      `[${DiskStorage.name}] [${formatDuration(operation.duration)}] checked if ${selector.name} exists`,
-      {
-        labels: {
-          component_name: DiskStorage.name,
-          resource_key: selector.key,
-        },
-        metadata: {
-          trace_id: trace,
-        },
+    this.logger?.info('checked resource', {
+      labels: {
+        module: DiskStorage.name,
+        resource: selector.key,
       },
-    );
+      metadata: {
+        trace: trace,
+        dur: formatDuration(operation.duration),
+      },
+    });
 
     if (emit)
       this.events?.emit(
@@ -592,18 +589,16 @@ export class DiskStorage extends Storage {
     // Assign the `Storage` instance to the Resource.
     res.storage = this;
 
-    this.logger?.info(
-      `[${DiskStorage.name}] [${formatDuration(operation.duration)}] retrieved ${selector.name}`,
-      {
-        labels: {
-          component_name: DiskStorage.name,
-          resource_key: selector.key,
-        },
-        metadata: {
-          trace_id: trace,
-        },
+    this.logger?.info('retrieved resource', {
+      labels: {
+        module: DiskStorage.name,
+        resource: selector.key,
       },
-    );
+      metadata: {
+        trace: trace,
+        dur: formatDuration(operation.duration),
+      },
+    });
 
     if (emit)
       this.events?.emit(
@@ -655,18 +650,16 @@ export class DiskStorage extends Storage {
             ),
           };
 
-    this.logger?.info(
-      `[${DiskStorage.name}] [${formatDuration(operation.duration)}] retrieved metadata of ${selector.name}`,
-      {
-        labels: {
-          component_name: DiskStorage.name,
-          resource_key: selector.key,
-        },
-        metadata: {
-          trace_id: trace,
-        },
+    this.logger?.info('retrieved resource metadata', {
+      labels: {
+        module: DiskStorage.name,
+        resource: selector.key,
       },
-    );
+      metadata: {
+        trace: trace,
+        dur: formatDuration(operation.duration),
+      },
+    });
 
     if (emit)
       this.events?.emit(
@@ -727,18 +720,16 @@ export class DiskStorage extends Storage {
             ),
           };
 
-    this.logger?.info(
-      `[${DiskStorage.name}] [${formatDuration(operation.duration)}] updated metadata of ${selector.name}`,
-      {
-        labels: {
-          component_name: DiskStorage.name,
-          resource_key: selector.key,
-        },
-        metadata: {
-          trace_id: trace,
-        },
+    this.logger?.info('updated resource metadata', {
+      labels: {
+        module: DiskStorage.name,
+        resource: selector.key,
       },
-    );
+      metadata: {
+        trace: trace,
+        dur: formatDuration(operation.duration),
+      },
+    });
 
     if (emit)
       this.events?.emit(
@@ -774,18 +765,17 @@ export class DiskStorage extends Storage {
 
     const { size } = await stat(resolve(this.dir, selector.path, 'db.sqlite'));
 
-    this.logger?.info(
-      `[${DiskStorage.name}] [${formatDuration(operation.duration)}] retrieved size of ${selector.name}`,
-      {
-        labels: {
-          component_name: DiskStorage.name,
-          resource_key: selector.key,
-        },
-        metadata: {
-          trace_id: trace,
-        },
+    this.logger?.info('retrieved resource size', {
+      labels: {
+        module: DiskStorage.name,
+        resource: selector.key,
       },
-    );
+      metadata: {
+        trace: trace,
+        dur: formatDuration(operation.duration),
+        size: size.toString(),
+      },
+    });
 
     if (emit)
       this.events?.emit(
@@ -824,18 +814,17 @@ export class DiskStorage extends Storage {
         binaryToByteStream(new Uint8Array(contents)),
       )) as ByteStream);
 
-    this.logger?.info(
-      `[${DiskStorage.name}] [${formatDuration(operation.duration)}] retrieved contents of ${selector.name}`,
-      {
-        labels: {
-          component_name: DiskStorage.name,
-          resource_key: selector.key,
-        },
-        metadata: {
-          trace_id: trace,
-        },
+    this.logger?.info('retrieved resource contents', {
+      labels: {
+        module: DiskStorage.name,
+        resource: selector.key,
       },
-    );
+      metadata: {
+        trace: trace,
+        dur: formatDuration(operation.duration),
+        size: contents.length.toString(),
+      },
+    });
 
     if (emit)
       this.events?.emit(
@@ -882,15 +871,19 @@ export class DiskStorage extends Storage {
 
         const stream = trackProgress(contents, {
           progress: ({ processed, total, percent, duration, eta }) => {
-            this.logger?.info(
-              `[${DiskStorage.name}] [${formatDuration(duration)}] wrote ${formatBytes(processed)}/${formatBytes(total)} to disk (${percent.toFixed(2)}%${eta ? `, ${formatDuration(eta)} remaining` : ''})`,
+            this.logger?.debug(
+              `writing to disk (${formatBytes(processed)}/${formatBytes(total)}, ${percent.toFixed(2)}%${eta ? `, ${formatDuration(eta)} remaining` : ''})`,
               {
                 labels: {
-                  component_name: DiskStorage.name,
-                  resource_key: selector.key,
+                  module: DiskStorage.name,
+                  resource: selector.key,
                 },
                 metadata: {
-                  trace_id: trace,
+                  trace: trace,
+                  dur: formatDuration(duration),
+                  processed: processed.toString(),
+                  total: total.toString(),
+                  percent: percent.toFixed(2),
                 },
               },
             );
@@ -936,18 +929,16 @@ export class DiskStorage extends Storage {
     // Replace the original file with the temporary file.
     await rename(tmpFile, resolve(this.dir, selector.path, 'db.sqlite'));
 
-    this.logger?.info(
-      `[${DiskStorage.name}] [${formatDuration(operation.duration)}] updated contents of ${selector.name}`,
-      {
-        labels: {
-          component_name: DiskStorage.name,
-          resource_key: selector.key,
-        },
-        metadata: {
-          trace_id: trace,
-        },
+    this.logger?.info('updated resource contents', {
+      labels: {
+        module: DiskStorage.name,
+        resource: selector.key,
       },
-    );
+      metadata: {
+        trace: trace,
+        dur: formatDuration(operation.duration),
+      },
+    });
 
     if (emit)
       this.events?.emit(
@@ -995,18 +986,17 @@ export class DiskStorage extends Storage {
       trace,
     });
 
-    this.logger?.info(
-      `[${DiskStorage.name}] [${formatDuration(operation.duration)}] queried ${selector.name}`,
-      {
-        labels: {
-          component_name: DiskStorage.name,
-          resource_key: selector.key,
-        },
-        metadata: {
-          trace_id: trace,
-        },
+    this.logger?.info('applied transaction', {
+      labels: {
+        module: DiskStorage.name,
+        resource: selector.key,
       },
-    );
+      metadata: {
+        trace: trace,
+        dur: formatDuration(operation.duration),
+        statements: JSON.stringify(query.statements),
+      },
+    });
 
     if (emit)
       this.events?.emit(
@@ -1047,18 +1037,16 @@ export class DiskStorage extends Storage {
       this.connections.delete(selector.key);
     }
 
-    this.logger?.info(
-      `[${DiskStorage.name}] [${formatDuration(operation.duration)}] freed ${selector.name}`,
-      {
-        labels: {
-          component_name: DiskStorage.name,
-          resource_key: selector.key,
-        },
-        metadata: {
-          trace_id: trace,
-        },
+    this.logger?.info('freed resource', {
+      labels: {
+        module: DiskStorage.name,
+        resource: selector.key,
       },
-    );
+      metadata: {
+        trace: trace,
+        dur: formatDuration(operation.duration),
+      },
+    });
 
     if (emit)
       this.events?.emit(
@@ -1100,18 +1088,16 @@ export class DiskStorage extends Storage {
     // Delete all Files associated with the Resource.
     await Promise.all(files.map((file) => rm(resolve(this.dir, selector.path, file))));
 
-    this.logger?.info(
-      `[${DiskStorage.name}] [${formatDuration(operation.duration)}] deleted ${selector.name}`,
-      {
-        labels: {
-          component_name: DiskStorage.name,
-          resource_key: selector.key,
-        },
-        metadata: {
-          trace_id: trace,
-        },
+    this.logger?.info('deleted resource', {
+      labels: {
+        module: DiskStorage.name,
+        resource: selector.key,
       },
-    );
+      metadata: {
+        trace: trace,
+        dur: formatDuration(operation.duration),
+      },
+    });
 
     if (emit)
       this.events?.emit(

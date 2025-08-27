@@ -262,13 +262,14 @@ export class RemoteStorage extends Storage {
     const trace = crypto.randomUUID();
     const operation = new Operation({ trace });
 
-    this.logger?.warn(`[${RemoteStorage.name}] connection to remote lost`, {
+    this.logger?.warn('connection to remote lost', {
       labels: {
-        component_name: RemoteStorage.name,
+        module: RemoteStorage.name,
       },
       metadata: {
-        operation_id: operation.id,
-        operation_type: operation.type,
+        trace: trace,
+        dur: formatDuration(operation.duration),
+        remote: this.remote,
       },
     });
   }
@@ -299,35 +300,29 @@ export class RemoteStorage extends Storage {
           resource: selector,
         });
 
-        this.logger?.info(
-          `[${RemoteStorage.name}] ${selector.name} was deleted, purging locally replicated state`,
-          {
-            labels: {
-              component_name: RemoteStorage.name,
-              resource_key: selector.key,
-            },
-            metadata: {
-              trace_id: trace,
-            },
+        this.logger?.info('resource deleted remotely, purging locally replicated state', {
+          labels: {
+            module: RemoteStorage.name,
+            resource: selector.key,
           },
-        );
+          metadata: {
+            trace: trace,
+          },
+        });
 
         await this.free(selector, { trace }).catch((err) => {
           const error = err instanceof Error ? err : new Error(String(err));
 
-          this.logger?.error(
-            `[${RemoteStorage.name}] error freeing ${selector.name}: ${error.message}`,
-            {
-              labels: {
-                component_name: RemoteStorage.name,
-                resource_key: selector.key,
-              },
-              metadata: {
-                trace_id: trace,
-                error: JSON.stringify(serializeError(error)),
-              },
+          this.logger?.error(`error freeing resource (${error.message})`, {
+            labels: {
+              module: RemoteStorage.name,
+              resource: selector.key,
             },
-          );
+            metadata: {
+              trace: trace,
+              err: JSON.stringify(serializeError(error)),
+            },
+          });
 
           this.onError?.(
             new UnexpectedErrorEvent({
@@ -369,19 +364,16 @@ export class RemoteStorage extends Storage {
           .catch((err) => {
             const error = err instanceof Error ? err : new Error(String(err));
 
-            this.logger?.error(
-              `[${RemoteStorage.name}] error applying query to ${selector.name}: ${error.message}`,
-              {
-                labels: {
-                  component_name: RemoteStorage.name,
-                  resource_key: selector.key,
-                },
-                metadata: {
-                  trace_id: trace,
-                  error: JSON.stringify(serializeError(error)),
-                },
+            this.logger?.error(`error applying transaction (${error.message})`, {
+              labels: {
+                module: RemoteStorage.name,
+                resource: selector.key,
               },
-            );
+              metadata: {
+                trace: trace,
+                err: JSON.stringify(serializeError(error)),
+              },
+            });
 
             this.onError?.(
               new UnexpectedErrorEvent({
@@ -409,14 +401,14 @@ export class RemoteStorage extends Storage {
         if (!(await this.cache?.has(selector, { trace }))) return;
 
         this.logger?.info(
-          `[${RemoteStorage.name}] contents of ${selector.name} updated, purging locally replicated state`,
+          'contents of resource updated, purging locally replicated state',
           {
             labels: {
-              component_name: RemoteStorage.name,
-              resource_key: selector.key,
+              module: RemoteStorage.name,
+              resource: selector.key,
             },
             metadata: {
-              trace_id: trace,
+              trace: trace,
             },
           },
         );
@@ -425,15 +417,15 @@ export class RemoteStorage extends Storage {
           const error = err instanceof Error ? err : new Error(String(err));
 
           this.logger?.error(
-            `[${RemoteStorage.name}] error purging locally replicated state of ${selector.name}: ${error.message}`,
+            `error purging locally replicated state of resource (${error.message})`,
             {
               labels: {
-                component_name: RemoteStorage.name,
-                resource_key: selector.key,
+                module: RemoteStorage.name,
+                resource: selector.key,
               },
               metadata: {
-                trace_id: trace,
-                error: JSON.stringify(serializeError(error)),
+                trace: trace,
+                err: JSON.stringify(serializeError(error)),
               },
             },
           );
@@ -447,14 +439,14 @@ export class RemoteStorage extends Storage {
         });
 
         this.logger?.info(
-          `[${RemoteStorage.name}] purged replicated state of ${selector.name}`,
+          'purged replicated state after resource contents were updated',
           {
             labels: {
-              component_name: RemoteStorage.name,
-              resource_key: selector.key,
+              module: RemoteStorage.name,
+              resource: selector.key,
             },
             metadata: {
-              trace_id: trace,
+              trace: trace,
             },
           },
         );
@@ -489,19 +481,16 @@ export class RemoteStorage extends Storage {
       }
 
       default:
-        this.logger?.warn(
-          `[${RemoteStorage.name}] received unexpected message on channel \`${channel}\``,
-          {
-            labels: {
-              component_name: RemoteStorage.name,
-            },
-            metadata: {
-              trace_id: trace,
-              channel_name: channel,
-              payload_contents: JSON.stringify(payload),
-            },
+        this.logger?.warn('received unexpected message on channel', {
+          labels: {
+            module: RemoteStorage.name,
           },
-        );
+          metadata: {
+            trace: trace,
+            channel: channel,
+            payload: JSON.stringify(payload),
+          },
+        });
     }
   }
 
@@ -524,17 +513,15 @@ export class RemoteStorage extends Storage {
       // If a cache is configured, start it.
       if (this.cache) await this.cache.start({ trace }).catch(reject);
 
-      this.logger?.info(
-        `[${RemoteStorage.name}] [${formatDuration(operation.duration)}] started storage instance`,
-        {
-          labels: {
-            component_name: RemoteStorage.name,
-          },
-          metadata: {
-            trace_id: trace,
-          },
+      this.logger?.info('initialized storage instance', {
+        labels: {
+          module: RemoteStorage.name,
         },
-      );
+        metadata: {
+          trace: trace,
+          dur: formatDuration(operation.duration),
+        },
+      });
 
       if (emit)
         this.events?.emit(
@@ -575,22 +562,30 @@ export class RemoteStorage extends Storage {
         await this.ws
           .close()
           .then(() => {
-            this.logger?.info(
-              `[${RemoteStorage.name}] [${formatDuration(operation.duration)}] closed websocket client`,
-              {
-                labels: {
-                  component_name: RemoteStorage.name,
-                },
-                metadata: {
-                  trace_id: trace,
-                },
+            this.logger?.debug('closed websocket client', {
+              labels: {
+                module: RemoteStorage.name,
               },
-            );
+              metadata: {
+                trace: trace,
+                dur: formatDuration(operation.duration),
+              },
+            });
           })
           .catch(reject);
 
       // If a cache is configured, stop it.
       if (this.cache) await this.cache.stop({ trace }).catch(reject);
+
+      this.logger?.info('closed storage instance', {
+        labels: {
+          module: RemoteStorage.name,
+        },
+        metadata: {
+          trace: trace,
+          dur: formatDuration(operation.duration),
+        },
+      });
 
       if (emit)
         this.events?.emit(
@@ -804,18 +799,16 @@ export class RemoteStorage extends Storage {
     // Assign the `Storage` instance to the Resource.
     res.storage = this;
 
-    this.logger?.info(
-      `[${RemoteStorage.name}] [${formatDuration(operation.duration)}] created ${selector.name}`,
-      {
-        labels: {
-          component_name: RemoteStorage.name,
-          resource_key: selector.key,
-        },
-        metadata: {
-          trace_id: trace,
-        },
+    this.logger?.info('created resource', {
+      labels: {
+        module: RemoteStorage.name,
+        resource: selector.key,
       },
-    );
+      metadata: {
+        trace: trace,
+        dur: formatDuration(operation.duration),
+      },
+    });
 
     if (emit)
       this.events?.emit(
@@ -863,17 +856,17 @@ export class RemoteStorage extends Storage {
       .then((res) => parseApiResponse<{ resources: Array<Selector['key']> }>(res))
       .then(({ resources }) => resources.map((resource) => new Selector(resource)));
 
-    this.logger?.info(
-      `[${RemoteStorage.name}] [${formatDuration(operation.duration)}] listed ${res.length} resources`,
-      {
-        labels: {
-          component_name: RemoteStorage.name,
-        },
-        metadata: {
-          trace_id: trace,
-        },
+    this.logger?.info('listed resources', {
+      labels: {
+        module: RemoteStorage.name,
       },
-    );
+      metadata: {
+        trace: trace,
+        dur: formatDuration(operation.duration),
+        parent: parent?.key ?? null,
+        results: res.length.toString(),
+      },
+    });
 
     if (emit)
       this.events?.emit(
@@ -926,18 +919,16 @@ export class RemoteStorage extends Storage {
         throw err;
       });
 
-    this.logger?.info(
-      `[${RemoteStorage.name}] [${formatDuration(operation.duration)}] checked if ${selector.name} exists: ${exists}`,
-      {
-        labels: {
-          component_name: RemoteStorage.name,
-          resource_key: selector.key,
-        },
-        metadata: {
-          trace_id: trace,
-        },
+    this.logger?.info('checked resource', {
+      labels: {
+        module: RemoteStorage.name,
+        resource: selector.key,
       },
-    );
+      metadata: {
+        trace: trace,
+        dur: formatDuration(operation.duration),
+      },
+    });
 
     if (emit)
       this.events?.emit(
@@ -1061,18 +1052,16 @@ export class RemoteStorage extends Storage {
     // Assign the `Storage` instance to the Resource.
     res.storage = this;
 
-    this.logger?.info(
-      `[${RemoteStorage.name}] [${formatDuration(operation.duration)}] retrieved ${selector.name}`,
-      {
-        labels: {
-          component_name: RemoteStorage.name,
-          resource_key: selector.key,
-        },
-        metadata: {
-          trace_id: trace,
-        },
+    this.logger?.info('retrieved resource', {
+      labels: {
+        module: RemoteStorage.name,
+        resource: selector.key,
       },
-    );
+      metadata: {
+        trace: trace,
+        dur: formatDuration(operation.duration),
+      },
+    });
 
     if (emit)
       this.events?.emit(
@@ -1126,18 +1115,16 @@ export class RemoteStorage extends Storage {
         .then(({ metadata }) => metadata);
     }
 
-    this.logger?.info(
-      `[${RemoteStorage.name}] [${formatDuration(operation.duration)}] retrieved metadata of ${selector.name}`,
-      {
-        labels: {
-          component_name: RemoteStorage.name,
-          resource_key: selector.key,
-        },
-        metadata: {
-          trace_id: trace,
-        },
+    this.logger?.info('retrieved resource metadata', {
+      labels: {
+        module: RemoteStorage.name,
+        resource: selector.key,
       },
-    );
+      metadata: {
+        trace: trace,
+        dur: formatDuration(operation.duration),
+      },
+    });
 
     if (emit)
       this.events?.emit(
@@ -1203,18 +1190,16 @@ export class RemoteStorage extends Storage {
             ),
           };
 
-    this.logger?.info(
-      `[${RemoteStorage.name}] [${formatDuration(operation.duration)}] updated metadata of ${selector.name}`,
-      {
-        labels: {
-          component_name: RemoteStorage.name,
-          resource_key: selector.key,
-        },
-        metadata: {
-          trace_id: trace,
-        },
+    this.logger?.info('updated resource metadata', {
+      labels: {
+        module: RemoteStorage.name,
+        resource: selector.key,
       },
-    );
+      metadata: {
+        trace: trace,
+        dur: formatDuration(operation.duration),
+      },
+    });
 
     if (emit)
       this.events?.emit(
@@ -1269,18 +1254,17 @@ export class RemoteStorage extends Storage {
         .then(({ size }) => size);
     }
 
-    this.logger?.info(
-      `[${RemoteStorage.name}] [${formatDuration(operation.duration)}] retrieved size of ${selector.name} (${size} bytes)`,
-      {
-        labels: {
-          component_name: RemoteStorage.name,
-          resource_key: selector.key,
-        },
-        metadata: {
-          trace_id: trace,
-        },
+    this.logger?.info('retrieved resource size', {
+      labels: {
+        module: RemoteStorage.name,
+        resource: selector.key,
       },
-    );
+      metadata: {
+        trace: trace,
+        dur: formatDuration(operation.duration),
+        size: size.toString(),
+      },
+    });
 
     if (emit)
       this.events?.emit(
@@ -1333,18 +1317,17 @@ export class RemoteStorage extends Storage {
         .then((res) => parseApiBinaryResponse(res));
     }
 
-    this.logger?.info(
-      `[${RemoteStorage.name}] [${formatDuration(operation.duration)}] retrieved contents of ${selector.name} (${contents.length} bytes)`,
-      {
-        labels: {
-          component_name: RemoteStorage.name,
-          resource_key: selector.key,
-        },
-        metadata: {
-          trace_id: trace,
-        },
+    this.logger?.info('retrieved resource contents', {
+      labels: {
+        module: RemoteStorage.name,
+        resource: selector.key,
       },
-    );
+      metadata: {
+        trace: trace,
+        dur: formatDuration(operation.duration),
+        size: contents.length.toString(),
+      },
+    });
 
     if (emit)
       this.events?.emit(
@@ -1591,18 +1574,16 @@ export class RemoteStorage extends Storage {
         );
     }
 
-    this.logger?.info(
-      `[${RemoteStorage.name}] [${formatDuration(operation.duration)}] updated contents of ${selector.name}`,
-      {
-        labels: {
-          component_name: RemoteStorage.name,
-          resource_key: selector.key,
-        },
-        metadata: {
-          trace_id: trace,
-        },
+    this.logger?.info('updated resource contents', {
+      labels: {
+        module: RemoteStorage.name,
+        resource: selector.key,
       },
-    );
+      metadata: {
+        trace: trace,
+        dur: formatDuration(operation.duration),
+      },
+    });
   }
 
   public async query<T extends ReadonlyArray<Row>>(
@@ -1685,18 +1666,17 @@ export class RemoteStorage extends Storage {
                       'Did not receive operation confirmation in time',
                     );
 
-                    this.logger?.error(
-                      `[${RemoteStorage.name}] did not receive operation confirmation in time`,
-                      {
-                        labels: {
-                          component_name: RemoteStorage.name,
-                          resource_key: selector.key,
-                        },
-                        metadata: {
-                          trace_id: trace,
-                        },
+                    this.logger?.error('did not receive operation confirmation in time', {
+                      labels: {
+                        module: RemoteStorage.name,
+                        resource: selector.key,
                       },
-                    );
+                      metadata: {
+                        trace: trace,
+                        dur: formatDuration(operation.duration),
+                        err: JSON.stringify(serializeError(error)),
+                      },
+                    });
 
                     this.onError?.(
                       new UnexpectedErrorEvent({
@@ -1710,18 +1690,17 @@ export class RemoteStorage extends Storage {
                     this.free(selector, opts).catch((err) => {
                       const error = err instanceof Error ? err : new Error(String(err));
 
-                      this.logger?.error(
-                        `[${RemoteStorage.name}] error freeing ${selector.name}: ${error.message}`,
-                        {
-                          labels: {
-                            component_name: RemoteStorage.name,
-                            resource_key: selector.key,
-                          },
-                          metadata: {
-                            operation_id: operation.id,
-                          },
+                      this.logger?.error('error freeing resource', {
+                        labels: {
+                          module: RemoteStorage.name,
+                          resource: selector.key,
                         },
-                      );
+                        metadata: {
+                          trace: trace,
+                          dur: formatDuration(operation.duration),
+                          err: error.message,
+                        },
+                      });
 
                       this.onError?.(
                         new UnexpectedErrorEvent({
@@ -1844,18 +1823,16 @@ export class RemoteStorage extends Storage {
     // If a Subscription is open for the Resource, close it.
     if (this.ws?.channels.has(selector.key)) await this.ws.leave(selector.key);
 
-    this.logger?.info(
-      `[${RemoteStorage.name}] [${formatDuration(operation.duration)}] freed ${selector.name}`,
-      {
-        labels: {
-          component_name: RemoteStorage.name,
-          resource_key: selector.key,
-        },
-        metadata: {
-          trace_id: trace,
-        },
+    this.logger?.info('freed resource', {
+      labels: {
+        module: RemoteStorage.name,
+        resource: selector.key,
       },
-    );
+      metadata: {
+        trace: trace,
+        dur: formatDuration(operation.duration),
+      },
+    });
 
     if (emit)
       this.events?.emit(
@@ -1911,18 +1888,16 @@ export class RemoteStorage extends Storage {
       )
       .then((res) => parseApiResponse(res));
 
-    this.logger?.info(
-      `[${RemoteStorage.name}] [${formatDuration(operation.duration)}] deleted ${selector.name}`,
-      {
-        labels: {
-          component_name: RemoteStorage.name,
-          resource_key: selector.key,
-        },
-        metadata: {
-          trace_id: trace,
-        },
+    this.logger?.info('deleted resource', {
+      labels: {
+        module: RemoteStorage.name,
+        resource: selector.key,
       },
-    );
+      metadata: {
+        trace: trace,
+        dur: formatDuration(operation.duration),
+      },
+    });
 
     if (emit)
       this.events?.emit(

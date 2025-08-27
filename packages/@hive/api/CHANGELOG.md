@@ -1,5 +1,26 @@
 # @hive/api
 
+## 1.0.11
+
+### Patch Changes
+
+- b7e20e4: Updated dependencies
+- Updated dependencies [b7e20e4]
+  - @hive/server@1.0.11
+  - @hive/sdk@1.0.11
+
+## 1.0.10
+
+### Patch Changes
+
+- 63c4d35: Improved logging
+- Updated dependencies [63c4d35]
+- Updated dependencies [63c4d35]
+- Updated dependencies [63c4d35]
+  - @hive/streams@1.0.10
+  - @hive/server@1.0.10
+  - @hive/sdk@1.0.10
+
 ## 1.0.9
 
 ### Patch Changes

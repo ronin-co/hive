@@ -1,15 +1,15 @@
 {
-  "$schema": "https://biomejs.dev/schemas/2.0.6/schema.json",
+  "$schema": "https://biomejs.dev/schemas/2.2.2/schema.json",
   "files": {
     "includes": [
       "**/*.ts",
       "**/*.tsx",
       "**/*.json",
-      "!**/node_modules/**",
-      "!**/dist/**",
-      "!**/.turbo/**",
-      "!**/.react-router/**",
-      "!**/.turbo/**"
+      "!**/node_modules",
+      "!**/dist",
+      "!**/.turbo",
+      "!**/.react-router",
+      "!**/.turbo"
     ]
   },
   "formatter": {

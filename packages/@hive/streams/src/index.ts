@@ -20,14 +20,32 @@ export class ByteStream {
 }
 
 /**
+ * Utility function to convert a `Uint8Array` to an `ArrayBuffer`.
+ *
+ * Required by various standards.
+ *
+ * @param array `Uint8Array` to convert.
+ *
+ * @returns An `ArrayBuffer` that contains the `Uint8Array` data.
+ */
+export const uint8ArrayToArrayBuffer = (array: Uint8Array): ArrayBuffer => {
+  return array.buffer instanceof ArrayBuffer
+    ? array.buffer.slice(array.byteOffset, array.byteOffset + array.byteLength)
+    : array.slice().buffer;
+};
+
+/**
  * Convert a `Uint8Array` to a `ByteStream`.
  *
  * @param binary `Uint8Array` to convert.
  *
  * @returns A `ByteStream` that emits the `Uint8Array` chunks.
  */
-export const binaryToByteStream = (binary: Uint8Array): ByteStream =>
-  new ByteStream(new Response(binary).body!, { length: binary.length });
+export const binaryToByteStream = (binary: Uint8Array): ByteStream => {
+  const buffer = uint8ArrayToArrayBuffer(binary);
+
+  return new ByteStream(new Blob([buffer]).stream(), { length: buffer.byteLength });
+};
 
 /**
  * Convert a `ByteStream` to a `Uint8Array`.

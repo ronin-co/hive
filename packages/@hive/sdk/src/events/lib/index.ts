@@ -97,8 +97,8 @@ export type IndexEventType =
   | typeof IndexUpdateEvent.type;
 
 export interface IndexEventMap {
-  [IndexStartEvent.type]: (event: IndexStartEvent) => void;
-  [IndexStopEvent.type]: (event: IndexStopEvent) => void;
-  [IndexCompleteEvent.type]: (event: IndexCompleteEvent) => void;
-  [IndexUpdateEvent.type]: (event: IndexUpdateEvent) => void;
+  [IndexStartEvent.type]: IndexStartEvent;
+  [IndexStopEvent.type]: IndexStopEvent;
+  [IndexCompleteEvent.type]: IndexCompleteEvent;
+  [IndexUpdateEvent.type]: IndexUpdateEvent;
 }

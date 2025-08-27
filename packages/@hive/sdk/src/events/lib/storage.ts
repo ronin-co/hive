@@ -210,12 +210,12 @@ export type StorageEventType =
   | typeof StorageDeleteEvent.type;
 
 export interface StorageEventMap {
-  [StorageStartEvent.type]: (event: StorageStartEvent) => void;
-  [StorageStopEvent.type]: (event: StorageStopEvent) => void;
-  [StorageCreateEvent.type]: (event: StorageCreateEvent) => void;
-  [StorageListEvent.type]: (event: StorageListEvent) => void;
-  [StorageHasEvent.type]: (event: StorageHasEvent) => void;
-  [StorageGetEvent.type]: (event: StorageGetEvent) => void;
-  [StorageFreeEvent.type]: (event: StorageFreeEvent) => void;
-  [StorageDeleteEvent.type]: (event: StorageDeleteEvent) => void;
+  [StorageStartEvent.type]: StorageStartEvent;
+  [StorageStopEvent.type]: StorageStopEvent;
+  [StorageCreateEvent.type]: StorageCreateEvent;
+  [StorageListEvent.type]: StorageListEvent;
+  [StorageHasEvent.type]: StorageHasEvent;
+  [StorageGetEvent.type]: StorageGetEvent;
+  [StorageFreeEvent.type]: StorageFreeEvent;
+  [StorageDeleteEvent.type]: StorageDeleteEvent;
 }

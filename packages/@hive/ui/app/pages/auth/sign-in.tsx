@@ -1,5 +1,5 @@
 import { ExpiredCredentialsError, InvalidCredentialsError } from '@hive/sdk/errors';
-import type { FunctionComponent } from 'react';
+import { type FunctionComponent, useId } from 'react';
 import { data, Form, redirect, useActionData } from 'react-router';
 import { Button } from '@/components/button';
 import {
@@ -83,6 +83,7 @@ export const action = async ({ request, context }: Route.ActionArgs) => {
 };
 
 const Page: FunctionComponent = () => {
+  const id = useId();
   const data = useActionData<typeof action>();
 
   return (
@@ -103,7 +104,7 @@ const Page: FunctionComponent = () => {
       <CardContent>
         <Form
           method='post'
-          id='sign-in'>
+          id={id}>
           <div className='flex flex-col gap-2'>
             <p
               className={cn('font-medium text-sm', {
@@ -113,7 +114,6 @@ const Page: FunctionComponent = () => {
             </p>
 
             <Input
-              id='token'
               name='token'
               type='text'
               placeholder='app_4ba23bed31584f228e12ca045842bfe8'
@@ -132,7 +132,7 @@ const Page: FunctionComponent = () => {
       <CardFooter className='flex-col gap-2'>
         <Button
           type='submit'
-          form='sign-in'
+          form={id}
           className='w-full'>
           Sign In
         </Button>

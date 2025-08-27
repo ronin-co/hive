@@ -1,6 +1,6 @@
 {
   "name": "@hive/sdk",
-  "version": "1.0.9",
+  "version": "1.0.11",
   "private": false,
   "module": "dist/index.mjs",
   "types": "dist/index.d.ts",
@@ -20,16 +20,17 @@
   "dependencies": {
     "bytes": "3.1.2",
     "ms": "2.1.3",
-    "zod": "3.25.75",
+    "zod": "4.1.3",
     "@hive/streams": "workspace:*"
   },
   "peerDependencies": {
-    "typescript": "^5"
+    "typescript": "5.9.2"
   },
   "devDependencies": {
     "@types/bun": "latest",
     "@types/bytes": "3.1.5",
-    "@types/ms": "2.1.0"
+    "@types/ms": "2.1.0",
+    "mitt": "3.0.1"
   },
   "exports": {
     "./package.json": "./package.json",

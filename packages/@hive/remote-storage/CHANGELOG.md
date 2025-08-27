@@ -1,5 +1,31 @@
 # @hive/remote-storage
 
+## 1.0.11
+
+### Patch Changes
+
+- Updated dependencies [b7e20e4]
+  - @hive/api@1.0.11
+  - @hive/sdk@1.0.11
+  - @hive/sockets@1.0.11
+  - @hive/static-auth@1.0.11
+
+## 1.0.10
+
+### Patch Changes
+
+- 63c4d35: Coply with latest 'typescript' types
+- 63c4d35: Improved logging
+- 63c4d35: Replaced 'node:events' with 'mitt'
+- Updated dependencies [63c4d35]
+- Updated dependencies [63c4d35]
+- Updated dependencies [63c4d35]
+  - @hive/sockets@1.0.10
+  - @hive/streams@1.0.10
+  - @hive/sdk@1.0.10
+  - @hive/api@1.0.10
+  - @hive/static-auth@1.0.10
+
 ## 1.0.9
 
 ### Patch Changes

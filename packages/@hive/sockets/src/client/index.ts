@@ -1,12 +1,13 @@
-import { EventEmitter } from 'node:events';
 import {
   deserializeError,
   KNOWN_ERRORS,
   NetworkError,
   serializeError,
 } from '@hive/sdk/errors';
+import type { Listener } from '@hive/sdk/events';
 import type { Logger } from '@hive/sdk/logger';
 import type { Selector } from '@hive/sdk/selector';
+import mitt, { type Emitter } from 'mitt';
 import { Channel } from '@/client/lib/channel';
 import type { WebSocketClientEventMap } from '@/client/lib/events';
 import { HandshakeRequestMessage, PongMessage } from '@/client/lib/messages';
@@ -124,7 +125,8 @@ export class WebSocketClient<TPayloadSend = unknown, TPayloadReceive = unknown> 
    * Internal `EventEmitter` instance used to distribute messages received
    * from the server.
    */
-  private readonly emitter = new EventEmitter();
+  private readonly emitter: Emitter<WebSocketClientEventMap<TPayloadReceive>> =
+    mitt<WebSocketClientEventMap<TPayloadReceive>>();
 
   /**
    * Reference to the raw `WebSocket` instance.
@@ -204,7 +206,10 @@ export class WebSocketClient<TPayloadSend = unknown, TPayloadReceive = unknown> 
       },
     });
 
-    this.emit('message', msg.channel, msg.payload);
+    this.emit('message', {
+      channel: msg.channel,
+      payload: msg.payload,
+    });
   };
 
   /**
@@ -289,13 +294,13 @@ export class WebSocketClient<TPayloadSend = unknown, TPayloadReceive = unknown> 
       },
     });
 
-    this.emit('internal:close');
+    this.emit('internal:close', undefined);
 
     const shouldReconnect = !this.manualClose;
     this.manualClose = false;
 
     // Emit the public close event.
-    this.emit('close');
+    this.emit('close', undefined);
 
     // Clean up the connection and do attempt to reconnect.
     if (shouldReconnect) return this.close(true);
@@ -558,13 +563,13 @@ export class WebSocketClient<TPayloadSend = unknown, TPayloadReceive = unknown> 
           },
         });
 
-        this.emit('internal:open');
+        this.emit('internal:open', undefined);
 
         try {
           await this.handshake({ scope, token });
 
           // Emit the public `open` event after the handshake has been completed.
-          this.emit('open');
+          this.emit('open', undefined);
 
           resolve(socket);
         } catch (err) {
@@ -753,9 +758,9 @@ export class WebSocketClient<TPayloadSend = unknown, TPayloadReceive = unknown> 
    */
   public on<K extends keyof WebSocketClientEventMap<TPayloadReceive>>(
     event: K,
-    listener: (...args: WebSocketClientEventMap<TPayloadReceive>[K]) => void,
+    listener: Listener<WebSocketClientEventMap<TPayloadReceive>, K>,
   ) {
-    this.emitter.on(event as string, listener as (...args: Array<unknown>) => void);
+    this.emitter.on(event, listener);
     return this;
   }
 
@@ -769,9 +774,9 @@ export class WebSocketClient<TPayloadSend = unknown, TPayloadReceive = unknown> 
    */
   public off<K extends keyof WebSocketClientEventMap<TPayloadReceive>>(
     event: K,
-    listener: (...args: WebSocketClientEventMap<TPayloadReceive>[K]) => void,
+    listener: Listener<WebSocketClientEventMap<TPayloadReceive>, K>,
   ) {
-    this.emitter.off(event as string, listener as (...args: Array<unknown>) => void);
+    this.emitter.off(event, listener);
     return this;
   }
 
@@ -783,8 +788,8 @@ export class WebSocketClient<TPayloadSend = unknown, TPayloadReceive = unknown> 
    */
   public readonly emit = <K extends keyof WebSocketClientEventMap<TPayloadReceive>>(
     event: K,
-    ...args: WebSocketClientEventMap<TPayloadReceive>[K]
+    payload: WebSocketClientEventMap<TPayloadReceive>[K],
   ) => {
-    this.emitter.emit(event as string, ...args);
+    this.emitter.emit(event, payload);
   };
 }

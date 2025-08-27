@@ -63,7 +63,7 @@ export const StatementParamListSchema = z.array(StatementParamValueSchema);
  */
 export type StatementParamNamed = Record<string, StatementParamValue>;
 
-export const StatementParamNamedSchema = z.record(StatementParamValueSchema);
+export const StatementParamNamedSchema = z.record(z.string(), StatementParamValueSchema);
 
 /**
  * Statements can be submitted either as a string or as an object containing
@@ -110,7 +110,7 @@ export const StatementSchema = z.union([
 // biome-ignore lint/suspicious/noExplicitAny: TODO (@juriadams): Narrow.
 export type Row = Record<any, any>;
 
-export const RowSchema = z.record(StatementParamValueSchema);
+export const RowSchema = z.record(z.string(), StatementParamValueSchema);
 
 /**
  * Result of a Statement.

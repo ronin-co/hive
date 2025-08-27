@@ -107,21 +107,20 @@ describe('channels', () => {
 
     await wsClient.connect();
 
-    const clientEvents: Array<[string | null, ServerSampleMessage]> = [];
+    const clientEvents: Array<{
+      channel: string | null;
+      payload: ServerSampleMessage;
+    }> = [];
 
-    wsClient.on('message', (channel, msg) => clientEvents.push([channel, msg]));
+    wsClient.on('message', (event) => clientEvents.push(event));
 
-    const serverEvents: Array<
-      [
-        Client<ServerSampleMessage, ClientSampleMessage>,
-        string | null,
-        ClientSampleMessage,
-      ]
-    > = [];
+    const serverEvents: Array<{
+      client: Client<ServerSampleMessage, ClientSampleMessage>;
+      channel: string | null;
+      payload: ClientSampleMessage;
+    }> = [];
 
-    wsServer.on('message', (client, channel, msg) =>
-      serverEvents.push([client, channel, msg]),
-    );
+    wsServer.on('message', (event) => serverEvents.push(event));
 
     const clientChannel = await wsClient.join('test');
 
@@ -131,11 +130,12 @@ describe('channels', () => {
 
     const serverChannel = wsServer.channels.get('test')!;
 
-    const serverChannelEvents: Array<
-      [Client<ServerSampleMessage, ClientSampleMessage>, ClientSampleMessage]
-    > = [];
+    const serverChannelEvents: Array<{
+      client: Client<ServerSampleMessage, ClientSampleMessage>;
+      payload: ClientSampleMessage;
+    }> = [];
 
-    serverChannel.on('message', (client, msg) => serverChannelEvents.push([client, msg]));
+    serverChannel.on('message', (event) => serverChannelEvents.push(event));
 
     // Test ------------------------------------------------------------------
 
@@ -147,10 +147,17 @@ describe('channels', () => {
     await sleep(ARTIFICIAL_DELAY);
 
     // Assert that the Message was by the Server.
-    expect(serverEvents.shift()).toEqual([expect.any(Client), 'test', payload]);
+    expect(serverEvents.shift()).toEqual({
+      client: expect.any(Client),
+      channel: 'test',
+      payload,
+    });
 
     // Assert that the Message was received through the Channel.
-    expect(serverChannelEvents.shift()).toEqual([expect.any(Client), payload]);
+    expect(serverChannelEvents.shift()).toEqual({
+      client: expect.any(Client),
+      payload,
+    });
 
     // 2. Send a Message from Server to Client.
     serverChannel.send(payload);
@@ -158,7 +165,10 @@ describe('channels', () => {
     await sleep(ARTIFICIAL_DELAY);
 
     // Assert that the Message was received by the Client.
-    expect(clientEvents.shift()).toEqual(['test', payload]);
+    expect(clientEvents.shift()).toEqual({
+      channel: 'test',
+      payload,
+    });
 
     // Assert that the Message was received through the Channel.
     expect(clientChannelEvents.shift()).toEqual(payload);

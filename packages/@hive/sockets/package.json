@@ -1,6 +1,6 @@
 {
   "name": "@hive/sockets",
-  "version": "1.0.9",
+  "version": "1.0.11",
   "private": false,
   "module": "dist/index.mjs",
   "types": "dist/index.d.ts",
@@ -21,10 +21,11 @@
     "@hive/sdk": "workspace:*"
   },
   "peerDependencies": {
-    "typescript": "^5"
+    "typescript": "5.9.2"
   },
   "devDependencies": {
-    "@types/bun": "latest"
+    "@types/bun": "latest",
+    "mitt": "3.0.1"
   },
   "exports": {
     "./package.json": "./package.json",

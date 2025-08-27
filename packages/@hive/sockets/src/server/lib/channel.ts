@@ -1,4 +1,5 @@
-import { EventEmitter } from 'node:events';
+import type { Listener } from '@hive/sdk/events';
+import mitt, { type Emitter } from 'mitt';
 import type { Message } from '@/message';
 import type { Client } from '@/server/lib/client';
 import { ServerEnvelopeMessage } from '@/server/lib/messages';
@@ -10,14 +11,20 @@ export type ChannelConfig = {
   name: string;
 };
 
-export interface ChannelEventMap<TSendPayload, TReceivePayload> {
+export interface ChannelEventMap<TSendPayload, TReceivePayload>
+  extends Record<string, unknown> {
   /**
    * Emitted when a Message is received in the Channel.
    *
    * @param client `Client` instance that sent the Message.
    * @param payload Payload of the Message that was received.
    */
-  message: [Client<TSendPayload, TReceivePayload>, TReceivePayload];
+  message: {
+    client: Client<TSendPayload, TReceivePayload>;
+    payload: TReceivePayload;
+  };
+
+  [key: symbol]: unknown;
 }
 
 /**
@@ -33,7 +40,8 @@ export class Channel<TSendPayload = unknown, TReceivePayload = unknown> {
   /**
    * Internal `EventEmitter` instance used to distribute received events.
    */
-  private readonly emitter = new EventEmitter();
+  private readonly emitter: Emitter<ChannelEventMap<TSendPayload, TReceivePayload>> =
+    mitt<ChannelEventMap<TSendPayload, TReceivePayload>>();
 
   /**
    * Set containing references to all `Client` instances currently subscribed
@@ -73,9 +81,7 @@ export class Channel<TSendPayload = unknown, TReceivePayload = unknown> {
    */
   public readonly on = <K extends keyof ChannelEventMap<TSendPayload, TReceivePayload>>(
     event: K,
-    listener: (
-      ...args: ChannelEventMap<TSendPayload, TReceivePayload>[K]
-    ) => unknown | Promise<unknown>,
+    listener: Listener<ChannelEventMap<TSendPayload, TReceivePayload>, K>,
   ) => {
     this.emitter.on(event, listener);
     return this;
@@ -91,9 +97,7 @@ export class Channel<TSendPayload = unknown, TReceivePayload = unknown> {
    */
   public readonly off = <K extends keyof ChannelEventMap<TSendPayload, TReceivePayload>>(
     event: K,
-    listener: (
-      ...args: ChannelEventMap<TSendPayload, TReceivePayload>[K]
-    ) => unknown | Promise<unknown>,
+    listener: Listener<ChannelEventMap<TSendPayload, TReceivePayload>, K>,
   ) => {
     this.emitter.off(event, listener);
     return this;
@@ -103,12 +107,12 @@ export class Channel<TSendPayload = unknown, TReceivePayload = unknown> {
    * Emit an event through the internal `EventEmitter`.
    *
    * @param event Event to emit.
-   * @param ...args Arguments to pass to the listener.
+   * @param payload Payload to pass to the listener.
    */
   public readonly emit = <K extends keyof ChannelEventMap<TSendPayload, TReceivePayload>>(
     event: K,
-    ...args: ChannelEventMap<TSendPayload, TReceivePayload>[K]
+    payload: ChannelEventMap<TSendPayload, TReceivePayload>[K],
   ) => {
-    this.emitter.emit(event, ...args);
+    this.emitter.emit(event, payload);
   };
 }

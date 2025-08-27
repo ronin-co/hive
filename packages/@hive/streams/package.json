@@ -1,6 +1,6 @@
 {
   "name": "@hive/streams",
-  "version": "1.0.4",
+  "version": "1.0.10",
   "private": false,
   "module": "dist/index.mjs",
   "types": "dist/index.d.ts",
@@ -18,7 +18,7 @@
     "changelog.md"
   ],
   "peerDependencies": {
-    "typescript": "^5"
+    "typescript": "5.9.2"
   },
   "devDependencies": {
     "@types/bun": "latest"

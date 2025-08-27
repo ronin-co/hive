@@ -217,11 +217,11 @@ export type ResourceEventType =
   | typeof ResourceCloseEvent.type;
 
 export interface ResourceEventMap {
-  [ResourceGetSizeEvent.type]: (event: ResourceGetSizeEvent) => void;
-  [ResourceGetMetadataEvent.type]: (event: ResourceGetMetadataEvent) => void;
-  [ResourceSetMetadataEvent.type]: (event: ResourceSetMetadataEvent) => void;
-  [ResourceGetContentsEvent.type]: (event: ResourceGetContentsEvent) => void;
-  [ResourceSetContentsEvent.type]: (event: ResourceSetContentsEvent) => void;
-  [ResourceQueryEvent.type]: (event: ResourceQueryEvent) => void;
-  [ResourceCloseEvent.type]: (event: ResourceCloseEvent) => void;
+  [ResourceGetSizeEvent.type]: ResourceGetSizeEvent;
+  [ResourceGetMetadataEvent.type]: ResourceGetMetadataEvent;
+  [ResourceSetMetadataEvent.type]: ResourceSetMetadataEvent;
+  [ResourceGetContentsEvent.type]: ResourceGetContentsEvent;
+  [ResourceSetContentsEvent.type]: ResourceSetContentsEvent;
+  [ResourceQueryEvent.type]: ResourceQueryEvent;
+  [ResourceCloseEvent.type]: ResourceCloseEvent;
 }

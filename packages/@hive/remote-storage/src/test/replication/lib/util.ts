@@ -12,18 +12,15 @@ import { byteStreamToBinary } from 'hive/streams';
 export const ARTIFICIAL_DELAY = 'GITHUB_ACTIONS' in process.env ? 50 : 10;
 
 export class MockEmitter extends EventEmitter<EventMap> {
-  public readonly log = new Map<
-    keyof EventMap,
-    Array<Parameters<EventMap[keyof EventMap]>>
-  >();
+  public readonly log = new Map<keyof EventMap, Array<EventMap[keyof EventMap]>>();
 
   public override emit = <K extends keyof EventMap>(
     event: K,
-    ...args: Parameters<EventMap[K]>
+    payload: EventMap[K],
   ): void => {
-    this.log.set(event, [...(this.log.get(event) ?? []), args]);
+    this.log.set(event, [...(this.log.get(event) ?? []), payload]);
 
-    this.emitter.emit(event as keyof EventMap, ...args);
+    this.emitter.emit(event as keyof EventMap, payload);
   };
 }
 
@@ -64,7 +61,7 @@ export const evs = (
   context: Context,
 ): Array<{
   name: string;
-  log: Map<keyof EventMap, Array<Parameters<EventMap[keyof EventMap]>>>;
+  log: Map<keyof EventMap, Array<EventMap[keyof EventMap]>>;
 }> =>
   Object.entries(context.events).map(([name, events]) => ({
     name,

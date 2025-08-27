@@ -39,6 +39,6 @@ export type HiveEventType =
   | typeof InstanceStopEvent.type;
 
 export interface HiveEventMap {
-  [InstanceStartEvent.type]: (event: InstanceStartEvent) => void;
-  [InstanceStopEvent.type]: (event: InstanceStopEvent) => void;
+  [InstanceStartEvent.type]: InstanceStartEvent;
+  [InstanceStopEvent.type]: InstanceStopEvent;
 }

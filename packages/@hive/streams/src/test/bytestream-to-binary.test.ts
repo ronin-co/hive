@@ -4,7 +4,7 @@ import { ByteStream, byteStreamToBinary } from '@/index';
 describe('byteStreamToBinary', () => {
   test('byteStreamToBinary(ByteStream)', async () => {
     const length = 8192;
-    const input = new Response(new Uint8Array(length)).body!;
+    const input = new Blob([new Uint8Array(length)]).stream();
 
     const stream = new ByteStream(input, { length });
 
@@ -19,7 +19,7 @@ describe('byteStreamToBinary', () => {
 
   test('byteStreamToBinary(ByteStream (empty))', async () => {
     const length = 0;
-    const input = new Response(new Uint8Array(length)).body!;
+    const input = new Blob([new Uint8Array(length)]).stream();
 
     const stream = new ByteStream(input, { length });
 

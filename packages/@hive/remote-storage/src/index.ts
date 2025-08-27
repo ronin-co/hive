@@ -39,7 +39,12 @@ import {
 import { SQLITE_FIXTURE } from '@hive/sdk/sqlite';
 import { Storage } from '@hive/sdk/storage';
 import { WebSocketClient } from '@hive/sockets';
-import { ByteStream, byteStreamToBinary, splitStream } from '@hive/streams';
+import {
+  ByteStream,
+  byteStreamToBinary,
+  splitStream,
+  uint8ArrayToArrayBuffer,
+} from '@hive/streams';
 
 export type RemoteStorageConfig = {
   /**
@@ -704,10 +709,11 @@ export class RemoteStorage extends Storage {
       switch (true) {
         case contents instanceof ByteStream: {
           const binary = await byteStreamToBinary(contents);
+          const buffer = uint8ArrayToArrayBuffer(binary);
 
           const form = new FormData();
           form.append('resource', selector.key);
-          form.append('contents', new File([binary], selector.id));
+          form.append('contents', new File([buffer], selector.id));
           if (metadata) form.append('metadata', JSON.stringify(metadata));
 
           // Create the Resource on the remote instance.
@@ -727,9 +733,11 @@ export class RemoteStorage extends Storage {
         }
 
         case contents instanceof Uint8Array: {
+          const buffer = uint8ArrayToArrayBuffer(contents);
+
           const form = new FormData();
           form.append('resource', selector.key);
-          form.append('contents', new File([contents], selector.id));
+          form.append('contents', new File([buffer], selector.id));
           if (metadata) form.append('metadata', JSON.stringify(metadata));
 
           // Create the Resource on the remote instance.
@@ -1366,12 +1374,12 @@ export class RemoteStorage extends Storage {
         if (this.cache && (await this.cache.has(selector, { trace, emit: false }))) {
           const [cacheStream, remoteStream] = splitStream(contents);
 
+          const remoteBinary = await byteStreamToBinary(remoteStream);
+          const remoteBuffer = uint8ArrayToArrayBuffer(remoteBinary);
+
           const form = new FormData();
           form.append('resource', selector.key);
-          form.append(
-            'contents',
-            new File([await byteStreamToBinary(remoteStream)], selector.id),
-          );
+          form.append('contents', new File([remoteBuffer], selector.id));
 
           // Replace the contents on the remote instance.
           await this.api.v1.resources[':key{.*?}'].contents
@@ -1404,12 +1412,12 @@ export class RemoteStorage extends Storage {
             checkParent: false,
           });
         } else {
+          const binary = await byteStreamToBinary(contents);
+          const buffer = uint8ArrayToArrayBuffer(binary);
+
           const form = new FormData();
           form.append('resource', selector.key);
-          form.append(
-            'contents',
-            new File([await byteStreamToBinary(contents)], selector.id),
-          );
+          form.append('contents', new File([buffer], selector.id));
 
           // Replace the contents on the remote instance.
           await this.api.v1.resources[':key{.*?}'].contents
@@ -1440,9 +1448,11 @@ export class RemoteStorage extends Storage {
 
       case contents instanceof Uint8Array: {
         if (this.cache && (await this.cache.has(selector, { trace, emit: false }))) {
+          const buffer = uint8ArrayToArrayBuffer(contents);
+
           const form = new FormData();
           form.append('resource', selector.key);
-          form.append('contents', new File([contents], selector.id));
+          form.append('contents', new File([buffer], selector.id));
 
           // Replace the contents on the remote instance.
           await this.api.v1.resources[':key{.*?}'].contents
@@ -1475,9 +1485,11 @@ export class RemoteStorage extends Storage {
             checkParent: false,
           });
         } else {
+          const buffer = uint8ArrayToArrayBuffer(contents);
+
           const form = new FormData();
           form.append('resource', selector.key);
-          form.append('contents', new File([contents], selector.id));
+          form.append('contents', new File([buffer], selector.id));
 
           // Replace the contents on the remote instance.
           await this.api.v1.resources[':key{.*?}'].contents

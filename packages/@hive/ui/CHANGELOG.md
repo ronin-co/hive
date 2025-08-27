@@ -1,5 +1,14 @@
 # @hive/ui
 
+## 1.0.11
+
+### Patch Changes
+
+- b7e20e4: Updated dependencies
+- Updated dependencies [b7e20e4]
+  - @hive/server@1.0.11
+  - @hive/sdk@1.0.11
+
 ## 1.0.10
 
 ### Patch Changes

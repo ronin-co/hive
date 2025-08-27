@@ -1,6 +1,6 @@
 {
   "name": "@hive/loki-logger",
-  "version": "1.0.10",
+  "version": "1.0.11",
   "private": false,
   "module": "dist/index.mjs",
   "types": "dist/index.d.ts",

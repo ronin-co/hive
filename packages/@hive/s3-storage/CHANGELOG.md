@@ -1,5 +1,13 @@
 # @hive/s3-storage
 
+## 1.0.11
+
+### Patch Changes
+
+- Updated dependencies [b7e20e4]
+  - @hive/sdk@1.0.11
+  - @hive/disk-storage@1.0.11
+
 ## 1.0.10
 
 ### Patch Changes

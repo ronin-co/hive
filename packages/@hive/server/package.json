@@ -23,7 +23,7 @@
     "@hive/sockets": "workspace:*"
   },
   "peerDependencies": {
-    "typescript": "^5"
+    "typescript": "5.9.2"
   },
   "devDependencies": {
     "@types/bun": "latest"

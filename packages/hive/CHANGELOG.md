@@ -1,5 +1,11 @@
 # hive
 
+## 1.0.11
+
+### Patch Changes
+
+- b7e20e4: Updated dependencies
+
 ## 1.0.9
 
 ### Patch Changes

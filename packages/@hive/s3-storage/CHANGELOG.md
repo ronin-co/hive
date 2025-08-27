@@ -1,5 +1,17 @@
 # @hive/s3-storage
 
+## 1.0.10
+
+### Patch Changes
+
+- 63c4d35: Improved logging
+- Updated dependencies [63c4d35]
+- Updated dependencies [63c4d35]
+- Updated dependencies [63c4d35]
+  - @hive/streams@1.0.10
+  - @hive/sdk@1.0.10
+  - @hive/disk-storage@1.0.10
+
 ## 1.0.9
 
 ### Patch Changes

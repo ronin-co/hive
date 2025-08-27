@@ -1,6 +1,6 @@
 {
   "name": "@hive/split-logger",
-  "version": "1.0.9",
+  "version": "1.0.10",
   "private": false,
   "module": "dist/index.mjs",
   "types": "dist/index.d.ts",

@@ -24,7 +24,8 @@
     "typescript": "^5"
   },
   "devDependencies": {
-    "@types/bun": "latest"
+    "@types/bun": "latest",
+    "mitt": "3.0.1"
   },
   "exports": {
     "./package.json": "./package.json",

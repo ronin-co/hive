@@ -251,7 +251,9 @@ export class RemoteStorage extends Storage {
 
       this.ws.on('close', () => this.handleClose());
 
-      this.ws.on('message', (channel, payload) => this.handleMessage(channel, payload));
+      this.ws.on('message', ({ channel, payload }) =>
+        this.handleMessage(channel, payload),
+      );
     }
   }
 

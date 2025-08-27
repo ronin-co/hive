@@ -1,4 +1,3 @@
-import { EventEmitter } from 'node:events';
 import type { Logger } from '@hive/sdk/logger';
 import type { ServerWebSocket } from 'bun';
 import type { WebSocketClientConnectionMetadata } from '@/client';
@@ -34,12 +33,6 @@ export class Client<_TPayloadSend = unknown, _TPayloadReceive = unknown> {
    * `Logger` instance to use for logging.
    */
   public readonly logger: Logger | null;
-
-  /**
-   * Internal `EventEmitter` instance used to distribute messages received from
-   * the client.
-   */
-  public readonly emitter = new EventEmitter();
 
   /**
    * Timestamp of the last `pong` message received from the client.

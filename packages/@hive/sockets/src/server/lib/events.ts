@@ -4,7 +4,8 @@ import type { Client } from '@/server/lib/client';
 /**
  * Map containing all events emitted by a `WebSocketServer` instance.
  */
-export interface WebSocketServerEventMap<TPayloadSend, TPayloadReceive> {
+export interface WebSocketServerEventMap<TPayloadSend, TPayloadReceive>
+  extends Record<string, unknown> {
   /**
    * Internal event emitted for any WebSocket message received from a connected
    * `WebSocketClient`.
@@ -12,10 +13,10 @@ export interface WebSocketServerEventMap<TPayloadSend, TPayloadReceive> {
    * @param client Reference to the `Client` instance.
    * @param message Raw message received from the `Client`.
    */
-  'internal:message': [
-    Client<TPayloadSend, TPayloadReceive>,
-    SerializedClientMessage<TPayloadReceive>,
-  ];
+  'internal:message': {
+    client: Client<TPayloadSend, TPayloadReceive>;
+    message: SerializedClientMessage<TPayloadReceive>;
+  };
 
   /**
    * Internal event emitted when a handshake with a remote `WebSocketClient`
@@ -23,7 +24,9 @@ export interface WebSocketServerEventMap<TPayloadSend, TPayloadReceive> {
    *
    * @param client Reference to the `Client` instance.
    */
-  'internal:handshake': [Client<TPayloadSend, TPayloadReceive>];
+  'internal:handshake': {
+    client: Client<TPayloadSend, TPayloadReceive>;
+  };
 
   /**
    * Internal event emitted when a connection with a `WebSocketClient`
@@ -32,7 +35,9 @@ export interface WebSocketServerEventMap<TPayloadSend, TPayloadReceive> {
    * This event is emitted **before** the `WebSocketClient` initiates a
    * handshake with the `WebSocketServer`.
    */
-  'internal:open': [Client<TPayloadSend, TPayloadReceive>];
+  'internal:open': {
+    client: Client<TPayloadSend, TPayloadReceive>;
+  };
 
   /**
    * Internal event emitted when a connection with a `WebSocketClient`
@@ -40,7 +45,9 @@ export interface WebSocketServerEventMap<TPayloadSend, TPayloadReceive> {
    *
    * This event is emitted **before** any cleanup has taken place.
    */
-  'internal:close': [Client<TPayloadSend, TPayloadReceive>];
+  'internal:close': {
+    client: Client<TPayloadSend, TPayloadReceive>;
+  };
 
   /**
    * Internal event emitted when an error occurs during the communication
@@ -49,7 +56,10 @@ export interface WebSocketServerEventMap<TPayloadSend, TPayloadReceive> {
    * @param client Reference to the `Client` instance.
    * @param error Error that occurred.
    */
-  'internal:error': [Client<TPayloadSend, TPayloadReceive>, Error];
+  'internal:error': {
+    client: Client<TPayloadSend, TPayloadReceive>;
+    error: Error;
+  };
 
   /**
    * Emitted when a `WebSocketClient` has successfully connected to the
@@ -57,14 +67,18 @@ export interface WebSocketServerEventMap<TPayloadSend, TPayloadReceive> {
    *
    * @param client Reference to the `Client` instance that has connected.
    */
-  open: [Client<TPayloadSend, TPayloadReceive>];
+  open: {
+    client: Client<TPayloadSend, TPayloadReceive>;
+  };
 
   /**
    * Emitted when a `WebSocketClient` has disconnected from the `WebSocketServer`.
    *
    * @param client Reference to the `Client` instance that has disconnected.
    */
-  close: [Client<TPayloadSend, TPayloadReceive>];
+  close: {
+    client: Client<TPayloadSend, TPayloadReceive>;
+  };
 
   /**
    * Emitted when a `WebSocketClient` has successfully joined a Channel.
@@ -72,7 +86,10 @@ export interface WebSocketServerEventMap<TPayloadSend, TPayloadReceive> {
    * @param client Reference to the `Client` instance.
    * @param channel Name of the Channel the `Client` has joined.
    */
-  join: [Client<TPayloadSend, TPayloadReceive>, string];
+  join: {
+    client: Client<TPayloadSend, TPayloadReceive>;
+    channel: string;
+  };
 
   /**
    * Emitted when a `WebSocketClient` has successfully left a Channel.
@@ -80,7 +97,10 @@ export interface WebSocketServerEventMap<TPayloadSend, TPayloadReceive> {
    * @param client Reference to the `Client` instance.
    * @param channel Name of the Channel the `Client` has left.
    */
-  leave: [Client<TPayloadSend, TPayloadReceive>, string];
+  leave: {
+    client: Client<TPayloadSend, TPayloadReceive>;
+    channel: string;
+  };
 
   /**
    * Emitted after a Message has been received from a `WebSocketClient`.
@@ -89,5 +109,11 @@ export interface WebSocketServerEventMap<TPayloadSend, TPayloadReceive> {
    * @param channel Name of the Channel the Message was received in.
    * @param payload Payload of the received Message.
    */
-  message: [Client<TPayloadSend, TPayloadReceive>, string | null, TPayloadReceive];
+  message: {
+    client: Client<TPayloadSend, TPayloadReceive>;
+    channel: string | null;
+    payload: TPayloadReceive;
+  };
+
+  [key: symbol]: unknown;
 }

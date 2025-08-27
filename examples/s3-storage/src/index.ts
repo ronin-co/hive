@@ -56,9 +56,7 @@ const server = await new Server({
   logger: hive.logger,
   events: hive.events,
   route: (router) => router.route('/api', api()),
-});
-
-server.start();
+}).start();
 
 process.on('SIGINT', async () => {
   server.stop();

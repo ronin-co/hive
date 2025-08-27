@@ -1,5 +1,6 @@
-import { EventEmitter } from 'node:events';
 import { deserializeError, KNOWN_ERRORS, NetworkError } from '@hive/sdk/errors';
+import type { Listener } from '@hive/sdk/events';
+import mitt, { type Emitter } from 'mitt';
 import type { WebSocketClient } from '@/client';
 import {
   ClientEnvelopeMessage,
@@ -26,13 +27,15 @@ export interface ChannelConfig<TPayloadSend, TPayloadReceive> {
   token?: string | null | undefined;
 }
 
-export interface ChannelEventMap<TPayloadReceive> {
+export interface ChannelEventMap<TPayloadReceive> extends Record<string, unknown> {
   /**
    * Emitted when a Message is received in the Channel.
    *
    * @param payload Payload of the Message that was received.
    */
-  message: [TPayloadReceive];
+  message: TPayloadReceive;
+
+  [key: symbol]: unknown;
 }
 
 export class Channel<TPayloadSend = unknown, TPayloadReceive = unknown> {
@@ -49,7 +52,8 @@ export class Channel<TPayloadSend = unknown, TPayloadReceive = unknown> {
   /**
    * Internal `EventEmitter` instance used to distribute received events.
    */
-  private readonly emitter = new EventEmitter();
+  private readonly emitter: Emitter<ChannelEventMap<TPayloadReceive>> =
+    mitt<ChannelEventMap<TPayloadReceive>>();
 
   /**
    * Token to use for authentication when joining the Channel.
@@ -194,9 +198,7 @@ export class Channel<TPayloadSend = unknown, TPayloadReceive = unknown> {
    */
   public on = <K extends keyof ChannelEventMap<TPayloadReceive>>(
     event: K,
-    listener: (
-      ...args: ChannelEventMap<TPayloadReceive>[K]
-    ) => unknown | Promise<unknown>,
+    listener: Listener<ChannelEventMap<TPayloadReceive>, K>,
   ) => {
     this.emitter.on(event, listener);
     return this;
@@ -206,17 +208,16 @@ export class Channel<TPayloadSend = unknown, TPayloadReceive = unknown> {
    * Remove an event listener from the internal `EventEmitter`.
    *
    * @param event Event to remove the listener from.
-   * @param ...args Arguments to pass to the listener.
+   * @param listener Reference to the listener to remove.
    *
    * @returns `this` to allow chaining.
    */
   public off = <K extends keyof ChannelEventMap<TPayloadReceive>>(
     event: K,
-    listener: (
-      ...args: ChannelEventMap<TPayloadReceive>[K]
-    ) => unknown | Promise<unknown>,
+    listener: Listener<ChannelEventMap<TPayloadReceive>, K>,
   ) => {
     this.emitter.off(event, listener);
+
     return this;
   };
 
@@ -224,12 +225,12 @@ export class Channel<TPayloadSend = unknown, TPayloadReceive = unknown> {
    * Emit an event through the internal `EventEmitter`.
    *
    * @param event Event to emit.
-   * @param ...args Arguments to pass to the listener.
+   * @param payload Payload to pass to the listener.
    */
   public emit = <K extends keyof ChannelEventMap<TPayloadReceive>>(
     event: K,
-    ...args: ChannelEventMap<TPayloadReceive>[K]
+    payload: ChannelEventMap<TPayloadReceive>[K],
   ) => {
-    this.emitter.emit(event, ...args);
+    this.emitter.emit(event, payload);
   };
 }

@@ -1,4 +1,4 @@
-import { EventEmitter as NativeEventEmitter } from 'node:events';
+import mitt, { type Emitter } from 'mitt';
 import type {
   UnexpectedErrorEventMap,
   UnexpectedErrorEventType,
@@ -29,14 +29,20 @@ export interface EventMap
     ResourceEventMap,
     StorageEventMap {}
 
-export class EventEmitter<
-  // biome-ignore lint/suspicious/noExplicitAny: Required by `EventEmitter`.
-  T extends { [K in keyof T]: (...args: Array<any>) => unknown },
-> {
+type ListenerFor<T extends Record<string, unknown>, K extends keyof T = keyof T> = {
+  bivarianceHack(payload: T[K]): void;
+}['bivarianceHack'];
+
+export type Listener<
+  T extends Record<string, unknown>,
+  K extends keyof T = keyof T,
+> = ListenerFor<T, K>;
+
+export class EventEmitter<T extends { [K in keyof T]: unknown }> {
   /**
    * Internal `EventEmitter` instance.
    */
-  public readonly emitter: NativeEventEmitter = new NativeEventEmitter();
+  public readonly emitter: Emitter<T> = mitt<T>();
 
   /**
    * Register a new event listener.
@@ -46,11 +52,11 @@ export class EventEmitter<
    *
    * @returns `this` to allow chaining.
    */
-  public readonly on = <K extends keyof T>(event: K, listener: T[K]) => {
-    this.emitter.on(event as string, listener);
+  public on<K extends keyof T>(event: K, listener: Listener<Pick<T, K>>) {
+    this.emitter.on(event, listener);
 
     return this;
-  };
+  }
 
   /**
    * Remove an event listener.
@@ -60,24 +66,21 @@ export class EventEmitter<
    *
    * @returns `this` to allow chaining.
    */
-  public readonly off = <K extends keyof T>(event: K, listener: T[K]) => {
-    this.emitter.off(event as string, listener);
+  public off<K extends keyof T>(event: K, listener: Listener<Pick<T, K>>) {
+    this.emitter.off(event, listener);
 
     return this;
-  };
+  }
 
   /**
    * Emit an event.
    *
    * @param event Name of the event to emit.
-   * @param ...args Arguments to pass to the event listener.
+   * @param payload Payload to pass to the event listener.
    *
    * @returns void
    */
-  public readonly emit = <K extends keyof T>(
-    event: K,
-    ...args: Parameters<T[K]>
-  ): void => {
-    this.emitter.emit(event as string, ...args);
-  };
+  public emit<K extends keyof T>(event: K, payload: T[K]): void {
+    this.emitter.emit(event, payload);
+  }
 }

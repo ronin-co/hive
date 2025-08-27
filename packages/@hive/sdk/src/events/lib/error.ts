@@ -37,5 +37,5 @@ export type SerializedUnexpectedErrorEvent = SerializedBaseEvent & {
 export type UnexpectedErrorEventType = typeof UnexpectedErrorEvent.type;
 
 export interface UnexpectedErrorEventMap {
-  [UnexpectedErrorEvent.type]: (event: UnexpectedErrorEvent) => void;
+  [UnexpectedErrorEvent.type]: UnexpectedErrorEvent;
 }

@@ -1,9 +1,10 @@
-import { EventEmitter } from 'node:events';
 import type { Auth } from '@hive/sdk/auth';
 import { serializeError } from '@hive/sdk/errors';
+import type { Listener } from '@hive/sdk/events';
 import type { Logger } from '@hive/sdk/logger';
 import { Selector } from '@hive/sdk/selector';
 import type { ServerWebSocket } from 'bun';
+import mitt, { type Emitter } from 'mitt';
 import type { WebSocketClientConnectionMetadata } from '@/client';
 import {
   ClientEnvelopeMessage,
@@ -97,7 +98,9 @@ export class WebSocketServer<TPayloadSend = unknown, TPayloadReceive = unknown> 
    * Internal `EventEmitter` instance used to distribute various kinds
    * of events.
    */
-  private readonly emitter = new EventEmitter();
+  private readonly emitter: Emitter<
+    WebSocketServerEventMap<TPayloadSend, TPayloadReceive>
+  > = mitt<WebSocketServerEventMap<TPayloadSend, TPayloadReceive>>();
 
   /**
    * Map containing references to all currently connected `Client` instances.
@@ -239,7 +242,7 @@ export class WebSocketServer<TPayloadSend = unknown, TPayloadReceive = unknown> 
         },
       });
 
-      this.emit('internal:handshake', client);
+      this.emit('internal:handshake', { client });
     }
   };
 
@@ -314,7 +317,7 @@ export class WebSocketServer<TPayloadSend = unknown, TPayloadReceive = unknown> 
       },
     });
 
-    this.emit('join', client, msg.channel);
+    this.emit('join', { client, channel: msg.channel });
   };
 
   /**
@@ -345,7 +348,7 @@ export class WebSocketServer<TPayloadSend = unknown, TPayloadReceive = unknown> 
       },
     });
 
-    this.emit('leave', client, msg.channel);
+    this.emit('leave', { client, channel: msg.channel });
   };
 
   /**
@@ -364,9 +367,16 @@ export class WebSocketServer<TPayloadSend = unknown, TPayloadReceive = unknown> 
     if (!channel) return;
 
     // Emit the message to the Channel.
-    channel.emit('message', client, msg.payload);
+    channel.emit('message', {
+      client,
+      payload: msg.payload,
+    });
 
-    this.emit('message', client, msg.channel, msg.payload);
+    this.emit('message', {
+      client,
+      channel: msg.channel,
+      payload: msg.payload,
+    });
   };
 
   /**
@@ -391,7 +401,7 @@ export class WebSocketServer<TPayloadSend = unknown, TPayloadReceive = unknown> 
       },
     });
 
-    this.emit('internal:open', client);
+    this.emit('internal:open', { client });
   };
 
   /**
@@ -430,7 +440,7 @@ export class WebSocketServer<TPayloadSend = unknown, TPayloadReceive = unknown> 
         },
       });
 
-      this.emit('internal:message', client, parsed);
+      this.emit('internal:message', { client, message: parsed });
 
       switch (parsed.type) {
         case PongMessage.type: {
@@ -524,7 +534,7 @@ export class WebSocketServer<TPayloadSend = unknown, TPayloadReceive = unknown> 
       },
     });
 
-    this.emit('internal:close', client);
+    this.emit('internal:close', { client });
   };
 
   /**
@@ -537,11 +547,9 @@ export class WebSocketServer<TPayloadSend = unknown, TPayloadReceive = unknown> 
    */
   public on<K extends keyof WebSocketServerEventMap<TPayloadSend, TPayloadReceive>>(
     name: K,
-    listener: (
-      ...args: WebSocketServerEventMap<TPayloadSend, TPayloadReceive>[K]
-    ) => void,
+    listener: Listener<WebSocketServerEventMap<TPayloadSend, TPayloadReceive>, K>,
   ): this {
-    this.emitter.on(name as string, listener as (...args: Array<unknown>) => void);
+    this.emitter.on(name, listener);
 
     return this;
   }
@@ -556,11 +564,9 @@ export class WebSocketServer<TPayloadSend = unknown, TPayloadReceive = unknown> 
    */
   public off<K extends keyof WebSocketServerEventMap<TPayloadSend, TPayloadReceive>>(
     name: K,
-    listener: (
-      ...args: WebSocketServerEventMap<TPayloadSend, TPayloadReceive>[K]
-    ) => void,
+    listener: Listener<WebSocketServerEventMap<TPayloadSend, TPayloadReceive>, K>,
   ): this {
-    this.emitter.off(name as string, listener as (...args: Array<unknown>) => void);
+    this.emitter.off(name, listener);
 
     return this;
   }
@@ -573,8 +579,8 @@ export class WebSocketServer<TPayloadSend = unknown, TPayloadReceive = unknown> 
    */
   private emit = <K extends keyof WebSocketServerEventMap<TPayloadSend, TPayloadReceive>>(
     name: K,
-    ...args: WebSocketServerEventMap<TPayloadSend, TPayloadReceive>[K]
+    payload: WebSocketServerEventMap<TPayloadSend, TPayloadReceive>[K],
   ) => {
-    this.emitter.emit(name as string, ...args);
+    this.emitter.emit(name, payload);
   };
 }

@@ -3,6 +3,7 @@ import { NetworkError, serializeError } from '@hive/sdk/errors';
 import {
   type EventEmitter,
   type EventMap,
+  type Listener,
   ResourceQueryEvent,
   ResourceSetContentsEvent,
   ResourceSetMetadataEvent,
@@ -171,8 +172,16 @@ export class Server {
     config.route?.(this.router);
   }
 
-  private readonly forwardEvent = (
-    event:
+  private readonly forwardEvent: Listener<
+    Pick<
+      EventMap,
+      | 'resource:query'
+      | 'resource:set-contents'
+      | 'resource:set-metadata'
+      | 'storage:delete'
+    >
+  > = (
+    payload:
       | StorageDeleteEvent
       | ResourceQueryEvent
       | ResourceSetContentsEvent
@@ -180,10 +189,23 @@ export class Server {
   ) => {
     if (!this.wsServer) return;
 
-    // For `resource:query` events, only forward modifications.
-    if (event.type === 'resource:query' && !isWrite(event.query.statements)) return;
+    const channel = this.wsServer.channels.get(payload.resource.key);
+    if (!channel) return;
 
-    this.wsServer.channels.get(event.resource.key)?.send(event.serialize());
+    // For `resource:query` events, only forward modifications.
+    if (payload.type === 'resource:query' && !isWrite(payload.query.statements)) return;
+
+    this.logger?.info(`forwarded modification to ${channel.clients.size} client(s)`, {
+      labels: {
+        module: Server.name,
+      },
+      metadata: {
+        trace: payload.trace,
+        event: payload.type,
+      },
+    });
+
+    channel.send(payload.serialize());
   };
 
   /**

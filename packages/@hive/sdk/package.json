@@ -20,11 +20,11 @@
   "dependencies": {
     "bytes": "3.1.2",
     "ms": "2.1.3",
-    "zod": "3.25.75",
+    "zod": "4.1.3",
     "@hive/streams": "workspace:*"
   },
   "peerDependencies": {
-    "typescript": "^5"
+    "typescript": "5.9.2"
   },
   "devDependencies": {
     "@types/bun": "latest",

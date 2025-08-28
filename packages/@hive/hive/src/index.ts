@@ -188,13 +188,9 @@ export class Hive {
         await this.storage.start({ trace });
 
         this.logger?.info('initialized instance', {
-          labels: {
-            module: Hive.name,
-          },
-          metadata: {
-            trace: trace,
-            dur: formatDuration(operation.duration),
-          },
+          module: Hive.name,
+          trace: trace,
+          dur: formatDuration(operation.duration),
         });
 
         this.events.emit(
@@ -209,14 +205,10 @@ export class Hive {
         const error = err instanceof Error ? err : new Error(String(err));
 
         this.logger?.error(`error initializing instance (${error.message})`, {
-          labels: {
-            module: Hive.name,
-          },
-          metadata: {
-            trace: trace,
-            dur: formatDuration(operation.duration),
-            err: JSON.stringify(serializeError(error)),
-          },
+          module: Hive.name,
+          trace: trace,
+          dur: formatDuration(operation.duration),
+          err: JSON.stringify(serializeError(error)),
         });
 
         reject(err);
@@ -259,13 +251,9 @@ export class Hive {
         await this.storage.stop({ trace });
 
         this.logger?.info('closed instance', {
-          labels: {
-            module: Hive.name,
-          },
-          metadata: {
-            trace: trace,
-            dur: formatDuration(operation.duration),
-          },
+          module: Hive.name,
+          trace: trace,
+          dur: formatDuration(operation.duration),
         });
 
         this.events.emit(
@@ -280,14 +268,10 @@ export class Hive {
         const error = err instanceof Error ? err : new Error(String(err));
 
         this.logger?.error('error closing instance', {
-          labels: {
-            module: Hive.name,
-          },
-          metadata: {
-            trace: trace,
-            dur: formatDuration(operation.duration),
-            err: JSON.stringify(serializeError(error)),
-          },
+          module: Hive.name,
+          trace: trace,
+          dur: formatDuration(operation.duration),
+          err: JSON.stringify(serializeError(error)),
         });
 
         reject(err);

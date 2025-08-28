@@ -162,45 +162,40 @@ export class S3Client {
         .fetch(this.host, {
           method: 'HEAD',
         })
-        .then((res) => {
+        .then(async (res) => {
           if (res.status === 401 || res.status === 403)
             throw new BucketNotAccessibleError(this.host);
 
           if (res.status === 404) throw new BucketNotFoundError(this.host);
 
-          if (res.status !== 200)
+          if (res.status !== 200) {
+            this.logger?.warn(await res.text());
+
             throw new Error(
               `Error validating bucket access (${res.status} ${res.statusText})`,
             );
+          }
 
           return res;
         });
 
       this.logger?.debug('validated bucket access', {
-        labels: {
-          module: S3Client.name,
-        },
-        metadata: {
-          trace: trace,
-          dur: formatDuration(operation.duration),
-          host: this.host,
-          bucket: this.bucket,
-        },
+        module: S3Client.name,
+        trace: trace,
+        dur: formatDuration(operation.duration),
+        host: this.host,
+        bucket: this.bucket,
       });
     } catch (err) {
       const error = err instanceof Error ? err : new Error(String(err));
 
       this.logger?.error(`error validating bucket access (${error.message})`, {
-        labels: {
-          module: S3Client.name,
-        },
-        metadata: {
-          trace: trace,
-          dur: formatDuration(operation.duration),
-          host: this.host,
-          bucket: this.bucket,
-          err: JSON.stringify(serializeError(error)),
-        },
+        module: S3Client.name,
+        trace: trace,
+        dur: formatDuration(operation.duration),
+        host: this.host,
+        bucket: this.bucket,
+        err: JSON.stringify(serializeError(error)),
       });
 
       throw err;
@@ -250,14 +245,17 @@ export class S3Client {
 
         const res = await this.aws
           .fetch(`${this.host}?${params.toString()}`)
-          .then((res) => {
+          .then(async (res) => {
             if (res.status === 401 || res.status === 403)
               throw new BucketNotAccessibleError(this.host);
 
             if (res.status === 404) throw new BucketNotFoundError(this.host);
 
-            if (res.status >= 400)
+            if (res.status >= 400) {
+              this.logger?.warn(await res.text());
+
               throw new Error(`Error listing objects. (${res.status} ${res.statusText})`);
+            }
 
             return res;
           })
@@ -285,26 +283,7 @@ export class S3Client {
         }
 
         this.logger?.debug('listed objects (page)', {
-          labels: {
-            module: S3Client.name,
-          },
-          metadata: {
-            trace: trace,
-            dur: formatDuration(operation.duration),
-            host: this.host,
-            bucket: this.bucket,
-            prefix: prefix,
-            delimiter: delimiter,
-            count: paths.size.toString(),
-          },
-        });
-      } while (continuationToken);
-
-      this.logger?.debug('listed objects', {
-        labels: {
           module: S3Client.name,
-        },
-        metadata: {
           trace: trace,
           dur: formatDuration(operation.duration),
           host: this.host,
@@ -312,7 +291,18 @@ export class S3Client {
           prefix: prefix,
           delimiter: delimiter,
           count: paths.size.toString(),
-        },
+        });
+      } while (continuationToken);
+
+      this.logger?.debug('listed objects', {
+        module: S3Client.name,
+        trace: trace,
+        dur: formatDuration(operation.duration),
+        host: this.host,
+        bucket: this.bucket,
+        prefix: prefix,
+        delimiter: delimiter,
+        count: paths.size.toString(),
       });
 
       return Array.from(paths);
@@ -320,18 +310,14 @@ export class S3Client {
       const error = err instanceof Error ? err : new Error(String(err));
 
       this.logger?.error(`error listing objects (${error.message})`, {
-        labels: {
-          module: S3Client.name,
-        },
-        metadata: {
-          trace: trace,
-          dur: formatDuration(operation.duration),
-          host: this.host,
-          bucket: this.bucket,
-          prefix: prefix,
-          delimiter: delimiter,
-          err: JSON.stringify(serializeError(error)),
-        },
+        module: S3Client.name,
+        trace: trace,
+        dur: formatDuration(operation.duration),
+        host: this.host,
+        bucket: this.bucket,
+        prefix: prefix,
+        delimiter: delimiter,
+        err: JSON.stringify(serializeError(error)),
       });
 
       throw err;
@@ -367,32 +353,31 @@ export class S3Client {
         .fetch(`${this.host}/${selector.key}`, {
           method: 'HEAD',
         })
-        .then((res) => {
+        .then(async (res) => {
           if (res.status === 401 || res.status === 403)
             throw new ObjectNotAccessibleError(this.host, selector.key);
 
           if (res.status === 404) throw new ObjectNotFoundError(this.host, selector.key);
 
-          if (res.status >= 400)
+          if (res.status >= 400) {
+            this.logger?.warn(await res.text());
+
             throw new Error(
               `Error checking metadata of object \`${selector.key}\`. (${res.status} ${res.statusText})`,
             );
+          }
 
           return res;
         })
         .then((res) => res.headers.toJSON() as unknown as S3ObjectHeaders);
 
       this.logger?.debug('retrieved object metadata', {
-        labels: {
-          module: S3Client.name,
-        },
-        metadata: {
-          trace: trace,
-          dur: formatDuration(operation.duration),
-          host: this.host,
-          bucket: selector.bucket,
-          object: selector.key,
-        },
+        module: S3Client.name,
+        trace: trace,
+        dur: formatDuration(operation.duration),
+        host: this.host,
+        bucket: selector.bucket,
+        object: selector.key,
       });
 
       return res;
@@ -400,17 +385,13 @@ export class S3Client {
       const error = err instanceof Error ? err : new Error(String(err));
 
       this.logger?.error(`error retrieving object metadata (${error.message})`, {
-        labels: {
-          module: S3Client.name,
-        },
-        metadata: {
-          trace: trace,
-          dur: formatDuration(operation.duration),
-          host: this.host,
-          bucket: selector.bucket,
-          object: selector.key,
-          err: JSON.stringify(serializeError(error)),
-        },
+        module: S3Client.name,
+        trace: trace,
+        dur: formatDuration(operation.duration),
+        host: this.host,
+        bucket: selector.bucket,
+        object: selector.key,
+        err: JSON.stringify(serializeError(error)),
       });
 
       throw err;
@@ -443,16 +424,19 @@ export class S3Client {
         .fetch(`${this.host}/${selector.key}`, {
           method: 'GET',
         })
-        .then((res) => {
+        .then(async (res) => {
           if (res.status === 401 || res.status === 403)
             throw new ObjectNotAccessibleError(this.host, selector.key);
 
           if (res.status === 404) throw new ObjectNotFoundError(this.host, selector.key);
 
-          if (res.status >= 400)
+          if (res.status >= 400) {
+            this.logger?.warn(await res.text());
+
             throw new Error(
               `Error getting object \`${selector.key}\` from bucket \`${selector.bucket}\`. (${res.status} ${res.statusText})`,
             );
+          }
 
           return res;
         })
@@ -466,17 +450,13 @@ export class S3Client {
         });
 
       this.logger?.debug('retrieved object contents', {
-        labels: {
-          module: S3Client.name,
-        },
-        metadata: {
-          trace: trace,
-          dur: formatDuration(operation.duration),
-          host: this.host,
-          bucket: selector.bucket,
-          object: selector.key,
-          size: res.length.toString(),
-        },
+        module: S3Client.name,
+        trace: trace,
+        dur: formatDuration(operation.duration),
+        host: this.host,
+        bucket: selector.bucket,
+        object: selector.key,
+        size: res.length.toString(),
       });
 
       return res;
@@ -484,17 +464,13 @@ export class S3Client {
       const error = err instanceof Error ? err : new Error(String(err));
 
       this.logger?.error(`error retrieving object contents (${error.message})`, {
-        labels: {
-          module: S3Client.name,
-        },
-        metadata: {
-          trace: trace,
-          dur: formatDuration(operation.duration),
-          host: this.host,
-          bucket: selector.bucket,
-          object: selector.key,
-          err: JSON.stringify(serializeError(error)),
-        },
+        module: S3Client.name,
+        trace: trace,
+        dur: formatDuration(operation.duration),
+        host: this.host,
+        bucket: selector.bucket,
+        object: selector.key,
+        err: JSON.stringify(serializeError(error)),
       });
 
       throw err;
@@ -528,19 +504,15 @@ export class S3Client {
         this.logger?.debug(
           `uploading object contents (${formatBytes(processed)}/${formatBytes(total)}, ${percent.toFixed(2)}%${eta ? `, ${formatDuration(eta)} remaining` : ''})`,
           {
-            labels: {
-              module: S3Client.name,
-            },
-            metadata: {
-              trace: trace,
-              dur: formatDuration(duration),
-              host: this.host,
-              bucket: selector.bucket!,
-              object: selector.key,
-              processed: processed.toString(),
-              total: total.toString(),
-              percent: percent.toFixed(2),
-            },
+            module: S3Client.name,
+            trace: trace,
+            dur: formatDuration(duration),
+            host: this.host,
+            bucket: selector.bucket!,
+            object: selector.key,
+            processed: processed.toString(),
+            total: total.toString(),
+            percent: percent.toFixed(2),
           },
         );
       },
@@ -556,46 +528,41 @@ export class S3Client {
             'Content-Length': contents.length.toString(),
           },
         })
-        .then((res) => {
+        .then(async (res) => {
           if (res.status === 401 || res.status === 403)
             throw new ObjectNotAccessibleError(this.host, selector.key);
 
-          if (res.status >= 400)
+          if (res.status >= 400) {
+            this.logger?.warn(await res.text());
+
             throw new Error(
               `Error uploading object \`${selector.key}\` to bucket \`${selector.bucket}\`. (${res.status} ${res.statusText})`,
             );
+          }
 
           return res;
         });
 
       this.logger?.debug('uploaded object contents', {
-        labels: {
-          module: S3Client.name,
-        },
-        metadata: {
-          trace: trace,
-          dur: formatDuration(operation.duration),
-          host: this.host,
-          bucket: selector.bucket,
-          object: selector.key,
-          size: contents.length.toString(),
-        },
+        module: S3Client.name,
+        trace: trace,
+        dur: formatDuration(operation.duration),
+        host: this.host,
+        bucket: selector.bucket,
+        object: selector.key,
+        size: contents.length.toString(),
       });
     } catch (err) {
       const error = err instanceof Error ? err : new Error(String(err));
 
       this.logger?.error(`error uploading object contents (${error.message})`, {
-        labels: {
-          module: S3Client.name,
-        },
-        metadata: {
-          trace: trace,
-          dur: formatDuration(operation.duration),
-          host: this.host,
-          bucket: selector.bucket,
-          object: selector.key,
-          err: JSON.stringify(serializeError(error)),
-        },
+        module: S3Client.name,
+        trace: trace,
+        dur: formatDuration(operation.duration),
+        host: this.host,
+        bucket: selector.bucket,
+        object: selector.key,
+        err: JSON.stringify(serializeError(error)),
       });
 
       throw err;
@@ -633,51 +600,46 @@ export class S3Client {
             'x-amz-copy-source': `/${source.bucket}/${source.key}`,
           },
         })
-        .then((res) => {
+        .then(async (res) => {
           if (res.status === 401 || res.status === 403)
             throw new ObjectNotAccessibleError(this.host, source.key);
 
           if (res.status === 404) throw new ObjectNotFoundError(this.host, source.key);
 
-          if (res.status >= 400)
+          if (res.status >= 400) {
+            this.logger?.warn(await res.text());
+
             throw new Error(
               `Error copying object \`${source.bucket}/${source.key}\` to \`${target.bucket}/${target.key}\`. (${res.status} ${res.statusText})`,
             );
+          }
 
           return res;
         });
 
       this.logger?.debug('copied object', {
-        labels: {
-          module: S3Client.name,
-        },
-        metadata: {
-          trace: trace,
-          dur: formatDuration(operation.duration),
-          host: this.host,
-          source_bucket: source.bucket,
-          source_object: source.key,
-          target_bucket: target.bucket,
-          target_object: target.key,
-        },
+        module: S3Client.name,
+        trace: trace,
+        dur: formatDuration(operation.duration),
+        host: this.host,
+        source_bucket: source.bucket,
+        source_object: source.key,
+        target_bucket: target.bucket,
+        target_object: target.key,
       });
     } catch (err) {
       const error = err instanceof Error ? err : new Error(String(err));
 
       this.logger?.error(`error copying object (${error.message})`, {
-        labels: {
-          module: S3Client.name,
-        },
-        metadata: {
-          trace: trace,
-          dur: formatDuration(operation.duration),
-          host: this.host,
-          source_bucket: source.bucket,
-          source_object: source.key,
-          target_bucket: target.bucket,
-          target_object: target.key,
-          err: JSON.stringify(serializeError(error)),
-        },
+        module: S3Client.name,
+        trace: trace,
+        dur: formatDuration(operation.duration),
+        host: this.host,
+        source_bucket: source.bucket,
+        source_object: source.key,
+        target_bucket: target.bucket,
+        target_object: target.key,
+        err: JSON.stringify(serializeError(error)),
       });
 
       throw err;
@@ -709,45 +671,40 @@ export class S3Client {
         .fetch(`${this.host}/${selector.key}`, {
           method: 'DELETE',
         })
-        .then((res) => {
+        .then(async (res) => {
           if (res.status === 401 || res.status === 403)
             throw new ObjectNotAccessibleError(this.host, selector.key);
 
-          if (res.status >= 400)
+          if (res.status >= 400) {
+            this.logger?.warn(await res.text());
+
             throw new Error(
               `Error deleting object \`${selector.bucket}/${selector.key}\`. (${res.status} ${res.statusText})`,
             );
+          }
 
           return res;
         });
 
       this.logger?.debug('deleted object', {
-        labels: {
-          module: S3Client.name,
-        },
-        metadata: {
-          trace: trace,
-          dur: formatDuration(operation.duration),
-          host: this.host,
-          bucket: selector.bucket,
-          object: selector.key,
-        },
+        module: S3Client.name,
+        trace: trace,
+        dur: formatDuration(operation.duration),
+        host: this.host,
+        bucket: selector.bucket,
+        object: selector.key,
       });
     } catch (err) {
       const error = err instanceof Error ? err : new Error(String(err));
 
       this.logger?.error(`error deleting object (${error.message})`, {
-        labels: {
-          module: S3Client.name,
-        },
-        metadata: {
-          trace: trace,
-          dur: formatDuration(operation.duration),
-          host: this.host,
-          bucket: selector.bucket,
-          object: selector.key,
-          err: JSON.stringify(serializeError(error)),
-        },
+        module: S3Client.name,
+        trace: trace,
+        dur: formatDuration(operation.duration),
+        host: this.host,
+        bucket: selector.bucket,
+        object: selector.key,
+        err: JSON.stringify(serializeError(error)),
       });
 
       throw err;

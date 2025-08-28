@@ -65,16 +65,12 @@ export const logging = () =>
     await next();
 
     c.env.logger?.info('request processed', {
-      labels: {
-        module: 'server',
-      },
-      metadata: {
-        trace: trace,
-        method: c.req.method,
-        path: c.req.path,
-        dur: formatDuration(operation.duration),
-        status: c.res.status.toString(),
-      },
+      module: 'server',
+      trace: trace,
+      method: c.req.method,
+      path: c.req.path,
+      dur: formatDuration(operation.duration),
+      status: c.res.status.toString(),
     });
   });
 

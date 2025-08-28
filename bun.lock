@@ -75,19 +75,6 @@
         "typescript": "5.9.2",
       },
     },
-    "packages/@hive/console-logger": {
-      "name": "@hive/console-logger",
-      "version": "1.0.11",
-      "dependencies": {
-        "@hive/sdk": "workspace:*",
-      },
-      "devDependencies": {
-        "@types/bun": "latest",
-      },
-      "peerDependencies": {
-        "typescript": "5.9.2",
-      },
-    },
     "packages/@hive/disk-storage": {
       "name": "@hive/disk-storage",
       "version": "1.0.11",
@@ -104,19 +91,6 @@
     },
     "packages/@hive/hive": {
       "name": "@hive/hive",
-      "version": "1.0.11",
-      "dependencies": {
-        "@hive/sdk": "workspace:*",
-      },
-      "devDependencies": {
-        "@types/bun": "latest",
-      },
-      "peerDependencies": {
-        "typescript": "5.9.2",
-      },
-    },
-    "packages/@hive/loki-logger": {
-      "name": "@hive/loki-logger",
       "version": "1.0.11",
       "dependencies": {
         "@hive/sdk": "workspace:*",
@@ -239,29 +213,6 @@
         "typescript": "5.9.2",
       },
     },
-    "packages/@hive/split-logger": {
-      "name": "@hive/split-logger",
-      "version": "1.0.11",
-      "dependencies": {
-        "@hive/sdk": "workspace:*",
-      },
-      "devDependencies": {
-        "@types/bun": "latest",
-      },
-      "peerDependencies": {
-        "typescript": "5.9.2",
-      },
-    },
-    "packages/@hive/split-logger/examples/split-logger": {
-      "name": "@examples/split-logger",
-      "devDependencies": {
-        "@hive/sdk": "workspace:*",
-        "@types/bun": "latest",
-      },
-      "peerDependencies": {
-        "typescript": "5.9.2",
-      },
-    },
     "packages/@hive/static-auth": {
       "name": "@hive/static-auth",
       "version": "1.0.11",
@@ -363,10 +314,8 @@
         "@hive/api": "workspace:*",
         "@hive/api-key-auth": "workspace:*",
         "@hive/bun-driver": "workspace:*",
-        "@hive/console-logger": "workspace:*",
         "@hive/disk-storage": "workspace:*",
         "@hive/hive": "workspace:*",
-        "@hive/loki-logger": "workspace:*",
         "@hive/memory-storage": "workspace:*",
         "@hive/remote-storage": "workspace:*",
         "@hive/s3-storage": "workspace:*",
@@ -374,7 +323,6 @@
         "@hive/server": "workspace:*",
         "@hive/snapshots": "workspace:*",
         "@hive/sockets": "workspace:*",
-        "@hive/split-logger": "workspace:*",
         "@hive/static-auth": "workspace:*",
         "@hive/streams": "workspace:*",
         "@hive/ui": "workspace:*",
@@ -562,8 +510,6 @@
 
     "@examples/api": ["@examples/api@workspace:packages/@hive/api/examples/api"],
 
-    "@examples/split-logger": ["@examples/split-logger@workspace:packages/@hive/split-logger/examples/split-logger"],
-
     "@examples/ui": ["@examples/ui@workspace:packages/@hive/ui/examples/ui"],
 
     "@floating-ui/core": ["@floating-ui/core@1.7.3", "", { "dependencies": { "@floating-ui/utils": "^0.2.10" } }, "sha512-sGnvb5dmrJaKEZ+LDIpguvdX3bDlEllmv4/ClQ9awcmCZrlx5jQyyMWFM5kBI+EyNOCDDiKk8il0zeuX3Zlg/w=="],
@@ -580,13 +526,9 @@
 
     "@hive/bun-driver": ["@hive/bun-driver@workspace:packages/@hive/bun-driver"],
 
-    "@hive/console-logger": ["@hive/console-logger@workspace:packages/@hive/console-logger"],
-
     "@hive/disk-storage": ["@hive/disk-storage@workspace:packages/@hive/disk-storage"],
 
     "@hive/hive": ["@hive/hive@workspace:packages/@hive/hive"],
-
-    "@hive/loki-logger": ["@hive/loki-logger@workspace:packages/@hive/loki-logger"],
 
     "@hive/memory-storage": ["@hive/memory-storage@workspace:packages/@hive/memory-storage"],
 
@@ -601,8 +543,6 @@
     "@hive/snapshots": ["@hive/snapshots@workspace:packages/@hive/snapshots"],
 
     "@hive/sockets": ["@hive/sockets@workspace:packages/@hive/sockets"],
-
-    "@hive/split-logger": ["@hive/split-logger@workspace:packages/@hive/split-logger"],
 
     "@hive/static-auth": ["@hive/static-auth@workspace:packages/@hive/static-auth"],
 

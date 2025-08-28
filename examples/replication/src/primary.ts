@@ -1,24 +1,21 @@
 import { Hive } from 'hive';
 import { api } from 'hive/api';
 import { BunDriver } from 'hive/bun-driver';
-import { ConsoleLogger } from 'hive/console-logger';
 import { MemoryStorage } from 'hive/memory-storage';
 import { Server } from 'hive/server';
 
-const logger = new ConsoleLogger();
-
 const hive = new Hive({
-  logger,
+  logger: console,
   storage: new MemoryStorage({
-    logger,
+    logger: console,
     driver: new BunDriver({
-      logger,
+      logger: console,
     }),
   }),
 });
 
 const server = await new Server({
-  logger,
+  logger: console,
   storage: hive.storage,
   events: hive.events,
   port: 3000,

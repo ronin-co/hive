@@ -1,5 +1,14 @@
 # @hive/ui
 
+## 1.0.12
+
+### Patch Changes
+
+- 91088e3: Simplified logging experience
+- Updated dependencies [91088e3]
+  - @hive/sdk@1.0.12
+  - @hive/server@1.0.12
+
 ## 1.0.11
 
 ### Patch Changes

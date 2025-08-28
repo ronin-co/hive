@@ -1,7 +1,6 @@
 import { Hive } from 'hive';
 import { api } from 'hive/api';
 import { BunDriver } from 'hive/bun-driver';
-import { ConsoleLogger } from 'hive/console-logger';
 import { DiskStorage } from 'hive/disk-storage';
 import { S3Storage } from 'hive/s3-storage';
 import { Server } from 'hive/server';
@@ -29,12 +28,10 @@ import { Server } from 'hive/server';
  * S3_SECRET_ACCESS_KEY=my-secret-access-key
  */
 
-const logger = new ConsoleLogger();
-
 const hive = await new Hive({
-  logger,
+  logger: console,
   storage: new S3Storage({
-    logger,
+    logger: console,
     driver: new BunDriver(),
     s3: {
       host: process.env.S3_HOST!,

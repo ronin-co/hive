@@ -29,9 +29,7 @@
     "@hive/api": "workspace:*",
     "@hive/api-key-auth": "workspace:*",
     "@hive/bun-driver": "workspace:*",
-    "@hive/console-logger": "workspace:*",
     "@hive/disk-storage": "workspace:*",
-    "@hive/loki-logger": "workspace:*",
     "@hive/memory-storage": "workspace:*",
     "@hive/remote-storage": "workspace:*",
     "@hive/s3-storage": "workspace:*",
@@ -39,7 +37,6 @@
     "@hive/server": "workspace:*",
     "@hive/snapshots": "workspace:*",
     "@hive/sockets": "workspace:*",
-    "@hive/split-logger": "workspace:*",
     "@hive/static-auth": "workspace:*",
     "@hive/streams": "workspace:*",
     "@hive/ui": "workspace:*",
@@ -83,22 +80,10 @@
         "default": "./dist/bun-driver/index.mjs"
       }
     },
-    "./console-logger": {
-      "import": {
-        "types": "./dist/console-logger/index.d.ts",
-        "default": "./dist/console-logger/index.mjs"
-      }
-    },
     "./disk-storage": {
       "import": {
         "types": "./dist/disk-storage/index.d.ts",
         "default": "./dist/disk-storage/index.mjs"
-      }
-    },
-    "./loki-logger": {
-      "import": {
-        "types": "./dist/loki-logger/index.d.ts",
-        "default": "./dist/loki-logger/index.mjs"
       }
     },
     "./memory-storage": {
@@ -255,12 +240,6 @@
       "import": {
         "types": "./dist/sockets/server.d.ts",
         "default": "./dist/sockets/server.mjs"
-      }
-    },
-    "./split-logger": {
-      "import": {
-        "types": "./dist/split-logger/index.d.ts",
-        "default": "./dist/split-logger/index.mjs"
       }
     },
     "./static-auth": {

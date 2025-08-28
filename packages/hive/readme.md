@@ -169,20 +169,6 @@ This concise example illustrates how to create a new `Hive` instance, create a n
   <sup>[readme](/packages/@hive/static-auth/readme.md) ⋅ [examples](/packages/@hive/static-auth/readme.md#examples)</sup><br />
   Secure an exposed Hive instance with static shared secrets.
 
-### Logging
-
-- [`hive/console-logger`](/packages/@hive/console-logger)<br />
-  <sup>[readme](/packages/@hive/console-logger/readme.md) ⋅ [examples](/packages/@hive/console-logger/readme.md#examples)</sup><br />
-  Conveniently logs to the `console`.
-
-- [`hive/loki-logger`](/packages/@hive/loki-logger)<br />
-  <sup>[readme](/packages/@hive/loki-logger/readme.md) ⋅ [examples](/packages/@hive/loki-logger/readme.md#examples)</sup><br />
-  Batch and forward logs to a [Loki](https://github.com/grafana/loki) instance.
-
-- [`hive/split-logger`](/packages/@hive/split-logger)<br />
-  <sup>[readme](/packages/@hive/split-logger/readme.md) ⋅ [examples](/packages/@hive/split-logger/readme.md#examples)</sup><br />
-  Forward logs to multiple Loggers.
-
 ### Customization and Development
 
 - [`hive/sdk`](/packages/@hive/sdk)<br />

@@ -1,28 +1,27 @@
 import { Hive } from 'hive';
 import { api } from 'hive/api';
 import { BunDriver } from 'hive/bun-driver';
-import { ConsoleLogger } from 'hive/console-logger';
 import { MemoryStorage } from 'hive/memory-storage';
 import { RemoteStorage } from 'hive/remote-storage';
 import { Server } from 'hive/server';
 
-const logger = new ConsoleLogger();
-
 const hive = new Hive({
-  logger,
-  storage: new RemoteStorage({
-    logger,
-    remote: 'http://localhost:3000/api',
-    cache: ({ logger }) =>
-      new MemoryStorage({
-        logger,
-        driver: new BunDriver(),
-      }),
-  }),
+  logger: console,
+  storage: ({ logger, events }) =>
+    new RemoteStorage({
+      logger,
+      events,
+      remote: 'http://localhost:3000/api',
+      cache: ({ logger }) =>
+        new MemoryStorage({
+          logger,
+          driver: new BunDriver(),
+        }),
+    }),
 });
 
 const server = await new Server({
-  logger,
+  logger: console,
   storage: hive.storage,
   events: hive.events,
   port: 3001,

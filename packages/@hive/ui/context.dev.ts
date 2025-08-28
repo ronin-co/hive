@@ -1,12 +1,11 @@
 import { api } from '@hive/api';
 import { BunDriver } from '@hive/bun-driver';
-import { ConsoleLogger } from '@hive/console-logger';
 import { DiskStorage } from '@hive/disk-storage';
 import { Hive } from '@hive/hive';
 import { Server } from '@hive/server';
 
 export const hive = new Hive({
-  logger: new ConsoleLogger(),
+  logger: console,
   storage: ({ events }) =>
     new DiskStorage({
       events,

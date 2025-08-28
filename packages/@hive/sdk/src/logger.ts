@@ -1,58 +1,43 @@
-export const LogLevel = {
-  DEBUG: 0,
-  INFO: 1,
-  WARN: 3,
-  ERROR: 4,
-} as const;
-
-export type LogLevel = (typeof LogLevel)[keyof typeof LogLevel];
-
-export type LogPayload = {
-  /**
-   * Indexed key-value pairs to use for log filtering and grouping.
-   */
-  labels: Record<string, string | null>;
-
-  /**
-   * Arbitrary key-value pairs to include in the log message.
-   */
-  metadata: Record<string, string | null>;
-};
-
 /**
- * A `Logger` is responsible for accepting log messages and processing them
- * in a way that is suitable for the current environment.
+ * Minimal interface required for a logger.
+ *
+ * Natively accepts `console`, `pino`, `consola`, and others.
  */
 export abstract class Logger {
   /**
    * Log a message at the `debug` level.
    *
-   * @param msg Message to log.
-   * @param payload Payload containing log message labels and metadata.
+   * @param message Message to log.
+   * @param args Optional arguments to be printed.
    */
-  public abstract debug(msg: string, payload: LogPayload): void;
+
+  // biome-ignore lint/suspicious/noExplicitAny: Matching `console.debug` signature
+  public abstract debug(message?: any, ...args: Array<any>): void;
 
   /**
    * Log a message at the `info` level.
    *
-   * @param msg Message to log.
-   * @param payload Payload containing log message labels and metadata.
+   * @param message Message to log.
+   * @param args Optional arguments to be printed.
    */
-  public abstract info(msg: string, payload: LogPayload): void;
+  // biome-ignore lint/suspicious/noExplicitAny: Matching `console.info` signature
+  public abstract info(message?: any, ...args: Array<any>): void;
 
   /**
    * Log a message at the `warn` level.
    *
-   * @param msg Message to log.
-   * @param payload Payload containing log message labels and metadata.
+   * @param message Message to log.
+   * @param args Optional arguments to be printed.
    */
-  public abstract warn(msg: string, payload: LogPayload): void;
+  // biome-ignore lint/suspicious/noExplicitAny: Matching `console.warn` signature
+  public abstract warn(message?: any, ...args: Array<any>): void;
 
   /**
    * Log a message at the `error` level.
    *
-   * @param msg Message to log.
-   * @param payload Payload containing log message labels and metadata.
+   * @param message Message to log.
+   * @param args Optional arguments to be printed.
    */
-  public abstract error(msg: string, payload: LogPayload): void;
+  // biome-ignore lint/suspicious/noExplicitAny: Matching `console.error` signature
+  public abstract error(message?: any, ...args: Array<any>): void;
 }

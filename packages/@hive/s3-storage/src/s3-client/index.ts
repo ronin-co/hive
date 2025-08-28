@@ -162,16 +162,19 @@ export class S3Client {
         .fetch(this.host, {
           method: 'HEAD',
         })
-        .then((res) => {
+        .then(async (res) => {
           if (res.status === 401 || res.status === 403)
             throw new BucketNotAccessibleError(this.host);
 
           if (res.status === 404) throw new BucketNotFoundError(this.host);
 
-          if (res.status !== 200)
+          if (res.status !== 200) {
+            this.logger?.warn(await res.text());
+
             throw new Error(
               `Error validating bucket access (${res.status} ${res.statusText})`,
             );
+          }
 
           return res;
         });
@@ -242,14 +245,17 @@ export class S3Client {
 
         const res = await this.aws
           .fetch(`${this.host}?${params.toString()}`)
-          .then((res) => {
+          .then(async (res) => {
             if (res.status === 401 || res.status === 403)
               throw new BucketNotAccessibleError(this.host);
 
             if (res.status === 404) throw new BucketNotFoundError(this.host);
 
-            if (res.status >= 400)
+            if (res.status >= 400) {
+              this.logger?.warn(await res.text());
+
               throw new Error(`Error listing objects. (${res.status} ${res.statusText})`);
+            }
 
             return res;
           })
@@ -347,16 +353,19 @@ export class S3Client {
         .fetch(`${this.host}/${selector.key}`, {
           method: 'HEAD',
         })
-        .then((res) => {
+        .then(async (res) => {
           if (res.status === 401 || res.status === 403)
             throw new ObjectNotAccessibleError(this.host, selector.key);
 
           if (res.status === 404) throw new ObjectNotFoundError(this.host, selector.key);
 
-          if (res.status >= 400)
+          if (res.status >= 400) {
+            this.logger?.warn(await res.text());
+
             throw new Error(
               `Error checking metadata of object \`${selector.key}\`. (${res.status} ${res.statusText})`,
             );
+          }
 
           return res;
         })
@@ -415,16 +424,19 @@ export class S3Client {
         .fetch(`${this.host}/${selector.key}`, {
           method: 'GET',
         })
-        .then((res) => {
+        .then(async (res) => {
           if (res.status === 401 || res.status === 403)
             throw new ObjectNotAccessibleError(this.host, selector.key);
 
           if (res.status === 404) throw new ObjectNotFoundError(this.host, selector.key);
 
-          if (res.status >= 400)
+          if (res.status >= 400) {
+            this.logger?.warn(await res.text());
+
             throw new Error(
               `Error getting object \`${selector.key}\` from bucket \`${selector.bucket}\`. (${res.status} ${res.statusText})`,
             );
+          }
 
           return res;
         })
@@ -516,14 +528,17 @@ export class S3Client {
             'Content-Length': contents.length.toString(),
           },
         })
-        .then((res) => {
+        .then(async (res) => {
           if (res.status === 401 || res.status === 403)
             throw new ObjectNotAccessibleError(this.host, selector.key);
 
-          if (res.status >= 400)
+          if (res.status >= 400) {
+            this.logger?.warn(await res.text());
+
             throw new Error(
               `Error uploading object \`${selector.key}\` to bucket \`${selector.bucket}\`. (${res.status} ${res.statusText})`,
             );
+          }
 
           return res;
         });
@@ -585,16 +600,19 @@ export class S3Client {
             'x-amz-copy-source': `/${source.bucket}/${source.key}`,
           },
         })
-        .then((res) => {
+        .then(async (res) => {
           if (res.status === 401 || res.status === 403)
             throw new ObjectNotAccessibleError(this.host, source.key);
 
           if (res.status === 404) throw new ObjectNotFoundError(this.host, source.key);
 
-          if (res.status >= 400)
+          if (res.status >= 400) {
+            this.logger?.warn(await res.text());
+
             throw new Error(
               `Error copying object \`${source.bucket}/${source.key}\` to \`${target.bucket}/${target.key}\`. (${res.status} ${res.statusText})`,
             );
+          }
 
           return res;
         });
@@ -653,14 +671,17 @@ export class S3Client {
         .fetch(`${this.host}/${selector.key}`, {
           method: 'DELETE',
         })
-        .then((res) => {
+        .then(async (res) => {
           if (res.status === 401 || res.status === 403)
             throw new ObjectNotAccessibleError(this.host, selector.key);
 
-          if (res.status >= 400)
+          if (res.status >= 400) {
+            this.logger?.warn(await res.text());
+
             throw new Error(
               `Error deleting object \`${selector.bucket}/${selector.key}\`. (${res.status} ${res.statusText})`,
             );
+          }
 
           return res;
         });

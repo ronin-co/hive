@@ -1,5 +1,12 @@
 # @hive/api-key-auth
 
+## 1.0.12
+
+### Patch Changes
+
+- Updated dependencies [91088e3]
+  - @hive/sdk@1.0.12
+
 ## 1.0.11
 
 ### Patch Changes

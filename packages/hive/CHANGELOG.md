@@ -1,5 +1,11 @@
 # hive
 
+## 1.0.12
+
+### Patch Changes
+
+- 91088e3: Simplified logging experience
+
 ## 1.0.11
 
 ### Patch Changes

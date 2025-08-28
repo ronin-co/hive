@@ -29,7 +29,10 @@
     "typescript": "5.9.2"
   },
   "devDependencies": {
-    "@types/bun": "latest"
+    "@scalar/hono-api-reference": "0.9.16",
+    "@types/bun": "latest",
+    "hono-openapi": "0.4.8",
+    "zod-openapi": "5.4.0"
   },
   "exports": {
     "./package.json": "./package.json",

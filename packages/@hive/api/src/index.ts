@@ -1,5 +1,7 @@
 import { factory } from '@hive/server/factory';
+import { Scalar } from '@scalar/hono-api-reference';
 import { hc } from 'hono/client';
+import { openAPISpecs } from 'hono-openapi';
 import { GetInstanceDetails } from '@/lib/v1';
 import { GetHealth } from '@/lib/v1/health';
 import { CreateResource, ListResources } from '@/lib/v1/resources';
@@ -17,12 +19,14 @@ import { QueryResource } from '@/lib/v1/resources/[key]/query';
 import { ListChildResources } from '@/lib/v1/resources/[key]/resources';
 import { GetResourceSize } from '@/lib/v1/resources/[key]/size';
 import { ErrorHandler, NotFoundHandler } from '@/middleware';
+import { version } from '~/package.json';
 
-export const api = () =>
-  factory
+export const api = () => {
+  const app = factory
     .createApp()
 
     .get('/v1', ...GetInstanceDetails)
+    .get('/v1/docs')
     .get('/v1/health', ...GetHealth)
     .get('/v1/resources', ...ListResources)
     .put('/v1/resources', ...CreateResource)
@@ -39,6 +43,30 @@ export const api = () =>
 
     .notFound(NotFoundHandler)
     .onError(ErrorHandler);
+
+  app.get(
+    '/v1/openapi',
+    openAPISpecs(app, {
+      documentation: {
+        info: {
+          title: 'Hive API',
+          version,
+        },
+        servers: [{ url: 'http://localhost:3000/api', description: 'Local Development' }],
+      },
+    }),
+  );
+
+  app.get(
+    '/v1/docs',
+    Scalar({
+      url: '/api/v1/openapi',
+      theme: 'deepSpace',
+    }),
+  );
+
+  return app;
+};
 
 export type Api = typeof api;
 

@@ -4,10 +4,37 @@ import type { Selector } from '@hive/sdk/selector';
 import { factory } from '@hive/server/factory';
 import { auth, resource } from '@hive/server/middleware';
 import { endTime, startTime } from 'hono/timing';
+import { describeRoute } from 'hono-openapi';
+import { resolver } from 'hono-openapi/zod';
 import { z } from 'zod';
 import type { ApiResponse } from '@/response';
 
+export const QueryResourceResponseSchema = z.object({
+  data: z.object({
+    resource: z.object({
+      key: z.string(),
+    }),
+    results: z.array(z.any()).readonly(),
+  }),
+  error: z.null(),
+});
+
 export const QueryResource = factory.createHandlers(
+  describeRoute({
+    description: 'Query a Resource.',
+    tags: ['Resources'],
+    responses: {
+      200: {
+        description: 'Successful',
+        content: {
+          'application/json': {
+            schema: resolver(QueryResourceResponseSchema),
+          },
+        },
+      },
+    },
+  }),
+
   resource(),
 
   (c, next) => auth({ resource: c.get('resource')! })(c, next),
@@ -59,12 +86,7 @@ export const QueryResource = factory.createHandlers(
 
     endTime(c, 'processing');
 
-    const res: ApiResponse<{
-      resource: {
-        key: string;
-      };
-      results: typeof results;
-    }> = {
+    const res: ApiResponse<z.infer<typeof QueryResourceResponseSchema>['data']> = {
       data: {
         resource: {
           key: selector.key,

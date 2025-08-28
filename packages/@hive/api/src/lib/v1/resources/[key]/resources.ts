@@ -3,9 +3,37 @@ import type { Selector } from '@hive/sdk/selector';
 import { factory } from '@hive/server/factory';
 import { auth, resource } from '@hive/server/middleware';
 import { endTime, startTime } from 'hono/timing';
+import { describeRoute } from 'hono-openapi';
+import { resolver } from 'hono-openapi/zod';
+import { z } from 'zod';
 import type { ApiResponse } from '@/response';
 
+export const ListChildResourcesResponseSchema = z.object({
+  data: z.object({
+    resource: z.object({
+      key: z.string(),
+    }),
+    resources: z.array(z.string()),
+  }),
+  error: z.null(),
+});
+
 export const ListChildResources = factory.createHandlers(
+  describeRoute({
+    description: 'List all children of a Resource.',
+    tags: ['Resources'],
+    responses: {
+      200: {
+        description: 'Successful',
+        content: {
+          'application/json': {
+            schema: resolver(ListChildResourcesResponseSchema),
+          },
+        },
+      },
+    },
+  }),
+
   resource(),
 
   (c, next) => auth({ resource: c.get('resource')! })(c, next),
@@ -26,12 +54,7 @@ export const ListChildResources = factory.createHandlers(
 
     endTime(c, 'processing');
 
-    const res: ApiResponse<{
-      resource: {
-        key: string;
-      };
-      resources: Array<Selector['key']>;
-    }> = {
+    const res: ApiResponse<z.infer<typeof ListChildResourcesResponseSchema>['data']> = {
       data: {
         resource: {
           key: selector.key,

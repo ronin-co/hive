@@ -88,13 +88,9 @@ export class Client<_TPayloadSend = unknown, _TPayloadReceive = unknown> {
     this.socket.send(JSON.stringify(msg.toJSON()));
 
     this.logger?.debug('sent message', {
-      labels: {
-        module: 'ws-server',
-      },
-      metadata: {
-        id: this.id,
-        payload: JSON.stringify(msg),
-      },
+      module: 'ws-server',
+      id: this.id,
+      payload: JSON.stringify(msg),
     });
 
     return msg;

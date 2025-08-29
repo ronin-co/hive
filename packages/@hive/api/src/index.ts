@@ -13,9 +13,9 @@ import {
   GetResourceMetadata,
   PutResourceMetadata,
 } from '@/lib/v1/resources/[key]/metadata';
-import { PostTransactions } from '@/lib/v1/resources/[key]/transactions';
 import { GetResourceResources } from '@/lib/v1/resources/[key]/resources';
 import { GetResourceSize } from '@/lib/v1/resources/[key]/size';
+import { PostTransactions } from '@/lib/v1/resources/[key]/transactions';
 import { ErrorHandler, NotFoundHandler } from '@/middleware';
 
 export const api = () =>

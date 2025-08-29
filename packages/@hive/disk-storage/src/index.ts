@@ -1001,7 +1001,6 @@ export class DiskStorage extends Storage {
       metadata: {
         trace: trace,
         dur: formatDuration(operation.duration),
-        statements: JSON.stringify(transaction.statements),
       },
     });
 

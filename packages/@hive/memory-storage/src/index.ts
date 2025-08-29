@@ -8,7 +8,7 @@ import {
   ResourceGetContentsEvent,
   ResourceGetMetadataEvent,
   ResourceGetSizeEvent,
-  ResourceQueryEvent,
+  ResourceTransactionEvent,
   ResourceSetContentsEvent,
   ResourceSetMetadataEvent,
   StorageCreateEvent,
@@ -24,7 +24,12 @@ import { formatDuration } from '@hive/sdk/format';
 import type { Logger } from '@hive/sdk/logger';
 import { Namespace, type NamespaceMetadata } from '@hive/sdk/namespace';
 import { Operation, type Trace } from '@hive/sdk/operation';
-import type { Query, QueryResult, Row } from '@hive/sdk/query';
+import type {
+  Transaction,
+  TransactionResult,
+  RowObject,
+  RowValues,
+} from '@hive/sdk/transaction';
 import {
   type InstanceFor,
   type MetadataFor,
@@ -703,26 +708,28 @@ export class MemoryStorage extends Storage {
       );
   }
 
-  public async query<T extends ReadonlyArray<Row> = ReadonlyArray<Row>>(
+  public async query<
+    T extends ReadonlyArray<RowObject | RowValues> = ReadonlyArray<RowObject | RowValues>,
+  >(
     selector: Selector<'database' | 'snapshot' | 'branch'>,
-    query: Query,
+    transaction: Transaction,
     opts?: {
       trace?: Trace | null | undefined;
       emit?: boolean | null | undefined;
     },
-  ): Promise<QueryResult<T>> {
+  ): Promise<TransactionResult<T>> {
     const trace = opts?.trace ?? crypto.randomUUID();
     const emit = opts?.emit ?? true;
 
     const operation = new Operation({
-      type: ResourceQueryEvent.type,
+      type: ResourceTransactionEvent.type,
       trace,
     });
 
     const connection = this.resources.get(selector.key) as Connection | null;
     if (!connection) throw new ResourceNotFoundError(selector);
 
-    const result = await connection.query<T>(query, {
+    const result = await connection.query<T>(transaction, {
       trace,
     });
 
@@ -734,17 +741,16 @@ export class MemoryStorage extends Storage {
       metadata: {
         trace: trace,
         dur: formatDuration(operation.duration),
-        statements: JSON.stringify(query.statements),
       },
     });
 
     if (emit)
       this.events?.emit(
-        ResourceQueryEvent.type,
-        new ResourceQueryEvent({
+        ResourceTransactionEvent.type,
+        new ResourceTransactionEvent({
           trace,
           resource: selector,
-          query,
+          transaction,
         }),
       );
 

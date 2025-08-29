@@ -1500,7 +1500,6 @@ export class S3Storage extends Storage {
       metadata: {
         trace: trace,
         dur: formatDuration(operation.duration),
-        statements: JSON.stringify(query.statements),
       },
     });
 

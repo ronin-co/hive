@@ -133,7 +133,7 @@ export type StatementInput =
        *
        * @default `'all'`
        */
-      method?: 'all' | 'run' | 'get' | 'values';
+      method?: 'all' | 'run' | 'get' | 'values' | null | undefined;
     };
 
 export const StatementInputSchema = z.union([

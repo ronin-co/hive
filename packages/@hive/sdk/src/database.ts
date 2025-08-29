@@ -1,9 +1,16 @@
 import type { ByteStream } from '@hive/streams';
 import { ResourceNotInitializedError } from '@/errors/lib/resource';
 import type { Trace } from '@/operation';
-import type { Query, QueryResult, Row, Statement } from '@/query';
 import { Selector, type SelectorInput } from '@/selector';
 import type { Storage } from '@/storage';
+import type {
+  RowObject,
+  RowValues,
+  Statement,
+  Transaction,
+  TransactionInput,
+  TransactionResult,
+} from '@/transaction';
 
 export type DatabaseMetadata = {
   size: number;
@@ -216,49 +223,53 @@ export class Database<
   };
 
   /**
-   * Query the Database.
+   * Apply a Transaction to the Database.
    *
-   * @param opts Object consisting of the Query as well as various other
-   * shared options.
+   * @param input Transaction to apply to the Database.
+   * @param opts Options for applying the Transaction to the Database.
    *
-   * @returns Promise resolving with the result of the query.
+   * @returns Promise resolving the results of the Transaction.
    *
-   * @throws `ResourceNotFoundError` if the Database was not found.
+   * @throws `ResourceNotFoundError` if the Resource was not found.
+   * @throws `StatementPreparationError` if a Statement of the Transaction
+   * could not be prepared.
+   * @throws `StatementExecutionError` if a Statement of the Transaction
+   * could not be executed.
    *
-   * @example
-   * ```ts
-   * // Single query with typed result.
-   * const [{ rows }] = await db.query<User>(['SELECT * FROM users']);
-   *
-   * // Multiple queries with typed results.
-   * const [{ rows: accounts }, { rows: products }] = await db.query<[Account, Product]>([
-   *   'SELECT * FROM accounts;',
-   *   'SELECT * FROM products;'
-   * ]);
-   * ```
+   * @emits `ResourceTransactionEvent` when the Transaction has been applied.
    */
-  public readonly query = <T extends ReadonlyArray<Row> = ReadonlyArray<Row>>(
-    statements: Array<Statement>,
+  public readonly query = <
+    T extends ReadonlyArray<RowObject | RowValues> = ReadonlyArray<RowObject | RowValues>,
+  >(
+    input: TransactionInput,
     opts?:
-      | (Omit<Query, 'statements'> & {
+      | {
           /**
            * Trace to associate the operation with.
            *
            * @default `null`
            */
           trace?: Trace | null | undefined;
-        })
+        }
       | null
       | undefined,
-  ): Promise<QueryResult<T>> => {
+  ): Promise<TransactionResult<T>> => {
     if (!this.storage) throw new ResourceNotInitializedError(this);
 
-    const query: Query = {
-      statements,
-      transaction: opts?.transaction ?? 'DEFERRED',
-    };
+    const statements = (Array.isArray(input) ? input : input.statements).map(
+      (statement) => ({
+        sql: typeof statement === 'string' ? statement : statement.sql,
+        params: typeof statement === 'string' ? null : (statement.params ?? null),
+        method: typeof statement === 'string' ? 'all' : (statement.method ?? 'all'),
+      }),
+    ) satisfies Array<Statement>;
 
-    return this.storage.query(this, query, { trace: opts?.trace });
+    const transaction = {
+      statements,
+      mode: Array.isArray(input) ? 'DEFERRED' : (input.mode ?? 'DEFERRED'),
+    } satisfies Transaction;
+
+    return this.storage.query(this, transaction, { trace: opts?.trace });
   };
 
   /**

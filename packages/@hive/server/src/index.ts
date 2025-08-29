@@ -4,19 +4,19 @@ import {
   type EventEmitter,
   type EventMap,
   type Listener,
-  ResourceQueryEvent,
   ResourceSetContentsEvent,
   ResourceSetMetadataEvent,
-  type SerializedResourceQueryEvent,
+  ResourceTransactionEvent,
   type SerializedResourceSetContentsEvent,
   type SerializedResourceSetMetadataEvent,
+  type SerializedResourceTransactionEvent,
   type SerializedStorageDeleteEvent,
   StorageDeleteEvent,
   UnexpectedErrorEvent,
 } from '@hive/sdk/events';
 import type { Logger } from '@hive/sdk/logger';
-import { isWrite } from '@hive/sdk/query';
 import type { Storage } from '@hive/sdk/storage';
+import { isWrite } from '@hive/sdk/transaction';
 import { type WebSocketClientConnectionMetadata, WebSocketServer } from '@hive/sockets';
 import { serve, type WebSocketHandler } from 'bun';
 import { timing } from 'hono/timing';
@@ -147,7 +147,7 @@ export class Server {
    */
   private wsServer: WebSocketServer<
     | SerializedStorageDeleteEvent
-    | SerializedResourceQueryEvent
+    | SerializedResourceTransactionEvent
     | SerializedResourceSetContentsEvent
     | SerializedResourceSetMetadataEvent,
     never
@@ -175,7 +175,7 @@ export class Server {
   private readonly forwardEvent: Listener<
     Pick<
       EventMap,
-      | 'resource:query'
+      | 'resource:transaction'
       | 'resource:set-contents'
       | 'resource:set-metadata'
       | 'storage:delete'
@@ -183,7 +183,7 @@ export class Server {
   > = (
     payload:
       | StorageDeleteEvent
-      | ResourceQueryEvent
+      | ResourceTransactionEvent
       | ResourceSetContentsEvent
       | ResourceSetMetadataEvent,
   ) => {
@@ -193,7 +193,11 @@ export class Server {
     if (!channel) return;
 
     // For `resource:query` events, only forward modifications.
-    if (payload.type === 'resource:query' && !isWrite(payload.query.statements)) return;
+    if (
+      payload.type === 'resource:transaction' &&
+      !payload.transaction.statements.some(isWrite)
+    )
+      return;
 
     this.logger?.info(`forwarded modification to ${channel.clients.size} client(s)`, {
       module: Server.name,
@@ -212,7 +216,7 @@ export class Server {
   public readonly start = async (): Promise<Server> => {
     this.wsServer = new WebSocketServer<
       | SerializedStorageDeleteEvent
-      | SerializedResourceQueryEvent
+      | SerializedResourceTransactionEvent
       | SerializedResourceSetContentsEvent
       | SerializedResourceSetMetadataEvent,
       never
@@ -225,7 +229,7 @@ export class Server {
     });
 
     this.config.events.on(StorageDeleteEvent.type, this.forwardEvent);
-    this.config.events.on(ResourceQueryEvent.type, this.forwardEvent);
+    this.config.events.on(ResourceTransactionEvent.type, this.forwardEvent);
     this.config.events.on(ResourceSetContentsEvent.type, this.forwardEvent);
     this.config.events.on(ResourceSetMetadataEvent.type, this.forwardEvent);
 
@@ -305,7 +309,7 @@ export class Server {
     this.wsServer = null;
 
     this.config.events.off(StorageDeleteEvent.type, this.forwardEvent);
-    this.config.events.off(ResourceQueryEvent.type, this.forwardEvent);
+    this.config.events.off(ResourceTransactionEvent.type, this.forwardEvent);
     this.config.events.off(ResourceSetContentsEvent.type, this.forwardEvent);
     this.config.events.off(ResourceSetMetadataEvent.type, this.forwardEvent);
 

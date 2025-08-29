@@ -1,13 +1,18 @@
 import { InvalidSelectorError, RequestError } from '@hive/sdk/errors';
-import { type Query, QuerySchema } from '@hive/sdk/query';
 import type { Selector } from '@hive/sdk/selector';
+import {
+  type Statement,
+  type Transaction,
+  type TransactionInput,
+  TransactionInputSchema,
+} from '@hive/sdk/transaction';
 import { factory } from '@hive/server/factory';
 import { auth, resource } from '@hive/server/middleware';
 import { endTime, startTime } from 'hono/timing';
 import { z } from 'zod';
 import type { ApiResponse } from '@/response';
 
-export const QueryResource = factory.createHandlers(
+export const PostTransactions = factory.createHandlers(
   resource(),
 
   (c, next) => auth({ resource: c.get('resource')! })(c, next),
@@ -24,12 +29,12 @@ export const QueryResource = factory.createHandlers(
 
     const contentType = (c.req.header('content-type') ?? '').toLowerCase();
 
-    let body: { query: Query };
+    let body: { transaction: TransactionInput };
 
     if (contentType.includes('application/json')) {
       body = z
         .object({
-          query: QuerySchema,
+          transaction: TransactionInputSchema,
         })
         .parse(await c.req.json());
     } else if (contentType.includes('multipart/form-data')) {
@@ -38,7 +43,9 @@ export const QueryResource = factory.createHandlers(
 
       body = z
         .object({
-          query: z.string().transform((val) => QuerySchema.parse(JSON.parse(val))),
+          transaction: z
+            .string()
+            .transform((val) => TransactionInputSchema.parse(JSON.parse(val))),
         })
         .parse(parsed);
     } else {
@@ -51,9 +58,24 @@ export const QueryResource = factory.createHandlers(
       );
     }
 
+    const statements = (
+      Array.isArray(body.transaction) ? body.transaction : body.transaction.statements
+    ).map((statement) => ({
+      sql: typeof statement === 'string' ? statement : statement.sql,
+      params: typeof statement === 'string' ? null : (statement.params ?? null),
+      method: typeof statement === 'string' ? 'all' : (statement.method ?? 'all'),
+    })) satisfies Array<Statement>;
+
+    const transaction = {
+      statements,
+      mode: Array.isArray(body.transaction)
+        ? 'DEFERRED'
+        : (body.transaction.mode ?? 'DEFERRED'),
+    } satisfies Transaction;
+
     const results = await c.env.storage.query(
       selector as Selector<'database' | 'snapshot' | 'branch'>,
-      body.query,
+      transaction,
       { trace },
     );
 

@@ -176,12 +176,6 @@
         "default": "./dist/sdk/operation.mjs"
       }
     },
-    "./sdk/query": {
-      "import": {
-        "types": "./dist/sdk/query.d.ts",
-        "default": "./dist/sdk/query.mjs"
-      }
-    },
     "./sdk/selector": {
       "import": {
         "types": "./dist/sdk/selector.d.ts",
@@ -198,6 +192,12 @@
       "import": {
         "types": "./dist/sdk/storage.d.ts",
         "default": "./dist/sdk/storage.mjs"
+      }
+    },
+    "./sdk/transaction": {
+      "import": {
+        "types": "./dist/sdk/transaction.d.ts",
+        "default": "./dist/sdk/transaction.mjs"
       }
     },
     "./server": {

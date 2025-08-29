@@ -114,8 +114,10 @@ describe('S3Storage', () => {
       });
 
       await storage.query(resource, {
-        statements: ['CREATE TABLE samples (sample TEXT);'],
-        transaction: 'DEFERRED',
+        statements: [
+          { sql: 'CREATE TABLE samples (sample TEXT);', params: null, method: 'all' },
+        ],
+        mode: 'DEFERRED',
       });
 
       // Test ------------------------------------------------------------------

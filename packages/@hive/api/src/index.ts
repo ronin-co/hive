@@ -1,40 +1,40 @@
 import { factory } from '@hive/server/factory';
 import { hc } from 'hono/client';
-import { GetInstanceDetails } from '@/lib/v1';
+import { GetIndex } from '@/lib/v1';
 import { GetHealth } from '@/lib/v1/health';
-import { CreateResource, ListResources } from '@/lib/v1/resources';
-import { DeleteResource, GetResourceDetails } from '@/lib/v1/resources/[key]';
+import { GetResources, PostResources } from '@/lib/v1/resources';
+import { DeleteResource, GetResource } from '@/lib/v1/resources/[key]';
 import {
   GetResourceContents,
-  SetResourceContents,
+  PutResourceContents,
 } from '@/lib/v1/resources/[key]/contents';
-import { FreeResource } from '@/lib/v1/resources/[key]/free';
+import { PostResourceFree } from '@/lib/v1/resources/[key]/free';
 import {
   GetResourceMetadata,
-  SetResourceMetadata,
+  PutResourceMetadata,
 } from '@/lib/v1/resources/[key]/metadata';
-import { QueryResource } from '@/lib/v1/resources/[key]/query';
-import { ListChildResources } from '@/lib/v1/resources/[key]/resources';
+import { GetResourceResources } from '@/lib/v1/resources/[key]/resources';
 import { GetResourceSize } from '@/lib/v1/resources/[key]/size';
+import { PostTransactions } from '@/lib/v1/resources/[key]/transactions';
 import { ErrorHandler, NotFoundHandler } from '@/middleware';
 
 export const api = () =>
   factory
     .createApp()
 
-    .get('/v1', ...GetInstanceDetails)
+    .get('/v1', ...GetIndex)
     .get('/v1/health', ...GetHealth)
-    .get('/v1/resources', ...ListResources)
-    .put('/v1/resources', ...CreateResource)
-    .get('/v1/resources/:key{.*?}/resources', ...ListChildResources)
+    .get('/v1/resources', ...GetResources)
+    .post('/v1/resources', ...PostResources)
+    .get('/v1/resources/:key{.*?}/resources', ...GetResourceResources)
     .get('/v1/resources/:key{.*?}/size', ...GetResourceSize)
     .get('/v1/resources/:key{.*?}/metadata', ...GetResourceMetadata)
-    .put('/v1/resources/:key{.*?}/metadata', ...SetResourceMetadata)
+    .put('/v1/resources/:key{.*?}/metadata', ...PutResourceMetadata)
     .get('/v1/resources/:key{.*?}/contents', ...GetResourceContents)
-    .put('/v1/resources/:key{.*?}/contents', ...SetResourceContents)
-    .post('/v1/resources/:key{.*?}/query', ...QueryResource)
-    .post('/v1/resources/:key{.*?}/free', ...FreeResource)
-    .get('/v1/resources/:key{.*?}', ...GetResourceDetails)
+    .put('/v1/resources/:key{.*?}/contents', ...PutResourceContents)
+    .post('/v1/resources/:key{.*?}/transactions', ...PostTransactions)
+    .post('/v1/resources/:key{.*?}/free', ...PostResourceFree)
+    .get('/v1/resources/:key{.*?}', ...GetResource)
     .delete('/v1/resources/:key{.*?}', ...DeleteResource)
 
     .notFound(NotFoundHandler)

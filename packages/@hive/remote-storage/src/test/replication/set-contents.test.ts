@@ -38,8 +38,14 @@ describe('RemoteStorage', () => {
 
         // Modify the Resource on the L1-A instance.
         await instances.l1A.storage.query(selector, {
-          statements: ['CREATE TABLE IF NOT EXISTS samples (sample TEXT);'],
-          transaction: 'DEFERRED',
+          statements: [
+            {
+              sql: 'CREATE TABLE IF NOT EXISTS samples (sample TEXT);',
+              params: null,
+              method: 'all',
+            },
+          ],
+          mode: 'DEFERRED',
         });
 
         // Propagate the Resource to the L2-A and L3-AA instances.
@@ -92,8 +98,14 @@ describe('RemoteStorage', () => {
 
         // Modify the Resource on the L1-A instance.
         await instances.l1A.storage.query(selector, {
-          statements: ['CREATE TABLE IF NOT EXISTS samples (sample TEXT);'],
-          transaction: 'DEFERRED',
+          statements: [
+            {
+              sql: 'CREATE TABLE IF NOT EXISTS samples (sample TEXT);',
+              params: null,
+              method: 'all',
+            },
+          ],
+          mode: 'DEFERRED',
         });
 
         // Propagate the Resource to the L2-A and L3-AA instances.
@@ -145,8 +157,14 @@ describe('RemoteStorage', () => {
 
         // Modify the Resource on the L1-A instance.
         await instances.l1A.storage.query(selector, {
-          statements: ['CREATE TABLE IF NOT EXISTS samples (sample TEXT);'],
-          transaction: 'DEFERRED',
+          statements: [
+            {
+              sql: 'CREATE TABLE IF NOT EXISTS samples (sample TEXT);',
+              params: null,
+              method: 'all',
+            },
+          ],
+          mode: 'DEFERRED',
         });
 
         // Propagate the Resource to the L2-A and L3-AA instances.
@@ -199,8 +217,14 @@ describe('RemoteStorage', () => {
 
         // Modify the Resource on the L1-A instance.
         await instances.l1A.storage.query(selector, {
-          statements: ['CREATE TABLE IF NOT EXISTS samples (sample TEXT);'],
-          transaction: 'DEFERRED',
+          statements: [
+            {
+              sql: 'CREATE TABLE IF NOT EXISTS samples (sample TEXT);',
+              params: null,
+              method: 'all',
+            },
+          ],
+          mode: 'DEFERRED',
         });
 
         // Propagate the Resource to the L2-A and L3-AA instances.
@@ -253,8 +277,14 @@ describe('RemoteStorage', () => {
 
         // Modify the Resource on the L1-A instance.
         await instances.l1A.storage.query(selector, {
-          statements: ['CREATE TABLE IF NOT EXISTS samples (sample TEXT);'],
-          transaction: 'DEFERRED',
+          statements: [
+            {
+              sql: 'CREATE TABLE IF NOT EXISTS samples (sample TEXT);',
+              params: null,
+              method: 'all',
+            },
+          ],
+          mode: 'DEFERRED',
         });
 
         // Propagate the Resource to the L2-A and L3-AA instances.
@@ -307,8 +337,14 @@ describe('RemoteStorage', () => {
 
         // Modify the Resource on the L1-A instance.
         await instances.l1A.storage.query(selector, {
-          statements: ['CREATE TABLE IF NOT EXISTS samples (sample TEXT);'],
-          transaction: 'DEFERRED',
+          statements: [
+            {
+              sql: 'CREATE TABLE IF NOT EXISTS samples (sample TEXT);',
+              params: null,
+              method: 'all',
+            },
+          ],
+          mode: 'DEFERRED',
         });
 
         // Propagate the Resource to the L2-A and L3-AA instances.

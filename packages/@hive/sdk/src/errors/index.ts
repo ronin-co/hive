@@ -6,7 +6,6 @@ import {
 } from '@/errors/lib/auth';
 import { FeatureNotImplementedError } from '@/errors/lib/feature';
 import { NetworkError, RequestError } from '@/errors/lib/network';
-import { StatementExecutionError, StatementPreparationError } from '@/errors/lib/query';
 import {
   ResourceExistsError,
   ResourceNotAccessibleError,
@@ -14,14 +13,18 @@ import {
 } from '@/errors/lib/resource';
 import { InvalidSelectorError, InvalidSelectorKeyError } from '@/errors/lib/selector';
 import { InvalidBinaryContentsError } from '@/errors/lib/sqlite';
+import {
+  StatementExecutionError,
+  StatementPreparationError,
+} from '@/errors/lib/transaction';
 
 export * from '@/errors/lib/auth';
 export * from '@/errors/lib/feature';
 export * from '@/errors/lib/network';
-export * from '@/errors/lib/query';
 export * from '@/errors/lib/resource';
 export * from '@/errors/lib/selector';
 export * from '@/errors/lib/sqlite';
+export * from '@/errors/lib/transaction';
 
 export const SerializedErrorSchema = z.object({
   name: z.string(),
@@ -45,7 +48,7 @@ export const KNOWN_ERRORS = new Map<string, new (...args: Array<any>) => Error>(
   [NetworkError.name, NetworkError],
   [RequestError.name, RequestError],
 
-  // @/errors/lib/query
+  // @/errors/lib/transaction
   [StatementPreparationError.name, StatementPreparationError],
   [StatementExecutionError.name, StatementExecutionError],
 

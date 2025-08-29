@@ -2,8 +2,8 @@ import type { ByteStream } from '@hive/streams';
 import type { DatabaseMetadata } from '@/database';
 import type { NamespaceMetadata } from '@/namespace';
 import type { Trace } from '@/operation';
-import type { Query, QueryResult, Row } from '@/query';
 import type { InstanceFor, MetadataFor, ReturnedMetadataFor, Selector } from '@/selector';
+import type { RowObject, RowValues, Transaction, TransactionResult } from '@/transaction';
 
 /**
  * `Storage` instances are responsible for managing the persistence of
@@ -543,23 +543,27 @@ export abstract class Storage {
   ): Promise<void>;
 
   /**
-   * Query a specific Resource.
+   * Apply a Transaction to a specific Resource.
    *
-   * @param selector Selector of the Resource to query.
-   * @param query Query to execute.
-   * @param opts Options for querying the Resource.
+   * @param selector Selector of the Resource to apply the Transaction to.
+   * @param transaction Transaction to apply.
+   * @param opts Options for applying the Transaction.
    *
-   * @returns Promise resolving with the result of the query.
+   * @returns Promise resolving the results of the Transaction.
    *
    * @throws `ResourceNotFoundError` if the Resource was not found.
-   * @throws `StatementPreparationError` if the query could not be prepared.
-   * @throws `StatementExecutionError` if the query could not be executed.
+   * @throws `StatementPreparationError` if a Statement of the Transaction
+   * could not be prepared.
+   * @throws `StatementExecutionError` if a Statement of the Transaction
+   * could not be executed.
    *
-   * @emits `ResourceQueryEvent` when the Resource has been queried.
+   * @emits `ResourceTransactionEvent` when the Transaction has been applied.
    */
-  public abstract query<T extends ReadonlyArray<Row> = ReadonlyArray<Row>>(
+  public abstract query<
+    T extends ReadonlyArray<RowObject | RowValues> = ReadonlyArray<RowObject | RowValues>,
+  >(
     selector: Selector<'database' | 'snapshot' | 'branch'>,
-    query: Query,
+    transaction: Transaction,
     opts?: {
       /**
        * Trace to associate the operation with.
@@ -569,12 +573,12 @@ export abstract class Storage {
       trace?: Trace | null | undefined;
 
       /**
-       * Whether to emit a `ResourceQueryEvent` when the Resource has been
+       * Whether to emit a `ResourceTransactionEvent` when the Resource has been
        * queried.
        *
        * @default `true`
        */
       emit?: boolean | null | undefined;
     },
-  ): Promise<QueryResult<T>>;
+  ): Promise<TransactionResult<T>>;
 }

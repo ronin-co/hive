@@ -5,7 +5,13 @@ import { Readable } from 'node:stream';
 import { Connection } from '@hive/sdk/connection';
 import { StatementExecutionError, StatementPreparationError } from '@hive/sdk/errors';
 import type { Trace } from '@hive/sdk/operation';
-import type { Query, QueryResult, Row, StatementResult } from '@hive/sdk/query';
+import type {
+  RowObject,
+  RowValues,
+  StatementResult,
+  Transaction,
+  TransactionResult,
+} from '@hive/sdk/transaction';
 import { ByteStream, binaryToByteStream } from '@hive/streams';
 
 export class BunDatabaseConnection extends Connection {
@@ -61,17 +67,19 @@ export class BunDatabaseConnection extends Connection {
     return binaryToByteStream(this.db.serialize());
   };
 
-  public readonly query = <T extends ReadonlyArray<Row> = ReadonlyArray<Row>>(
-    query: Query,
-  ): Promise<QueryResult<T>> => {
-    const { statements, transaction } = query;
+  public readonly query = <
+    T extends ReadonlyArray<RowObject | RowValues> = ReadonlyArray<RowObject | RowValues>,
+  >(
+    transaction: Transaction,
+  ): Promise<TransactionResult<T>> => {
+    const { statements, mode } = transaction;
 
     const results: Array<StatementResult<T[number]>> = [];
 
     return new Promise((resolve, reject) => {
       try {
-        // If the `transaction` flag is truthy, begin a new transaction.
-        if (transaction) this.db.exec(`BEGIN ${transaction} TRANSACTION;`);
+        // If the `mode` flag is truthy, begin a new transaction.
+        if (mode) this.db.run(`BEGIN ${mode} TRANSACTION;`);
 
         for (const statement of statements) {
           let prepared: ReturnType<typeof this.db.prepare>;
@@ -90,23 +98,58 @@ export class BunDatabaseConnection extends Connection {
           }
 
           try {
-            results.push({
-              statement,
-              rows: prepared.all() as Array<T>,
-            });
+            switch (statement.method) {
+              case 'all': {
+                results.push({
+                  statement,
+                  rows: prepared.all() as Array<T>,
+                });
+
+                break;
+              }
+
+              case 'get': {
+                results.push({
+                  statement,
+                  rows: [prepared.get() as T],
+                });
+
+                break;
+              }
+
+              case 'values': {
+                results.push({
+                  statement,
+                  rows: prepared.values() as Array<T[number]>,
+                });
+
+                break;
+              }
+
+              case 'run': {
+                prepared.run();
+
+                results.push({
+                  statement,
+                  rows: [],
+                });
+
+                break;
+              }
+            }
           } catch (err) {
             const error = err instanceof Error ? err : new Error(String(err));
             throw new StatementExecutionError(error.message, statement);
           }
         }
 
-        // If the `transaction` flag is truthy, commit the transaction.
-        if (transaction) this.db.exec('COMMIT;');
+        // If the `mode` flag is truthy, commit the transaction.
+        if (mode) this.db.run('COMMIT;');
 
-        resolve(results as QueryResult<T>);
+        resolve(results as TransactionResult<T>);
       } catch (err) {
-        // If the `transaction` flag is truthy, roll back the transaction.
-        if (transaction) this.db.exec('ROLLBACK;');
+        // If the `mode` flag is truthy, roll back the transaction.
+        if (mode) this.db.run('ROLLBACK;');
 
         reject(err);
       }

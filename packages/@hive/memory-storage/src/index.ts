@@ -8,9 +8,9 @@ import {
   ResourceGetContentsEvent,
   ResourceGetMetadataEvent,
   ResourceGetSizeEvent,
-  ResourceQueryEvent,
   ResourceSetContentsEvent,
   ResourceSetMetadataEvent,
+  ResourceTransactionEvent,
   StorageCreateEvent,
   StorageDeleteEvent,
   StorageFreeEvent,
@@ -24,7 +24,6 @@ import { formatDuration } from '@hive/sdk/format';
 import type { Logger } from '@hive/sdk/logger';
 import { Namespace, type NamespaceMetadata } from '@hive/sdk/namespace';
 import { Operation, type Trace } from '@hive/sdk/operation';
-import type { Query, QueryResult, Row } from '@hive/sdk/query';
 import {
   type InstanceFor,
   type MetadataFor,
@@ -33,6 +32,12 @@ import {
 } from '@hive/sdk/selector';
 import { SQLITE_FIXTURE } from '@hive/sdk/sqlite';
 import { Storage } from '@hive/sdk/storage';
+import type {
+  RowObject,
+  RowValues,
+  Transaction,
+  TransactionResult,
+} from '@hive/sdk/transaction';
 import { ByteStream, byteStreamToBinary } from '@hive/streams';
 
 /**
@@ -664,26 +669,28 @@ export class MemoryStorage extends Storage {
       );
   }
 
-  public async query<T extends ReadonlyArray<Row> = ReadonlyArray<Row>>(
+  public async query<
+    T extends ReadonlyArray<RowObject | RowValues> = ReadonlyArray<RowObject | RowValues>,
+  >(
     selector: Selector<'database' | 'snapshot' | 'branch'>,
-    query: Query,
+    transaction: Transaction,
     opts?: {
       trace?: Trace | null | undefined;
       emit?: boolean | null | undefined;
     },
-  ): Promise<QueryResult<T>> {
+  ): Promise<TransactionResult<T>> {
     const trace = opts?.trace ?? crypto.randomUUID();
     const emit = opts?.emit ?? true;
 
     const operation = new Operation({
-      type: ResourceQueryEvent.type,
+      type: ResourceTransactionEvent.type,
       trace,
     });
 
     const connection = this.resources.get(selector.key) as Connection | null;
     if (!connection) throw new ResourceNotFoundError(selector);
 
-    const result = await connection.query<T>(query, {
+    const result = await connection.query<T>(transaction, {
       trace,
     });
 
@@ -696,11 +703,11 @@ export class MemoryStorage extends Storage {
 
     if (emit)
       this.events?.emit(
-        ResourceQueryEvent.type,
-        new ResourceQueryEvent({
+        ResourceTransactionEvent.type,
+        new ResourceTransactionEvent({
           trace,
           resource: selector,
-          query,
+          transaction,
         }),
       );
 

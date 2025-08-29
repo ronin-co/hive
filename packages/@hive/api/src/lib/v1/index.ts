@@ -4,7 +4,7 @@ import { endTime, startTime } from 'hono/timing';
 import type { ApiResponse } from '@/response';
 import { version } from '~/package.json';
 
-export const GetInstanceDetails = factory.createHandlers(
+export const GetIndex = factory.createHandlers(
   auth({ resource: null }),
 
   (c) => {

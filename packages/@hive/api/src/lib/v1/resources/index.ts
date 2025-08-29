@@ -9,7 +9,7 @@ import { endTime, startTime } from 'hono/timing';
 import { z } from 'zod';
 import type { ApiResponse } from '@/response';
 
-export const ListResources = factory.createHandlers(
+export const GetResources = factory.createHandlers(
   auth({ resource: null }),
 
   async (c) => {
@@ -37,7 +37,7 @@ export const ListResources = factory.createHandlers(
   },
 );
 
-export const CreateResource = factory.createHandlers(async (c) => {
+export const PostResources = factory.createHandlers(async (c) => {
   const trace = c.get('trace');
 
   startTime(c, 'processing');

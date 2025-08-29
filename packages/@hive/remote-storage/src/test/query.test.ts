@@ -19,7 +19,7 @@ import { byteStreamToBinary } from 'hive/streams';
 import { ARTIFICIAL_DELAY } from './replication/lib/util.ts';
 
 describe('RemoteStorage', () => {
-  test('query(Database, Query (read))', async () => {
+  test('query(Database, Transaction (read))', async () => {
     // Setup -----------------------------------------------------------------
     const port = await getPort();
 
@@ -64,10 +64,12 @@ describe('RemoteStorage', () => {
       // Assert that `query` resolves the expected results.
       expect(
         await local.storage.query<[{ 1: number }]>(selector, {
-          statements: ['SELECT 1'],
-          transaction: 'DEFERRED',
+          statements: [{ sql: 'SELECT 1', params: null, method: 'all' }],
+          mode: 'DEFERRED',
         }),
-      ).toEqual([{ statement: 'SELECT 1', rows: [{ 1: 1 }] }]);
+      ).toEqual([
+        { statement: { sql: 'SELECT 1', params: null, method: 'all' }, rows: [{ 1: 1 }] },
+      ]);
 
       // Wait for the Resource to be replicated in the background.
       await sleep(ARTIFICIAL_DELAY);
@@ -87,7 +89,7 @@ describe('RemoteStorage', () => {
     }
   });
 
-  test('query(Database, Query (write))', async () => {
+  test('query(Database, Transaction (write))', async () => {
     // Setup -----------------------------------------------------------------
     const port = await getPort();
 
@@ -132,12 +134,18 @@ describe('RemoteStorage', () => {
       // Assert that `query` resolves the expected results.
       expect(
         await local.storage.query<[{ 1: number }]>(selector, {
-          statements: ['CREATE TABLE samples (sample TEXT);'],
-          transaction: 'DEFERRED',
+          statements: [
+            { sql: 'CREATE TABLE samples (sample TEXT);', params: null, method: 'all' },
+          ],
+          mode: 'DEFERRED',
         }),
       ).toEqual([
         {
-          statement: 'CREATE TABLE samples (sample TEXT);',
+          statement: {
+            sql: 'CREATE TABLE samples (sample TEXT);',
+            params: null,
+            method: 'all',
+          },
           rows: [],
         },
       ]);
@@ -159,7 +167,7 @@ describe('RemoteStorage', () => {
     }
   });
 
-  test('query(Database (cached), Query (read))', async () => {
+  test('query(Database (cached), Transaction (read))', async () => {
     // Setup -----------------------------------------------------------------
     const port = await getPort();
 
@@ -204,10 +212,12 @@ describe('RemoteStorage', () => {
       // Assert that `query` resolves the expected results.
       expect(
         await local.storage.query<[{ 1: number }]>(selector, {
-          statements: ['SELECT 1'],
-          transaction: 'DEFERRED',
+          statements: [{ sql: 'SELECT 1', params: null, method: 'all' }],
+          mode: 'DEFERRED',
         }),
-      ).toEqual([{ statement: 'SELECT 1', rows: [{ 1: 1 }] }]);
+      ).toEqual([
+        { statement: { sql: 'SELECT 1', params: null, method: 'all' }, rows: [{ 1: 1 }] },
+      ]);
 
       // Assert that the Resource is replicated locally.
       expect(await (local.storage as RemoteStorage).cache!.has(selector)).toEqual(true);
@@ -224,7 +234,7 @@ describe('RemoteStorage', () => {
     }
   });
 
-  test('query(Database (cached), Query (write))', async () => {
+  test('query(Database (cached), Transaction (write))', async () => {
     // Setup -----------------------------------------------------------------
     const port = await getPort();
 
@@ -269,12 +279,18 @@ describe('RemoteStorage', () => {
       // Assert that `query` resolves the expected results.
       expect(
         await local.storage.query<[{ 1: number }]>(selector, {
-          statements: ['CREATE TABLE samples (sample TEXT);'],
-          transaction: 'DEFERRED',
+          statements: [
+            { sql: 'CREATE TABLE samples (sample TEXT);', params: null, method: 'all' },
+          ],
+          mode: 'DEFERRED',
         }),
       ).toEqual([
         {
-          statement: 'CREATE TABLE samples (sample TEXT);',
+          statement: {
+            sql: 'CREATE TABLE samples (sample TEXT);',
+            params: null,
+            method: 'all',
+          },
           rows: [],
         },
       ]);
@@ -296,7 +312,7 @@ describe('RemoteStorage', () => {
     }
   });
 
-  test('query(Database (non-existent), Query (read))', async () => {
+  test('query(Database (non-existent), Transaction (read))', async () => {
     // Setup -----------------------------------------------------------------
     const port = await getPort();
 
@@ -339,8 +355,8 @@ describe('RemoteStorage', () => {
       // Assert that `query` rejects with a `ResourceNotFoundError`.
       expect(
         local.storage.query<[{ 1: number }]>(selector, {
-          statements: ['SELECT 1'],
-          transaction: 'DEFERRED',
+          statements: [{ sql: 'SELECT 1', params: null, method: 'all' }],
+          mode: 'DEFERRED',
         }),
       ).rejects.toThrow(ResourceNotFoundError);
     } finally {
@@ -351,7 +367,7 @@ describe('RemoteStorage', () => {
     }
   });
 
-  test('query(Database (non-existent), Query (write))', async () => {
+  test('query(Database (non-existent), Transaction (write))', async () => {
     // Setup -----------------------------------------------------------------
     const port = await getPort();
 
@@ -394,8 +410,10 @@ describe('RemoteStorage', () => {
       // Assert that `query` rejects with a `ResourceNotFoundError`.
       expect(
         local.storage.query<[{ 1: number }]>(selector, {
-          statements: ['CREATE TABLE samples (sample TEXT);'],
-          transaction: 'DEFERRED',
+          statements: [
+            { sql: 'CREATE TABLE samples (sample TEXT);', params: null, method: 'all' },
+          ],
+          mode: 'DEFERRED',
         }),
       ).rejects.toThrow(ResourceNotFoundError);
     } finally {
@@ -406,7 +424,7 @@ describe('RemoteStorage', () => {
     }
   });
 
-  test('query(Database, Query (read)) (invalid credentials)', async () => {
+  test('query(Database, Transaction (read)) (invalid credentials)', async () => {
     // Setup -----------------------------------------------------------------
     const port = await getPort();
 
@@ -453,8 +471,8 @@ describe('RemoteStorage', () => {
       // Assert that `query` rejects with an `InvalidCredentialsError`.
       expect(
         local.storage.query<[{ 1: number }]>(selector, {
-          statements: ['SELECT 1'],
-          transaction: 'DEFERRED',
+          statements: [{ sql: 'SELECT 1', params: null, method: 'all' }],
+          mode: 'DEFERRED',
         }),
       ).rejects.toThrow(InvalidCredentialsError);
     } finally {
@@ -465,7 +483,7 @@ describe('RemoteStorage', () => {
     }
   });
 
-  test('query(Database, Query (read)) (missing credentials)', async () => {
+  test('query(Database, Transaction (read)) (missing credentials)', async () => {
     // Setup -----------------------------------------------------------------
     const port = await getPort();
 
@@ -512,8 +530,8 @@ describe('RemoteStorage', () => {
       // Assert that `query` rejects with a `MissingCredentialsError`.
       expect(
         local.storage.query<[{ 1: number }]>(selector, {
-          statements: ['SELECT 1'],
-          transaction: 'DEFERRED',
+          statements: [{ sql: 'SELECT 1', params: null, method: 'all' }],
+          mode: 'DEFERRED',
         }),
       ).rejects.toThrow(MissingCredentialsError);
     } finally {

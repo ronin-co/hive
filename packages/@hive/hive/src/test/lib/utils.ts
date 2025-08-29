@@ -1,7 +1,6 @@
 import type { DatabaseMetadata } from '@hive/sdk/database';
 import type { NamespaceMetadata } from '@hive/sdk/namespace';
 import type { Trace } from '@hive/sdk/operation';
-import type { Query, QueryResult, Row } from '@hive/sdk/query';
 import type {
   InstanceFor,
   MetadataFor,
@@ -9,6 +8,12 @@ import type {
   Selector,
 } from '@hive/sdk/selector';
 import { Storage } from '@hive/sdk/storage';
+import type {
+  RowObject,
+  RowValues,
+  Transaction,
+  TransactionResult,
+} from '@hive/sdk/transaction';
 import type { ByteStream } from '@hive/streams';
 
 export const ARTIFICIAL_DELAY = 'GITHUB_ACTIONS' in process.env ? 50 : 10;
@@ -166,14 +171,16 @@ export class MockStorage extends Storage {
     return this.storage.setContents(resource, contents, opts);
   }
 
-  public override query<T extends ReadonlyArray<Row>>(
+  public override query<
+    T extends ReadonlyArray<RowObject | RowValues> = ReadonlyArray<RowObject | RowValues>,
+  >(
     resource: Selector<'database' | 'snapshot' | 'branch'>,
-    query: Query,
+    transaction: Transaction,
     opts?: { trace?: Trace | null | undefined },
-  ): Promise<QueryResult<T>> {
-    this.invocations.query.push([resource, query, opts]);
+  ): Promise<TransactionResult<T>> {
+    this.invocations.query.push([resource, transaction, opts]);
 
-    return this.storage.query(resource, query, opts);
+    return this.storage.query(resource, transaction, opts);
   }
 
   public override free(

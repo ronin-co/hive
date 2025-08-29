@@ -8,12 +8,12 @@ import {
   ResourceGetContentsEvent,
   ResourceGetMetadataEvent,
   ResourceGetSizeEvent,
-  ResourceQueryEvent,
   ResourceSetContentsEvent,
   ResourceSetMetadataEvent,
-  type SerializedResourceQueryEvent,
+  ResourceTransactionEvent,
   type SerializedResourceSetContentsEvent,
   type SerializedResourceSetMetadataEvent,
+  type SerializedResourceTransactionEvent,
   type SerializedStorageDeleteEvent,
   StorageCreateEvent,
   StorageDeleteEvent,
@@ -29,7 +29,6 @@ import { formatDuration } from '@hive/sdk/format';
 import type { Logger } from '@hive/sdk/logger';
 import { Namespace, type NamespaceMetadata } from '@hive/sdk/namespace';
 import { Operation, type Trace } from '@hive/sdk/operation';
-import { isWrite, type Query, type QueryResult, type Row } from '@hive/sdk/query';
 import {
   type InstanceFor,
   type MetadataFor,
@@ -38,6 +37,13 @@ import {
 } from '@hive/sdk/selector';
 import { SQLITE_FIXTURE } from '@hive/sdk/sqlite';
 import { Storage } from '@hive/sdk/storage';
+import {
+  isWrite,
+  type RowObject,
+  type RowValues,
+  type Transaction,
+  type TransactionResult,
+} from '@hive/sdk/transaction';
 import { WebSocketClient } from '@hive/sockets';
 import {
   ByteStream,
@@ -206,7 +212,7 @@ export class RemoteStorage extends Storage {
   public readonly ws: WebSocketClient<
     never,
     | SerializedStorageDeleteEvent
-    | SerializedResourceQueryEvent
+    | SerializedResourceTransactionEvent
     | SerializedResourceSetContentsEvent
     | SerializedResourceSetMetadataEvent
   > | null = null;
@@ -245,7 +251,7 @@ export class RemoteStorage extends Storage {
       this.ws = new WebSocketClient<
         never,
         | SerializedStorageDeleteEvent
-        | SerializedResourceQueryEvent
+        | SerializedResourceTransactionEvent
         | SerializedResourceSetContentsEvent
         | SerializedResourceSetMetadataEvent
       >({
@@ -287,7 +293,7 @@ export class RemoteStorage extends Storage {
     channel: string | null,
     payload:
       | SerializedStorageDeleteEvent
-      | SerializedResourceQueryEvent
+      | SerializedResourceTransactionEvent
       | SerializedResourceSetContentsEvent
       | SerializedResourceSetMetadataEvent,
   ) {
@@ -333,14 +339,14 @@ export class RemoteStorage extends Storage {
         break;
       }
 
-      case ResourceQueryEvent.type: {
+      case ResourceTransactionEvent.type: {
         const selector = new Selector(payload.resource);
 
-        const event = new ResourceQueryEvent({
+        const event = new ResourceTransactionEvent({
           id: payload.id,
           trace,
           resource: selector,
-          query: payload.query,
+          transaction: payload.transaction,
         });
 
         // Check if a pending Operation is awaiting the received confirmation.
@@ -353,9 +359,13 @@ export class RemoteStorage extends Storage {
 
         // Apply the query to the locally replicated Resource.
         await this.cache
-          .query(selector as Selector<'database' | 'snapshot' | 'branch'>, event.query, {
-            trace,
-          })
+          .query(
+            selector as Selector<'database' | 'snapshot' | 'branch'>,
+            event.transaction,
+            {
+              trace,
+            },
+          )
           .catch((err) => {
             const error = err instanceof Error ? err : new Error(String(err));
 
@@ -624,7 +634,7 @@ export class RemoteStorage extends Storage {
 
       // Create the Resource on the remote instance.
       await this.api.v1.resources
-        .$put(
+        .$post(
           {},
           {
             headers,
@@ -674,7 +684,7 @@ export class RemoteStorage extends Storage {
 
           // Create the Resource on the remote instance.
           await this.api.v1.resources
-            .$put(
+            .$post(
               {},
               {
                 headers,
@@ -698,7 +708,7 @@ export class RemoteStorage extends Storage {
 
           // Create the Resource on the remote instance.
           await this.api.v1.resources
-            .$put(
+            .$post(
               {},
               {
                 headers,
@@ -720,7 +730,7 @@ export class RemoteStorage extends Storage {
 
           // Create the Resource on the remote instance.
           await this.api.v1.resources
-            .$put(
+            .$post(
               {},
               {
                 headers,
@@ -1520,23 +1530,25 @@ export class RemoteStorage extends Storage {
     });
   }
 
-  public async query<T extends ReadonlyArray<Row>>(
+  public async query<
+    T extends ReadonlyArray<RowObject | RowValues> = ReadonlyArray<RowObject | RowValues>,
+  >(
     selector: Selector<'database' | 'snapshot' | 'branch'>,
-    query: Query,
+    transaction: Transaction,
     opts?: {
       trace?: Trace | null | undefined;
       emit?: boolean | null | undefined;
     },
-  ): Promise<QueryResult<T>> {
+  ): Promise<TransactionResult<T>> {
     const trace = opts?.trace ?? crypto.randomUUID();
     const emit = opts?.emit ?? true;
 
     const operation = new Operation({
-      type: ResourceQueryEvent.type,
+      type: ResourceTransactionEvent.type,
       trace,
     });
 
-    let res: QueryResult<T> | null = null;
+    let res: TransactionResult<T> | null = null;
 
     const headers = {
       'X-Trace-Id': trace,
@@ -1544,26 +1556,26 @@ export class RemoteStorage extends Storage {
     };
 
     const form = new FormData();
-    form.append('query', JSON.stringify(query));
+    form.append('transaction', JSON.stringify(transaction));
 
     if (this.cache) {
       if (await this.cache.has(selector, { trace, emit: false })) {
-        const writes = isWrite(query.statements);
+        const writes = transaction.statements.some(isWrite);
 
         // If the Resource is cached and the query is read-only, apply it to the
         // locally replicated Resource.
         if (!writes) {
-          res = await this.cache.query(selector, query, {
+          res = await this.cache.query(selector, transaction, {
             ...opts,
             emit: false,
           });
 
           if (emit)
             this.events?.emit(
-              ResourceQueryEvent.type,
-              new ResourceQueryEvent({
+              ResourceTransactionEvent.type,
+              new ResourceTransactionEvent({
                 resource: selector,
-                query,
+                transaction,
                 trace,
               }),
             );
@@ -1572,7 +1584,7 @@ export class RemoteStorage extends Storage {
         if (!res)
           res = await Promise.all([
             // Process the query on the remote instance.
-            this.api.v1.resources[':key{.*?}'].query
+            this.api.v1.resources[':key{.*?}'].transactions
               .$post(
                 {
                   param: {
@@ -1586,7 +1598,7 @@ export class RemoteStorage extends Storage {
                   },
                 },
               )
-              .then((res) => parseApiResponse<{ results: QueryResult<T> }>(res))
+              .then((res) => parseApiResponse<{ results: TransactionResult<T> }>(res))
               .then(({ results }) => results),
 
             // Wait until the Transaction has been confirmed and applied to the
@@ -1654,7 +1666,7 @@ export class RemoteStorage extends Storage {
               : Promise.resolve(),
           ]).then(([res]) => res);
       } else {
-        res = await this.api.v1.resources[':key{.*?}'].query
+        res = await this.api.v1.resources[':key{.*?}'].transactions
           .$post(
             {
               param: {
@@ -1668,7 +1680,7 @@ export class RemoteStorage extends Storage {
               },
             },
           )
-          .then((res) => parseApiResponse<{ results: QueryResult<T> }>(res))
+          .then((res) => parseApiResponse<{ results: TransactionResult<T> }>(res))
           .then(({ results }) => results);
 
         // If the Resource is not cached, invoke but not await `get` to trigger
@@ -1679,16 +1691,16 @@ export class RemoteStorage extends Storage {
 
         if (emit)
           this.events?.emit(
-            ResourceQueryEvent.type,
-            new ResourceQueryEvent({
+            ResourceTransactionEvent.type,
+            new ResourceTransactionEvent({
               resource: selector,
-              query,
+              transaction,
               trace,
             }),
           );
       }
     } else {
-      res = await this.api.v1.resources[':key{.*?}'].query
+      res = await this.api.v1.resources[':key{.*?}'].transactions
         .$post(
           {
             param: {
@@ -1702,15 +1714,15 @@ export class RemoteStorage extends Storage {
             },
           },
         )
-        .then((res) => parseApiResponse<{ results: QueryResult<T> }>(res))
+        .then((res) => parseApiResponse<{ results: TransactionResult<T> }>(res))
         .then(({ results }) => results);
 
       if (emit)
         this.events?.emit(
-          ResourceQueryEvent.type,
-          new ResourceQueryEvent({
+          ResourceTransactionEvent.type,
+          new ResourceTransactionEvent({
             resource: selector,
-            query,
+            transaction,
             trace,
           }),
         );
@@ -1721,7 +1733,7 @@ export class RemoteStorage extends Storage {
     // remote instance, which will cause the query to be applied to the
     // locally replicated Resource.
 
-    return res as QueryResult<T>;
+    return res as TransactionResult<T>;
   }
 
   public async free(

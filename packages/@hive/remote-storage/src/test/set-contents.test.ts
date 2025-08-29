@@ -61,8 +61,14 @@ describe('RemoteStorage', () => {
 
       // Modify the contents of the Resource.
       await remote.storage.query(selector, {
-        statements: ['CREATE TABLE samples (sample TEXT);'],
-        transaction: 'DEFERRED',
+        statements: [
+          {
+            sql: 'CREATE TABLE samples (sample TEXT);',
+            params: null,
+            method: 'all',
+          },
+        ],
+        mode: 'DEFERRED',
       });
 
       // Assert that `setContents` resolves.
@@ -131,8 +137,14 @@ describe('RemoteStorage', () => {
 
       // Modify the contents of the Resource.
       await remote.storage.query(selector, {
-        statements: ['CREATE TABLE samples (sample TEXT);'],
-        transaction: 'DEFERRED',
+        statements: [
+          {
+            sql: 'CREATE TABLE samples (sample TEXT);',
+            params: null,
+            method: 'all',
+          },
+        ],
+        mode: 'DEFERRED',
       });
 
       // Assert that `setContents` resolves.
@@ -206,8 +218,14 @@ describe('RemoteStorage', () => {
 
       // Modify the target Resource.
       await remote.storage.query(resource, {
-        statements: ['CREATE TABLE samples (sample TEXT);'],
-        transaction: 'DEFERRED',
+        statements: [
+          {
+            sql: 'CREATE TABLE samples (sample TEXT);',
+            params: null,
+            method: 'all',
+          },
+        ],
+        mode: 'DEFERRED',
       });
 
       // Assert that `setContents` resolves.
@@ -281,8 +299,14 @@ describe('RemoteStorage', () => {
 
       // Modify the target Resource.
       await remote.storage.query(resource, {
-        statements: ['CREATE TABLE samples (sample TEXT);'],
-        transaction: 'DEFERRED',
+        statements: [
+          {
+            sql: 'CREATE TABLE samples (sample TEXT);',
+            params: null,
+            method: 'all',
+          },
+        ],
+        mode: 'DEFERRED',
       });
 
       // Assert that `setContents` resolves.
@@ -408,8 +432,14 @@ describe('RemoteStorage', () => {
 
       // Modify the target Resource.
       await local.storage.query(resource, {
-        statements: ['CREATE TABLE samples (sample TEXT);'],
-        transaction: 'DEFERRED',
+        statements: [
+          {
+            sql: 'CREATE TABLE samples (sample TEXT);',
+            params: null,
+            method: 'all',
+          },
+        ],
+        mode: 'DEFERRED',
       });
 
       // Assert that `setContents` resolves.
@@ -478,8 +508,14 @@ describe('RemoteStorage', () => {
 
       // Modify the target Resource.
       await local.storage.query(resource, {
-        statements: ['CREATE TABLE samples (sample TEXT);'],
-        transaction: 'DEFERRED',
+        statements: [
+          {
+            sql: 'CREATE TABLE samples (sample TEXT);',
+            params: null,
+            method: 'all',
+          },
+        ],
+        mode: 'DEFERRED',
       });
 
       // Assert that `setContents(Selector (cached), Uint8Array)` resolves.
@@ -553,8 +589,14 @@ describe('RemoteStorage', () => {
 
       // Modify the target Resource.
       await local.storage.query(resource, {
-        statements: ['CREATE TABLE samples (sample TEXT);'],
-        transaction: 'DEFERRED',
+        statements: [
+          {
+            sql: 'CREATE TABLE samples (sample TEXT);',
+            params: null,
+            method: 'all',
+          },
+        ],
+        mode: 'DEFERRED',
       });
 
       // Assert that `setContents` resolves.
@@ -628,8 +670,14 @@ describe('RemoteStorage', () => {
 
       // Modify the target Resource.
       await local.storage.query(resource, {
-        statements: ['CREATE TABLE samples (sample TEXT);'],
-        transaction: 'DEFERRED',
+        statements: [
+          {
+            sql: 'CREATE TABLE samples (sample TEXT);',
+            params: null,
+            method: 'all',
+          },
+        ],
+        mode: 'DEFERRED',
       });
 
       // Assert that `setContents` resolves.
@@ -757,8 +805,14 @@ describe('RemoteStorage', () => {
 
       // Modify the contents of the Resource.
       await remote.storage.query(selector, {
-        statements: ['CREATE TABLE samples (sample TEXT);'],
-        transaction: 'DEFERRED',
+        statements: [
+          {
+            sql: 'CREATE TABLE samples (sample TEXT);',
+            params: null,
+            method: 'all',
+          },
+        ],
+        mode: 'DEFERRED',
       });
 
       // Assert that `setContents` rejects with an `InvalidCredentialsError`.
@@ -829,8 +883,14 @@ describe('RemoteStorage', () => {
 
       // Modify the contents of the Resource.
       await remote.storage.query(selector, {
-        statements: ['CREATE TABLE samples (sample TEXT);'],
-        transaction: 'DEFERRED',
+        statements: [
+          {
+            sql: 'CREATE TABLE samples (sample TEXT);',
+            params: null,
+            method: 'all',
+          },
+        ],
+        mode: 'DEFERRED',
       });
 
       // Assert that `setContents` rejects with a `MissingCredentialsError`.

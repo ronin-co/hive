@@ -11,7 +11,7 @@ import {
   ResourceGetContentsEvent,
   ResourceGetMetadataEvent,
   ResourceGetSizeEvent,
-  ResourceQueryEvent,
+  ResourceTransactionEvent,
   ResourceSetContentsEvent,
   ResourceSetMetadataEvent,
   StorageCreateEvent,
@@ -28,7 +28,13 @@ import { formatDuration } from '@hive/sdk/format';
 import type { Logger } from '@hive/sdk/logger';
 import { Namespace, type NamespaceMetadata } from '@hive/sdk/namespace';
 import { Operation, type Trace } from '@hive/sdk/operation';
-import { isWrite, type Query, type QueryResult, type Row } from '@hive/sdk/query';
+import {
+  isWrite,
+  type Transaction,
+  type RowObject,
+  type RowValues,
+  type TransactionResult,
+} from '@hive/sdk/transaction';
 import {
   type InstanceFor,
   type MetadataFor,
@@ -1428,19 +1434,21 @@ export class S3Storage extends Storage {
       );
   }
 
-  public async query<T extends ReadonlyArray<Row>>(
+  public async query<
+    T extends ReadonlyArray<RowObject | RowValues> = ReadonlyArray<RowObject | RowValues>,
+  >(
     selector: Selector<'database' | 'snapshot' | 'branch'>,
-    query: Query,
+    transaction: Transaction,
     opts?: {
       trace?: Trace | null | undefined;
       emit?: boolean | null | undefined;
     },
-  ): Promise<QueryResult<T>> {
+  ): Promise<TransactionResult<T>> {
     const trace = opts?.trace ?? crypto.randomUUID();
     const emit = opts?.emit ?? true;
 
     const operation = new Operation({
-      type: ResourceQueryEvent.type,
+      type: ResourceTransactionEvent.type,
       trace,
     });
 
@@ -1449,10 +1457,10 @@ export class S3Storage extends Storage {
       await this.get(selector, { trace, emit: false });
 
     // Query the replicated Resource.
-    const res = await this.cache.query(selector, query, { trace, emit: false });
+    const res = await this.cache.query(selector, transaction, { trace, emit: false });
 
     // If the query modified the Resource, increment its modification count.
-    if (isWrite(query.statements)) {
+    if (transaction.statements.some(isWrite)) {
       const state = this.managed.get(selector.key);
 
       if (state) {
@@ -1505,11 +1513,11 @@ export class S3Storage extends Storage {
 
     if (emit)
       this.events?.emit(
-        ResourceQueryEvent.type,
-        new ResourceQueryEvent({ resource: selector, query, trace }),
+        ResourceTransactionEvent.type,
+        new ResourceTransactionEvent({ resource: selector, transaction, trace }),
       );
 
-    return res as QueryResult<T>;
+    return res as TransactionResult<T>;
   }
 
   public async free(

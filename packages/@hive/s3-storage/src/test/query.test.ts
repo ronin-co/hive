@@ -50,10 +50,12 @@ describe('S3Storage', () => {
       // Assert `query` resolves with the expected results.
       expect(
         await storage.query<[{ 1: number }]>(selector, {
-          statements: ['SELECT 1'],
-          transaction: 'DEFERRED',
+          statements: [{ sql: 'SELECT 1', params: null, method: 'all' }],
+          mode: 'DEFERRED',
         }),
-      ).toEqual([{ statement: 'SELECT 1', rows: [{ 1: 1 }] }]);
+      ).toEqual([
+        { statement: { sql: 'SELECT 1', params: null, method: 'all' }, rows: [{ 1: 1 }] },
+      ]);
 
       // Assert that no modification was recorded.
       expect(storage.managed.get(selector.key)!.modifications.pending).toBe(0);
@@ -106,10 +108,21 @@ describe('S3Storage', () => {
       // Assert `query` resolves with the expected results.
       expect(
         await storage.query<[{ 1: number }]>(selector, {
-          statements: ['CREATE TABLE samples (sample TEXT);'],
-          transaction: 'DEFERRED',
+          statements: [
+            { sql: 'CREATE TABLE samples (sample TEXT);', params: null, method: 'all' },
+          ],
+          mode: 'DEFERRED',
         }),
-      ).toEqual([{ statement: 'CREATE TABLE samples (sample TEXT);', rows: [] }]);
+      ).toEqual([
+        {
+          statement: {
+            sql: 'CREATE TABLE samples (sample TEXT);',
+            params: null,
+            method: 'all',
+          },
+          rows: [],
+        },
+      ]);
 
       // Assert that the modification was recorded.
       expect(storage.managed.get(selector.key)!.modifications.pending).toBe(1);
@@ -162,10 +175,12 @@ describe('S3Storage', () => {
       // Assert `query` resolves with the expected results.
       expect(
         await storage.query<[{ 1: number }]>(selector, {
-          statements: ['SELECT 1'],
-          transaction: 'DEFERRED',
+          statements: [{ sql: 'SELECT 1', params: null, method: 'all' }],
+          mode: 'DEFERRED',
         }),
-      ).toEqual([{ statement: 'SELECT 1', rows: [{ 1: 1 }] }]);
+      ).toEqual([
+        { statement: { sql: 'SELECT 1', params: null, method: 'all' }, rows: [{ 1: 1 }] },
+      ]);
 
       // Assert that no modification was recorded.
       expect(storage.managed.get(selector.key)!.modifications.pending).toBe(0);
@@ -218,10 +233,21 @@ describe('S3Storage', () => {
       // Assert `query` resolves with the expected results.
       expect(
         await storage.query<[{ 1: number }]>(selector, {
-          statements: ['CREATE TABLE samples (sample TEXT);'],
-          transaction: 'DEFERRED',
+          statements: [
+            { sql: 'CREATE TABLE samples (sample TEXT);', params: null, method: 'all' },
+          ],
+          mode: 'DEFERRED',
         }),
-      ).toEqual([{ statement: 'CREATE TABLE samples (sample TEXT);', rows: [] }]);
+      ).toEqual([
+        {
+          statement: {
+            sql: 'CREATE TABLE samples (sample TEXT);',
+            params: null,
+            method: 'all',
+          },
+          rows: [],
+        },
+      ]);
 
       // Assert that the modification was recorded.
       expect(storage.managed.get(selector.key)!.modifications.pending).toBe(1);
@@ -267,8 +293,8 @@ describe('S3Storage', () => {
       // Assert `query` rejects with a `ResourceNotFoundError`.
       expect(
         storage.query<[{ 1: number }]>(selector, {
-          statements: ['SELECT 1'],
-          transaction: 'DEFERRED',
+          statements: [{ sql: 'SELECT 1', params: null, method: 'all' }],
+          mode: 'DEFERRED',
         }),
       ).rejects.toThrow(ResourceNotFoundError);
     } finally {
@@ -310,8 +336,10 @@ describe('S3Storage', () => {
       // Assert `query` rejects with a `ResourceNotFoundError`.
       expect(
         storage.query<[{ 1: number }]>(selector, {
-          statements: ['CREATE TABLE samples (sample TEXT);'],
-          transaction: 'DEFERRED',
+          statements: [
+            { sql: 'CREATE TABLE samples (sample TEXT);', params: null, method: 'all' },
+          ],
+          mode: 'DEFERRED',
         }),
       ).rejects.toThrow(ResourceNotFoundError);
     } finally {

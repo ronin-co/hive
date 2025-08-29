@@ -200,13 +200,9 @@ export class Server {
       return;
 
     this.logger?.info(`forwarded modification to ${channel.clients.size} client(s)`, {
-      labels: {
-        module: Server.name,
-      },
-      metadata: {
-        trace: payload.trace,
-        event: payload.type,
-      },
+      module: Server.name,
+      trace: payload.trace,
+      event: payload.type,
     });
 
     channel.send(payload.serialize());
@@ -295,12 +291,8 @@ export class Server {
     });
 
     this.logger?.info(`started listening on http://localhost:${this.port}`, {
-      labels: {
-        module: Server.name,
-      },
-      metadata: {
-        port: `${this.port}`,
-      },
+      module: Server.name,
+      port: `${this.port}`,
     });
 
     return this;
@@ -322,12 +314,8 @@ export class Server {
     this.config.events.off(ResourceSetMetadataEvent.type, this.forwardEvent);
 
     this.logger?.info('stopped listening', {
-      labels: {
-        module: Server.name,
-      },
-      metadata: {
-        port: `${this.port}`,
-      },
+      module: Server.name,
+      port: `${this.port}`,
     });
 
     return this;

@@ -345,14 +345,10 @@ export class S3Storage extends Storage {
     });
 
     this.logger?.info('persisted resource', {
-      labels: {
-        module: S3Storage.name,
-        resource: selector.key,
-      },
-      metadata: {
-        trace: trace,
-        dur: formatDuration(operation.duration),
-      },
+      module: S3Storage.name,
+      resource: selector.key,
+      trace: trace,
+      dur: formatDuration(operation.duration),
     });
   }
 
@@ -383,15 +379,11 @@ export class S3Storage extends Storage {
             const error = err instanceof Error ? err : new Error(String(err));
 
             this.logger?.error(`error synchronizing resource (${error.message})`, {
-              labels: {
-                module: S3Storage.name,
-                resource: selector.key,
-              },
-              metadata: {
-                trace: trace,
-                dur: formatDuration(operation.duration),
-                err: JSON.stringify(serializeError(error)),
-              },
+              module: S3Storage.name,
+              resource: selector.key,
+              trace: trace,
+              dur: formatDuration(operation.duration),
+              err: JSON.stringify(serializeError(error)),
             });
 
             this.onError?.(
@@ -427,13 +419,9 @@ export class S3Storage extends Storage {
     });
 
     this.logger?.info('initialized storage instance', {
-      labels: {
-        module: S3Storage.name,
-      },
-      metadata: {
-        trace: trace,
-        dur: formatDuration(operation.duration),
-      },
+      module: S3Storage.name,
+      trace: trace,
+      dur: formatDuration(operation.duration),
     });
 
     if (emit) this.events?.emit(StorageStartEvent.type, new StorageStartEvent({ trace }));
@@ -460,13 +448,9 @@ export class S3Storage extends Storage {
     await this.cache.stop({ trace });
 
     this.logger?.info('closed storage instance', {
-      labels: {
-        module: S3Storage.name,
-      },
-      metadata: {
-        trace: trace,
-        dur: formatDuration(operation.duration),
-      },
+      module: S3Storage.name,
+      trace: trace,
+      dur: formatDuration(operation.duration),
     });
 
     if (emit) this.events?.emit(StorageStopEvent.type, new StorageStopEvent({ trace }));
@@ -726,14 +710,10 @@ export class S3Storage extends Storage {
     res.storage = this;
 
     this.logger?.info('created resource', {
-      labels: {
-        module: S3Storage.name,
-        resource: selector.key,
-      },
-      metadata: {
-        trace: trace,
-        dur: formatDuration(operation.duration),
-      },
+      module: S3Storage.name,
+      resource: selector.key,
+      trace: trace,
+      dur: formatDuration(operation.duration),
     });
 
     if (emit)
@@ -818,15 +798,11 @@ export class S3Storage extends Storage {
     const unique = Array.from(new Map(resources.map((s) => [s.key, s])).values());
 
     this.logger?.info('listed resources', {
-      labels: {
-        module: S3Storage.name,
-      },
-      metadata: {
-        trace: trace,
-        dur: formatDuration(operation.duration),
-        parent: parent?.key ?? null,
-        results: unique.length.toString(),
-      },
+      module: S3Storage.name,
+      trace: trace,
+      dur: formatDuration(operation.duration),
+      parent: parent?.key ?? null,
+      results: unique.length.toString(),
     });
 
     if (emit)
@@ -876,14 +852,10 @@ export class S3Storage extends Storage {
       });
 
     this.logger?.info('checked resource', {
-      labels: {
-        module: S3Storage.name,
-        resource: selector.key,
-      },
-      metadata: {
-        trace: trace,
-        dur: formatDuration(operation.duration),
-      },
+      module: S3Storage.name,
+      resource: selector.key,
+      trace: trace,
+      dur: formatDuration(operation.duration),
     });
 
     if (emit)
@@ -1026,14 +998,10 @@ export class S3Storage extends Storage {
     res.storage = this;
 
     this.logger?.info('retrieved resource', {
-      labels: {
-        module: S3Storage.name,
-        resource: selector.key,
-      },
-      metadata: {
-        trace: trace,
-        dur: formatDuration(operation.duration),
-      },
+      module: S3Storage.name,
+      resource: selector.key,
+      trace: trace,
+      dur: formatDuration(operation.duration),
     });
 
     if (emit)
@@ -1101,14 +1069,10 @@ export class S3Storage extends Storage {
           };
 
     this.logger?.info('retrieved resource metadata', {
-      labels: {
-        module: S3Storage.name,
-        resource: selector.key,
-      },
-      metadata: {
-        trace: trace,
-        dur: formatDuration(operation.duration),
-      },
+      module: S3Storage.name,
+      resource: selector.key,
+      trace: trace,
+      dur: formatDuration(operation.duration),
     });
 
     if (emit)
@@ -1193,14 +1157,10 @@ export class S3Storage extends Storage {
           };
 
     this.logger?.info('updated resource metadata', {
-      labels: {
-        module: S3Storage.name,
-        resource: selector.key,
-      },
-      metadata: {
-        trace: trace,
-        dur: formatDuration(operation.duration),
-      },
+      module: S3Storage.name,
+      resource: selector.key,
+      trace: trace,
+      dur: formatDuration(operation.duration),
     });
 
     if (emit)
@@ -1246,15 +1206,11 @@ export class S3Storage extends Storage {
           });
 
     this.logger?.info('retrieved resource size', {
-      labels: {
-        module: S3Storage.name,
-        resource: selector.key,
-      },
-      metadata: {
-        trace: trace,
-        dur: formatDuration(operation.duration),
-        size: size.toString(),
-      },
+      module: S3Storage.name,
+      resource: selector.key,
+      trace: trace,
+      dur: formatDuration(operation.duration),
+      size: size.toString(),
     });
 
     if (emit)
@@ -1298,15 +1254,11 @@ export class S3Storage extends Storage {
           });
 
     this.logger?.info('retrieved resource contents', {
-      labels: {
-        module: S3Storage.name,
-        resource: selector.key,
-      },
-      metadata: {
-        trace: trace,
-        dur: formatDuration(operation.duration),
-        size: contents.length.toString(),
-      },
+      module: S3Storage.name,
+      resource: selector.key,
+      trace: trace,
+      dur: formatDuration(operation.duration),
+      size: contents.length.toString(),
     });
 
     if (emit)
@@ -1417,14 +1369,10 @@ export class S3Storage extends Storage {
     }
 
     this.logger?.info('updated resource contents', {
-      labels: {
-        module: S3Storage.name,
-        resource: selector.key,
-      },
-      metadata: {
-        trace: trace,
-        dur: formatDuration(operation.duration),
-      },
+      module: S3Storage.name,
+      resource: selector.key,
+      trace: trace,
+      dur: formatDuration(operation.duration),
     });
 
     if (emit)
@@ -1481,15 +1429,11 @@ export class S3Storage extends Storage {
       const error = err instanceof Error ? err : new Error(String(err));
 
       this.logger?.error(`error synchronizing resource (${error.message})`, {
-        labels: {
-          module: S3Storage.name,
-          resource: selector.key,
-        },
-        metadata: {
-          trace: trace,
-          dur: formatDuration(operation.duration),
-          err: JSON.stringify(serializeError(error)),
-        },
+        module: S3Storage.name,
+        resource: selector.key,
+        trace: trace,
+        dur: formatDuration(operation.duration),
+        err: JSON.stringify(serializeError(error)),
       });
 
       this.onError?.(
@@ -1501,14 +1445,10 @@ export class S3Storage extends Storage {
     });
 
     this.logger?.info('applied transaction', {
-      labels: {
-        module: S3Storage.name,
-        resource: selector.key,
-      },
-      metadata: {
-        trace: trace,
-        dur: formatDuration(operation.duration),
-      },
+      module: S3Storage.name,
+      resource: selector.key,
+      trace: trace,
+      dur: formatDuration(operation.duration),
     });
 
     if (emit)
@@ -1548,14 +1488,10 @@ export class S3Storage extends Storage {
     this.managed.delete(selector.key);
 
     this.logger?.info('freed resource', {
-      labels: {
-        module: S3Storage.name,
-        resource: selector.key,
-      },
-      metadata: {
-        trace: trace,
-        dur: formatDuration(operation.duration),
-      },
+      module: S3Storage.name,
+      resource: selector.key,
+      trace: trace,
+      dur: formatDuration(operation.duration),
     });
 
     if (emit)
@@ -1609,14 +1545,10 @@ export class S3Storage extends Storage {
     this.managed.delete(selector.key);
 
     this.logger?.info('deleted resource', {
-      labels: {
-        module: S3Storage.name,
-        resource: selector.key,
-      },
-      metadata: {
-        trace: trace,
-        dur: formatDuration(operation.duration),
-      },
+      module: S3Storage.name,
+      resource: selector.key,
+      trace: trace,
+      dur: formatDuration(operation.duration),
     });
 
     if (emit)

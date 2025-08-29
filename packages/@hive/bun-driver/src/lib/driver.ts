@@ -52,13 +52,9 @@ export class BunDriver extends Driver {
     });
 
     this.logger?.info('initialized driver instance', {
-      labels: {
-        module: BunDriver.name,
-      },
-      metadata: {
-        trace: trace,
-        dur: formatDuration(operation.duration),
-      },
+      module: BunDriver.name,
+      trace: trace,
+      dur: formatDuration(operation.duration),
     });
 
     return Promise.resolve(this);
@@ -71,13 +67,9 @@ export class BunDriver extends Driver {
     });
 
     this.logger?.info('closed driver instance', {
-      labels: {
-        module: BunDriver.name,
-      },
-      metadata: {
-        trace: trace,
-        dur: formatDuration(operation.duration),
-      },
+      module: BunDriver.name,
+      trace: trace,
+      dur: formatDuration(operation.duration),
     });
 
     return Promise.resolve(this);
@@ -114,14 +106,10 @@ export class BunDriver extends Driver {
       });
 
     this.logger?.debug('opened connection', {
-      labels: {
-        module: BunDriver.name,
-      },
-      metadata: {
-        trace: trace,
-        dur: formatDuration(operation.duration),
-        path: typeof contents === 'string' ? contents : ':memory:',
-      },
+      module: BunDriver.name,
+      trace: trace,
+      dur: formatDuration(operation.duration),
+      path: typeof contents === 'string' ? contents : ':memory:',
     });
 
     return connection;

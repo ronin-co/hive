@@ -232,14 +232,10 @@ export class WebSocketServer<TPayloadSend = unknown, TPayloadReceive = unknown> 
       );
 
       this.logger?.debug(`completed handshake with client ${client.name}`, {
-        labels: {
-          module: WebSocketServer.name,
-        },
-        metadata: {
-          client: client.name ?? client.id,
-          ping_interval: this.pingInterval.toString(),
-          pong_threshold: this.pongThreshold.toString(),
-        },
+        module: WebSocketServer.name,
+        client: client.name ?? client.id,
+        ping_interval: this.pingInterval.toString(),
+        pong_threshold: this.pongThreshold.toString(),
       });
 
       this.emit('internal:handshake', { client });
@@ -274,14 +270,10 @@ export class WebSocketServer<TPayloadSend = unknown, TPayloadReceive = unknown> 
         );
 
         this.logger?.info('client provided invalid token when joining channel', {
-          labels: {
-            module: WebSocketServer.name,
-          },
-          metadata: {
-            client: client.name ?? client.id,
-            channel: msg.channel,
-            err: JSON.stringify(serializeError(error)),
-          },
+          module: WebSocketServer.name,
+          client: client.name ?? client.id,
+          channel: msg.channel,
+          err: JSON.stringify(serializeError(error)),
         });
 
         return;
@@ -308,13 +300,9 @@ export class WebSocketServer<TPayloadSend = unknown, TPayloadReceive = unknown> 
     );
 
     this.logger?.info('client joined channel', {
-      labels: {
-        module: WebSocketServer.name,
-      },
-      metadata: {
-        client: client.name ?? client.id,
-        channel: msg.channel,
-      },
+      module: WebSocketServer.name,
+      client: client.name ?? client.id,
+      channel: msg.channel,
     });
 
     this.emit('join', { client, channel: msg.channel });
@@ -339,13 +327,9 @@ export class WebSocketServer<TPayloadSend = unknown, TPayloadReceive = unknown> 
       this.channels.delete(msg.channel);
 
     this.logger?.info('client left channel', {
-      labels: {
-        module: WebSocketServer.name,
-      },
-      metadata: {
-        client: client.name ?? client.id,
-        channel: msg.channel,
-      },
+      module: WebSocketServer.name,
+      client: client.name ?? client.id,
+      channel: msg.channel,
     });
 
     this.emit('leave', { client, channel: msg.channel });
@@ -393,12 +377,8 @@ export class WebSocketServer<TPayloadSend = unknown, TPayloadReceive = unknown> 
     this.clients.set(client.id, client);
 
     this.logger?.info('client connected successfully', {
-      labels: {
-        module: WebSocketServer.name,
-      },
-      metadata: {
-        client: client.name ?? client.id,
-      },
+      module: WebSocketServer.name,
+      client: client.name ?? client.id,
     });
 
     this.emit('internal:open', { client });
@@ -431,13 +411,9 @@ export class WebSocketServer<TPayloadSend = unknown, TPayloadReceive = unknown> 
       ) as SerializedClientMessage<TPayloadReceive>;
 
       this.logger?.debug(`received ${parsed.type} message`, {
-        labels: {
-          module: WebSocketServer.name,
-        },
-        metadata: {
-          client: client.name ?? client.id,
-          payload: JSON.stringify(parsed),
-        },
+        module: WebSocketServer.name,
+        client: client.name ?? client.id,
+        payload: JSON.stringify(parsed),
       });
 
       this.emit('internal:message', { client, message: parsed });
@@ -480,13 +456,9 @@ export class WebSocketServer<TPayloadSend = unknown, TPayloadReceive = unknown> 
       const error = err instanceof Error ? err : new Error(String(err));
 
       this.logger?.error(`error processing message (${error.message})`, {
-        labels: {
-          module: WebSocketServer.name,
-        },
-        metadata: {
-          client: client.name ?? client.id,
-          err: JSON.stringify(serializeError(error)),
-        },
+        module: WebSocketServer.name,
+        client: client.name ?? client.id,
+        err: JSON.stringify(serializeError(error)),
       });
     }
   };
@@ -524,14 +496,10 @@ export class WebSocketServer<TPayloadSend = unknown, TPayloadReceive = unknown> 
     this.clients.delete(client.id);
 
     this.logger?.info('client disconnected', {
-      labels: {
-        module: WebSocketServer.name,
-      },
-      metadata: {
-        client: client.name ?? client.id,
-        code: code.toString(),
-        reason,
-      },
+      module: WebSocketServer.name,
+      client: client.name ?? client.id,
+      code: code.toString(),
+      reason,
     });
 
     this.emit('internal:close', { client });

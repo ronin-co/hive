@@ -223,26 +223,20 @@ export class Database<
   };
 
   /**
-   * Query the Database.
+   * Apply a Transaction to the Database.
    *
-   * @param opts Object consisting of the Query as well as various other
-   * shared options.
+   * @param input Transaction to apply to the Database.
+   * @param opts Options for applying the Transaction to the Database.
    *
-   * @returns Promise resolving with the result of the query.
+   * @returns Promise resolving the results of the Transaction.
    *
-   * @throws `ResourceNotFoundError` if the Database was not found.
+   * @throws `ResourceNotFoundError` if the Resource was not found.
+   * @throws `StatementPreparationError` if a Statement of the Transaction
+   * could not be prepared.
+   * @throws `StatementExecutionError` if a Statement of the Transaction
+   * could not be executed.
    *
-   * @example
-   * ```ts
-   * // Single query with typed result.
-   * const [{ rows }] = await db.query<User>(['SELECT * FROM users']);
-   *
-   * // Multiple queries with typed results.
-   * const [{ rows: accounts }, { rows: products }] = await db.query<[Account, Product]>([
-   *   'SELECT * FROM accounts;',
-   *   'SELECT * FROM products;'
-   * ]);
-   * ```
+   * @emits `ResourceTransactionEvent` when the Transaction has been applied.
    */
   public readonly query = <
     T extends ReadonlyArray<RowObject | RowValues> = ReadonlyArray<RowObject | RowValues>,

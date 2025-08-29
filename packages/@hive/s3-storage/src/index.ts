@@ -1456,7 +1456,7 @@ export class S3Storage extends Storage {
     if (!(await this.cache.has(selector, { trace, emit: false })))
       await this.get(selector, { trace, emit: false });
 
-    // Query the replicated Resource.
+    // Apply the transaction to the replicated Resource.
     const res = await this.cache.query(selector, transaction, { trace, emit: false });
 
     // If the query modified the Resource, increment its modification count.

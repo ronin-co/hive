@@ -8,7 +8,7 @@ import { SQLITE_FIXTURE } from '@hive/sdk/sqlite';
 import { DiskStorage } from '@/index';
 
 describe('DiskStorage', () => {
-  test('query(Database, Query)', async () => {
+  test('query(Database, Transaction)', async () => {
     const storage = new DiskStorage({
       driver: new BunDriver(),
       dir: resolve('.test', crypto.randomUUID()),
@@ -47,7 +47,7 @@ describe('DiskStorage', () => {
     }
   });
 
-  test('query(Database (non-existing), Query)', async () => {
+  test('query(Database (non-existing), Transaction)', async () => {
     const storage = new DiskStorage({
       driver: new BunDriver(),
       dir: resolve('.test', crypto.randomUUID()),

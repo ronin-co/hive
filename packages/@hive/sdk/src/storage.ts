@@ -573,7 +573,7 @@ export abstract class Storage {
       trace?: Trace | null | undefined;
 
       /**
-       * Whether to emit a `ResourceQueryEvent` when the Resource has been
+       * Whether to emit a `ResourceTransactionEvent` when the Resource has been
        * queried.
        *
        * @default `true`

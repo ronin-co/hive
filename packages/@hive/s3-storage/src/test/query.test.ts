@@ -16,7 +16,7 @@ const MOCK_S3_STORAGE = {
 };
 
 describe('S3Storage', () => {
-  test('query(Database, Query (read))', async () => {
+  test('query(Database, Transaction (read))', async () => {
     try {
       // Setup -----------------------------------------------------------------
 
@@ -71,7 +71,7 @@ describe('S3Storage', () => {
     }
   });
 
-  test('query(Database, Query (write))', async () => {
+  test('query(Database, Transaction (write))', async () => {
     try {
       // Setup -----------------------------------------------------------------
 
@@ -138,7 +138,7 @@ describe('S3Storage', () => {
     }
   });
 
-  test('query(Database (cached), Query (read))', async () => {
+  test('query(Database (cached), Transaction (read))', async () => {
     try {
       // Setup -----------------------------------------------------------------
 
@@ -196,7 +196,7 @@ describe('S3Storage', () => {
     }
   });
 
-  test('query(Database (cached), Query (write))', async () => {
+  test('query(Database (cached), Transaction (write))', async () => {
     try {
       // Setup -----------------------------------------------------------------
 
@@ -263,7 +263,7 @@ describe('S3Storage', () => {
     }
   });
 
-  test('query(Database (non-existing), Query (read))', async () => {
+  test('query(Database (non-existing), Transaction (read))', async () => {
     try {
       // Setup -----------------------------------------------------------------
 
@@ -306,7 +306,7 @@ describe('S3Storage', () => {
     }
   });
 
-  test('query(Database (non-existing), Query (write))', async () => {
+  test('query(Database (non-existing), Transaction (write))', async () => {
     try {
       // Setup -----------------------------------------------------------------
 

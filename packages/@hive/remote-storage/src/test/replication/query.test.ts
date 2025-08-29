@@ -21,7 +21,7 @@ import { ARTIFICIAL_DELAY, clear, contents, setup } from './lib/util.ts';
 
 describe('RemoteStorage', () => {
   describe('replication', () => {
-    describe('query(Selector, Query (read))', () => {
+    describe('query(Selector, Transaction (read))', () => {
       test('L1-A', async () => {
         // Setup -----------------------------------------------------------------
         const context = await setup();
@@ -52,7 +52,7 @@ describe('RemoteStorage', () => {
             mode: 'DEFERRED',
           });
 
-          // Assert that a `ResourceQueryEvent` was emitted on
+          // Assert that a `ResourceTransactionEvent` was emitted on
           // affected instances.
           expect(events.l1A.log.get(ResourceTransactionEvent.type) ?? []).toHaveLength(1);
           expect(events.l2A.log.get(ResourceTransactionEvent.type) ?? []).toHaveLength(0);
@@ -108,7 +108,7 @@ describe('RemoteStorage', () => {
 
           await sleep(ARTIFICIAL_DELAY);
 
-          // Assert that a `ResourceQueryEvent` was emitted on
+          // Assert that a `ResourceTransactionEvent` was emitted on
           // affected instances.
           expect(events.l1A.log.get(ResourceTransactionEvent.type) ?? []).toHaveLength(0);
           expect(events.l2A.log.get(ResourceTransactionEvent.type) ?? []).toHaveLength(1);
@@ -162,7 +162,7 @@ describe('RemoteStorage', () => {
             mode: 'DEFERRED',
           });
 
-          // Assert that a `ResourceQueryEvent` was emitted on
+          // Assert that a `ResourceTransactionEvent` was emitted on
           // affected instances.
           expect(events.l1A.log.get(ResourceTransactionEvent.type) ?? []).toHaveLength(1);
           expect(events.l2A.log.get(ResourceTransactionEvent.type) ?? []).toHaveLength(0);
@@ -216,7 +216,7 @@ describe('RemoteStorage', () => {
             mode: 'DEFERRED',
           });
 
-          // Assert that a `ResourceQueryEvent` was emitted on
+          // Assert that a `ResourceTransactionEvent` was emitted on
           // affected instances.
           expect(events.l1A.log.get(ResourceTransactionEvent.type) ?? []).toHaveLength(0);
           expect(events.l2A.log.get(ResourceTransactionEvent.type) ?? []).toHaveLength(0);
@@ -270,7 +270,7 @@ describe('RemoteStorage', () => {
             mode: 'DEFERRED',
           });
 
-          // Assert that a `ResourceQueryEvent` was emitted on
+          // Assert that a `ResourceTransactionEvent` was emitted on
           // affected instances.
           expect(events.l1A.log.get(ResourceTransactionEvent.type) ?? []).toHaveLength(0);
           expect(events.l2A.log.get(ResourceTransactionEvent.type) ?? []).toHaveLength(1);
@@ -324,7 +324,7 @@ describe('RemoteStorage', () => {
             mode: 'DEFERRED',
           });
 
-          // Assert that a `ResourceQueryEvent` was emitted on
+          // Assert that a `ResourceTransactionEvent` was emitted on
           // affected instances.
           expect(events.l1A.log.get(ResourceTransactionEvent.type) ?? []).toHaveLength(1);
           expect(events.l2A.log.get(ResourceTransactionEvent.type) ?? []).toHaveLength(0);
@@ -349,7 +349,7 @@ describe('RemoteStorage', () => {
       });
     });
 
-    describe('query(Selector, Query (write))', () => {
+    describe('query(Selector, Transaction (write))', () => {
       test('L1-A', async () => {
         // Setup -----------------------------------------------------------------
         const context = await setup();
@@ -389,7 +389,7 @@ describe('RemoteStorage', () => {
           // Wait for propagation to finish.
           await sleep(ARTIFICIAL_DELAY);
 
-          // Assert that a `ResourceQueryEvent` was emitted on
+          // Assert that a `ResourceTransactionEvent` was emitted on
           // affected instances.
           expect(events.l1A.log.get(ResourceTransactionEvent.type) ?? []).toHaveLength(1);
           expect(events.l2A.log.get(ResourceTransactionEvent.type) ?? []).toHaveLength(1);
@@ -452,7 +452,7 @@ describe('RemoteStorage', () => {
           // Wait for propagation to finish.
           await sleep(ARTIFICIAL_DELAY);
 
-          // Assert that a `ResourceQueryEvent` was emitted on
+          // Assert that a `ResourceTransactionEvent` was emitted on
           // affected instances.
           expect(events.l1A.log.get(ResourceTransactionEvent.type) ?? []).toHaveLength(1);
           expect(events.l2A.log.get(ResourceTransactionEvent.type) ?? []).toHaveLength(1);
@@ -514,7 +514,7 @@ describe('RemoteStorage', () => {
 
           await sleep(ARTIFICIAL_DELAY);
 
-          // Assert that a `ResourceQueryEvent` was emitted on
+          // Assert that a `ResourceTransactionEvent` was emitted on
           // affected instances.
           expect(events.l1A.log.get(ResourceTransactionEvent.type) ?? []).toHaveLength(1);
           expect(events.l2A.log.get(ResourceTransactionEvent.type) ?? []).toHaveLength(1);
@@ -576,7 +576,7 @@ describe('RemoteStorage', () => {
 
           await sleep(ARTIFICIAL_DELAY);
 
-          // Assert that a `ResourceQueryEvent` was emitted on
+          // Assert that a `ResourceTransactionEvent` was emitted on
           // affected instances.
           expect(events.l1A.log.get(ResourceTransactionEvent.type) ?? []).toHaveLength(1);
           expect(events.l2A.log.get(ResourceTransactionEvent.type) ?? []).toHaveLength(1);
@@ -638,7 +638,7 @@ describe('RemoteStorage', () => {
 
           await sleep(ARTIFICIAL_DELAY);
 
-          // Assert that a `ResourceQueryEvent` was emitted on
+          // Assert that a `ResourceTransactionEvent` was emitted on
           // affected instances.
           expect(events.l1A.log.get(ResourceTransactionEvent.type) ?? []).toHaveLength(1);
           expect(events.l2A.log.get(ResourceTransactionEvent.type) ?? []).toHaveLength(1);
@@ -700,7 +700,7 @@ describe('RemoteStorage', () => {
 
           await sleep(ARTIFICIAL_DELAY);
 
-          // Assert that a `ResourceQueryEvent` was emitted on
+          // Assert that a `ResourceTransactionEvent` was emitted on
           // affected instances.
           expect(events.l1A.log.get(ResourceTransactionEvent.type) ?? []).toHaveLength(1);
           expect(events.l2A.log.get(ResourceTransactionEvent.type) ?? []).toHaveLength(1);

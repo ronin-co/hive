@@ -19,7 +19,7 @@ import { byteStreamToBinary } from 'hive/streams';
 import { ARTIFICIAL_DELAY } from './replication/lib/util.ts';
 
 describe('RemoteStorage', () => {
-  test('query(Database, Query (read))', async () => {
+  test('query(Database, Transaction (read))', async () => {
     // Setup -----------------------------------------------------------------
     const port = await getPort();
 
@@ -89,7 +89,7 @@ describe('RemoteStorage', () => {
     }
   });
 
-  test('query(Database, Query (write))', async () => {
+  test('query(Database, Transaction (write))', async () => {
     // Setup -----------------------------------------------------------------
     const port = await getPort();
 
@@ -167,7 +167,7 @@ describe('RemoteStorage', () => {
     }
   });
 
-  test('query(Database (cached), Query (read))', async () => {
+  test('query(Database (cached), Transaction (read))', async () => {
     // Setup -----------------------------------------------------------------
     const port = await getPort();
 
@@ -234,7 +234,7 @@ describe('RemoteStorage', () => {
     }
   });
 
-  test('query(Database (cached), Query (write))', async () => {
+  test('query(Database (cached), Transaction (write))', async () => {
     // Setup -----------------------------------------------------------------
     const port = await getPort();
 
@@ -312,7 +312,7 @@ describe('RemoteStorage', () => {
     }
   });
 
-  test('query(Database (non-existent), Query (read))', async () => {
+  test('query(Database (non-existent), Transaction (read))', async () => {
     // Setup -----------------------------------------------------------------
     const port = await getPort();
 
@@ -367,7 +367,7 @@ describe('RemoteStorage', () => {
     }
   });
 
-  test('query(Database (non-existent), Query (write))', async () => {
+  test('query(Database (non-existent), Transaction (write))', async () => {
     // Setup -----------------------------------------------------------------
     const port = await getPort();
 
@@ -424,7 +424,7 @@ describe('RemoteStorage', () => {
     }
   });
 
-  test('query(Database, Query (read)) (invalid credentials)', async () => {
+  test('query(Database, Transaction (read)) (invalid credentials)', async () => {
     // Setup -----------------------------------------------------------------
     const port = await getPort();
 
@@ -483,7 +483,7 @@ describe('RemoteStorage', () => {
     }
   });
 
-  test('query(Database, Query (read)) (missing credentials)', async () => {
+  test('query(Database, Transaction (read)) (missing credentials)', async () => {
     // Setup -----------------------------------------------------------------
     const port = await getPort();
 

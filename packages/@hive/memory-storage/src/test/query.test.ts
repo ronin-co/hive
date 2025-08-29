@@ -5,7 +5,7 @@ import { Selector } from '@hive/sdk/selector';
 import { MemoryStorage } from '@/index';
 
 describe('MemoryStorage', () => {
-  test('query(Database, Query)', async () => {
+  test('query(Database, Transaction)', async () => {
     // Setup -------------------------------------------------------------------
 
     const storage = new MemoryStorage({
@@ -34,7 +34,7 @@ describe('MemoryStorage', () => {
     ]);
   });
 
-  test('query(Database (non-existing), Query)', async () => {
+  test('query(Database (non-existing), Transaction)', async () => {
     // Setup -------------------------------------------------------------------
 
     const storage = new MemoryStorage({

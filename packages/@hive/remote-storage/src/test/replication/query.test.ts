@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { sleep } from 'bun';
+import { ResourceTransactionEvent } from 'hive/sdk/events';
 import { Selector } from 'hive/sdk/selector';
 import { SQLITE_FIXTURE } from 'hive/sdk/sqlite';
 import { ARTIFICIAL_DELAY, clear, contents, setup } from './lib/util.ts';
@@ -47,18 +48,24 @@ describe('RemoteStorage', () => {
 
           // Execute a read query on the target instance.
           await instances.l1A.storage.query<[{ 1: number }]>(selector, {
-            statements: ['SELECT 1'],
-            transaction: 'DEFERRED',
+            statements: [{ sql: 'SELECT 1', params: null, method: 'all' }],
+            mode: 'DEFERRED',
           });
 
           // Assert that a `ResourceQueryEvent` was emitted on
           // affected instances.
-          expect(events.l1A.log.get('resource:query') ?? []).toHaveLength(1);
-          expect(events.l2A.log.get('resource:query') ?? []).toHaveLength(0);
-          expect(events.l2B.log.get('resource:query') ?? []).toHaveLength(0);
-          expect(events.l3AA.log.get('resource:query') ?? []).toHaveLength(0);
-          expect(events.l3AB.log.get('resource:query') ?? []).toHaveLength(0);
-          expect(events.l3BA.log.get('resource:query') ?? []).toHaveLength(0);
+          expect(events.l1A.log.get(ResourceTransactionEvent.type) ?? []).toHaveLength(1);
+          expect(events.l2A.log.get(ResourceTransactionEvent.type) ?? []).toHaveLength(0);
+          expect(events.l2B.log.get(ResourceTransactionEvent.type) ?? []).toHaveLength(0);
+          expect(events.l3AA.log.get(ResourceTransactionEvent.type) ?? []).toHaveLength(
+            0,
+          );
+          expect(events.l3AB.log.get(ResourceTransactionEvent.type) ?? []).toHaveLength(
+            0,
+          );
+          expect(events.l3BA.log.get(ResourceTransactionEvent.type) ?? []).toHaveLength(
+            0,
+          );
 
           // Assert that all instances reflect the same state.
           for (const { binary } of await contents(context, selector)) {
@@ -95,20 +102,26 @@ describe('RemoteStorage', () => {
 
           // Execute a read query on the target instance.
           await instances.l2A.storage.query<[{ 1: number }]>(selector, {
-            statements: ['SELECT 1'],
-            transaction: 'DEFERRED',
+            statements: [{ sql: 'SELECT 1', params: null, method: 'all' }],
+            mode: 'DEFERRED',
           });
 
           await sleep(ARTIFICIAL_DELAY);
 
           // Assert that a `ResourceQueryEvent` was emitted on
           // affected instances.
-          expect(events.l1A.log.get('resource:query') ?? []).toHaveLength(0);
-          expect(events.l2A.log.get('resource:query') ?? []).toHaveLength(1);
-          expect(events.l2B.log.get('resource:query') ?? []).toHaveLength(0);
-          expect(events.l3AA.log.get('resource:query') ?? []).toHaveLength(0);
-          expect(events.l3AB.log.get('resource:query') ?? []).toHaveLength(0);
-          expect(events.l3BA.log.get('resource:query') ?? []).toHaveLength(0);
+          expect(events.l1A.log.get(ResourceTransactionEvent.type) ?? []).toHaveLength(0);
+          expect(events.l2A.log.get(ResourceTransactionEvent.type) ?? []).toHaveLength(1);
+          expect(events.l2B.log.get(ResourceTransactionEvent.type) ?? []).toHaveLength(0);
+          expect(events.l3AA.log.get(ResourceTransactionEvent.type) ?? []).toHaveLength(
+            0,
+          );
+          expect(events.l3AB.log.get(ResourceTransactionEvent.type) ?? []).toHaveLength(
+            0,
+          );
+          expect(events.l3BA.log.get(ResourceTransactionEvent.type) ?? []).toHaveLength(
+            0,
+          );
 
           // Assert that all instances reflect the same state.
           for (const { binary } of await contents(context, selector)) {
@@ -145,18 +158,24 @@ describe('RemoteStorage', () => {
 
           // Execute a read query on the target instance.
           await instances.l2B.storage.query<[{ 1: number }]>(selector, {
-            statements: ['SELECT 1'],
-            transaction: 'DEFERRED',
+            statements: [{ sql: 'SELECT 1', params: null, method: 'all' }],
+            mode: 'DEFERRED',
           });
 
           // Assert that a `ResourceQueryEvent` was emitted on
           // affected instances.
-          expect(events.l1A.log.get('resource:query') ?? []).toHaveLength(1);
-          expect(events.l2A.log.get('resource:query') ?? []).toHaveLength(0);
-          expect(events.l2B.log.get('resource:query') ?? []).toHaveLength(1);
-          expect(events.l3AA.log.get('resource:query') ?? []).toHaveLength(0);
-          expect(events.l3AB.log.get('resource:query') ?? []).toHaveLength(0);
-          expect(events.l3BA.log.get('resource:query') ?? []).toHaveLength(0);
+          expect(events.l1A.log.get(ResourceTransactionEvent.type) ?? []).toHaveLength(1);
+          expect(events.l2A.log.get(ResourceTransactionEvent.type) ?? []).toHaveLength(0);
+          expect(events.l2B.log.get(ResourceTransactionEvent.type) ?? []).toHaveLength(1);
+          expect(events.l3AA.log.get(ResourceTransactionEvent.type) ?? []).toHaveLength(
+            0,
+          );
+          expect(events.l3AB.log.get(ResourceTransactionEvent.type) ?? []).toHaveLength(
+            0,
+          );
+          expect(events.l3BA.log.get(ResourceTransactionEvent.type) ?? []).toHaveLength(
+            0,
+          );
 
           // Assert that all instances reflect the same state.
           for (const { binary } of await contents(context, selector)) {
@@ -193,18 +212,24 @@ describe('RemoteStorage', () => {
 
           // Execute a read query on the target instance.
           await instances.l3AA.storage.query<[{ 1: number }]>(selector, {
-            statements: ['SELECT 1'],
-            transaction: 'DEFERRED',
+            statements: [{ sql: 'SELECT 1', params: null, method: 'all' }],
+            mode: 'DEFERRED',
           });
 
           // Assert that a `ResourceQueryEvent` was emitted on
           // affected instances.
-          expect(events.l1A.log.get('resource:query') ?? []).toHaveLength(0);
-          expect(events.l2A.log.get('resource:query') ?? []).toHaveLength(0);
-          expect(events.l2B.log.get('resource:query') ?? []).toHaveLength(0);
-          expect(events.l3AA.log.get('resource:query') ?? []).toHaveLength(1);
-          expect(events.l3AB.log.get('resource:query') ?? []).toHaveLength(0);
-          expect(events.l3BA.log.get('resource:query') ?? []).toHaveLength(0);
+          expect(events.l1A.log.get(ResourceTransactionEvent.type) ?? []).toHaveLength(0);
+          expect(events.l2A.log.get(ResourceTransactionEvent.type) ?? []).toHaveLength(0);
+          expect(events.l2B.log.get(ResourceTransactionEvent.type) ?? []).toHaveLength(0);
+          expect(events.l3AA.log.get(ResourceTransactionEvent.type) ?? []).toHaveLength(
+            1,
+          );
+          expect(events.l3AB.log.get(ResourceTransactionEvent.type) ?? []).toHaveLength(
+            0,
+          );
+          expect(events.l3BA.log.get(ResourceTransactionEvent.type) ?? []).toHaveLength(
+            0,
+          );
 
           // Assert that all instances reflect the same state.
           for (const { binary } of await contents(context, selector)) {
@@ -241,18 +266,24 @@ describe('RemoteStorage', () => {
 
           // Execute a read query on the target instance.
           await instances.l3AB.storage.query<[{ 1: number }]>(selector, {
-            statements: ['SELECT 1'],
-            transaction: 'DEFERRED',
+            statements: [{ sql: 'SELECT 1', params: null, method: 'all' }],
+            mode: 'DEFERRED',
           });
 
           // Assert that a `ResourceQueryEvent` was emitted on
           // affected instances.
-          expect(events.l1A.log.get('resource:query') ?? []).toHaveLength(0);
-          expect(events.l2A.log.get('resource:query') ?? []).toHaveLength(1);
-          expect(events.l2B.log.get('resource:query') ?? []).toHaveLength(0);
-          expect(events.l3AA.log.get('resource:query') ?? []).toHaveLength(0);
-          expect(events.l3AB.log.get('resource:query') ?? []).toHaveLength(1);
-          expect(events.l3BA.log.get('resource:query') ?? []).toHaveLength(0);
+          expect(events.l1A.log.get(ResourceTransactionEvent.type) ?? []).toHaveLength(0);
+          expect(events.l2A.log.get(ResourceTransactionEvent.type) ?? []).toHaveLength(1);
+          expect(events.l2B.log.get(ResourceTransactionEvent.type) ?? []).toHaveLength(0);
+          expect(events.l3AA.log.get(ResourceTransactionEvent.type) ?? []).toHaveLength(
+            0,
+          );
+          expect(events.l3AB.log.get(ResourceTransactionEvent.type) ?? []).toHaveLength(
+            1,
+          );
+          expect(events.l3BA.log.get(ResourceTransactionEvent.type) ?? []).toHaveLength(
+            0,
+          );
 
           // Assert that all instances reflect the same state.
           for (const { binary } of await contents(context, selector)) {
@@ -289,18 +320,24 @@ describe('RemoteStorage', () => {
 
           // Execute a read query on the target instance.
           await instances.l3BA.storage.query<[{ 1: number }]>(selector, {
-            statements: ['SELECT 1'],
-            transaction: 'DEFERRED',
+            statements: [{ sql: 'SELECT 1', params: null, method: 'all' }],
+            mode: 'DEFERRED',
           });
 
           // Assert that a `ResourceQueryEvent` was emitted on
           // affected instances.
-          expect(events.l1A.log.get('resource:query') ?? []).toHaveLength(1);
-          expect(events.l2A.log.get('resource:query') ?? []).toHaveLength(0);
-          expect(events.l2B.log.get('resource:query') ?? []).toHaveLength(1);
-          expect(events.l3AA.log.get('resource:query') ?? []).toHaveLength(0);
-          expect(events.l3AB.log.get('resource:query') ?? []).toHaveLength(0);
-          expect(events.l3BA.log.get('resource:query') ?? []).toHaveLength(1);
+          expect(events.l1A.log.get(ResourceTransactionEvent.type) ?? []).toHaveLength(1);
+          expect(events.l2A.log.get(ResourceTransactionEvent.type) ?? []).toHaveLength(0);
+          expect(events.l2B.log.get(ResourceTransactionEvent.type) ?? []).toHaveLength(1);
+          expect(events.l3AA.log.get(ResourceTransactionEvent.type) ?? []).toHaveLength(
+            0,
+          );
+          expect(events.l3AB.log.get(ResourceTransactionEvent.type) ?? []).toHaveLength(
+            0,
+          );
+          expect(events.l3BA.log.get(ResourceTransactionEvent.type) ?? []).toHaveLength(
+            1,
+          );
 
           // Assert that all instances reflect the same state.
           for (const { binary } of await contents(context, selector)) {
@@ -339,8 +376,14 @@ describe('RemoteStorage', () => {
 
           // Execute a write query on the target instance.
           await instances.l1A.storage.query(selector, {
-            statements: ['CREATE TABLE IF NOT EXISTS samples (sample TEXT);'],
-            transaction: 'DEFERRED',
+            statements: [
+              {
+                sql: 'CREATE TABLE IF NOT EXISTS samples (sample TEXT);',
+                params: null,
+                method: 'all',
+              },
+            ],
+            mode: 'DEFERRED',
           });
 
           // Wait for propagation to finish.
@@ -348,12 +391,18 @@ describe('RemoteStorage', () => {
 
           // Assert that a `ResourceQueryEvent` was emitted on
           // affected instances.
-          expect(events.l1A.log.get('resource:query') ?? []).toHaveLength(1);
-          expect(events.l2A.log.get('resource:query') ?? []).toHaveLength(1);
-          expect(events.l2B.log.get('resource:query') ?? []).toHaveLength(0);
-          expect(events.l3AA.log.get('resource:query') ?? []).toHaveLength(1);
-          expect(events.l3AB.log.get('resource:query') ?? []).toHaveLength(0);
-          expect(events.l3BA.log.get('resource:query') ?? []).toHaveLength(0);
+          expect(events.l1A.log.get(ResourceTransactionEvent.type) ?? []).toHaveLength(1);
+          expect(events.l2A.log.get(ResourceTransactionEvent.type) ?? []).toHaveLength(1);
+          expect(events.l2B.log.get(ResourceTransactionEvent.type) ?? []).toHaveLength(0);
+          expect(events.l3AA.log.get(ResourceTransactionEvent.type) ?? []).toHaveLength(
+            1,
+          );
+          expect(events.l3AB.log.get(ResourceTransactionEvent.type) ?? []).toHaveLength(
+            0,
+          );
+          expect(events.l3BA.log.get(ResourceTransactionEvent.type) ?? []).toHaveLength(
+            0,
+          );
 
           // Assert that all instances reflect the same state.
           for (const binary of await contents(context, selector)) {
@@ -390,8 +439,14 @@ describe('RemoteStorage', () => {
 
           // Execute a write query on the target instance.
           await instances.l2A.storage.query(selector, {
-            statements: ['CREATE TABLE IF NOT EXISTS samples (sample TEXT);'],
-            transaction: 'DEFERRED',
+            statements: [
+              {
+                sql: 'CREATE TABLE IF NOT EXISTS samples (sample TEXT);',
+                params: null,
+                method: 'all',
+              },
+            ],
+            mode: 'DEFERRED',
           });
 
           // Wait for propagation to finish.
@@ -399,12 +454,18 @@ describe('RemoteStorage', () => {
 
           // Assert that a `ResourceQueryEvent` was emitted on
           // affected instances.
-          expect(events.l1A.log.get('resource:query') ?? []).toHaveLength(1);
-          expect(events.l2A.log.get('resource:query') ?? []).toHaveLength(1);
-          expect(events.l2B.log.get('resource:query') ?? []).toHaveLength(0);
-          expect(events.l3AA.log.get('resource:query') ?? []).toHaveLength(1);
-          expect(events.l3AB.log.get('resource:query') ?? []).toHaveLength(0);
-          expect(events.l3BA.log.get('resource:query') ?? []).toHaveLength(0);
+          expect(events.l1A.log.get(ResourceTransactionEvent.type) ?? []).toHaveLength(1);
+          expect(events.l2A.log.get(ResourceTransactionEvent.type) ?? []).toHaveLength(1);
+          expect(events.l2B.log.get(ResourceTransactionEvent.type) ?? []).toHaveLength(0);
+          expect(events.l3AA.log.get(ResourceTransactionEvent.type) ?? []).toHaveLength(
+            1,
+          );
+          expect(events.l3AB.log.get(ResourceTransactionEvent.type) ?? []).toHaveLength(
+            0,
+          );
+          expect(events.l3BA.log.get(ResourceTransactionEvent.type) ?? []).toHaveLength(
+            0,
+          );
 
           // Assert that all instances reflect the same state.
           for (const { binary } of await contents(context, selector)) {
@@ -441,20 +502,32 @@ describe('RemoteStorage', () => {
 
           // Execute a write query on the target instance.
           await instances.l2B.storage.query(selector, {
-            statements: ['CREATE TABLE IF NOT EXISTS samples (sample TEXT);'],
-            transaction: 'DEFERRED',
+            statements: [
+              {
+                sql: 'CREATE TABLE IF NOT EXISTS samples (sample TEXT);',
+                params: null,
+                method: 'all',
+              },
+            ],
+            mode: 'DEFERRED',
           });
 
           await sleep(ARTIFICIAL_DELAY);
 
           // Assert that a `ResourceQueryEvent` was emitted on
           // affected instances.
-          expect(events.l1A.log.get('resource:query') ?? []).toHaveLength(1);
-          expect(events.l2A.log.get('resource:query') ?? []).toHaveLength(1);
-          expect(events.l2B.log.get('resource:query') ?? []).toHaveLength(1);
-          expect(events.l3AA.log.get('resource:query') ?? []).toHaveLength(1);
-          expect(events.l3AB.log.get('resource:query') ?? []).toHaveLength(0);
-          expect(events.l3BA.log.get('resource:query') ?? []).toHaveLength(0);
+          expect(events.l1A.log.get(ResourceTransactionEvent.type) ?? []).toHaveLength(1);
+          expect(events.l2A.log.get(ResourceTransactionEvent.type) ?? []).toHaveLength(1);
+          expect(events.l2B.log.get(ResourceTransactionEvent.type) ?? []).toHaveLength(1);
+          expect(events.l3AA.log.get(ResourceTransactionEvent.type) ?? []).toHaveLength(
+            1,
+          );
+          expect(events.l3AB.log.get(ResourceTransactionEvent.type) ?? []).toHaveLength(
+            0,
+          );
+          expect(events.l3BA.log.get(ResourceTransactionEvent.type) ?? []).toHaveLength(
+            0,
+          );
 
           // Assert that all instances reflect the same state.
           for (const { binary } of await contents(context, selector)) {
@@ -491,20 +564,32 @@ describe('RemoteStorage', () => {
 
           // Execute a write query on the target instance.
           await instances.l3AA.storage.query(selector, {
-            statements: ['CREATE TABLE IF NOT EXISTS samples (sample TEXT);'],
-            transaction: 'DEFERRED',
+            statements: [
+              {
+                sql: 'CREATE TABLE IF NOT EXISTS samples (sample TEXT);',
+                params: null,
+                method: 'all',
+              },
+            ],
+            mode: 'DEFERRED',
           });
 
           await sleep(ARTIFICIAL_DELAY);
 
           // Assert that a `ResourceQueryEvent` was emitted on
           // affected instances.
-          expect(events.l1A.log.get('resource:query') ?? []).toHaveLength(1);
-          expect(events.l2A.log.get('resource:query') ?? []).toHaveLength(1);
-          expect(events.l2B.log.get('resource:query') ?? []).toHaveLength(0);
-          expect(events.l3AA.log.get('resource:query') ?? []).toHaveLength(1);
-          expect(events.l3AB.log.get('resource:query') ?? []).toHaveLength(0);
-          expect(events.l3BA.log.get('resource:query') ?? []).toHaveLength(0);
+          expect(events.l1A.log.get(ResourceTransactionEvent.type) ?? []).toHaveLength(1);
+          expect(events.l2A.log.get(ResourceTransactionEvent.type) ?? []).toHaveLength(1);
+          expect(events.l2B.log.get(ResourceTransactionEvent.type) ?? []).toHaveLength(0);
+          expect(events.l3AA.log.get(ResourceTransactionEvent.type) ?? []).toHaveLength(
+            1,
+          );
+          expect(events.l3AB.log.get(ResourceTransactionEvent.type) ?? []).toHaveLength(
+            0,
+          );
+          expect(events.l3BA.log.get(ResourceTransactionEvent.type) ?? []).toHaveLength(
+            0,
+          );
 
           // Assert that all instances reflect the same state.
           for (const { binary } of await contents(context, selector)) {
@@ -541,20 +626,32 @@ describe('RemoteStorage', () => {
 
           // Execute a write query on the target instance.
           await instances.l3AB.storage.query(selector, {
-            statements: ['CREATE TABLE IF NOT EXISTS samples (sample TEXT);'],
-            transaction: 'DEFERRED',
+            statements: [
+              {
+                sql: 'CREATE TABLE IF NOT EXISTS samples (sample TEXT);',
+                params: null,
+                method: 'all',
+              },
+            ],
+            mode: 'DEFERRED',
           });
 
           await sleep(ARTIFICIAL_DELAY);
 
           // Assert that a `ResourceQueryEvent` was emitted on
           // affected instances.
-          expect(events.l1A.log.get('resource:query') ?? []).toHaveLength(1);
-          expect(events.l2A.log.get('resource:query') ?? []).toHaveLength(1);
-          expect(events.l2B.log.get('resource:query') ?? []).toHaveLength(0);
-          expect(events.l3AA.log.get('resource:query') ?? []).toHaveLength(1);
-          expect(events.l3AB.log.get('resource:query') ?? []).toHaveLength(1);
-          expect(events.l3BA.log.get('resource:query') ?? []).toHaveLength(0);
+          expect(events.l1A.log.get(ResourceTransactionEvent.type) ?? []).toHaveLength(1);
+          expect(events.l2A.log.get(ResourceTransactionEvent.type) ?? []).toHaveLength(1);
+          expect(events.l2B.log.get(ResourceTransactionEvent.type) ?? []).toHaveLength(0);
+          expect(events.l3AA.log.get(ResourceTransactionEvent.type) ?? []).toHaveLength(
+            1,
+          );
+          expect(events.l3AB.log.get(ResourceTransactionEvent.type) ?? []).toHaveLength(
+            1,
+          );
+          expect(events.l3BA.log.get(ResourceTransactionEvent.type) ?? []).toHaveLength(
+            0,
+          );
 
           // Assert that all instances reflect the same state.
           for (const { binary } of await contents(context, selector)) {
@@ -591,20 +688,32 @@ describe('RemoteStorage', () => {
 
           // Execute a write query on the target instance.
           await instances.l3BA.storage.query(selector, {
-            statements: ['CREATE TABLE IF NOT EXISTS samples (sample TEXT);'],
-            transaction: 'DEFERRED',
+            statements: [
+              {
+                sql: 'CREATE TABLE IF NOT EXISTS samples (sample TEXT);',
+                params: null,
+                method: 'all',
+              },
+            ],
+            mode: 'DEFERRED',
           });
 
           await sleep(ARTIFICIAL_DELAY);
 
           // Assert that a `ResourceQueryEvent` was emitted on
           // affected instances.
-          expect(events.l1A.log.get('resource:query') ?? []).toHaveLength(1);
-          expect(events.l2A.log.get('resource:query') ?? []).toHaveLength(1);
-          expect(events.l2B.log.get('resource:query') ?? []).toHaveLength(1);
-          expect(events.l3AA.log.get('resource:query') ?? []).toHaveLength(1);
-          expect(events.l3AB.log.get('resource:query') ?? []).toHaveLength(0);
-          expect(events.l3BA.log.get('resource:query') ?? []).toHaveLength(1);
+          expect(events.l1A.log.get(ResourceTransactionEvent.type) ?? []).toHaveLength(1);
+          expect(events.l2A.log.get(ResourceTransactionEvent.type) ?? []).toHaveLength(1);
+          expect(events.l2B.log.get(ResourceTransactionEvent.type) ?? []).toHaveLength(1);
+          expect(events.l3AA.log.get(ResourceTransactionEvent.type) ?? []).toHaveLength(
+            1,
+          );
+          expect(events.l3AB.log.get(ResourceTransactionEvent.type) ?? []).toHaveLength(
+            0,
+          );
+          expect(events.l3BA.log.get(ResourceTransactionEvent.type) ?? []).toHaveLength(
+            1,
+          );
 
           // Assert that all instances reflect the same state.
           for (const { binary } of await contents(context, selector)) {

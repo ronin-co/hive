@@ -48,7 +48,7 @@ export const KNOWN_ERRORS = new Map<string, new (...args: Array<any>) => Error>(
   [NetworkError.name, NetworkError],
   [RequestError.name, RequestError],
 
-  // @/errors/lib/query
+  // @/errors/lib/transaction
   [StatementPreparationError.name, StatementPreparationError],
   [StatementExecutionError.name, StatementExecutionError],
 

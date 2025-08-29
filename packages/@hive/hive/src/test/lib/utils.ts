@@ -2,18 +2,18 @@ import type { DatabaseMetadata } from '@hive/sdk/database';
 import type { NamespaceMetadata } from '@hive/sdk/namespace';
 import type { Trace } from '@hive/sdk/operation';
 import type {
-  Transaction,
-  TransactionResult,
-  RowObject,
-  RowValues,
-} from '@hive/sdk/transaction';
-import type {
   InstanceFor,
   MetadataFor,
   ReturnedMetadataFor,
   Selector,
 } from '@hive/sdk/selector';
 import { Storage } from '@hive/sdk/storage';
+import type {
+  RowObject,
+  RowValues,
+  Transaction,
+  TransactionResult,
+} from '@hive/sdk/transaction';
 import type { ByteStream } from '@hive/streams';
 
 export const ARTIFICIAL_DELAY = 'GITHUB_ACTIONS' in process.env ? 50 : 10;

@@ -3,15 +3,15 @@ import { InvalidSelectorError, serializeError } from '@hive/sdk/errors';
 import {
   type EventEmitter,
   type EventMap,
-  ResourceQueryEvent,
+  ResourceTransactionEvent,
   StorageDeleteEvent,
   UnexpectedErrorEvent,
 } from '@hive/sdk/events';
 import { formatDuration } from '@hive/sdk/format';
 import type { Logger } from '@hive/sdk/logger';
 import { Operation, type Trace } from '@hive/sdk/operation';
-import { isWrite } from '@hive/sdk/query';
 import { Selector } from '@hive/sdk/selector';
+import { isWrite } from '@hive/sdk/transaction';
 import { type Cron, parseCronExpression } from 'cron-schedule';
 import { TimerBasedCronScheduler as Scheduler } from 'cron-schedule/schedulers/timer-based.js';
 
@@ -210,7 +210,7 @@ export class SnapshotManager {
    *
    * @param event Details about the Resource query event.
    */
-  private readonly handleQuery = (event: ResourceQueryEvent): void => {
+  private readonly handleTransaction = (event: ResourceTransactionEvent): void => {
     if (event.resource.type !== 'database') return;
 
     // Do not create Snapshots of the internal Index Database.
@@ -218,7 +218,7 @@ export class SnapshotManager {
       return;
 
     // Increment the modifications count for the Database.
-    if (isWrite(event.query.statements))
+    if (event.transaction.statements.some(isWrite))
       this.modifications.set(
         event.resource.key,
         (this.modifications.get(event.resource.key) ?? 0) + 1,
@@ -248,7 +248,7 @@ export class SnapshotManager {
     trace?: Trace | null | undefined;
   }): Promise<this> => {
     if (this.cron) {
-      this.events.on(ResourceQueryEvent.type, this.handleQuery);
+      this.events.on(ResourceTransactionEvent.type, this.handleTransaction);
       this.events.on(StorageDeleteEvent.type, this.handleDelete);
 
       // Start the `Scheduler` instance based on the provided cron expression.
@@ -279,7 +279,7 @@ export class SnapshotManager {
     trace?: Trace | null | undefined;
   }): Promise<this> => {
     if (this.cron) {
-      this.events.off('resource:query', this.handleQuery);
+      this.events.off('resource:transaction', this.handleTransaction);
       this.events.off('storage:delete', this.handleDelete);
     }
 

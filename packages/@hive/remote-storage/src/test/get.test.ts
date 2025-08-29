@@ -173,8 +173,10 @@ describe('RemoteStorage', () => {
 
       // Modify the Resource in the cache so that its contents differ.
       await (local.storage as RemoteStorage).cache!.query(selector, {
-        statements: ['CREATE TABLE samples (sample TEXT);'],
-        transaction: 'DEFERRED',
+        statements: [
+          { sql: 'CREATE TABLE samples (sample TEXT);', params: null, method: 'all' },
+        ],
+        mode: 'DEFERRED',
       });
 
       // Assert that `get` resolves the expected Resource.

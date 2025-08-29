@@ -11,9 +11,9 @@ import {
   ResourceGetContentsEvent,
   ResourceGetMetadataEvent,
   ResourceGetSizeEvent,
-  ResourceTransactionEvent,
   ResourceSetContentsEvent,
   ResourceSetMetadataEvent,
+  ResourceTransactionEvent,
   StorageCreateEvent,
   StorageDeleteEvent,
   StorageFreeEvent,
@@ -29,13 +29,6 @@ import type { Logger } from '@hive/sdk/logger';
 import { Namespace, type NamespaceMetadata } from '@hive/sdk/namespace';
 import { Operation, type Trace } from '@hive/sdk/operation';
 import {
-  isWrite,
-  type Transaction,
-  type RowObject,
-  type RowValues,
-  type TransactionResult,
-} from '@hive/sdk/transaction';
-import {
   type InstanceFor,
   type MetadataFor,
   type ReturnedMetadataFor,
@@ -43,6 +36,13 @@ import {
 } from '@hive/sdk/selector';
 import { SQLITE_FIXTURE } from '@hive/sdk/sqlite';
 import { Storage } from '@hive/sdk/storage';
+import {
+  isWrite,
+  type RowObject,
+  type RowValues,
+  type Transaction,
+  type TransactionResult,
+} from '@hive/sdk/transaction';
 import {
   ByteStream,
   binaryToByteStream,

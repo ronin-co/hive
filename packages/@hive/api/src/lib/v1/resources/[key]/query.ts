@@ -1,11 +1,11 @@
 import { InvalidSelectorError, RequestError } from '@hive/sdk/errors';
+import type { Selector } from '@hive/sdk/selector';
 import {
   type Statement,
   type Transaction,
   type TransactionInput,
   TransactionInputSchema,
 } from '@hive/sdk/transaction';
-import type { Selector } from '@hive/sdk/selector';
 import { factory } from '@hive/server/factory';
 import { auth, resource } from '@hive/server/middleware';
 import { endTime, startTime } from 'hono/timing';

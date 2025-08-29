@@ -6,11 +6,11 @@ import { Connection } from '@hive/sdk/connection';
 import { StatementExecutionError, StatementPreparationError } from '@hive/sdk/errors';
 import type { Trace } from '@hive/sdk/operation';
 import type {
-  Transaction,
-  TransactionResult,
   RowObject,
   RowValues,
   StatementResult,
+  Transaction,
+  TransactionResult,
 } from '@hive/sdk/transaction';
 import { ByteStream, binaryToByteStream } from '@hive/streams';
 

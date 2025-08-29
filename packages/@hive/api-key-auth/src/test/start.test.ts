@@ -49,8 +49,14 @@ describe('ApiKeyAuth', () => {
     await storage.create(selector);
 
     await storage.query(selector, {
-      statements: [KEYS_TABLE_SCHEMA],
-      transaction: 'DEFERRED',
+      statements: [
+        {
+          sql: KEYS_TABLE_SCHEMA,
+          params: [],
+          method: 'all',
+        },
+      ],
+      mode: 'DEFERRED',
     });
 
     const [
@@ -62,9 +68,10 @@ describe('ApiKeyAuth', () => {
         {
           sql: 'INSERT INTO keys (name, key, scope, created_at, expires_at) VALUES (?, ?, ?, ?, ?) RETURNING *;',
           params: ['sample api key', uuidv7(), null, Date.now(), null],
+          method: 'all',
         },
       ],
-      transaction: 'DEFERRED',
+      mode: 'DEFERRED',
     });
 
     // Test --------------------------------------------------------------------

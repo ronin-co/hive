@@ -1,9 +1,16 @@
 import type { ByteStream } from '@hive/streams';
 import { ResourceNotInitializedError } from '@/errors/lib/resource';
 import type { Trace } from '@/operation';
-import type { Query, QueryResult, Row, Statement } from '@/query';
 import { Selector, type SelectorInput } from '@/selector';
 import type { Storage } from '@/storage';
+import type {
+  RowObject,
+  RowValues,
+  Statement,
+  Transaction,
+  TransactionInput,
+  TransactionResult,
+} from '@/transaction';
 
 export type DatabaseMetadata = {
   size: number;
@@ -237,28 +244,38 @@ export class Database<
    * ]);
    * ```
    */
-  public readonly query = <T extends ReadonlyArray<Row> = ReadonlyArray<Row>>(
-    statements: Array<Statement>,
+  public readonly query = <
+    T extends ReadonlyArray<RowObject | RowValues> = ReadonlyArray<RowObject | RowValues>,
+  >(
+    input: TransactionInput,
     opts?:
-      | (Omit<Query, 'statements'> & {
+      | {
           /**
            * Trace to associate the operation with.
            *
            * @default `null`
            */
           trace?: Trace | null | undefined;
-        })
+        }
       | null
       | undefined,
-  ): Promise<QueryResult<T>> => {
+  ): Promise<TransactionResult<T>> => {
     if (!this.storage) throw new ResourceNotInitializedError(this);
 
-    const query: Query = {
-      statements,
-      transaction: opts?.transaction ?? 'DEFERRED',
-    };
+    const statements = (Array.isArray(input) ? input : input.statements).map(
+      (statement) => ({
+        sql: typeof statement === 'string' ? statement : statement.sql,
+        params: typeof statement === 'string' ? null : (statement.params ?? null),
+        method: typeof statement === 'string' ? 'all' : (statement.method ?? 'all'),
+      }),
+    ) satisfies Array<Statement>;
 
-    return this.storage.query(this, query, { trace: opts?.trace });
+    const transaction = {
+      statements,
+      mode: Array.isArray(input) ? 'DEFERRED' : (input.mode ?? 'DEFERRED'),
+    } satisfies Transaction;
+
+    return this.storage.query(this, transaction, { trace: opts?.trace });
   };
 
   /**

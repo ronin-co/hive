@@ -52,12 +52,6 @@
         "default": "./dist/events/index.mjs"
       }
     },
-    "./query": {
-      "import": {
-        "types": "./dist/query.d.ts",
-        "default": "./dist/query.mjs"
-      }
-    },
     "./auth": {
       "import": {
         "types": "./dist/auth.d.ts",
@@ -122,6 +116,12 @@
       "import": {
         "types": "./dist/storage.d.ts",
         "default": "./dist/storage.mjs"
+      }
+    },
+    "./transaction": {
+      "import": {
+        "types": "./dist/transaction.d.ts",
+        "default": "./dist/transaction.mjs"
       }
     }
   }

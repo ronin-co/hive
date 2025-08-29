@@ -1,6 +1,6 @@
 import type { ByteStream } from '@hive/streams';
 import type { Trace } from '@/operation';
-import type { Query, QueryResult, Row } from '@/query';
+import type { RowObject, RowValues, Transaction, TransactionResult } from '@/transaction';
 
 /**
  * A `Connection` wraps a runtime-specific implementation of an open
@@ -8,22 +8,21 @@ import type { Query, QueryResult, Row } from '@/query';
  */
 export abstract class Connection {
   /**
-   * Execute a set of statements against the SQLite database and return
-   * the results.
+   * Execute a Transaction against the SQLite database.
    *
-   * @param query Query to execute against the SQLite database.
-   * @param opts Options for executing the query.
+   * @param transaction Transaction to execute against the SQLite database.
+   * @param opts Options for executing the transaction.
    *
-   * @returns Promise resolving an array of `StatementResult` objects, each
-   * containing the statement that was executed and the rows returned by the
-   * database after executing the statement.
+   * @returns Promise resolving the results of the Transaction.
    */
-  public abstract query: <T extends ReadonlyArray<Row> = ReadonlyArray<Row>>(
-    query: Query,
+  public abstract query: <
+    T extends ReadonlyArray<RowObject | RowValues> = ReadonlyArray<RowObject | RowValues>,
+  >(
+    transaction: Transaction,
     opts?: {
       trace?: Trace | null | undefined;
     },
-  ) => Promise<QueryResult<T>>;
+  ) => Promise<TransactionResult<T>>;
 
   /**
    * Close the `Connection` instance.

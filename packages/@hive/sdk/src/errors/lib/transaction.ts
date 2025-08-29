@@ -1,4 +1,4 @@
-import type { Statement } from '@/query';
+import type { Statement } from '@/transaction';
 
 export class StatementPreparationError extends Error {
   static override readonly name = 'StatementPreparationError';

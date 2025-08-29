@@ -3,8 +3,8 @@ import {
   type BaseEventConfig,
   type SerializedBaseEvent,
 } from '@/events/lib/base';
-import type { Query } from '@/query';
 import type { MetadataFor, Selector } from '@/selector';
+import type { Transaction } from '@/transaction';
 
 export class ResourceGetSizeEvent extends BaseEvent {
   public static readonly type = 'resource:get-size' as const;
@@ -144,33 +144,35 @@ export type SerializedResourceSetContentsEvent = SerializedBaseEvent & {
   resource: Selector['key'];
 };
 
-export class ResourceQueryEvent extends BaseEvent {
-  public static readonly type = 'resource:query' as const;
-  public readonly type = ResourceQueryEvent.type;
+export class ResourceTransactionEvent extends BaseEvent {
+  public static readonly type = 'resource:transaction' as const;
+  public readonly type = ResourceTransactionEvent.type;
 
   public readonly resource: Selector;
-  public readonly query: Query;
+  public readonly transaction: Transaction;
 
-  constructor(config: BaseEventConfig & { resource: Selector; query: Query }) {
+  constructor(
+    config: BaseEventConfig & { resource: Selector; transaction: Transaction },
+  ) {
     super(config);
 
     this.resource = config.resource;
-    this.query = config.query;
+    this.transaction = config.transaction;
   }
 
-  public readonly serialize = (): SerializedResourceQueryEvent => ({
+  public readonly serialize = (): SerializedResourceTransactionEvent => ({
     id: this.id,
     type: this.type,
     trace: this.trace,
     resource: this.resource.key,
-    query: this.query,
+    transaction: this.transaction,
   });
 }
 
-export type SerializedResourceQueryEvent = SerializedBaseEvent & {
-  type: typeof ResourceQueryEvent.type;
+export type SerializedResourceTransactionEvent = SerializedBaseEvent & {
+  type: typeof ResourceTransactionEvent.type;
   resource: Selector['key'];
-  query: Query;
+  transaction: Transaction;
 };
 
 export class ResourceCloseEvent extends BaseEvent {
@@ -204,7 +206,7 @@ export type SerializedResourceEvent =
   | SerializedResourceSetMetadataEvent
   | SerializedResourceGetContentsEvent
   | SerializedResourceSetContentsEvent
-  | SerializedResourceQueryEvent
+  | SerializedResourceTransactionEvent
   | SerializedResourceCloseEvent;
 
 export type ResourceEventType =
@@ -213,7 +215,7 @@ export type ResourceEventType =
   | typeof ResourceSetMetadataEvent.type
   | typeof ResourceGetContentsEvent.type
   | typeof ResourceSetContentsEvent.type
-  | typeof ResourceQueryEvent.type
+  | typeof ResourceTransactionEvent.type
   | typeof ResourceCloseEvent.type;
 
 export interface ResourceEventMap {
@@ -222,6 +224,6 @@ export interface ResourceEventMap {
   [ResourceSetMetadataEvent.type]: ResourceSetMetadataEvent;
   [ResourceGetContentsEvent.type]: ResourceGetContentsEvent;
   [ResourceSetContentsEvent.type]: ResourceSetContentsEvent;
-  [ResourceQueryEvent.type]: ResourceQueryEvent;
+  [ResourceTransactionEvent.type]: ResourceTransactionEvent;
   [ResourceCloseEvent.type]: ResourceCloseEvent;
 }

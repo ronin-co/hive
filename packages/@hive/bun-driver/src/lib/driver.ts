@@ -4,7 +4,7 @@ import { formatDuration } from '@hive/sdk/format';
 import type { Logger } from '@hive/sdk/logger';
 import type { Trace } from '@hive/sdk/operation';
 import { Operation } from '@hive/sdk/operation';
-import type { Statement } from '@hive/sdk/query';
+import type { Statement } from '@hive/sdk/transaction';
 import { BunDatabaseConnection } from '@/lib/connection';
 
 type BunDriverConfig = {
@@ -110,7 +110,7 @@ export class BunDriver extends Driver {
     if (this.provision.length > 0)
       await connection.query({
         statements: this.provision,
-        transaction: false,
+        mode: false,
       });
 
     this.logger?.debug('opened connection', {

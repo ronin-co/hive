@@ -34,10 +34,12 @@ describe('DiskStorage', () => {
       // Assert that `query` returns the expected results.
       expect(
         await storage.query<[{ 1: number }]>(selector, {
-          statements: ['SELECT 1'],
-          transaction: 'DEFERRED',
+          statements: [{ sql: 'SELECT 1', params: null, method: 'all' }],
+          mode: 'DEFERRED',
         }),
-      ).toEqual([{ statement: 'SELECT 1', rows: [{ 1: 1 }] }]);
+      ).toEqual([
+        { statement: { sql: 'SELECT 1', params: null, method: 'all' }, rows: [{ 1: 1 }] },
+      ]);
     } finally {
       await storage.stop();
 
@@ -66,8 +68,8 @@ describe('DiskStorage', () => {
       // Assert that `query` rejects with a `ResourceNotFoundError`.
       expect(
         storage.query<[{ 1: number }]>(selector, {
-          statements: ['SELECT 1'],
-          transaction: 'DEFERRED',
+          statements: [{ sql: 'SELECT 1', params: null, method: 'all' }],
+          mode: 'DEFERRED',
         }),
       ).rejects.toThrow(ResourceNotFoundError);
     } finally {

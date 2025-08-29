@@ -32,8 +32,10 @@ describe('DiskStorage', () => {
       });
 
       await storage.query(selector, {
-        statements: ['CREATE TABLE samples (sample TEXT);'],
-        transaction: 'DEFERRED',
+        statements: [
+          { sql: 'CREATE TABLE samples (sample TEXT);', params: null, method: 'all' },
+        ],
+        mode: 'DEFERRED',
       });
 
       // Test --------------------------------------------------------------------
@@ -72,8 +74,10 @@ describe('DiskStorage', () => {
       });
 
       await storage.query(selector, {
-        statements: ['CREATE TABLE samples (sample TEXT);'],
-        transaction: 'DEFERRED',
+        statements: [
+          { sql: 'CREATE TABLE samples (sample TEXT);', params: null, method: 'all' },
+        ],
+        mode: 'DEFERRED',
       });
 
       // Test --------------------------------------------------------------------

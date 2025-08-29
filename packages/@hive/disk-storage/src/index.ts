@@ -24,7 +24,7 @@ import {
   ResourceGetContentsEvent,
   ResourceGetMetadataEvent,
   ResourceGetSizeEvent,
-  ResourceQueryEvent,
+  ResourceTransactionEvent,
   ResourceSetContentsEvent,
   ResourceSetMetadataEvent,
   StorageCreateEvent,
@@ -40,7 +40,12 @@ import { formatBytes, formatDuration } from '@hive/sdk/format';
 import type { Logger } from '@hive/sdk/logger';
 import { Namespace, type NamespaceMetadata } from '@hive/sdk/namespace';
 import { Operation, type Trace } from '@hive/sdk/operation';
-import type { Query, QueryResult, Row } from '@hive/sdk/query';
+import type {
+  Transaction,
+  TransactionResult,
+  RowObject,
+  RowValues,
+} from '@hive/sdk/transaction';
 import {
   type InstanceFor,
   type MetadataFor,
@@ -950,19 +955,21 @@ export class DiskStorage extends Storage {
       );
   }
 
-  public async query<T extends ReadonlyArray<Row> = ReadonlyArray<Row>>(
+  public async query<
+    T extends ReadonlyArray<RowObject | RowValues> = ReadonlyArray<RowObject | RowValues>,
+  >(
     selector: Selector<'database' | 'snapshot' | 'branch'>,
-    query: Query,
+    transaction: Transaction,
     opts?: {
       trace?: Trace | null | undefined;
       emit?: boolean | null | undefined;
     },
-  ): Promise<QueryResult<T>> {
+  ): Promise<TransactionResult<T>> {
     const trace = opts?.trace ?? crypto.randomUUID();
     const emit = opts?.emit ?? true;
 
     const operation = new Operation({
-      type: ResourceQueryEvent.type,
+      type: ResourceTransactionEvent.type,
       trace,
     });
 
@@ -982,7 +989,7 @@ export class DiskStorage extends Storage {
       this.connections.set(selector.key, connection);
     }
 
-    const res = await connection.query<T>(query, {
+    const res = await connection.query<T>(transaction, {
       trace,
     });
 
@@ -994,17 +1001,17 @@ export class DiskStorage extends Storage {
       metadata: {
         trace: trace,
         dur: formatDuration(operation.duration),
-        statements: JSON.stringify(query.statements),
+        statements: JSON.stringify(transaction.statements),
       },
     });
 
     if (emit)
       this.events?.emit(
-        ResourceQueryEvent.type,
-        new ResourceQueryEvent({
+        ResourceTransactionEvent.type,
+        new ResourceTransactionEvent({
           trace,
           resource: selector,
-          query,
+          transaction,
         }),
       );
 

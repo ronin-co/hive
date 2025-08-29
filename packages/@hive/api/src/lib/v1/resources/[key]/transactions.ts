@@ -12,7 +12,7 @@ import { endTime, startTime } from 'hono/timing';
 import { z } from 'zod';
 import type { ApiResponse } from '@/response';
 
-export const QueryResource = factory.createHandlers(
+export const PostTransactions = factory.createHandlers(
   resource(),
 
   (c, next) => auth({ resource: c.get('resource')! })(c, next),

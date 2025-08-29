@@ -678,7 +678,7 @@ export class RemoteStorage extends Storage {
 
       // Create the Resource on the remote instance.
       await this.api.v1.resources
-        .$put(
+        .$post(
           {},
           {
             headers,
@@ -728,7 +728,7 @@ export class RemoteStorage extends Storage {
 
           // Create the Resource on the remote instance.
           await this.api.v1.resources
-            .$put(
+            .$post(
               {},
               {
                 headers,
@@ -752,7 +752,7 @@ export class RemoteStorage extends Storage {
 
           // Create the Resource on the remote instance.
           await this.api.v1.resources
-            .$put(
+            .$post(
               {},
               {
                 headers,
@@ -774,7 +774,7 @@ export class RemoteStorage extends Storage {
 
           // Create the Resource on the remote instance.
           await this.api.v1.resources
-            .$put(
+            .$post(
               {},
               {
                 headers,
@@ -1664,7 +1664,7 @@ export class RemoteStorage extends Storage {
         if (!res)
           res = await Promise.all([
             // Process the query on the remote instance.
-            this.api.v1.resources[':key{.*?}'].query
+            this.api.v1.resources[':key{.*?}'].transactions
               .$post(
                 {
                   param: {
@@ -1754,7 +1754,7 @@ export class RemoteStorage extends Storage {
               : Promise.resolve(),
           ]).then(([res]) => res);
       } else {
-        res = await this.api.v1.resources[':key{.*?}'].query
+        res = await this.api.v1.resources[':key{.*?}'].transactions
           .$post(
             {
               param: {
@@ -1788,7 +1788,7 @@ export class RemoteStorage extends Storage {
           );
       }
     } else {
-      res = await this.api.v1.resources[':key{.*?}'].query
+      res = await this.api.v1.resources[':key{.*?}'].transactions
         .$post(
           {
             param: {

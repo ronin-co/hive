@@ -56,7 +56,7 @@ export const GetResourceContents = factory.createHandlers(
  *
  * @returns `ApiResponse` containing the details of the updated Resource.
  */
-export const SetResourceContents = factory.createHandlers(
+export const PutResourceContents = factory.createHandlers(
   resource(),
 
   (c, next) => auth({ resource: c.get('resource')! })(c, next),

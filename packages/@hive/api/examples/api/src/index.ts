@@ -24,7 +24,7 @@ const server = await new Server({
 
 // 4. Consume via client.
 await client(`http://localhost:${server.port}/api`)
-  .v1.resources.$put(
+  .v1.resources.$post(
     {},
     {
       init: {

@@ -50,7 +50,7 @@ export const GetResourceMetadata = factory.createHandlers(
  *
  * @returns `ApiResponse` containing the updated metadata.
  */
-export const SetResourceMetadata = factory.createHandlers(
+export const PutResourceMetadata = factory.createHandlers(
   resource(),
 
   (c, next) => auth({ resource: c.get('resource')! })(c, next),

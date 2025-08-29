@@ -5,7 +5,7 @@ import { auth, resource } from '@hive/server/middleware';
 import { endTime, startTime } from 'hono/timing';
 import type { ApiResponse } from '@/response';
 
-export const ListChildResources = factory.createHandlers(
+export const GetResourceResources = factory.createHandlers(
   resource(),
 
   (c, next) => auth({ resource: c.get('resource')! })(c, next),

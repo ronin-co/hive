@@ -1,0 +1,24 @@
+{
+  "name": "@examples/drizzle",
+  "private": true,
+  "module": "src/index.ts",
+  "type": "module",
+  "scripts": {
+    "dev": "bun run src/index.ts",
+    "start": "bun run src/index.ts",
+    "typecheck": "tsc --noEmit",
+    "drizzle:generate": "drizzle-kit generate",
+    "drizzle:migrate": "bun run scripts/migrate.ts"
+  },
+  "dependencies": {
+    "drizzle-kit": "0.31.4",
+    "drizzle-orm": "0.44.5",
+    "hive": "workspace:*"
+  },
+  "peerDependencies": {
+    "typescript": "5.9.2"
+  },
+  "devDependencies": {
+    "@types/bun": "latest"
+  }
+}

@@ -1,5 +1,11 @@
 # hive
 
+## 1.1.0
+
+### Minor Changes
+
+- d9eefc8: Streamlined Transactions and Statements
+
 ## 1.0.12
 
 ### Patch Changes

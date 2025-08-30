@@ -1,5 +1,17 @@
 # @hive/hive
 
+## 1.1.0
+
+### Minor Changes
+
+- d9eefc8: Streamlined Transactions and Statements
+
+### Patch Changes
+
+- 762c64d: Updated Logging
+- Updated dependencies [d9eefc8]
+  - @hive/sdk@1.1.0
+
 ## 1.0.12
 
 ### Patch Changes

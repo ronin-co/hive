@@ -22,7 +22,8 @@
     "zod": "4.1.3"
   },
   "peerDependencies": {
-    "typescript": "5.9.2"
+    "typescript": "5.9.2",
+    "drizzle-orm": "0.44.5"
   },
   "devDependencies": {
     "@types/bun": "latest",
@@ -30,6 +31,7 @@
     "@hive/api-key-auth": "workspace:*",
     "@hive/bun-driver": "workspace:*",
     "@hive/disk-storage": "workspace:*",
+    "@hive/drizzle": "workspace:*",
     "@hive/memory-storage": "workspace:*",
     "@hive/remote-storage": "workspace:*",
     "@hive/s3-storage": "workspace:*",
@@ -84,6 +86,12 @@
       "import": {
         "types": "./dist/disk-storage/index.d.ts",
         "default": "./dist/disk-storage/index.mjs"
+      }
+    },
+    "./drizzle": {
+      "import": {
+        "types": "./dist/drizzle/index.d.ts",
+        "default": "./dist/drizzle/index.mjs"
       }
     },
     "./memory-storage": {

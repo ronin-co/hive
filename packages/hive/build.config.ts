@@ -10,6 +10,7 @@ export default defineBuildConfig({
     'src/api-key-auth/index.ts',
     'src/bun-driver/index.ts',
     'src/disk-storage/index.ts',
+    'src/drizzle/index.ts',
     'src/memory-storage/index.ts',
     'src/remote-storage/index.ts',
     'src/s3-storage/index.ts',

@@ -13,6 +13,14 @@ import { Operation, type Trace } from '@hive/sdk/operation';
 import { Selector, type SelectorInput } from '@hive/sdk/selector';
 import { SQLITE_FIXTURE } from '@hive/sdk/sqlite';
 import type { Storage } from '@hive/sdk/storage';
+import type {
+  RowObject,
+  RowValues,
+  Statement,
+  Transaction,
+  TransactionInput,
+  TransactionResult,
+} from '@hive/sdk/transaction';
 
 export type HiveDependencies = {
   /**
@@ -412,6 +420,35 @@ export class Hive {
     const selector = resource instanceof Selector ? resource : new Selector(resource);
 
     return this.storage.get(selector, { trace });
+  }
+
+  public query<
+    T extends ReadonlyArray<RowObject | RowValues> = ReadonlyArray<RowObject | RowValues>,
+  >(
+    resource:
+      | Selector<'database' | 'snapshot' | 'branch'>
+      | SelectorInput<'database' | 'snapshot' | 'branch'>,
+    input: TransactionInput,
+    opts?: { trace?: Trace | null | undefined },
+  ): Promise<TransactionResult<T>> {
+    const trace = opts?.trace ?? crypto.randomUUID();
+
+    const selector = resource instanceof Selector ? resource : new Selector(resource);
+
+    const statements = (Array.isArray(input) ? input : input.statements).map(
+      (statement) => ({
+        sql: typeof statement === 'string' ? statement : statement.sql,
+        params: typeof statement === 'string' ? null : (statement.params ?? null),
+        method: typeof statement === 'string' ? 'all' : (statement.method ?? 'all'),
+      }),
+    ) satisfies Array<Statement>;
+
+    const transaction = {
+      statements,
+      mode: Array.isArray(input) ? 'DEFERRED' : (input.mode ?? 'DEFERRED'),
+    } satisfies Transaction;
+
+    return this.storage.query(selector, transaction, { trace });
   }
 
   /**

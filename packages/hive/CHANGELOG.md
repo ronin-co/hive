@@ -1,5 +1,12 @@
 # hive
 
+## 1.1.1
+
+### Patch Changes
+
+- db2652c: Added `hive.query` Shim
+- d69dcfe: Fixed 'migrate' Export
+
 ## 1.1.0
 
 ### Minor Changes

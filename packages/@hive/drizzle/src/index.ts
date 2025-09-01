@@ -1,5 +1,6 @@
 import type { Hive } from '@hive/hive';
 import { Selector, type SelectorInput } from '@hive/sdk/selector';
+import { sql } from 'drizzle-orm';
 import { drizzle as nativeDrizzle } from 'drizzle-orm/sqlite-proxy';
 import { migrate as nativeMigrate } from 'drizzle-orm/sqlite-proxy/migrator';
 
@@ -87,7 +88,13 @@ export const migrate = (
   return nativeMigrate(
     client,
     async (queries) => {
-      await client.run(queries.join(';'));
+      const [first, ...rest] = queries;
+      if (first === undefined) return;
+
+      await client.batch([
+        client.run(sql.raw(first)),
+        ...rest.map((q) => client.run(sql.raw(q))),
+      ]);
     },
     options,
   );

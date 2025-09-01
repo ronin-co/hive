@@ -1,5 +1,13 @@
 # @hive/drizzle
 
+## 1.1.1
+
+### Patch Changes
+
+- d69dcfe: Fixed 'migrate' Export
+- Updated dependencies [db2652c]
+  - @hive/hive@1.1.1
+
 ## 1.1.0
 
 ### Patch Changes

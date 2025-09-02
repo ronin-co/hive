@@ -1,14 +1,14 @@
 import { describe, expect, test } from 'bun:test';
+import { rm } from 'node:fs/promises';
+import { resolve } from 'node:path';
 import { BunDriver } from '@hive/bun-driver';
 import { Selector } from '@hive/sdk/selector';
 import { SQLITE_FIXTURE } from '@hive/sdk/sqlite';
 import { sleep } from 'bun';
+import { XMLBuilder } from 'fast-xml-parser';
 import mock from 'fetch-mock';
 import { S3Storage } from '@/index';
 import type { S3ClientConfig } from '@/s3-client';
-import { resolve } from 'node:path';
-import { XMLBuilder } from 'fast-xml-parser';
-import { rm } from 'node:fs/promises';
 
 const MOCK_S3_STORAGE = {
   host: 'https://s3.acme.co/state',

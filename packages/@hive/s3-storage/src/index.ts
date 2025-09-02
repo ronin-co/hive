@@ -1,3 +1,10 @@
+import { createWriteStream } from 'node:fs';
+import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { resolve } from 'node:path';
+import { Readable } from 'node:stream';
+import { pipeline } from 'node:stream/promises';
+import type { ReadableStream as WebReadableStream } from 'node:stream/web';
+import type { Connection } from '@hive/sdk/connection';
 import { Database, type DatabaseMetadata } from '@hive/sdk/database';
 import type { Driver } from '@hive/sdk/driver';
 import {
@@ -45,15 +52,10 @@ import {
 } from '@hive/sdk/transaction';
 import { ByteStream, binaryToByteStream, splitStream } from '@hive/streams';
 import { ObjectNotFoundError, S3Client, type S3ClientConfig } from '@/s3-client';
-import type { Connection } from '@hive/sdk/connection';
-import { mkdir, writeFile, readFile, rm } from 'node:fs/promises';
-import { pipeline } from 'node:stream/promises';
-import { createWriteStream } from 'node:fs';
-import { Readable } from 'node:stream';
-import type { ReadableStream as WebReadableStream } from 'node:stream/web';
-import { resolve } from 'node:path';
 
-// TODO: Await initial indexing or index loading before accepting operations.
+// TODO: Add internal `pending` state for various operations.
+// TODO: Properly implement `modifiedAt` tracking of Resources.
+// TODO: Properly test synchronization of Resources.
 
 interface IndexRow {
   id: string;
@@ -1132,40 +1134,43 @@ export class S3Storage extends Storage {
             } else {
               // If not replicated locally, clone the source Resource onto the
               // target Resource directly in S3.
+
+              const found = await this.index
+                .query<[IndexRow]>({
+                  mode: 'DEFERRED',
+                  statements: [
+                    {
+                      sql: 'SELECT * FROM resources WHERE key = ?;',
+                      params: [contents.key],
+                      method: 'all',
+                    },
+                  ],
+                })
+                .then(([{ rows }]) => rows[0] ?? null);
+
+              // Throw if the source Resource was not found.
+              if (!found) throw new ResourceNotFoundError(contents);
+
               const size = await this.getSize(contents, { trace, emit: false });
 
               await Promise.all([
-                this.client
-                  .copyObject(
-                    { bucket: this.client.bucket, key: `${contents.path}/db.sqlite` },
-                    { bucket: this.client.bucket, key: `${selector.path}/db.sqlite` },
-                    { trace },
-                  )
-                  .catch((err) => {
-                    if (err instanceof ObjectNotFoundError)
-                      throw new ResourceNotFoundError(contents);
+                this.client.copyObject(
+                  { bucket: this.client.bucket, key: `${contents.path}/db.sqlite` },
+                  { bucket: this.client.bucket, key: `${selector.path}/db.sqlite` },
+                  { trace },
+                ),
 
-                    throw err;
-                  }),
-
-                this.client
-                  .copyObject(
-                    {
-                      bucket: this.client.bucket,
-                      key: `${contents.path}/metadata.json`,
-                    },
-                    {
-                      bucket: this.client.bucket,
-                      key: `${selector.path}/metadata.json`,
-                    },
-                    { trace },
-                  )
-                  .catch((err) => {
-                    if (err instanceof ObjectNotFoundError)
-                      throw new ResourceNotFoundError(contents);
-
-                    throw err;
-                  }),
+                this.client.copyObject(
+                  {
+                    bucket: this.client.bucket,
+                    key: `${contents.path}/metadata.json`,
+                  },
+                  {
+                    bucket: this.client.bucket,
+                    key: `${selector.path}/metadata.json`,
+                  },
+                  { trace },
+                ),
               ]);
 
               res =
@@ -1586,6 +1591,22 @@ export class S3Storage extends Storage {
     // If the Resource is cached, return it.
     const cached = this.cache.get(selector.key);
     if (cached) return cached.resource as InstanceFor<S>;
+
+    const found = await this.index
+      .query<[IndexRow]>({
+        mode: 'DEFERRED',
+        statements: [
+          {
+            sql: 'SELECT * FROM resources WHERE key = ?;',
+            params: [selector.key],
+            method: 'all',
+          },
+        ],
+      })
+      .then(([{ rows }]) => rows[0] ?? null);
+
+    // Throw if the Resource was not found.
+    if (!found) throw new ResourceNotFoundError(selector);
 
     const dir = resolve(this.dir, selector.path);
 
@@ -2307,21 +2328,30 @@ export class S3Storage extends Storage {
             ),
           ]);
         } else {
+          const found = await this.index
+            .query<[IndexRow]>({
+              mode: 'DEFERRED',
+              statements: [
+                {
+                  sql: 'SELECT * FROM resources WHERE key = ?;',
+                  params: [contents.key],
+                  method: 'all',
+                },
+              ],
+            })
+            .then(([{ rows }]) => rows[0] ?? null);
+
+          // Throw if the source Resource was not found.
+          if (!found) throw new ResourceNotFoundError(contents);
+
           // If not replicated locally, clone the source Resource onto the
           // target Resource in S3.
 
-          await this.client
-            .copyObject(
-              { key: `${contents.path}/db.sqlite` },
-              { key: `${selector.path}/db.sqlite` },
-              { trace },
-            )
-            .catch((err) => {
-              if (err instanceof ObjectNotFoundError)
-                throw new ResourceNotFoundError(contents);
-
-              throw err;
-            });
+          await this.client.copyObject(
+            { key: `${contents.path}/db.sqlite` },
+            { key: `${selector.path}/db.sqlite` },
+            { trace },
+          );
         }
 
         break;
@@ -2501,7 +2531,7 @@ export class S3Storage extends Storage {
       await this.synchronizeResource(selector, { force: true, trace });
 
       // Close the open Connection.
-      await cached.connection!.close();
+      await cached.connection?.close();
 
       // Remove any cached state.
       this.cache.delete(selector.key);
@@ -2592,7 +2622,7 @@ export class S3Storage extends Storage {
       ],
     });
 
-    const found = resourceEntry ?? null;
+    const found = resourceEntry[0] ?? null;
     const children = childrenEntries.map(({ key }) => new Selector(key));
 
     // Throw if the Resource was not found.
@@ -2611,7 +2641,7 @@ export class S3Storage extends Storage {
 
     // If the Resource is cached, delete its locally cached state.
     if (cached) {
-      await cached.connection!.close();
+      await cached.connection?.close();
       this.cache.delete(selector.key);
 
       await Promise.all([
@@ -2622,6 +2652,14 @@ export class S3Storage extends Storage {
         rm(resolve(this.dir, selector.path, 'metadata.json')),
       ]);
     }
+
+    await Promise.all([
+      selector.type === 'namespace'
+        ? Promise.resolve()
+        : this.client.deleteObject({ key: `${selector.path}/db.sqlite` }, { trace }),
+
+      this.client.deleteObject({ key: `${selector.path}/metadata.json` }, { trace }),
+    ]);
 
     // Delete the Resource from the Index.
     await this.index.query({

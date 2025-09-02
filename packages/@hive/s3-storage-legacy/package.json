@@ -1,0 +1,49 @@
+{
+  "name": "@hive/s3-storage-legacy",
+  "version": "1.1.0",
+  "private": false,
+  "module": "dist/index.mjs",
+  "types": "dist/index.d.ts",
+  "type": "module",
+  "scripts": {
+    "dev": "unbuild --watch",
+    "build": "unbuild && attw --pack . --profile esm-only",
+    "typecheck": "tsc --noEmit",
+    "test": "bun test"
+  },
+  "files": [
+    "dist",
+    "package.json",
+    "readme.md",
+    "changelog.md"
+  ],
+  "dependencies": {
+    "aws4fetch": "1.0.20",
+    "fast-xml-parser": "5.2.5",
+    "@hive/sdk": "workspace:*",
+    "@hive/streams": "workspace:*",
+    "@hive/disk-storage": "workspace:*"
+  },
+  "peerDependencies": {
+    "typescript": "5.9.2"
+  },
+  "devDependencies": {
+    "@types/bun": "latest",
+    "fetch-mock": "12.5.3"
+  },
+  "exports": {
+    "./package.json": "./package.json",
+    ".": {
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.mjs"
+      }
+    },
+    "./s3-client": {
+      "import": {
+        "types": "./dist/s3-client/index.d.ts",
+        "default": "./dist/s3-client/index.mjs"
+      }
+    }
+  }
+}

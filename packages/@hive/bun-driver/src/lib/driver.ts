@@ -76,7 +76,7 @@ export class BunDriver extends Driver {
   };
 
   public readonly open = async (
-    contents: Uint8Array | string,
+    contents: Uint8Array | ':memory:' | string,
     opts?: { trace?: Trace | null | undefined },
   ): Promise<BunDatabaseConnection> => {
     const trace = opts?.trace ?? crypto.randomUUID();
@@ -85,7 +85,7 @@ export class BunDriver extends Driver {
     });
 
     // If a path is provided, try opening the file on disk.
-    if (typeof contents === 'string')
+    if (typeof contents === 'string' && contents !== ':memory:')
       await exists(contents)
         .then((exists) => {
           if (!exists) throw new Error('File does not exist');

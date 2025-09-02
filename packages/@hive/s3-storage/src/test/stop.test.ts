@@ -1,53 +1,92 @@
 import { describe, expect, test } from 'bun:test';
 import { BunDriver } from '@hive/bun-driver';
-import { MemoryStorage } from '@hive/memory-storage';
 import { Selector } from '@hive/sdk/selector';
 import { SQLITE_FIXTURE } from '@hive/sdk/sqlite';
 import { sleep } from 'bun';
 import mock from 'fetch-mock';
 import { S3Storage } from '@/index';
+import type { S3ClientConfig } from '@/s3-client';
+import { resolve } from 'node:path';
+import { XMLBuilder } from 'fast-xml-parser';
+import { rm } from 'node:fs/promises';
 
 const MOCK_S3_STORAGE = {
   host: 'https://s3.acme.co/state',
   bucket: 'state',
   accessKeyId: crypto.randomUUID(),
   secretAccessKey: crypto.randomUUID(),
-};
+} satisfies S3ClientConfig;
 
 describe('S3Storage', () => {
   test('stop()', async () => {
+    const dir = resolve('.test', crypto.randomUUID());
+
     try {
       // Setup -----------------------------------------------------------------
 
       mock.mockGlobal();
 
-      mock.headOnce(MOCK_S3_STORAGE.host, 200);
-
       const storage = new S3Storage({
         driver: new BunDriver(),
         s3: MOCK_S3_STORAGE,
-        cache: ({ driver }) => new MemoryStorage({ driver }),
+        dir,
       });
+
+      mock.putOnce(`${MOCK_S3_STORAGE.host}/.index.sqlite`, 200);
+
+      mock.getOnce(
+        `${MOCK_S3_STORAGE.host}?list-type=2&prefix=namespaces%2F&delimiter=%2F`,
+        {
+          body: new XMLBuilder().build({
+            ListBucketResult: {
+              Name: MOCK_S3_STORAGE.bucket,
+              Prefix: 'namespaces/',
+              KeyCount: 0,
+              IsTruncated: false,
+            },
+          }),
+        },
+      );
+
+      mock.getOnce(
+        `${MOCK_S3_STORAGE.host}?list-type=2&prefix=databases%2F&delimiter=%2F`,
+        {
+          body: new XMLBuilder().build({
+            ListBucketResult: {
+              Name: MOCK_S3_STORAGE.bucket,
+              Prefix: 'databases/',
+              KeyCount: 0,
+              IsTruncated: false,
+            },
+          }),
+        },
+      );
 
       await storage.start();
 
       // Test ------------------------------------------------------------------
 
+      mock.putOnce(`${MOCK_S3_STORAGE.host}/.index.sqlite`, 200);
+
       // Assert `stop` resolves the `S3Storage` instance.
       expect(await storage.stop()).toBe(storage);
 
       // Assert that all expected requests were made.
-      expect(mock.callHistory.calls()).toHaveLength(1);
+      expect(mock.callHistory.calls()).toHaveLength(4);
     } finally {
       // Cleanup ---------------------------------------------------------------
 
       await sleep(5);
+
+      await rm(dir, { recursive: true });
 
       mock.hardReset();
     }
   });
 
   test('stop() (already stopped)', async () => {
+    const dir = resolve('.test', crypto.randomUUID());
+
     try {
       // Setup -----------------------------------------------------------------
 
@@ -56,12 +95,42 @@ describe('S3Storage', () => {
       const storage = new S3Storage({
         driver: new BunDriver(),
         s3: MOCK_S3_STORAGE,
-        cache: ({ driver }) => new MemoryStorage({ driver }),
+        dir,
       });
 
-      mock.headOnce(MOCK_S3_STORAGE.host, 200);
+      mock.putOnce(`${MOCK_S3_STORAGE.host}/.index.sqlite`, 200);
+
+      mock.getOnce(
+        `${MOCK_S3_STORAGE.host}?list-type=2&prefix=namespaces%2F&delimiter=%2F`,
+        {
+          body: new XMLBuilder().build({
+            ListBucketResult: {
+              Name: MOCK_S3_STORAGE.bucket,
+              Prefix: 'namespaces/',
+              KeyCount: 0,
+              IsTruncated: false,
+            },
+          }),
+        },
+      );
+
+      mock.getOnce(
+        `${MOCK_S3_STORAGE.host}?list-type=2&prefix=databases%2F&delimiter=%2F`,
+        {
+          body: new XMLBuilder().build({
+            ListBucketResult: {
+              Name: MOCK_S3_STORAGE.bucket,
+              Prefix: 'databases/',
+              KeyCount: 0,
+              IsTruncated: false,
+            },
+          }),
+        },
+      );
 
       await storage.start();
+
+      mock.putOnce(`${MOCK_S3_STORAGE.host}/.index.sqlite`, 200);
 
       await storage.stop();
 
@@ -71,17 +140,21 @@ describe('S3Storage', () => {
       expect(await storage.stop()).toBe(storage);
 
       // Assert that all expected requests were made.
-      expect(mock.callHistory.calls()).toHaveLength(1);
+      expect(mock.callHistory.calls()).toHaveLength(4);
     } finally {
       // Cleanup ---------------------------------------------------------------
 
       await sleep(5);
+
+      await rm(dir, { recursive: true });
 
       mock.hardReset();
     }
   });
 
   test('stop() (with modifications)', async () => {
+    const dir = resolve('.test', crypto.randomUUID());
+
     try {
       // Setup -----------------------------------------------------------------
 
@@ -90,10 +163,38 @@ describe('S3Storage', () => {
       const storage = new S3Storage({
         driver: new BunDriver(),
         s3: MOCK_S3_STORAGE,
-        cache: ({ driver }) => new MemoryStorage({ driver }),
+        dir,
       });
 
-      mock.headOnce(MOCK_S3_STORAGE.host, 200);
+      mock.putOnce(`${MOCK_S3_STORAGE.host}/.index.sqlite`, 200);
+
+      mock.getOnce(
+        `${MOCK_S3_STORAGE.host}?list-type=2&prefix=namespaces%2F&delimiter=%2F`,
+        {
+          body: new XMLBuilder().build({
+            ListBucketResult: {
+              Name: MOCK_S3_STORAGE.bucket,
+              Prefix: 'namespaces/',
+              KeyCount: 0,
+              IsTruncated: false,
+            },
+          }),
+        },
+      );
+
+      mock.getOnce(
+        `${MOCK_S3_STORAGE.host}?list-type=2&prefix=databases%2F&delimiter=%2F`,
+        {
+          body: new XMLBuilder().build({
+            ListBucketResult: {
+              Name: MOCK_S3_STORAGE.bucket,
+              Prefix: 'databases/',
+              KeyCount: 0,
+              IsTruncated: false,
+            },
+          }),
+        },
+      );
 
       await storage.start();
 
@@ -101,8 +202,6 @@ describe('S3Storage', () => {
         type: 'database',
         id: crypto.randomUUID(),
       });
-
-      mock.headOnce(`${MOCK_S3_STORAGE.host}/${resource.path}/db.sqlite`, 404);
 
       mock.putOnce(`${MOCK_S3_STORAGE.host}/${resource.path}/db.sqlite`, 200);
 
@@ -122,6 +221,8 @@ describe('S3Storage', () => {
 
       // Test ------------------------------------------------------------------
 
+      mock.putOnce(`${MOCK_S3_STORAGE.host}/.index.sqlite`, 200);
+
       mock.putOnce(`${MOCK_S3_STORAGE.host}/${resource.path}/db.sqlite`, 200);
 
       mock.putOnce(`${MOCK_S3_STORAGE.host}/${resource.path}/metadata.json`, 200);
@@ -130,11 +231,13 @@ describe('S3Storage', () => {
       expect(await storage.stop()).toBe(storage);
 
       // Assert that all expected requests were made.
-      expect(mock.callHistory.calls()).toHaveLength(6);
+      expect(mock.callHistory.calls()).toHaveLength(8);
     } finally {
       // Cleanup ---------------------------------------------------------------
 
       await sleep(5);
+
+      await rm(dir, { recursive: true });
 
       mock.hardReset();
     }

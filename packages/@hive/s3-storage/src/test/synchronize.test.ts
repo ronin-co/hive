@@ -64,7 +64,7 @@ describe('S3Storage', () => {
       // Test ----------------------------------------------------------------
 
       // Assert that `synchronize` resolves.
-      expect(await storage.synchronize()).toBeUndefined();
+      expect(await storage.synchronizeResources()).toBeUndefined();
 
       // Assert that all expected requests were made.
       expect(mock.callHistory.calls()).toHaveLength(6);
@@ -148,7 +148,7 @@ describe('S3Storage', () => {
       mock.putOnce(`${MOCK_S3_STORAGE.host}/${database.path}/metadata.json`, 403);
 
       // Assert that `synchronize` resolves.
-      expect(await storage.synchronize()).toBeUndefined();
+      expect(await storage.synchronizeResources()).toBeUndefined();
 
       await sleep(ARTIFICIAL_DELAY);
 
@@ -234,7 +234,7 @@ describe('S3Storage', () => {
       mock.putOnce(`${MOCK_S3_STORAGE.host}/${namespace.path}/metadata.json`, 200);
 
       // Assert that `synchronize` resolves.
-      expect(await storage.synchronize()).toBeUndefined();
+      expect(await storage.synchronizeResources()).toBeUndefined();
 
       // Assert that all expected requests were made.
       expect(mock.callHistory.calls()).toHaveLength(9);
@@ -317,7 +317,7 @@ describe('S3Storage', () => {
       mock.putOnce(`${MOCK_S3_STORAGE.host}/${namespace.path}/metadata.json`, 200);
 
       // Assert that `synchronize` resolves.
-      expect(await storage.synchronize()).toBeUndefined();
+      expect(await storage.synchronizeResources()).toBeUndefined();
 
       // Assert that all expected requests were made.
       expect(mock.callHistory.calls()).toHaveLength(9);
@@ -382,7 +382,7 @@ describe('S3Storage', () => {
       mock.putOnce(`${MOCK_S3_STORAGE.host}/${namespace.path}/metadata.json`, 200);
 
       // Assert that `synchronize` resolves.
-      expect(await storage.synchronize({ force: true })).toBeUndefined();
+      expect(await storage.synchronizeResources({ force: true })).toBeUndefined();
 
       // Assert that all expected requests were made.
       expect(mock.callHistory.calls()).toHaveLength(9);

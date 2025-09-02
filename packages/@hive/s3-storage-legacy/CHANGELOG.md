@@ -1,0 +1,62 @@
+# @hive/s3-storage
+
+## 1.1.0
+
+### Minor Changes
+
+- d9eefc8: Streamlined Transactions and Statements
+
+### Patch Changes
+
+- 762c64d: Updated Logging
+- Updated dependencies [d9eefc8]
+- Updated dependencies [762c64d]
+  - @hive/disk-storage@1.1.0
+  - @hive/sdk@1.1.0
+  - @hive/streams@1.1.0
+
+## 1.0.12
+
+### Patch Changes
+
+- Updated dependencies [91088e3]
+  - @hive/sdk@1.0.12
+  - @hive/disk-storage@1.0.12
+
+## 1.0.11
+
+### Patch Changes
+
+- Updated dependencies [b7e20e4]
+  - @hive/sdk@1.0.11
+  - @hive/disk-storage@1.0.11
+
+## 1.0.10
+
+### Patch Changes
+
+- 63c4d35: Improved logging
+- Updated dependencies [63c4d35]
+- Updated dependencies [63c4d35]
+- Updated dependencies [63c4d35]
+  - @hive/streams@1.0.10
+  - @hive/sdk@1.0.10
+  - @hive/disk-storage@1.0.10
+
+## 1.0.9
+
+### Patch Changes
+
+- 503da61: Improved logging
+- Updated dependencies [503da61]
+- Updated dependencies [95e2b51]
+  - @hive/disk-storage@1.0.9
+  - @hive/sdk@1.0.9
+
+## 0.0.1
+
+### Patch Changes
+
+- 022f2af: Initial public release
+- Updated dependencies [022f2af]
+  - @hive/sdk@0.0.1

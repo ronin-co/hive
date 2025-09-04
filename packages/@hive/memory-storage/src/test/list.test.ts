@@ -37,8 +37,23 @@ describe('MemoryStorage', () => {
 
     // Assert that `list` resolves with the expected Resources.
     expect(await storage.list({ parent: null })).toEqual([
-      expect.any(Selector),
-      expect.any(Selector),
+      {
+        key: expect.any(String),
+        type: 'database',
+        parent: null,
+        size: expect.any(Number),
+        indexedAt: expect.any(Date),
+        createdAt: expect.any(Date),
+        modifiedAt: null,
+      },
+      {
+        key: expect.any(String),
+        type: 'namespace',
+        parent: null,
+        indexedAt: expect.any(Date),
+        createdAt: expect.any(Date),
+        modifiedAt: null,
+      },
     ]);
   });
 
@@ -83,12 +98,28 @@ describe('MemoryStorage', () => {
 
     // Assert that `list` resolves with the expected Resources.
     expect(await storage.list({ parent })).toEqual([
-      expect.any(Selector),
-      expect.any(Selector),
+      {
+        key: expect.any(String),
+        type: 'snapshot',
+        parent: parent.key,
+        size: expect.any(Number),
+        indexedAt: expect.any(Date),
+        createdAt: expect.any(Date),
+        modifiedAt: null,
+      },
+      {
+        key: expect.any(String),
+        type: 'branch',
+        parent: parent.key,
+        size: expect.any(Number),
+        indexedAt: expect.any(Date),
+        createdAt: expect.any(Date),
+        modifiedAt: null,
+      },
     ]);
   });
 
-  test('list({ parent: Database (non-existing) })', async () => {
+  test('list({ parent: Database (missing) })', async () => {
     // Setup -------------------------------------------------------------------
 
     const storage = new MemoryStorage({
@@ -153,12 +184,27 @@ describe('MemoryStorage', () => {
 
     // Assert that `list` resolves with the expected Resources.
     expect(await storage.list({ parent })).toEqual([
-      expect.any(Selector),
-      expect.any(Selector),
+      {
+        key: expect.any(String),
+        type: 'namespace',
+        parent: parent.key,
+        indexedAt: expect.any(Date),
+        createdAt: expect.any(Date),
+        modifiedAt: null,
+      },
+      {
+        key: expect.any(String),
+        type: 'database',
+        parent: parent.key,
+        size: expect.any(Number),
+        indexedAt: expect.any(Date),
+        createdAt: expect.any(Date),
+        modifiedAt: null,
+      },
     ]);
   });
 
-  test('list({ parent: Namespace (non-existing) })', async () => {
+  test('list({ parent: Namespace (missing) })', async () => {
     // Setup -------------------------------------------------------------------
 
     const storage = new MemoryStorage({

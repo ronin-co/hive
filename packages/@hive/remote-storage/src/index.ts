@@ -9,10 +9,8 @@ import {
   ResourceGetMetadataEvent,
   ResourceGetSizeEvent,
   ResourceSetContentsEvent,
-  ResourceSetMetadataEvent,
   ResourceTransactionEvent,
   type SerializedResourceSetContentsEvent,
-  type SerializedResourceSetMetadataEvent,
   type SerializedResourceTransactionEvent,
   type SerializedStorageDeleteEvent,
   StorageCreateEvent,
@@ -29,12 +27,7 @@ import { formatDuration } from '@hive/sdk/format';
 import type { Logger } from '@hive/sdk/logger';
 import { Namespace, type NamespaceMetadata } from '@hive/sdk/namespace';
 import { Operation, type Trace } from '@hive/sdk/operation';
-import {
-  type InstanceFor,
-  type MetadataFor,
-  type ReturnedMetadataFor,
-  Selector,
-} from '@hive/sdk/selector';
+import { type InstanceFor, type MetadataFor, Selector } from '@hive/sdk/selector';
 import { SQLITE_FIXTURE } from '@hive/sdk/sqlite';
 import { Storage } from '@hive/sdk/storage';
 import {
@@ -214,7 +207,6 @@ export class RemoteStorage extends Storage {
     | SerializedStorageDeleteEvent
     | SerializedResourceTransactionEvent
     | SerializedResourceSetContentsEvent
-    | SerializedResourceSetMetadataEvent
   > | null = null;
 
   /**
@@ -253,7 +245,6 @@ export class RemoteStorage extends Storage {
         | SerializedStorageDeleteEvent
         | SerializedResourceTransactionEvent
         | SerializedResourceSetContentsEvent
-        | SerializedResourceSetMetadataEvent
       >({
         logger: this.logger,
         url: `${this.remote}/v1/stream`,
@@ -294,8 +285,7 @@ export class RemoteStorage extends Storage {
     payload:
       | SerializedStorageDeleteEvent
       | SerializedResourceTransactionEvent
-      | SerializedResourceSetContentsEvent
-      | SerializedResourceSetMetadataEvent,
+      | SerializedResourceSetContentsEvent,
   ) {
     const trace = payload.trace ?? crypto.randomUUID();
 
@@ -439,29 +429,6 @@ export class RemoteStorage extends Storage {
             trace: trace,
           },
         );
-
-        // Propagate the event through the configured `EventEmitter` instance.
-        this.events?.emit(event.type, event);
-
-        break;
-      }
-
-      case ResourceSetMetadataEvent.type: {
-        const selector = new Selector(payload.resource);
-
-        // If replicated, update the cached metadata.
-        if (this.cache?.has(selector, { trace }))
-          await this.cache.setMetadata(selector, payload.metadata, {
-            trace,
-            emit: false,
-          });
-
-        const event = new ResourceSetMetadataEvent({
-          id: payload.id,
-          trace,
-          resource: selector,
-          metadata: payload.metadata,
-        });
 
         // Propagate the event through the configured `EventEmitter` instance.
         this.events?.emit(event.type, event);
@@ -1037,7 +1004,7 @@ export class RemoteStorage extends Storage {
   public async getMetadata<const S extends Selector>(
     selector: S,
     opts?: { trace?: Trace | null | undefined; emit?: boolean | null | undefined },
-  ): Promise<ReturnedMetadataFor<S>> {
+  ): Promise<MetadataFor<S>> {
     const trace = opts?.trace ?? crypto.randomUUID();
     const emit = opts?.emit ?? true;
 
@@ -1046,7 +1013,7 @@ export class RemoteStorage extends Storage {
       trace,
     });
 
-    let metadata: ReturnedMetadataFor<S>;
+    let metadata: MetadataFor<S>;
 
     if (this.cache && (await this.cache.has(selector, { trace, emit: false }))) {
       metadata = await this.cache!.getMetadata(selector, { trace, emit: false });
@@ -1069,7 +1036,7 @@ export class RemoteStorage extends Storage {
         )
         .then((res) =>
           parseApiResponse<{
-            metadata: ReturnedMetadataFor<S>;
+            metadata: MetadataFor<S>;
           }>(res),
         )
         .then(({ metadata }) => metadata);
@@ -1089,81 +1056,6 @@ export class RemoteStorage extends Storage {
       );
 
     return metadata;
-  }
-
-  public async setMetadata<const S extends Selector>(
-    selector: S,
-    metadata: MetadataFor<S>,
-    opts?: { trace?: Trace | null | undefined; emit?: boolean | null | undefined },
-  ): Promise<ReturnedMetadataFor<S>> {
-    const trace = opts?.trace ?? crypto.randomUUID();
-    const emit = opts?.emit ?? true;
-
-    const operation = new Operation({
-      type: ResourceSetMetadataEvent.type,
-      trace,
-    });
-
-    const headers = {
-      'X-Trace-Id': trace,
-      ...(this.token ? { Authorization: `Bearer ${this.token}` } : {}),
-    };
-
-    const updated =
-      selector.type === 'namespace' ? metadata : { ...metadata, size: undefined };
-
-    const form = new FormData();
-    form.append('metadata', JSON.stringify(updated));
-
-    // Update the metadata on the remote instance.
-    await this.api.v1.resources[':key{.*?}'].metadata
-      .$put(
-        {
-          param: {
-            key: selector.key,
-          },
-        },
-        {
-          headers,
-          init: {
-            body: form,
-          },
-        },
-      )
-      .then((res) => parseApiResponse(res));
-
-    // If replicated, the metadata will be updated once the `StorageSetMetadataEvent`
-    // is received from the remote instance.
-
-    const res =
-      selector.type === 'namespace'
-        ? updated
-        : {
-            ...updated,
-            size: await this.getSize(
-              selector as Selector<'database' | 'snapshot' | 'branch'>,
-              { trace },
-            ),
-          };
-
-    this.logger?.info('updated resource metadata', {
-      module: RemoteStorage.name,
-      resource: selector.key,
-      trace: trace,
-      dur: formatDuration(operation.duration),
-    });
-
-    if (emit)
-      this.events?.emit(
-        ResourceSetMetadataEvent.type,
-        new ResourceSetMetadataEvent({
-          resource: selector,
-          trace,
-          metadata: res as MetadataFor<Selector>,
-        }),
-      );
-
-    return res as ReturnedMetadataFor<S>;
   }
 
   public async getSize(

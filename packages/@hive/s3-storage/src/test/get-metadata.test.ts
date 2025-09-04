@@ -32,7 +32,7 @@ describe('S3Storage', () => {
         dir,
       });
 
-      mock.putOnce(`${MOCK_S3_STORAGE.host}/.index.sqlite`, 200);
+      mock.getOnce(`${MOCK_S3_STORAGE.host}/.index.sqlite`, 404);
 
       mock.getOnce(
         `${MOCK_S3_STORAGE.host}?list-type=2&prefix=namespaces%2F&delimiter=%2F`,
@@ -79,9 +79,13 @@ describe('S3Storage', () => {
 
       // Assert that `getMetadata` returns the expected metadata.
       expect(await storage.getMetadata(selector)).toEqual({
-        createdAt: expect.any(Date),
-        updatedAt: null,
+        key: selector.key,
+        type: selector.type,
+        parent: null,
         size: expect.any(Number),
+        indexedAt: expect.any(Date),
+        createdAt: expect.any(Date),
+        modifiedAt: null,
       });
 
       // Assert that all expected requests were made.
@@ -111,7 +115,7 @@ describe('S3Storage', () => {
         dir,
       });
 
-      mock.putOnce(`${MOCK_S3_STORAGE.host}/.index.sqlite`, 200);
+      mock.getOnce(`${MOCK_S3_STORAGE.host}/.index.sqlite`, 404);
 
       mock.getOnce(
         `${MOCK_S3_STORAGE.host}?list-type=2&prefix=namespaces%2F&delimiter=%2F`,
@@ -164,9 +168,13 @@ describe('S3Storage', () => {
 
       // Assert that `getMetadata` returns the expected metadata.
       expect(await storage.getMetadata(selector)).toEqual({
-        createdAt: expect.any(Date),
-        updatedAt: null,
+        key: selector.key,
+        type: selector.type,
+        parent: null,
         size: expect.any(Number),
+        indexedAt: expect.any(Date),
+        createdAt: expect.any(Date),
+        modifiedAt: null,
       });
 
       // Assert that all expected requests were made.
@@ -196,7 +204,7 @@ describe('S3Storage', () => {
         dir,
       });
 
-      mock.putOnce(`${MOCK_S3_STORAGE.host}/.index.sqlite`, 200);
+      mock.getOnce(`${MOCK_S3_STORAGE.host}/.index.sqlite`, 404);
 
       mock.getOnce(
         `${MOCK_S3_STORAGE.host}?list-type=2&prefix=namespaces%2F&delimiter=%2F`,
@@ -265,7 +273,7 @@ describe('S3Storage', () => {
         dir,
       });
 
-      mock.putOnce(`${MOCK_S3_STORAGE.host}/.index.sqlite`, 200);
+      mock.getOnce(`${MOCK_S3_STORAGE.host}/.index.sqlite`, 404);
 
       mock.getOnce(
         `${MOCK_S3_STORAGE.host}?list-type=2&prefix=namespaces%2F&delimiter=%2F`,
@@ -310,8 +318,12 @@ describe('S3Storage', () => {
 
       // Assert that `getMetadata` returns the expected metadata.
       expect(await storage.getMetadata(selector)).toEqual({
+        key: selector.key,
+        type: selector.type,
+        parent: null,
+        indexedAt: expect.any(Date),
         createdAt: expect.any(Date),
-        updatedAt: null,
+        modifiedAt: null,
       });
 
       // Assert that all expected requests were made.
@@ -341,7 +353,7 @@ describe('S3Storage', () => {
         dir,
       });
 
-      mock.putOnce(`${MOCK_S3_STORAGE.host}/.index.sqlite`, 200);
+      mock.getOnce(`${MOCK_S3_STORAGE.host}/.index.sqlite`, 404);
 
       mock.getOnce(
         `${MOCK_S3_STORAGE.host}?list-type=2&prefix=namespaces%2F&delimiter=%2F`,
@@ -390,8 +402,12 @@ describe('S3Storage', () => {
 
       // Assert that `getMetadata` returns the expected metadata.
       expect(await storage.getMetadata(selector)).toEqual({
+        key: selector.key,
+        type: selector.type,
+        parent: null,
+        indexedAt: expect.any(Date),
         createdAt: expect.any(Date),
-        updatedAt: null,
+        modifiedAt: null,
       });
 
       // Assert that all expected requests were made.
@@ -421,7 +437,7 @@ describe('S3Storage', () => {
         dir,
       });
 
-      mock.putOnce(`${MOCK_S3_STORAGE.host}/.index.sqlite`, 200);
+      mock.getOnce(`${MOCK_S3_STORAGE.host}/.index.sqlite`, 404);
 
       mock.getOnce(
         `${MOCK_S3_STORAGE.host}?list-type=2&prefix=namespaces%2F&delimiter=%2F`,

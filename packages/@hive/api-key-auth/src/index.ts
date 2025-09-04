@@ -85,12 +85,13 @@ export class ApiKeyAuth extends Auth {
       try {
         const existing = await this.storage.get(selector).catch((err) => {
           if (err instanceof ResourceNotFoundError) return null;
+
           throw err;
         });
 
         // If the Database already exists, store and return it.
         if (existing) {
-          this.database = existing;
+          this.database = existing.resource;
           resolve(this.database as Database);
 
           return;

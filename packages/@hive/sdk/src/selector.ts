@@ -138,10 +138,6 @@ export type InstanceFor<S extends Selector> = S['type'] extends 'namespace'
 
 export type MetadataFor<S extends Selector> = S['type'] extends 'namespace'
   ? NamespaceMetadata
-  : Omit<DatabaseMetadata, 'size'>;
-
-export type ReturnedMetadataFor<S extends Selector> = S['type'] extends 'namespace'
-  ? NamespaceMetadata
   : DatabaseMetadata;
 
 export type SelectorInput<T extends ResourceType = ResourceType> =

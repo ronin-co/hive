@@ -26,16 +26,27 @@ describe('MemoryStorage', () => {
     // Test --------------------------------------------------------------------
 
     // Assert that `get` resolves.
-    const resource = await storage.get(selector);
+    const { resource, metadata } = await storage.get(selector);
 
-    // Assert that a Database is resolved.
+    // Assert that `resource` is a `Database`.
     expect(resource).toBeInstanceOf(Database);
 
-    // Assert that the key of the resolved Resource matches the expected key.
+    // Assert that the correct Resource was resolved.
     expect(resource.key).toEqual(selector.key);
+
+    // Assert that the expected metadata is returned.
+    expect(metadata).toEqual({
+      key: selector.key,
+      type: 'database',
+      parent: null,
+      size: expect.any(Number),
+      indexedAt: expect.any(Date),
+      createdAt: expect.any(Date),
+      modifiedAt: null,
+    });
   });
 
-  test('get(Database (non-existing))', async () => {
+  test('get(Database (missing))', async () => {
     // Setup -------------------------------------------------------------------
 
     const storage = new MemoryStorage({
@@ -74,16 +85,26 @@ describe('MemoryStorage', () => {
     // Test --------------------------------------------------------------------
 
     // Assert that `get` resolves.
-    const resource = await storage.get(selector);
+    const { resource, metadata } = await storage.get(selector);
 
-    // Assert that a Namespace is resolved.
+    // Assert that `resource` is a `Namespace`.
     expect(resource).toBeInstanceOf(Namespace);
 
-    // Assert that the key of the resolved Resource matches the expected key.
+    // Assert that the correct Resource was resolved.
     expect(resource.key).toEqual(selector.key);
+
+    // Assert that the expected metadata is returned.
+    expect(metadata).toEqual({
+      key: selector.key,
+      type: 'namespace',
+      parent: null,
+      indexedAt: expect.any(Date),
+      createdAt: expect.any(Date),
+      modifiedAt: null,
+    });
   });
 
-  test('get(Namespace (non-existing))', async () => {
+  test('get(Namespace (missing))', async () => {
     // Setup -------------------------------------------------------------------
 
     const storage = new MemoryStorage({

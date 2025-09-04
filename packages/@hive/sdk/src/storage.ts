@@ -2,7 +2,7 @@ import type { ByteStream } from '@hive/streams';
 import type { DatabaseMetadata } from '@/database';
 import type { NamespaceMetadata } from '@/namespace';
 import type { Trace } from '@/operation';
-import type { InstanceFor, MetadataFor, ReturnedMetadataFor, Selector } from '@/selector';
+import type { InstanceFor, MetadataFor, Selector } from '@/selector';
 import type { RowObject, RowValues, Transaction, TransactionResult } from '@/transaction';
 
 /**
@@ -138,22 +138,8 @@ export abstract class Storage {
        */
       checkParent?: boolean | null | undefined;
     } & (S['type'] extends 'namespace'
-      ? {
-          /**
-           * Metadata to set for the Namespace.
-           *
-           * @default `null`
-           */
-          metadata?: NamespaceMetadata | null | undefined;
-        }
+      ? never
       : {
-          /**
-           * Metadata to set for the Database.
-           *
-           * @default `null`
-           */
-          metadata?: Omit<DatabaseMetadata, 'size'> | null | undefined;
-
           /**
            * Contents to set for the Database.
            *
@@ -188,7 +174,8 @@ export abstract class Storage {
    * });
    * ```
    *
-   * @returns Promise resolving with an array of Resources.
+   * @returns Promise resolving an Array containing the Metadata for the
+   * listed Resources.
    *
    * @throws `ResourceNotFoundError` if the parent Resource does not exist.
    *
@@ -216,7 +203,14 @@ export abstract class Storage {
      * @default `true`
      */
     emit?: boolean | null | undefined;
-  }): Promise<Array<Selector>>;
+
+    /**
+     * Whether to use the Index to list Resources.
+     *
+     * @default `true`
+     */
+    index?: boolean | null | undefined;
+  }): Promise<Array<DatabaseMetadata | NamespaceMetadata>>;
 
   /**
    * Check if a specific Resource is managed by the `Storage` instance.
@@ -224,7 +218,7 @@ export abstract class Storage {
    * @param selector Selector of the Resource to check.
    * @param opts Options for checking the Resource.
    *
-   * @returns Promise resolving with a boolean indicating whether the Resource
+   * @returns Promise resolving a boolean indicating whether the Resource
    * is managed by the `Storage` instance.
    *
    * @emits `StorageHasEvent` when the Resource has been checked.
@@ -255,7 +249,7 @@ export abstract class Storage {
    * @param selector Selector of the Resource to get.
    * @param opts Options for getting the Resource.
    *
-   * @returns Promise resolving with the requested Resource.
+   * @returns Promise resolving the requested Resource and its metadata.
    *
    * @throws `ResourceNotFoundError` if the Resource was not found.
    *
@@ -279,7 +273,10 @@ export abstract class Storage {
        */
       emit?: boolean | null | undefined;
     },
-  ): Promise<InstanceFor<S>>;
+  ): Promise<{
+    resource: InstanceFor<S>;
+    metadata: MetadataFor<S>;
+  }>;
 
   /**
    * Get the metadata of a specific Resource.
@@ -287,7 +284,7 @@ export abstract class Storage {
    * @param selector Selector of the Resource to get the metadata of.
    * @param opts Options for getting the metadata of the Resource.
    *
-   * @returns Promise resolving with the metadata of the Resource.
+   * @returns Promise resolving the metadata of the Resource.
    *
    * @throws `ResourceNotFoundError` if the Resource was not found.
    *
@@ -312,75 +309,7 @@ export abstract class Storage {
        */
       emit?: boolean | null | undefined;
     },
-  ): Promise<ReturnedMetadataFor<S>>;
-
-  /**
-   * Set the metadata of a specific Resource.
-   *
-   * @param selector Selector of the Resource to set the metadata of.
-   * @param metadata Metadata to set.
-   * @param opts Options for setting the metadata of the Resource.
-   *
-   * @returns Promise resolving when the metadata of the Resource has been set.
-   *
-   * @throws `ResourceNotFoundError` if the Resource was not found.
-   *
-   * @emits `StorageSetMetadataEvent` when the metadata of the Resource has
-   * been set.
-   */
-  public abstract setMetadata<const S extends Selector>(
-    selector: S,
-    metadata: MetadataFor<S>,
-    opts?: {
-      /**
-       * Trace to associate the operation with.
-       *
-       * @default `null`
-       */
-      trace?: Trace | null | undefined;
-
-      /**
-       * Whether to emit a `StorageSetMetadataEvent` when the metadata of the
-       * Resource has been set.
-       *
-       * @default `true`
-       */
-      emit?: boolean | null | undefined;
-    },
-  ): Promise<ReturnedMetadataFor<S>>;
-
-  /**
-   * Get the size of a specific Resource in bytes.
-   *
-   * @param selector Selector of the Resource to get the size of.
-   * @param opts Options for getting the size of the Resource.
-   *
-   * @returns Promise resolving with the size of the Resource in bytes.
-   *
-   * @throws `ResourceNotFoundError` if the Resource was not found.
-   *
-   * @emits `StorageGetSizeEvent` when the size of the Resource has
-   * been retrieved.
-   */
-  public abstract getSize(
-    selector: Selector<'database' | 'snapshot' | 'branch'>,
-    opts?: {
-      /**
-       * Trace to associate the operation with.
-       *
-       * @default `null`
-       */
-      trace?: Trace | null | undefined;
-
-      /**
-       * Whether to emit a `StorageGetSizeEvent` when the size of the Resource
-       * has been retrieved.
-       *
-       * @default `true`
-       */
-      emit?: boolean | null | undefined;
-    },
-  ): Promise<number>;
+  ): Promise<MetadataFor<S>>;
 
   /**
    * Get the binary contents of a specific Resource.
@@ -388,7 +317,7 @@ export abstract class Storage {
    * @param selector Selector of the Resource to get the contents of.
    * @param opts Options for getting the contents of the Resource.
    *
-   * @returns Promise resolving with the contents of the Resource.
+   * @returns Promise resolving the contents of the Resource.
    *
    * @throws `ResourceNotFoundError` if the Resource was not found.
    *
@@ -413,7 +342,10 @@ export abstract class Storage {
        */
       emit?: boolean | null | undefined;
     },
-  ): Promise<ByteStream>;
+  ): Promise<{
+    contents: ByteStream;
+    metadata: MetadataFor<Selector<'database' | 'snapshot' | 'branch'>>;
+  }>;
 
   /**
    * Set the binary contents of a specific Resource.
@@ -447,7 +379,7 @@ export abstract class Storage {
    * await storage.setContents({ type: 'database', id: 'my-db' }, source);
    * ```
    *
-   * @returns Promise resolving when the contents of the Resource have been set.
+   * @returns Promise resolving once the contents of the Resource have been set.
    *
    * @throws `ResourceNotFoundError` if the Resource was not found.
    * @throws `InvalidBinaryContentsError` if the provided contents are invalid.
@@ -486,7 +418,7 @@ export abstract class Storage {
    * @param selector Selector of the Resource to free.
    * @param opts Options for freeing the Resource.
    *
-   * @returns Promise resolving when the Resource has been freed.
+   * @returns Promise resolving once the Resource has been freed.
    *
    * @emits `StorageFreeEvent` when the Resource has been freed.
    */
@@ -516,7 +448,7 @@ export abstract class Storage {
    * @param selector Selector of the Resource to delete.
    * @param opts Options for deleting the Resource.
    *
-   * @returns Promise resolving when the Resource has been deleted.
+   * @returns Promise resolving once the Resource has been deleted.
    *
    * @throws `ResourceNotFoundError` if the Resource was not found.
    *

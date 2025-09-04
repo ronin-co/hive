@@ -32,7 +32,7 @@ describe('S3Storage', () => {
         dir,
       });
 
-      mock.putOnce(`${MOCK_S3_STORAGE.host}/.index.sqlite`, 200);
+      mock.getOnce(`${MOCK_S3_STORAGE.host}/.index.sqlite`, 404);
 
       mock.getOnce(
         `${MOCK_S3_STORAGE.host}?list-type=2&prefix=namespaces%2F&delimiter=%2F`,
@@ -93,8 +93,23 @@ describe('S3Storage', () => {
 
       // Assert that `list` resolves the expected Resources.
       expect(await storage.list({ parent: null })).toEqual([
-        expect.any(Selector),
-        expect.any(Selector),
+        {
+          key: namespace.key,
+          type: namespace.type,
+          parent: null,
+          indexedAt: expect.any(Date),
+          createdAt: expect.any(Date),
+          modifiedAt: null,
+        },
+        {
+          key: database.key,
+          type: database.type,
+          parent: null,
+          size: expect.any(Number),
+          indexedAt: expect.any(Date),
+          createdAt: expect.any(Date),
+          modifiedAt: null,
+        },
       ]);
 
       // Assert that all expected requests were made.
@@ -124,7 +139,7 @@ describe('S3Storage', () => {
         dir,
       });
 
-      mock.putOnce(`${MOCK_S3_STORAGE.host}/.index.sqlite`, 200);
+      mock.getOnce(`${MOCK_S3_STORAGE.host}/.index.sqlite`, 404);
 
       mock.getOnce(
         `${MOCK_S3_STORAGE.host}?list-type=2&prefix=namespaces%2F&delimiter=%2F`,
@@ -200,8 +215,24 @@ describe('S3Storage', () => {
 
       // Assert that `list` resolves the expected children.
       expect(await storage.list({ parent })).toEqual([
-        expect.any(Selector),
-        expect.any(Selector),
+        {
+          key: snapshot.key,
+          type: snapshot.type,
+          parent: parent.key,
+          size: expect.any(Number),
+          indexedAt: expect.any(Date),
+          createdAt: expect.any(Date),
+          modifiedAt: null,
+        },
+        {
+          key: branch.key,
+          type: branch.type,
+          parent: parent.key,
+          size: expect.any(Number),
+          indexedAt: expect.any(Date),
+          createdAt: expect.any(Date),
+          modifiedAt: null,
+        },
       ]);
 
       // Assert that all expected requests were made.
@@ -231,7 +262,7 @@ describe('S3Storage', () => {
         dir,
       });
 
-      mock.putOnce(`${MOCK_S3_STORAGE.host}/.index.sqlite`, 200);
+      mock.getOnce(`${MOCK_S3_STORAGE.host}/.index.sqlite`, 404);
 
       mock.getOnce(
         `${MOCK_S3_STORAGE.host}?list-type=2&prefix=namespaces%2F&delimiter=%2F`,
@@ -300,7 +331,7 @@ describe('S3Storage', () => {
         dir,
       });
 
-      mock.putOnce(`${MOCK_S3_STORAGE.host}/.index.sqlite`, 200);
+      mock.getOnce(`${MOCK_S3_STORAGE.host}/.index.sqlite`, 404);
 
       mock.getOnce(
         `${MOCK_S3_STORAGE.host}?list-type=2&prefix=namespaces%2F&delimiter=%2F`,
@@ -372,8 +403,23 @@ describe('S3Storage', () => {
 
       // Assert that `list` resolves the expected children.
       expect(await storage.list({ parent })).toEqual([
-        expect.any(Selector),
-        expect.any(Selector),
+        {
+          key: namespace.key,
+          type: namespace.type,
+          parent: parent.key,
+          indexedAt: expect.any(Date),
+          createdAt: expect.any(Date),
+          modifiedAt: null,
+        },
+        {
+          key: database.key,
+          type: database.type,
+          parent: parent.key,
+          size: expect.any(Number),
+          indexedAt: expect.any(Date),
+          createdAt: expect.any(Date),
+          modifiedAt: null,
+        },
       ]);
 
       // Assert that all expected requests were made.
@@ -403,7 +449,7 @@ describe('S3Storage', () => {
         dir,
       });
 
-      mock.putOnce(`${MOCK_S3_STORAGE.host}/.index.sqlite`, 200);
+      mock.getOnce(`${MOCK_S3_STORAGE.host}/.index.sqlite`, 404);
 
       mock.getOnce(
         `${MOCK_S3_STORAGE.host}?list-type=2&prefix=namespaces%2F&delimiter=%2F`,

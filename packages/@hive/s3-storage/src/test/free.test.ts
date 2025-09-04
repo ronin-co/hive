@@ -32,7 +32,7 @@ describe('S3Storage', () => {
         dir,
       });
 
-      mock.putOnce(`${MOCK_S3_STORAGE.host}/.index.sqlite`, 200);
+      mock.getOnce(`${MOCK_S3_STORAGE.host}/.index.sqlite`, 404);
 
       mock.getOnce(
         `${MOCK_S3_STORAGE.host}?list-type=2&prefix=namespaces%2F&delimiter=%2F`,
@@ -111,7 +111,7 @@ describe('S3Storage', () => {
         dir,
       });
 
-      mock.putOnce(`${MOCK_S3_STORAGE.host}/.index.sqlite`, 200);
+      mock.getOnce(`${MOCK_S3_STORAGE.host}/.index.sqlite`, 404);
 
       mock.getOnce(
         `${MOCK_S3_STORAGE.host}?list-type=2&prefix=namespaces%2F&delimiter=%2F`,
@@ -192,7 +192,7 @@ describe('S3Storage', () => {
         dir,
       });
 
-      mock.putOnce(`${MOCK_S3_STORAGE.host}/.index.sqlite`, 200);
+      mock.getOnce(`${MOCK_S3_STORAGE.host}/.index.sqlite`, 404);
 
       mock.getOnce(
         `${MOCK_S3_STORAGE.host}?list-type=2&prefix=namespaces%2F&delimiter=%2F`,
@@ -261,7 +261,7 @@ describe('S3Storage', () => {
         dir,
       });
 
-      mock.putOnce(`${MOCK_S3_STORAGE.host}/.index.sqlite`, 200);
+      mock.getOnce(`${MOCK_S3_STORAGE.host}/.index.sqlite`, 404);
 
       mock.getOnce(
         `${MOCK_S3_STORAGE.host}?list-type=2&prefix=namespaces%2F&delimiter=%2F`,
@@ -336,7 +336,7 @@ describe('S3Storage', () => {
         dir,
       });
 
-      mock.putOnce(`${MOCK_S3_STORAGE.host}/.index.sqlite`, 200);
+      mock.getOnce(`${MOCK_S3_STORAGE.host}/.index.sqlite`, 404);
 
       mock.getOnce(
         `${MOCK_S3_STORAGE.host}?list-type=2&prefix=namespaces%2F&delimiter=%2F`,
@@ -413,7 +413,7 @@ describe('S3Storage', () => {
         dir,
       });
 
-      mock.putOnce(`${MOCK_S3_STORAGE.host}/.index.sqlite`, 200);
+      mock.getOnce(`${MOCK_S3_STORAGE.host}/.index.sqlite`, 404);
 
       mock.getOnce(
         `${MOCK_S3_STORAGE.host}?list-type=2&prefix=namespaces%2F&delimiter=%2F`,

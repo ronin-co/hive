@@ -1,12 +1,5 @@
-import type { DatabaseMetadata } from '@hive/sdk/database';
-import type { NamespaceMetadata } from '@hive/sdk/namespace';
 import type { Trace } from '@hive/sdk/operation';
-import type {
-  InstanceFor,
-  MetadataFor,
-  ReturnedMetadataFor,
-  Selector,
-} from '@hive/sdk/selector';
+import type { InstanceFor, MetadataFor, Selector } from '@hive/sdk/selector';
 import { Storage } from '@hive/sdk/storage';
 import type {
   RowObject,
@@ -40,7 +33,6 @@ export class MockStorage extends Storage {
     has: [] as Array<Parameters<Storage['has']>>,
     get: [] as Array<Parameters<Storage['get']>>,
     getMetadata: [] as Array<Parameters<Storage['getMetadata']>>,
-    setMetadata: [] as Array<Parameters<Storage['setMetadata']>>,
     getSize: [] as Array<Parameters<Storage['getSize']>>,
     getContents: [] as Array<Parameters<Storage['getContents']>>,
     setContents: [] as Array<Parameters<Storage['setContents']>>,
@@ -79,11 +71,8 @@ export class MockStorage extends Storage {
     opts?: {
       trace?: Trace | null | undefined;
     } & (S['type'] extends 'namespace'
-      ? {
-          metadata?: NamespaceMetadata | null | undefined;
-        }
+      ? never
       : {
-          metadata?: Omit<DatabaseMetadata, 'size'> | null | undefined;
           contents?:
             | ByteStream
             | Uint8Array
@@ -127,20 +116,10 @@ export class MockStorage extends Storage {
   public override getMetadata<const S extends Selector>(
     resource: S,
     opts?: { trace?: Trace | null | undefined },
-  ): Promise<ReturnedMetadataFor<S>> {
+  ): Promise<MetadataFor<S>> {
     this.invocations.getMetadata.push([resource, opts]);
 
     return this.storage.getMetadata(resource, opts);
-  }
-
-  public override setMetadata<const S extends Selector>(
-    resource: S,
-    metadata: MetadataFor<S>,
-    opts?: { trace?: Trace | null | undefined },
-  ): Promise<ReturnedMetadataFor<S>> {
-    this.invocations.setMetadata.push([resource, metadata, opts]);
-
-    return this.storage.setMetadata(resource, metadata, opts);
   }
 
   public override getSize(

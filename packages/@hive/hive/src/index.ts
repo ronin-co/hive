@@ -1,4 +1,4 @@
-import type { Database } from '@hive/sdk/database';
+import type { Database, DatabaseMetadata } from '@hive/sdk/database';
 import { serializeError } from '@hive/sdk/errors';
 import {
   EventEmitter,
@@ -9,6 +9,7 @@ import {
 } from '@hive/sdk/events';
 import { formatDuration } from '@hive/sdk/format';
 import type { Logger } from '@hive/sdk/logger';
+import type { NamespaceMetadata } from '@hive/sdk/namespace';
 import { Operation, type Trace } from '@hive/sdk/operation';
 import { Selector, type SelectorInput } from '@hive/sdk/selector';
 import { SQLITE_FIXTURE } from '@hive/sdk/sqlite';
@@ -313,12 +314,13 @@ export class Hive {
    * });
    * ```
    *
-   * @returns Promise resolving an Array of Selectors.
+   * @returns Promise resolving an Array containing the Metadata for the
+   * listed Resources.
    */
   public list(opts?: {
     parent?: Selector<'namespace' | 'database'> | null | undefined;
     trace?: Trace | null | undefined;
-  }): Promise<Array<Selector>> {
+  }): Promise<Array<DatabaseMetadata | NamespaceMetadata>> {
     const trace = opts?.trace ?? crypto.randomUUID();
 
     return this.storage.list({ parent: opts?.parent, trace });
@@ -409,12 +411,16 @@ export class Hive {
    * });
    * ```
    *
-   * @returns Promise resolving to the requested Resource.
+   * @returns Promise resolving the requested Resource and its metadata.
    */
-  public get(
+  public get<const _S extends Selector>(
     resource: Selector | SelectorInput,
     opts?: { trace?: Trace | null | undefined },
-  ): Promise<Database> {
+  ): Promise<{
+    // TODO (@juriadams): Make this work with Namespaces.
+    resource: Database;
+    metadata: DatabaseMetadata;
+  }> {
     const trace = opts?.trace ?? crypto.randomUUID();
 
     const selector = resource instanceof Selector ? resource : new Selector(resource);

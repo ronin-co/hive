@@ -19,46 +19,42 @@ describe('MemoryStorage', () => {
       id: crypto.randomUUID(),
     });
 
-    await storage.create(selector, {
-      metadata: {
-        createdAt: new Date().toISOString(),
-      },
-    });
-
-    // Test --------------------------------------------------------------------
-
-    // Assert that `getMetadata` resolves the expected metadata.
-    expect(await storage.getMetadata(selector)).toEqual({
-      size: expect.any(Number),
-      createdAt: expect.any(String),
-    });
-  });
-
-  test('getMetadata(Database (no metadata))', async () => {
-    // Setup -------------------------------------------------------------------
-
-    const storage = new MemoryStorage({
-      driver: new BunDriver(),
-    });
-
-    await storage.start();
-
-    const selector = new Selector({
-      type: 'database',
-      id: crypto.randomUUID(),
-    });
-
     await storage.create(selector);
 
     // Test --------------------------------------------------------------------
 
     // Assert that `getMetadata` resolves the expected metadata.
     expect(await storage.getMetadata(selector)).toEqual({
+      key: selector.key,
+      type: 'database',
+      parent: null,
+      indexedAt: expect.any(Date),
       size: expect.any(Number),
+      createdAt: expect.any(Date),
+      modifiedAt: null,
+    });
+
+    // Perform a write on the Database.
+    await storage.query(selector, {
+      statements: [
+        { sql: 'CREATE TABLE samples (sample TEXT);', params: null, method: 'all' },
+      ],
+      mode: 'DEFERRED',
+    });
+
+    // Assert that `getMetadata` resolves the expected metadata.
+    expect(await storage.getMetadata(selector)).toEqual({
+      key: selector.key,
+      type: 'database',
+      parent: null,
+      indexedAt: expect.any(Date),
+      size: expect.any(Number),
+      createdAt: expect.any(Date),
+      modifiedAt: expect.any(Date),
     });
   });
 
-  test('getMetadata(Database (non-existing))', async () => {
+  test('getMetadata(Database (missing))', async () => {
     // Setup -------------------------------------------------------------------
 
     const storage = new MemoryStorage({
@@ -92,43 +88,22 @@ describe('MemoryStorage', () => {
       id: crypto.randomUUID(),
     });
 
-    await storage.create(selector, {
-      metadata: {
-        createdAt: new Date().toISOString(),
-      },
-    });
-
-    // Test --------------------------------------------------------------------
-
-    // Assert that `getMetadata` resolves the expected metadata.
-    expect(await storage.getMetadata(selector)).toEqual({
-      createdAt: expect.any(String),
-    });
-  });
-
-  test('getMetadata(Namespace (no metadata))', async () => {
-    // Setup -------------------------------------------------------------------
-
-    const storage = new MemoryStorage({
-      driver: new BunDriver(),
-    });
-
-    await storage.start();
-
-    const selector = new Selector({
-      type: 'namespace',
-      id: crypto.randomUUID(),
-    });
-
     await storage.create(selector);
 
     // Test --------------------------------------------------------------------
 
     // Assert that `getMetadata` resolves the expected metadata.
-    expect(await storage.getMetadata(selector)).toEqual({});
+    expect(await storage.getMetadata(selector)).toEqual({
+      key: selector.key,
+      type: 'namespace',
+      parent: null,
+      indexedAt: expect.any(Date),
+      createdAt: expect.any(Date),
+      modifiedAt: null,
+    });
   });
 
-  test('getMetadata(Namespace (non-existing))', async () => {
+  test('getMetadata(Namespace (missing))', async () => {
     // Setup -------------------------------------------------------------------
 
     const storage = new MemoryStorage({

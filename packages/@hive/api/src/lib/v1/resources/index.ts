@@ -75,11 +75,6 @@ export const PostResources = factory.createHandlers(async (c) => {
         contents: z
           .union([z.instanceof(File), z.string().transform((val) => new Selector(val))])
           .optional(),
-        metadata: z
-          .string()
-          .nullable()
-          .default(null)
-          .transform((val) => (val ? JSON.parse(val) : null)),
       })
       .parse(parsed);
   } else {
@@ -113,7 +108,6 @@ export const PostResources = factory.createHandlers(async (c) => {
 
   await c.env.storage.create(resource, {
     contents,
-    metadata: body.metadata,
     trace,
   });
 

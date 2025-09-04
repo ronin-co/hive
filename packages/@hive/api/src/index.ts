@@ -9,12 +9,8 @@ import {
   PutResourceContents,
 } from '@/lib/v1/resources/[key]/contents';
 import { PostResourceFree } from '@/lib/v1/resources/[key]/free';
-import {
-  GetResourceMetadata,
-  PutResourceMetadata,
-} from '@/lib/v1/resources/[key]/metadata';
+import { GetResourceMetadata } from '@/lib/v1/resources/[key]/metadata';
 import { GetResourceResources } from '@/lib/v1/resources/[key]/resources';
-import { GetResourceSize } from '@/lib/v1/resources/[key]/size';
 import { PostTransactions } from '@/lib/v1/resources/[key]/transactions';
 import { ErrorHandler, NotFoundHandler } from '@/middleware';
 
@@ -27,9 +23,7 @@ export const api = () =>
     .get('/v1/resources', ...GetResources)
     .post('/v1/resources', ...PostResources)
     .get('/v1/resources/:key{.*?}/resources', ...GetResourceResources)
-    .get('/v1/resources/:key{.*?}/size', ...GetResourceSize)
     .get('/v1/resources/:key{.*?}/metadata', ...GetResourceMetadata)
-    .put('/v1/resources/:key{.*?}/metadata', ...PutResourceMetadata)
     .get('/v1/resources/:key{.*?}/contents', ...GetResourceContents)
     .put('/v1/resources/:key{.*?}/contents', ...PutResourceContents)
     .post('/v1/resources/:key{.*?}/transactions', ...PostTransactions)

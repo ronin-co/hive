@@ -36,9 +36,12 @@ describe('MemoryStorage', () => {
     await storage.setContents(selector, binaryToByteStream(SQLITE_FIXTURE));
 
     // Assert that the contents were updated.
-    expect(await byteStreamToBinary(await storage.getContents(selector))).toEqual(
-      SQLITE_FIXTURE,
-    );
+    expect(
+      await storage
+        .getContents(selector)
+        .then(({ contents }) => contents)
+        .then(byteStreamToBinary),
+    ).toEqual(SQLITE_FIXTURE);
   });
 
   test('setContents(Database, Uint8Array)', async () => {
@@ -70,9 +73,12 @@ describe('MemoryStorage', () => {
     await storage.setContents(selector, SQLITE_FIXTURE);
 
     // Assert that the contents were updated.
-    expect(await byteStreamToBinary(await storage.getContents(selector))).toEqual(
-      SQLITE_FIXTURE,
-    );
+    expect(
+      await storage
+        .getContents(selector)
+        .then(({ contents }) => contents)
+        .then(byteStreamToBinary),
+    ).toEqual(SQLITE_FIXTURE);
   });
 
   test('setContents(Database, Database)', async () => {
@@ -111,12 +117,15 @@ describe('MemoryStorage', () => {
     await storage.setContents(selector, source);
 
     // Assert that the contents were updated.
-    expect(await byteStreamToBinary(await storage.getContents(selector))).toEqual(
-      SQLITE_FIXTURE,
-    );
+    expect(
+      await storage
+        .getContents(selector)
+        .then(({ contents }) => contents)
+        .then(byteStreamToBinary),
+    ).toEqual(SQLITE_FIXTURE);
   });
 
-  test('setContents(Database, Database (non-existing))', async () => {
+  test('setContents(Database, Database (missing))', async () => {
     // Setup -------------------------------------------------------------------
 
     const storage = new MemoryStorage({
@@ -150,7 +159,7 @@ describe('MemoryStorage', () => {
     expect(storage.setContents(selector, source)).rejects.toThrow(ResourceNotFoundError);
   });
 
-  test('setContents(Database (non-existing), ByteStream)', async () => {
+  test('setContents(Database (missing), ByteStream)', async () => {
     // Setup -------------------------------------------------------------------
 
     const storage = new MemoryStorage({
@@ -172,7 +181,7 @@ describe('MemoryStorage', () => {
     ).rejects.toThrow(ResourceNotFoundError);
   });
 
-  test('setContents(Database (non-existing), Uint8Array)', async () => {
+  test('setContents(Database (missing), Uint8Array)', async () => {
     // Setup -------------------------------------------------------------------
 
     const storage = new MemoryStorage({
@@ -194,7 +203,34 @@ describe('MemoryStorage', () => {
     );
   });
 
-  test('setContents(Database (non-existing), Database)', async () => {
+  test('setContents(Database (missing), Database)', async () => {
+    // Setup -------------------------------------------------------------------
+
+    const storage = new MemoryStorage({
+      driver: new BunDriver(),
+    });
+
+    await storage.start();
+
+    const selector = new Selector({
+      type: 'database',
+      id: crypto.randomUUID(),
+    });
+
+    const source = new Selector({
+      type: 'database',
+      id: crypto.randomUUID(),
+    });
+
+    await storage.create(source);
+
+    // Test --------------------------------------------------------------------
+
+    // Assert that `setContents` rejects with a `ResourceNotFoundError`.
+    expect(storage.setContents(selector, source)).rejects.toThrow(ResourceNotFoundError);
+  });
+
+  test('setContents(Database (missing), Database (missing))', async () => {
     // Setup -------------------------------------------------------------------
 
     const storage = new MemoryStorage({

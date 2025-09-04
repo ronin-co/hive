@@ -4,7 +4,7 @@ import { resolve } from 'node:path';
 import { BunDriver } from '@hive/bun-driver';
 import { Database } from '@hive/sdk/database';
 import { ResourceNotFoundError } from '@hive/sdk/errors';
-import { Namespace } from '@hive/sdk/namespace';
+import { Namespace, type NamespaceMetadata } from '@hive/sdk/namespace';
 import { Selector } from '@hive/sdk/selector';
 import { SQLITE_FIXTURE } from '@hive/sdk/sqlite';
 import { sleep } from 'bun';
@@ -35,7 +35,7 @@ describe('S3Storage', () => {
         dir,
       });
 
-      mock.putOnce(`${MOCK_S3_STORAGE.host}/.index.sqlite`, 200);
+      mock.getOnce(`${MOCK_S3_STORAGE.host}/.index.sqlite`, 404);
 
       mock.getOnce(
         `${MOCK_S3_STORAGE.host}?list-type=2&prefix=namespaces%2F&delimiter=%2F`,
@@ -80,8 +80,24 @@ describe('S3Storage', () => {
 
       await storage.create(selector);
 
-      // Assert that `get` returns a `Resource` instance.
-      expect(await storage.get(selector)).toBeInstanceOf(Database);
+      const { resource, metadata } = await storage.get(selector);
+
+      // Assert that the expected Resource instance is returned.
+      expect(resource).toBeInstanceOf(Database);
+
+      // Assert that the expected metadata is returned.
+      expect(metadata).toEqual({
+        key: selector.key,
+        type: selector.type,
+        parent: null,
+        size: expect.any(Number),
+        indexedAt: expect.any(Date),
+        createdAt: expect.any(Date),
+        modifiedAt: null,
+
+        // @ts-expect-error - TODO (@juriadams): Remove attribute.
+        synchronizedAt: expect.any(Date),
+      });
 
       // Assert that all expected requests were made.
       expect(mock.callHistory.calls()).toHaveLength(5);
@@ -110,7 +126,7 @@ describe('S3Storage', () => {
         dir,
       });
 
-      mock.putOnce(`${MOCK_S3_STORAGE.host}/.index.sqlite`, 200);
+      mock.getOnce(`${MOCK_S3_STORAGE.host}/.index.sqlite`, 404);
 
       mock.getOnce(
         `${MOCK_S3_STORAGE.host}?list-type=2&prefix=namespaces%2F&delimiter=%2F`,
@@ -173,8 +189,21 @@ describe('S3Storage', () => {
         }),
       });
 
+      const { resource, metadata } = await storage.get(selector);
+
       // Assert that `get` returns a `Resource` instance.
-      expect(await storage.get(selector)).toBeInstanceOf(Database);
+      expect(resource).toBeInstanceOf(Database);
+
+      // Assert that the expected metadata is returned.
+      expect(metadata).toEqual({
+        key: selector.key,
+        type: selector.type,
+        parent: null,
+        size: expect.any(Number),
+        indexedAt: expect.any(Date),
+        createdAt: expect.any(Date),
+        modifiedAt: null,
+      });
 
       // Assert that all expected requests were made.
       expect(mock.callHistory.calls()).toHaveLength(9);
@@ -203,7 +232,7 @@ describe('S3Storage', () => {
         dir,
       });
 
-      mock.putOnce(`${MOCK_S3_STORAGE.host}/.index.sqlite`, 200);
+      mock.getOnce(`${MOCK_S3_STORAGE.host}/.index.sqlite`, 404);
 
       mock.getOnce(
         `${MOCK_S3_STORAGE.host}?list-type=2&prefix=namespaces%2F&delimiter=%2F`,
@@ -272,7 +301,7 @@ describe('S3Storage', () => {
         dir,
       });
 
-      mock.putOnce(`${MOCK_S3_STORAGE.host}/.index.sqlite`, 200);
+      mock.getOnce(`${MOCK_S3_STORAGE.host}/.index.sqlite`, 404);
 
       mock.getOnce(
         `${MOCK_S3_STORAGE.host}?list-type=2&prefix=namespaces%2F&delimiter=%2F`,
@@ -315,8 +344,23 @@ describe('S3Storage', () => {
 
       await storage.create(selector);
 
-      // Assert that `get` returns a `Resource` instance.
-      expect(await storage.get(selector)).toBeInstanceOf(Namespace);
+      const { resource, metadata } = await storage.get(selector);
+
+      // Assert that the expected Resource instance is returned.
+      expect(resource).toBeInstanceOf(Namespace);
+
+      // Assert that the expected metadata is returned.
+      expect(metadata as unknown as NamespaceMetadata).toEqual({
+        key: selector.key,
+        type: selector.type,
+        parent: null,
+        indexedAt: expect.any(Date),
+        createdAt: expect.any(Date),
+        modifiedAt: null,
+
+        // @ts-expect-error - TODO (@juriadams): Remove attribute.
+        synchronizedAt: expect.any(Date),
+      });
 
       // Assert that all expected requests were made.
       expect(mock.callHistory.calls()).toHaveLength(4);
@@ -345,7 +389,7 @@ describe('S3Storage', () => {
         dir,
       });
 
-      mock.putOnce(`${MOCK_S3_STORAGE.host}/.index.sqlite`, 200);
+      mock.getOnce(`${MOCK_S3_STORAGE.host}/.index.sqlite`, 404);
 
       mock.getOnce(
         `${MOCK_S3_STORAGE.host}?list-type=2&prefix=namespaces%2F&delimiter=%2F`,
@@ -400,8 +444,20 @@ describe('S3Storage', () => {
         }),
       });
 
-      // Assert that `get` returns a `Resource` instance.
-      expect(await storage.get(selector)).toBeInstanceOf(Namespace);
+      const { resource, metadata } = await storage.get(selector);
+
+      // Assert that `get` returns the expected Resource instance.
+      expect(resource).toBeInstanceOf(Namespace);
+
+      // Assert that the expected metadata is returned.
+      expect(metadata as unknown as NamespaceMetadata).toEqual({
+        key: selector.key,
+        type: selector.type,
+        parent: null,
+        indexedAt: expect.any(Date),
+        createdAt: expect.any(Date),
+        modifiedAt: null,
+      });
 
       // Assert that all expected requests were made.
       expect(mock.callHistory.calls()).toHaveLength(6);
@@ -430,7 +486,7 @@ describe('S3Storage', () => {
         dir,
       });
 
-      mock.putOnce(`${MOCK_S3_STORAGE.host}/.index.sqlite`, 200);
+      mock.getOnce(`${MOCK_S3_STORAGE.host}/.index.sqlite`, 404);
 
       mock.getOnce(
         `${MOCK_S3_STORAGE.host}?list-type=2&prefix=namespaces%2F&delimiter=%2F`,

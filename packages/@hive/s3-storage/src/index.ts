@@ -17,9 +17,7 @@ import {
   type EventMap,
   ResourceGetContentsEvent,
   ResourceGetMetadataEvent,
-  ResourceGetSizeEvent,
   ResourceSetContentsEvent,
-  ResourceSetMetadataEvent,
   ResourceTransactionEvent,
   StorageCreateEvent,
   StorageDeleteEvent,
@@ -35,12 +33,7 @@ import { formatDuration } from '@hive/sdk/format';
 import type { Logger } from '@hive/sdk/logger';
 import { Namespace, type NamespaceMetadata } from '@hive/sdk/namespace';
 import { Operation, type Trace } from '@hive/sdk/operation';
-import {
-  type InstanceFor,
-  type MetadataFor,
-  type ReturnedMetadataFor,
-  Selector,
-} from '@hive/sdk/selector';
+import { type InstanceFor, type MetadataFor, Selector } from '@hive/sdk/selector';
 import { SQLITE_FIXTURE } from '@hive/sdk/sqlite';
 import { Storage } from '@hive/sdk/storage';
 import {
@@ -50,36 +43,18 @@ import {
   type Transaction,
   type TransactionResult,
 } from '@hive/sdk/transaction';
-import { ByteStream, binaryToByteStream, splitStream } from '@hive/streams';
+import {
+  ByteStream,
+  binaryToByteStream,
+  byteStreamToBinary,
+  splitStream,
+} from '@hive/streams';
 import { ObjectNotFoundError, S3Client, type S3ClientConfig } from '@/s3-client';
+import { Index } from './lib';
 
 // TODO: Add internal `pending` state for various operations.
 // TODO: Properly implement `modifiedAt` tracking of Resources.
 // TODO: Properly test synchronization of Resources.
-
-interface IndexRow {
-  id: string;
-  key: string;
-  type: Selector['type'];
-  path: string;
-  parent: string | null;
-  size: number | null;
-  indexed_at: number;
-  created_at: number | null;
-  updated_at: number | null;
-}
-
-export interface IndexEntry {
-  id: string;
-  key: string;
-  type: Selector['type'];
-  path: string;
-  parent: string | null;
-  size: number | null;
-  indexedAt: Date;
-  createdAt: Date | null;
-  updatedAt: Date | null;
-}
 
 export type S3StorageConfig = {
   /**
@@ -167,7 +142,10 @@ export class S3Storage extends Storage {
    */
   private readonly onError: ((event: UnexpectedErrorEvent) => void) | null;
 
-  private index: Connection | null = null;
+  /**
+   * Index instance to use for managing the index of Resources.
+   */
+  private index: Index | null = null;
 
   /**
    * Set keeping track of all Resources that are currently cached locally.
@@ -175,9 +153,11 @@ export class S3Storage extends Storage {
   public readonly cache = new Map<
     Selector['key'],
     {
-      resource: Namespace | Database | Database<'branch'> | Database<'snapshot'>;
+      resource: Database | Namespace;
+      metadata:
+        | (DatabaseMetadata & { synchronizedAt: Date | null })
+        | (NamespaceMetadata & { synchronizedAt: Date | null });
       connection: Connection | null;
-      modifiedAt: Date | null;
     }
   >();
 
@@ -201,7 +181,7 @@ export class S3Storage extends Storage {
      * have unsynchronized modifications older than the configured synchronization
      * interval and synchronizes them.
      */
-    setInterval(() => this.synchronizeResources(), this.syncInterval);
+    setInterval(() => this.synchronizeResources(), 15_000);
   }
 
   /**
@@ -242,22 +222,23 @@ export class S3Storage extends Storage {
 
     const operation = new Operation({ trace });
 
-    if (!force) {
-      // If the Resource is not currently managed, skip.
-      const state = this.cache.get(selector.key);
-      if (!state) return;
-
-      // Check whether the Resource has been modified since the last synchronization.
-      const modified =
-        state.modifiedAt && Date.now() - state.modifiedAt.getTime() >= this.syncInterval;
-
-      if (!modified) return;
-    }
-
     const cached = this.cache.get(selector.key);
 
     // If the Resource is not cached, skip.
     if (!cached) return;
+
+    if (!force) {
+      // If the Resource is not currently cached, skip.
+      if (!cached) return;
+
+      // Check whether the Resource has been modified since its
+      // last synchronization.
+      const modified =
+        cached.metadata.synchronizedAt &&
+        Date.now() - cached.metadata.synchronizedAt.getTime() >= this.syncInterval;
+
+      if (!modified) return;
+    }
 
     switch (selector.type) {
       case 'database':
@@ -304,12 +285,8 @@ export class S3Storage extends Storage {
       }
     }
 
-    // Update the Resource state in the cache.
-    this.cache.set(selector.key, {
-      resource: cached.resource,
-      connection: cached.connection,
-      modifiedAt: null,
-    });
+    // Update the `synchronizedAt` timestamp.
+    cached.metadata.synchronizedAt = new Date();
 
     this.logger?.info('persisted resource state in s3', {
       module: S3Storage.name,
@@ -372,165 +349,6 @@ export class S3Storage extends Storage {
   }
 
   /**
-   * Refresh the Index by crawling the entire tree of Resources that are
-   * persisted in S3.
-   *
-   * @param opts Options for refreshing the Index.
-   *
-   * @returns Promise resolving when the Index has been refreshed.
-   */
-  public async refreshIndex(opts?: {
-    /**
-     * Trace to associate the operation with.
-     *
-     * @default `null`
-     */
-    trace?: Trace | null | undefined;
-
-    /**
-     * Whether to emit an event when the Index has been refreshed.
-     *
-     * @default `true`
-     */
-    emit?: boolean | null | undefined;
-
-    /**
-     * Parent Resource to start indexing at.
-     *
-     * @default `null`
-     */
-    parent?: Selector<'namespace' | 'database'> | null | undefined;
-  }): Promise<void> {
-    const trace = opts?.trace ?? crypto.randomUUID();
-    const parent = opts?.parent ?? null;
-
-    const operation = new Operation({
-      trace,
-    });
-
-    if (!this.index) this.index = await this.driver.open(SQLITE_FIXTURE);
-
-    const run = crypto.randomUUID().replace(/-/g, '');
-
-    // Create a new temporary table.
-    await this.index.query({
-      mode: 'DEFERRED',
-      statements: [
-        {
-          sql: `
-            CREATE TABLE IF NOT EXISTS resources_${run} (
-              id TEXT PRIMARY KEY,
-              key TEXT NOT NULL,
-              type TEXT NOT NULL,
-              path TEXT NOT NULL,
-              parent TEXT,
-              size INTEGER,
-              indexed_at INTEGER NOT NULL,
-              created_at INTEGER,
-              updated_at INTEGER
-            );`,
-          params: null,
-          method: 'all',
-        },
-      ],
-    });
-
-    /**
-     * Helper function to recursively index the children of a Resource.
-     *
-     * @param parent Parent Resource to index the children of. If `null`,
-     * indexing will begin at the root level.
-     */
-    const indexChildren = async (parent: Selector<'namespace' | 'database'> | null) => {
-      const children = await this.list({
-        parent,
-        trace,
-        emit: false,
-        // Ensure Resources are listed directly from S3.
-        index: false,
-      });
-
-      // Insert the Resources into the index.
-      await this.index!.query({
-        mode: 'DEFERRED',
-        statements: children.map((child) => ({
-          sql: `INSERT INTO resources_${run} (id, key, type, path, parent, size, indexed_at, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?);`,
-          params: [
-            child.id,
-            child.key,
-            child.type,
-            child.path,
-            parent?.key ?? null,
-            child.type === 'namespace' ? null : 0,
-            Date.now(),
-            null,
-            null,
-          ],
-          method: 'all',
-        })),
-      });
-
-      // For every Resource, index its children.
-      await Promise.all(
-        children.map((child) =>
-          child.type === 'namespace' || child.type === 'database'
-            ? indexChildren(child as Selector<'namespace' | 'database'>)
-            : Promise.resolve(),
-        ),
-      );
-    };
-
-    // Begin recursively indexing the children of the parent Resource.
-    await indexChildren(parent);
-
-    // Replace the existing 'resources' table with the new one.
-    await this.index!.query({
-      mode: 'DEFERRED',
-      statements: [
-        {
-          sql: 'DROP TABLE IF EXISTS resources;',
-          params: [],
-          method: 'all',
-        },
-        {
-          sql: 'DROP INDEX IF EXISTS idx_resources_key;',
-          params: [],
-          method: 'all',
-        },
-        {
-          sql: 'DROP INDEX IF EXISTS idx_resources_parent;',
-          params: [],
-          method: 'all',
-        },
-        {
-          sql: `ALTER TABLE resources_${run} RENAME TO resources;`,
-          params: [],
-          method: 'all',
-        },
-        {
-          sql: 'CREATE INDEX IF NOT EXISTS idx_resources_key ON resources (key);',
-          params: [],
-          method: 'all',
-        },
-        {
-          sql: 'CREATE INDEX IF NOT EXISTS idx_resources_parent ON resources (parent);',
-          params: [],
-          method: 'all',
-        },
-      ],
-    });
-
-    this.logger?.info('refreshed index', {
-      module: S3Storage.name,
-      trace: trace,
-      dur: formatDuration(operation.duration),
-    });
-
-    // Synchronize the updated Index with S3.
-    await this.synchronizeIndex({ trace, emit: opts?.emit });
-  }
-
-  /**
    * Synchronize the state of the Index with S3.
    *
    * @param opts Options for synchronizing the Index.
@@ -553,22 +371,19 @@ export class S3Storage extends Storage {
     emit?: boolean | null | undefined;
   }): Promise<void> {
     const trace = opts?.trace ?? crypto.randomUUID();
-    // const _emit = opts?.emit ?? true;
+    const _emit = opts?.emit ?? true;
 
     const operation = new Operation({
       trace,
     });
 
-    // Return early if there is no Index to synchronize.
     if (!this.index) return;
 
-    await this.client.putObject(
-      { key: '.index.sqlite' },
-      await this.index.getContents(),
-      {
-        trace,
-      },
-    );
+    const contents = await this.index.getContents();
+
+    await this.client.putObject({ key: '.index.sqlite' }, contents, {
+      trace,
+    });
 
     this.logger?.info('synchronized index with s3', {
       module: S3Storage.name,
@@ -616,56 +431,26 @@ export class S3Storage extends Storage {
     // Create the local directory.
     await mkdir(this.dir, { recursive: true });
 
-    await this.refreshIndex({ trace, emit: false });
+    if (!this.index) {
+      // Fetch the latest Index state from S3.
+      const contents = await this.client
+        .getObject({ key: '.index.sqlite' }, { trace })
+        .then(byteStreamToBinary)
+        .catch((err) => {
+          if (err instanceof ObjectNotFoundError) return null;
 
-    // If the Index has not been initialized, initialize it.
-    // if (!this.index) {
-    //   const operation = new Operation({
-    //     trace,
-    //   });
+          throw err;
+        });
 
-    //   // Create a new in-memory SQLite Database to use as the Index.
-    //   this.index = await this.driver.open(':memory:');
+      this.index = new Index({
+        storage: this,
+        connection: await this.driver.open(contents ?? ':memory:', {
+          trace: crypto.randomUUID(),
+        }),
+      });
+    }
 
-    //   // Provision the Index.
-    //   await this.index.query({
-    //     mode: 'DEFERRED',
-    //     statements: [
-    //       {
-    //         sql: `
-    //           CREATE TABLE IF NOT EXISTS resources (
-    //             id TEXT PRIMARY KEY,
-    //             key TEXT NOT NULL,
-    //             type TEXT NOT NULL,
-    //             path TEXT NOT NULL,
-    //             parent TEXT,
-    //             size INTEGER,
-    //             indexed_at INTEGER NOT NULL,
-    //             created_at INTEGER,
-    //             updated_at INTEGER
-    //           );`,
-    //         params: null,
-    //         method: 'all',
-    //       },
-    //       {
-    //         sql: 'CREATE INDEX IF NOT EXISTS idx_resources_key ON resources (key);',
-    //         params: null,
-    //         method: 'all',
-    //       },
-    //       {
-    //         sql: 'CREATE INDEX IF NOT EXISTS idx_resources_parent ON resources (parent);',
-    //         params: null,
-    //         method: 'all',
-    //       },
-    //     ],
-    //   });
-
-    //   this.logger?.info('initialized in-memory index', {
-    //     module: S3Storage.name,
-    //     trace: trace,
-    //     dur: formatDuration(operation.duration),
-    //   });
-    // }
+    await this.index.start({ trace, emit: false });
 
     this.logger?.info('initialized storage instance', {
       module: S3Storage.name,
@@ -718,7 +503,7 @@ export class S3Storage extends Storage {
     await this.synchronizeIndex({ trace, emit: false });
 
     // Close the index.
-    await this.index?.close();
+    await this.index?.stop();
     this.index = null;
 
     // Synchronize all pending modifications.
@@ -777,22 +562,8 @@ export class S3Storage extends Storage {
        */
       checkParent?: boolean | null | undefined;
     } & (S['type'] extends 'namespace'
-      ? {
-          /**
-           * Metadata to set for the Namespace.
-           *
-           * @default `null`
-           */
-          metadata?: NamespaceMetadata | null | undefined;
-        }
+      ? never
       : {
-          /**
-           * Metadata to set for the Database.
-           *
-           * @default `null`
-           */
-          metadata?: Omit<DatabaseMetadata, 'size'> | null | undefined;
-
           /**
            * Contents to set for the Database.
            *
@@ -830,29 +601,27 @@ export class S3Storage extends Storage {
     if (await this.has(selector, { trace, emit: false }))
       throw new ResourceExistsError(selector);
 
-    let res: InstanceFor<S>;
+    let resource: InstanceFor<S>;
+    let metadata: DatabaseMetadata | NamespaceMetadata;
 
     switch (selector.type) {
       case 'database':
       case 'snapshot':
       case 'branch': {
-        const contents =
-          (
-            opts as {
-              contents?:
-                | ByteStream
-                | Uint8Array
-                | Selector<'database' | 'branch' | 'snapshot'>
-                | null
-                | undefined;
-            }
-          )?.contents ?? SQLITE_FIXTURE;
-
-        const metadata =
-          (opts?.metadata as Omit<DatabaseMetadata, 'size'> | null | undefined) ?? {};
+        const contents = opts?.contents ?? SQLITE_FIXTURE;
 
         switch (true) {
           case contents instanceof ByteStream: {
+            metadata = {
+              key: selector.key,
+              type: selector.type,
+              parent: selector.parent?.key ?? null,
+              size: contents.length,
+              indexedAt: new Date(),
+              createdAt: new Date(),
+              modifiedAt: null,
+            } satisfies DatabaseMetadata;
+
             const [contentsCacheStream, contentsS3Stream] = splitStream(contents);
 
             const [metadataCacheStream, metadataS3Stream] = splitStream(
@@ -860,8 +629,6 @@ export class S3Storage extends Storage {
             );
 
             const dir = resolve(this.dir, selector.path);
-
-            const size = contents.length;
 
             // Create the directory for the Resource.
             await mkdir(dir, { recursive: true });
@@ -907,9 +674,9 @@ export class S3Storage extends Storage {
               ),
             ]);
 
-            res =
+            resource =
               selector instanceof Database
-                ? (selector as InstanceFor<S>)
+                ? (selector as unknown as InstanceFor<S>)
                 : (new Database({
                     type: selector.type,
                     id: selector.id,
@@ -918,35 +685,19 @@ export class S3Storage extends Storage {
                   }) as InstanceFor<S>);
 
             // Assign the `Storage` instance to the Resource.
-            res.storage = this;
+            resource.storage = this;
 
             // Add the Resource to the Index.
-            await this.index.query({
-              mode: 'DEFERRED',
-              statements: [
-                {
-                  sql: 'INSERT INTO resources (id, key, type, path, parent, size, indexed_at, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?);',
-                  params: [
-                    res.id,
-                    res.key,
-                    res.type,
-                    res.path,
-                    parent?.key ?? null,
-                    size,
-                    Date.now(),
-                    Date.now(),
-                    null,
-                  ],
-                  method: 'all',
-                },
-              ],
-            });
+            this.index.add(metadata);
 
             // Add the Resource to the cache.
             this.cache.set(selector.key, {
-              resource: res as InstanceFor<S>,
+              resource: resource as Database,
+              metadata: {
+                ...metadata,
+                synchronizedAt: new Date(),
+              },
               connection: await this.driver.open(resolve(dir, 'db.sqlite'), { trace }),
-              modifiedAt: null,
             });
 
             break;
@@ -954,6 +705,16 @@ export class S3Storage extends Storage {
 
           case contents instanceof Uint8Array: {
             const stream = binaryToByteStream(contents);
+
+            metadata = {
+              key: selector.key,
+              type: selector.type,
+              parent: selector.parent?.key ?? null,
+              size: contents.length,
+              indexedAt: new Date(),
+              createdAt: new Date(),
+              modifiedAt: null,
+            } satisfies DatabaseMetadata;
 
             const [contentsCacheStream, contentsS3Stream] = splitStream(stream);
 
@@ -963,8 +724,6 @@ export class S3Storage extends Storage {
 
             const dir = resolve(this.dir, selector.path);
 
-            const size = contents.length;
-
             // Create the directory for the Resource.
             await mkdir(dir, { recursive: true });
 
@@ -1005,9 +764,9 @@ export class S3Storage extends Storage {
               ),
             ]);
 
-            res =
+            resource =
               selector instanceof Database
-                ? (selector as InstanceFor<S>)
+                ? (selector as unknown as InstanceFor<S>)
                 : (new Database({
                     type: selector.type,
                     id: selector.id,
@@ -1016,35 +775,19 @@ export class S3Storage extends Storage {
                   }) as InstanceFor<S>);
 
             // Assign the `Storage` instance to the Resource.
-            res.storage = this;
+            resource.storage = this;
+
+            // Add the Resource to the Index.
+            this.index.add(metadata);
 
             // Add the Resource to the cache.
             this.cache.set(selector.key, {
-              resource: res as InstanceFor<S>,
+              resource: resource as Database,
+              metadata: {
+                ...metadata,
+                synchronizedAt: new Date(),
+              },
               connection: await this.driver.open(resolve(dir, 'db.sqlite'), { trace }),
-              modifiedAt: null,
-            });
-
-            // Add the Resource to the Index.
-            await this.index.query({
-              mode: 'DEFERRED',
-              statements: [
-                {
-                  sql: 'INSERT INTO resources (id, key, type, path, parent, size, indexed_at, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?);',
-                  params: [
-                    res.id,
-                    res.key,
-                    res.type,
-                    res.path,
-                    parent?.key ?? null,
-                    size,
-                    Date.now(),
-                    Date.now(),
-                    null,
-                  ],
-                  method: 'all',
-                },
-              ],
             });
 
             break;
@@ -1058,22 +801,25 @@ export class S3Storage extends Storage {
                 resolve(this.dir, contents.path, 'db.sqlite'),
               );
 
-              const metadata = await readFile(
-                resolve(this.dir, contents.path, 'metadata.json'),
-                'utf-8',
-              ).then((res) => JSON.parse(res) as MetadataFor<S>);
-
               const dir = resolve(this.dir, selector.path);
 
               // Create the directory for the Resource.
               await mkdir(dir, { recursive: true });
 
-              const size = binary.length;
+              metadata = {
+                key: selector.key,
+                type: selector.type,
+                parent: selector.parent?.key ?? null,
+                size: binary.length,
+                indexedAt: new Date(),
+                createdAt: new Date(),
+                modifiedAt: null,
+              } satisfies DatabaseMetadata;
 
               await Promise.all([
                 writeFile(resolve(dir, 'db.sqlite'), binary),
 
-                writeFile(resolve(dir, 'metadata.json'), JSON.stringify(metadata ?? {})),
+                writeFile(resolve(dir, 'metadata.json'), JSON.stringify(metadata)),
 
                 this.client.putObject(
                   { key: `${selector.path}/db.sqlite` },
@@ -1083,16 +829,14 @@ export class S3Storage extends Storage {
 
                 this.client.putObject(
                   { key: `${selector.path}/metadata.json` },
-                  binaryToByteStream(
-                    new TextEncoder().encode(JSON.stringify(metadata ?? {})),
-                  ),
+                  binaryToByteStream(new TextEncoder().encode(JSON.stringify(metadata))),
                   { trace },
                 ),
               ]);
 
-              res =
+              resource =
                 selector instanceof Database
-                  ? (selector as InstanceFor<S>)
+                  ? (selector as unknown as InstanceFor<S>)
                   : (new Database({
                       type: selector.type,
                       id: selector.id,
@@ -1101,57 +845,35 @@ export class S3Storage extends Storage {
                     }) as InstanceFor<S>);
 
               // Assign the `Storage` instance to the Resource.
-              res.storage = this;
+              resource.storage = this;
+
+              // Add the Resource to the Index.
+              this.index.add(metadata);
 
               // Add the Resource to the cache.
               this.cache.set(selector.key, {
-                resource: res as InstanceFor<S>,
+                resource: resource as Database,
+                metadata: {
+                  ...metadata,
+                  synchronizedAt: new Date(),
+                },
                 connection: await this.driver.open(resolve(dir, 'db.sqlite'), { trace }),
-                modifiedAt: null,
-              });
-
-              // Add the Resource to the Index.
-              await this.index.query({
-                mode: 'DEFERRED',
-                statements: [
-                  {
-                    sql: 'INSERT INTO resources (id, key, type, path, parent, size, indexed_at, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?);',
-                    params: [
-                      res.id,
-                      res.key,
-                      res.type,
-                      res.path,
-                      parent?.key ?? null,
-                      size,
-                      Date.now(),
-                      Date.now(),
-                      null,
-                    ],
-                    method: 'all',
-                  },
-                ],
               });
             } else {
               // If not replicated locally, clone the source Resource onto the
               // target Resource directly in S3.
 
-              const found = await this.index
-                .query<[IndexRow]>({
-                  mode: 'DEFERRED',
-                  statements: [
-                    {
-                      sql: 'SELECT * FROM resources WHERE key = ?;',
-                      params: [contents.key],
-                      method: 'all',
-                    },
-                  ],
-                })
-                .then(([{ rows }]) => rows[0] ?? null);
+              const found = await this.index.get(contents);
 
-              // Throw if the source Resource was not found.
-              if (!found) throw new ResourceNotFoundError(contents);
-
-              const size = await this.getSize(contents, { trace, emit: false });
+              metadata = {
+                key: selector.key,
+                type: selector.type,
+                parent: selector.parent?.key ?? null,
+                size: found.size,
+                indexedAt: new Date(),
+                createdAt: new Date(),
+                modifiedAt: null,
+              } satisfies DatabaseMetadata;
 
               await Promise.all([
                 this.client.copyObject(
@@ -1173,9 +895,9 @@ export class S3Storage extends Storage {
                 ),
               ]);
 
-              res =
+              resource =
                 selector instanceof Database
-                  ? (selector as InstanceFor<S>)
+                  ? (selector as unknown as InstanceFor<S>)
                   : (new Database({
                       type: selector.type,
                       id: selector.id,
@@ -1184,29 +906,10 @@ export class S3Storage extends Storage {
                     }) as InstanceFor<S>);
 
               // Assign the `Storage` instance to the Resource.
-              res.storage = this;
+              resource.storage = this;
 
               // Add the Resource to the Index.
-              await this.index.query({
-                mode: 'DEFERRED',
-                statements: [
-                  {
-                    sql: 'INSERT INTO resources (id, key, type, path, parent, size, indexed_at, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?);',
-                    params: [
-                      res.id,
-                      res.key,
-                      res.type,
-                      res.path,
-                      parent?.key ?? null,
-                      size,
-                      Date.now(),
-                      Date.now(),
-                      null,
-                    ],
-                    method: 'all',
-                  },
-                ],
-              });
+              this.index.add(metadata);
             }
 
             break;
@@ -1222,9 +925,16 @@ export class S3Storage extends Storage {
       }
 
       case 'namespace': {
-        const metadata = (opts?.metadata as NamespaceMetadata | null | undefined) ?? {};
-
         const dir = resolve(this.dir, selector.path);
+
+        metadata = {
+          key: selector.key,
+          type: selector.type,
+          parent: selector.parent?.key ?? null,
+          indexedAt: new Date(),
+          createdAt: new Date(),
+          modifiedAt: null,
+        } satisfies NamespaceMetadata;
 
         // Create the directory for the Resource.
         await mkdir(dir, { recursive: true });
@@ -1239,7 +949,7 @@ export class S3Storage extends Storage {
           ),
         ]);
 
-        res =
+        resource =
           selector instanceof Namespace
             ? (selector as unknown as InstanceFor<S>)
             : (new Namespace({
@@ -1249,35 +959,19 @@ export class S3Storage extends Storage {
               }) as InstanceFor<S>);
 
         // Assign the `Storage` instance to the Resource.
-        res.storage = this;
+        resource.storage = this;
+
+        // Add the Resource to the Index.
+        this.index.add(metadata);
 
         // Add the Resource to the cache.
         this.cache.set(selector.key, {
-          resource: res as InstanceFor<S>,
+          resource: resource as Namespace,
+          metadata: {
+            ...metadata,
+            synchronizedAt: new Date(),
+          },
           connection: null,
-          modifiedAt: null,
-        });
-
-        // Add the Resource to the Index.
-        await this.index.query({
-          mode: 'DEFERRED',
-          statements: [
-            {
-              sql: 'INSERT INTO resources (id, key, type, path, parent, size, indexed_at, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?);',
-              params: [
-                res.id,
-                res.key,
-                res.type,
-                res.path,
-                parent?.key ?? null,
-                null,
-                Date.now(),
-                Date.now(),
-                null,
-              ],
-              method: 'all',
-            },
-          ],
         });
 
         break;
@@ -1286,7 +980,7 @@ export class S3Storage extends Storage {
 
     this.logger?.info('created resource', {
       module: S3Storage.name,
-      resource: res.key,
+      resource: resource.key,
       trace: trace,
       dur: formatDuration(operation.duration),
     });
@@ -1295,19 +989,21 @@ export class S3Storage extends Storage {
       this.events?.emit(
         StorageCreateEvent.type,
         new StorageCreateEvent({
-          resource: res,
+          resource: resource,
           trace,
         }),
       );
 
-    return res;
+    return resource;
   }
 
   /**
    * List all Resources.
    *
    * @param opts Options for listing the Resources.
-   * @returns Promise resolving with an array of Resources.
+   *
+   * @returns Promise resolving an Array containing the Metadata for the
+   * listed Resources.
    *
    * @throws `ResourceNotFoundError` if the parent Resource does not exist.
    *
@@ -1342,7 +1038,7 @@ export class S3Storage extends Storage {
      * @default `true`
      */
     index?: boolean | null | undefined;
-  }): Promise<Array<Selector>> {
+  }): Promise<Array<DatabaseMetadata | NamespaceMetadata>> {
     const trace = opts?.trace ?? crypto.randomUUID();
     const emit = opts?.emit ?? true;
     const index = opts?.index ?? true;
@@ -1363,24 +1059,13 @@ export class S3Storage extends Storage {
     if (parent && !(await this.has(parent, { trace, emit: false })))
       throw new ResourceNotFoundError(parent);
 
-    const resources: Array<Selector> = [];
+    let res: Array<DatabaseMetadata | NamespaceMetadata> = new Array<
+      DatabaseMetadata | NamespaceMetadata
+    >();
 
     if (index) {
-      const [{ rows: results }] = await this.index.query<[IndexRow]>({
-        mode: 'DEFERRED',
-        statements: [
-          {
-            sql: `SELECT * FROM resources WHERE parent ${parent ? '= ?' : 'IS NULL'};`,
-            params: parent ? [parent.key] : [],
-            method: 'all',
-          },
-        ],
-      });
-
-      resources.push(...results.map(({ key }) => new Selector(key)));
+      res = await this.index.list(parent);
     } else {
-      const results = Array<Selector>();
-
       await Promise.all(
         (!parent || parent.type === 'namespace'
           ? [
@@ -1391,7 +1076,7 @@ export class S3Storage extends Storage {
               { segment: 'snapshots', type: 'snapshot' as const },
               { segment: 'branches', type: 'branch' as const },
             ]
-        ).map(async ({ segment, type }) => {
+        ).map(async ({ segment }) => {
           const prefix = parent ? `${parent.path}/${segment}/` : `${segment}/`;
           const paths = await this.client.listObjects(prefix, '/', { trace });
 
@@ -1403,32 +1088,38 @@ export class S3Storage extends Storage {
               const id = parts.at(-1) ? decodeURIComponent(parts.at(-1)!) : null;
               if (!id) return;
 
-              // For each sub-directory, check whether it contains the
-              // required files.
-              const exists = await this.client
-                .headObject(
+              // TODO (@juriadams): Instead of `GET`ting the metadata of every
+              // Resource from its metadata file, embed the metadata into the
+              // object headers.
+              const metadata = await this.client
+                .getObject(
                   {
-                    key: `${prefix}${id}/${type === 'namespace' ? 'metadata.json' : 'db.sqlite'}`,
+                    key: `${prefix}${id}/metadata.json`,
                   },
                   { trace },
                 )
-                .then(() => true)
+                .then(byteStreamToBinary)
+                .then(
+                  (binary) =>
+                    JSON.parse(new TextDecoder().decode(binary)) as
+                      | NamespaceMetadata
+                      | DatabaseMetadata,
+                )
                 .catch((err) => {
-                  if (err instanceof ObjectNotFoundError) return false;
+                  if (err instanceof ObjectNotFoundError) return null;
+
                   throw err;
                 });
 
-              if (!exists) return;
+              if (!metadata) return;
 
-              results.push(new Selector({ type, id, parent }));
+              res.push(metadata);
             }),
           );
         }),
       );
 
-      const unique = Array.from(new Map(results.map((s) => [s.key, s])).values());
-
-      resources.push(...unique);
+      res.push(...res);
     }
 
     this.logger?.info('listed resources', {
@@ -1436,7 +1127,7 @@ export class S3Storage extends Storage {
       trace: trace,
       dur: formatDuration(operation.duration),
       parent: parent?.key ?? null,
-      results: resources.length.toString(),
+      results: res.length.toString(),
     });
 
     if (emit)
@@ -1445,11 +1136,11 @@ export class S3Storage extends Storage {
         new StorageListEvent({
           trace,
           parent: parent ?? null,
-          results: resources.length,
+          results: res.length,
         }),
       );
 
-    return resources;
+    return res;
   }
 
   /**
@@ -1505,17 +1196,13 @@ export class S3Storage extends Storage {
     const exists =
       this.cache.has(selector.key) ||
       (await this.index
-        .query<[IndexRow]>({
-          mode: 'DEFERRED',
-          statements: [
-            {
-              sql: 'SELECT * FROM resources WHERE key = ?;',
-              params: [selector.key],
-              method: 'all',
-            },
-          ],
-        })
-        .then(([{ rows }]) => Boolean(rows[0])));
+        .get(selector)
+        .then(() => true)
+        .catch((err) => {
+          if (err instanceof ResourceNotFoundError) return false;
+
+          throw err;
+        }));
 
     this.logger?.info('checked resource', {
       module: S3Storage.name,
@@ -1543,7 +1230,7 @@ export class S3Storage extends Storage {
    *
    * @param opts Options for getting the Resource.
    *
-   * @returns Promise resolving with the requested Resource.
+   * @returns Promise resolving with the requested Resource and its metadata.
    *
    * @throws `ResourceNotFoundError` if the Resource was not found.
    *
@@ -1574,7 +1261,10 @@ export class S3Storage extends Storage {
        */
       emit?: boolean | null | undefined;
     },
-  ): Promise<InstanceFor<S>> {
+  ): Promise<{
+    resource: InstanceFor<S>;
+    metadata: MetadataFor<S>;
+  }> {
     const trace = opts?.trace ?? crypto.randomUUID();
     const emit = opts?.emit ?? true;
 
@@ -1590,23 +1280,15 @@ export class S3Storage extends Storage {
 
     // If the Resource is cached, return it.
     const cached = this.cache.get(selector.key);
-    if (cached) return cached.resource as InstanceFor<S>;
+    if (cached) {
+      return {
+        resource: cached.resource as InstanceFor<S>,
+        metadata: cached.metadata as unknown as MetadataFor<S>,
+      };
+    }
 
-    const found = await this.index
-      .query<[IndexRow]>({
-        mode: 'DEFERRED',
-        statements: [
-          {
-            sql: 'SELECT * FROM resources WHERE key = ?;',
-            params: [selector.key],
-            method: 'all',
-          },
-        ],
-      })
-      .then(([{ rows }]) => rows[0] ?? null);
-
-    // Throw if the Resource was not found.
-    if (!found) throw new ResourceNotFoundError(selector);
+    // Check if the Resource exists.
+    const metadata = await this.index.get(selector);
 
     const dir = resolve(this.dir, selector.path);
 
@@ -1661,7 +1343,7 @@ export class S3Storage extends Storage {
 
         res =
           selector instanceof Database
-            ? (selector as InstanceFor<S>)
+            ? (selector as unknown as InstanceFor<S>)
             : (new Database({
                 type: selector.type,
                 id: selector.id,
@@ -1674,9 +1356,12 @@ export class S3Storage extends Storage {
 
         // Add the Resource to the cache.
         this.cache.set(selector.key, {
-          resource: res as InstanceFor<S>,
+          resource: res as Database,
+          metadata: {
+            ...metadata,
+            synchronizedAt: null,
+          },
           connection: await this.driver.open(resolve(dir, 'db.sqlite'), { trace }),
-          modifiedAt: null,
         });
 
         break;
@@ -1719,9 +1404,12 @@ export class S3Storage extends Storage {
 
         // Add the Resource to the cache.
         this.cache.set(selector.key, {
-          resource: res as InstanceFor<S>,
+          resource: res as Namespace,
+          metadata: {
+            ...metadata,
+            synchronizedAt: null,
+          },
           connection: null,
-          modifiedAt: null,
         });
 
         break;
@@ -1744,7 +1432,10 @@ export class S3Storage extends Storage {
         }),
       );
 
-    return res as InstanceFor<S>;
+    return {
+      resource: res as InstanceFor<S>,
+      metadata: metadata as MetadataFor<S>,
+    };
   }
 
   /**
@@ -1785,7 +1476,7 @@ export class S3Storage extends Storage {
        */
       emit?: boolean | null | undefined;
     },
-  ): Promise<ReturnedMetadataFor<S>> {
+  ): Promise<MetadataFor<S>> {
     const trace = opts?.trace ?? crypto.randomUUID();
     const emit = opts?.emit ?? true;
 
@@ -1799,34 +1490,7 @@ export class S3Storage extends Storage {
         `Index has not been initialized. Please initialize the ${S3Storage.name} instance first by invoking the '.start' method.`,
       );
 
-    const found = await this.index
-      .query<[IndexRow]>({
-        mode: 'DEFERRED',
-        statements: [
-          {
-            sql: 'SELECT * FROM resources WHERE key = ?;',
-            params: [selector.key],
-            method: 'all',
-          },
-        ],
-      })
-      .then(([{ rows }]) => rows[0] ?? null);
-
-    // Throw if the Resource was not found.
-    if (!found) throw new ResourceNotFoundError(selector);
-
-    // TODO: Properly store and resolve metadata from Index.
-    const metadata =
-      selector.type === 'namespace'
-        ? {
-            createdAt: found.created_at ? new Date(found.created_at) : null,
-            updatedAt: found.updated_at ? new Date(found.updated_at) : null,
-          }
-        : {
-            createdAt: found.created_at ? new Date(found.created_at) : null,
-            updatedAt: found.updated_at ? new Date(found.updated_at) : null,
-            size: found.size as number,
-          };
+    const metadata = await this.index.get(selector);
 
     this.logger?.info('retrieved resource metadata', {
       module: S3Storage.name,
@@ -1844,215 +1508,7 @@ export class S3Storage extends Storage {
         }),
       );
 
-    return metadata as ReturnedMetadataFor<S>;
-  }
-
-  /**
-   * Set the metadata of a specific Resource.
-   *
-   * @param selector Selector of the Resource to set the metadata of.
-   * @param metadata Metadata to set.
-   * @param opts Options for setting the metadata of the Resource.
-   *
-   * @returns Promise resolving when the metadata of the Resource has been set.
-   *
-   * @throws `ResourceNotFoundError` if the Resource was not found.
-   *
-   * @emits `ResourceSetMetadataEvent` when the metadata of the Resource has
-   * been set.
-   */
-  public async setMetadata<const S extends Selector>(
-    /**
-     * Selector of the Resource to set the metadata of.
-     */
-    selector: S,
-
-    /**
-     * Metadata to set.
-     */
-    _metadata: MetadataFor<S>,
-
-    /**
-     * Options for setting the metadata of the Resource.
-     */
-    opts?: {
-      /**
-       * Trace to associate the operation with.
-       *
-       * @default `null`
-       */
-      trace?: Trace | null | undefined;
-
-      /**
-       * Whether to emit a `ResourceSetMetadataEvent` when the metadata of the
-       * Resource has been set.
-       *
-       * @default `true`
-       */
-      emit?: boolean | null | undefined;
-    },
-  ): Promise<ReturnedMetadataFor<S>> {
-    const trace = opts?.trace ?? crypto.randomUUID();
-    const emit = opts?.emit ?? true;
-
-    const operation = new Operation({
-      type: ResourceSetMetadataEvent.type,
-      trace,
-    });
-
-    if (!this.index)
-      throw new Error(
-        `Index has not been initialized. Please initialize the ${S3Storage.name} instance first by invoking the '.start' method.`,
-      );
-
-    const found = await this.index
-      .query<[IndexRow]>({
-        mode: 'DEFERRED',
-        statements: [
-          {
-            sql: 'SELECT * FROM resources WHERE key = ?;',
-            params: [selector.key],
-            method: 'all',
-          },
-        ],
-      })
-      .then(([{ rows }]) => rows[0] ?? null);
-
-    // Throw if the Resource was not found.
-    if (!found) throw new ResourceNotFoundError(selector);
-
-    const metadata =
-      selector.type === 'namespace'
-        ? {
-            createdAt: found.created_at ? new Date(found.created_at) : null,
-            updatedAt: found.updated_at ? new Date(found.updated_at) : null,
-          }
-        : {
-            createdAt: found.created_at ? new Date(found.created_at) : null,
-            updatedAt: found.updated_at ? new Date(found.updated_at) : null,
-            size: found.size,
-          };
-
-    const cached = this.cache.get(selector.key);
-
-    // If the Resource is cached locally, update the medatadata in the cache.
-    if (cached) {
-      await writeFile(
-        resolve(this.dir, selector.path, 'metadata.json'),
-        JSON.stringify(metadata),
-      );
-
-      cached.modifiedAt = new Date();
-    } else {
-      await this.client.putObject(
-        { key: `${selector.path}/metadata.json` },
-        binaryToByteStream(new TextEncoder().encode(JSON.stringify(metadata))),
-        { trace },
-      );
-    }
-
-    this.logger?.info('updated resource metadata', {
-      module: S3Storage.name,
-      resource: selector.key,
-      trace: trace,
-      dur: formatDuration(operation.duration),
-    });
-
-    if (emit)
-      this.events?.emit(
-        ResourceSetMetadataEvent.type,
-        new ResourceSetMetadataEvent({
-          resource: selector,
-          metadata: metadata as MetadataFor<S>,
-          trace,
-        }),
-      );
-
-    return metadata as ReturnedMetadataFor<S>;
-  }
-
-  /**
-   * Get the size of a specific Resource in bytes.
-   *
-   * @param selector Selector of the Resource to get the size of.
-   * @param opts Options for getting the size of the Resource.
-   *
-   * @returns Promise resolving with the size of the Resource in bytes.
-   *
-   * @throws `ResourceNotFoundError` if the Resource was not found.
-   *
-   * @emits `ResourceGetSizeEvent` when the size of the Resource has been retrieved.
-   */
-  public async getSize(
-    /**
-     * Selector of the Resource to get the size of.
-     */
-    selector: Selector<'database' | 'snapshot' | 'branch'>,
-    opts?: {
-      /**
-       * Trace to associate the operation with.
-       *
-       * @default `null`
-       */
-      trace?: Trace | null | undefined;
-
-      /**
-       * Whether to emit a `ResourceGetSizeEvent` when the size of the Resource has been retrieved.
-       *
-       * @default `true`
-       */
-      emit?: boolean | null | undefined;
-    },
-  ): Promise<number> {
-    const trace = opts?.trace ?? crypto.randomUUID();
-    const emit = opts?.emit ?? true;
-
-    const operation = new Operation({
-      type: ResourceGetSizeEvent.type,
-      trace,
-    });
-
-    if (!this.index)
-      throw new Error(
-        `Index has not been initialized. Please initialize the ${S3Storage.name} instance first by invoking the '.start' method.`,
-      );
-
-    const found = await this.index
-      .query<[IndexRow]>({
-        mode: 'DEFERRED',
-        statements: [
-          {
-            sql: 'SELECT * FROM resources WHERE key = ?;',
-            params: [selector.key],
-            method: 'all',
-          },
-        ],
-      })
-      .then(([{ rows }]) => rows[0] ?? null);
-
-    // Throw if the Resource was not found.
-    if (!found) throw new ResourceNotFoundError(selector);
-
-    const size = found.size as number;
-
-    this.logger?.info('retrieved resource size', {
-      module: S3Storage.name,
-      resource: selector.key,
-      trace: trace,
-      dur: formatDuration(operation.duration),
-      size: size.toString(),
-    });
-
-    if (emit)
-      this.events?.emit(
-        ResourceGetSizeEvent.type,
-        new ResourceGetSizeEvent({
-          resource: selector,
-          trace,
-        }),
-      );
-
-    return size;
+    return metadata as MetadataFor<S>;
   }
 
   /**
@@ -2092,7 +1548,10 @@ export class S3Storage extends Storage {
        */
       emit?: boolean | null | undefined;
     },
-  ): Promise<ByteStream> {
+  ): Promise<{
+    contents: ByteStream;
+    metadata: DatabaseMetadata;
+  }> {
     const trace = opts?.trace ?? crypto.randomUUID();
     const emit = opts?.emit ?? true;
 
@@ -2106,31 +1565,70 @@ export class S3Storage extends Storage {
         `Index has not been initialized. Please initialize the ${S3Storage.name} instance first by invoking the '.start' method.`,
       );
 
-    const found = await this.index
-      .query<[IndexRow]>({
-        mode: 'DEFERRED',
-        statements: [
-          {
-            sql: 'SELECT * FROM resources WHERE key = ?;',
-            params: [selector.key],
-            method: 'all',
-          },
-        ],
-      })
-      .then(([{ rows }]) => rows[0] ?? null);
-
-    // Throw if the Resource was not found.
-    if (!found) throw new ResourceNotFoundError(selector);
+    const metadata = await this.index.get(selector);
 
     const cached = this.cache.get(selector.key);
 
-    // If the Resource is cached, read its contents from the local file system,
-    // otherwise read them from S3.
-    const contents = cached
-      ? await readFile(resolve(this.dir, selector.path, 'db.sqlite')).then((contents) =>
-          binaryToByteStream(new Uint8Array(contents)),
-        )
-      : await this.client.getObject({ key: `${selector.path}/db.sqlite` }, { trace });
+    if (cached) {
+      // TODO (@juriadams): Properly implement this together with
+      // SQLite's Backup API.
+
+      // // Create a new temporary Connection for the Resource.
+      // const tmpDb = new DatabaseSync(
+      //   `${resolve(this.dir, selector.path, 'db.sqlite')}?mode=ro`,
+      // );
+
+      // const tmpFile = resolve(
+      //   this.dir,
+      //   selector.path,
+      //   `db-${crypto.randomUUID()}.sqlite.tmp`,
+      // );
+
+      // tmpDb.exec('PRAGMA busy_timeout = 3000;');
+      // tmpDb.exec('BEGIN TRANSACTION;');
+
+      // // Clone the Resource contents to a temporary file.
+      // await backup(tmpDb, tmpFile);
+
+      // tmpDb.exec('COMMIT;');
+
+      // const stats = await stat(tmpFile);
+
+      // const contents = new ByteStream(
+      //   Readable.toWeb(
+      //     createReadStream(tmpFile),
+      //   ) as unknown as ReadableStream<Uint8Array>,
+      //   {
+      //     length: stats.size,
+      //   },
+      // );
+
+      const contents = await cached.connection!.getContents();
+
+      this.logger?.info('retrieved resource contents', {
+        module: S3Storage.name,
+        resource: selector.key,
+        trace: trace,
+        dur: formatDuration(operation.duration),
+        size: contents.length.toString(),
+      });
+
+      if (emit)
+        this.events?.emit(
+          ResourceGetContentsEvent.type,
+          new ResourceGetContentsEvent({ resource: selector, trace }),
+        );
+
+      return {
+        contents,
+        metadata: cached.metadata as DatabaseMetadata,
+      };
+    }
+
+    const contents = await this.client.getObject(
+      { key: `${selector.path}/db.sqlite` },
+      { trace },
+    );
 
     this.logger?.info('retrieved resource contents', {
       module: S3Storage.name,
@@ -2146,14 +1644,14 @@ export class S3Storage extends Storage {
         new ResourceGetContentsEvent({ resource: selector, trace }),
       );
 
-    return contents;
+    return { contents, metadata };
   }
 
   /**
    * Set the contents of a specific Resource.
    *
    * @param selector Selector of the Resource to set the contents of.
-   * @param contents Contents to set.
+   * @param source Contents to set.
    * @param opts Options for setting the contents of the Resource.
    *
    * @returns Promise resolving when the contents of the Resource have been set.
@@ -2171,7 +1669,7 @@ export class S3Storage extends Storage {
     /**
      * Contents to set.
      */
-    contents: ByteStream | Uint8Array | Selector<'database' | 'snapshot' | 'branch'>,
+    source: ByteStream | Uint8Array | Selector<'database' | 'snapshot' | 'branch'>,
 
     /**
      * Options for setting the contents of the Resource.
@@ -2206,21 +1704,7 @@ export class S3Storage extends Storage {
         `Index has not been initialized. Please initialize the ${S3Storage.name} instance first by invoking the '.start' method.`,
       );
 
-    const found = await this.index
-      .query<[IndexRow]>({
-        mode: 'DEFERRED',
-        statements: [
-          {
-            sql: 'SELECT * FROM resources WHERE key = ?;',
-            params: [selector.key],
-            method: 'all',
-          },
-        ],
-      })
-      .then(([{ rows }]) => rows[0] ?? null);
-
-    // Throw if the Resource was not found.
-    if (!found) throw new ResourceNotFoundError(selector);
+    const _metadata = await this.index.get(selector);
 
     const cached = this.cache.get(selector.key);
 
@@ -2231,8 +1715,8 @@ export class S3Storage extends Storage {
     }
 
     switch (true) {
-      case contents instanceof ByteStream: {
-        const [contentsCacheStream, contentsS3Stream] = splitStream(contents);
+      case source instanceof ByteStream: {
+        const [contentsCacheStream, contentsS3Stream] = splitStream(source);
 
         await Promise.all([
           cached
@@ -2261,8 +1745,8 @@ export class S3Storage extends Storage {
         break;
       }
 
-      case contents instanceof Uint8Array: {
-        const stream = binaryToByteStream(contents);
+      case source instanceof Uint8Array: {
+        const stream = binaryToByteStream(source);
 
         const [contentsCacheStream, contentsS3Stream] = splitStream(stream);
 
@@ -2294,13 +1778,16 @@ export class S3Storage extends Storage {
         break;
       }
 
-      case contents instanceof Selector: {
+      case source instanceof Selector: {
         // If the source Resource, to inherit the contents from, is locally
         // replicated, read its state directly.
-        if (this.cache.has(contents.key)) {
-          const stream = await this.getContents(contents, { trace, emit: false });
+        if (this.cache.has(source.key)) {
+          const { contents, metadata } = await this.getContents(source, {
+            trace,
+            emit: false,
+          });
 
-          const [contentsCacheStream, contentsS3Stream] = splitStream(stream);
+          const [contentsCacheStream, contentsS3Stream] = splitStream(contents);
 
           await Promise.all([
             writeFile(
@@ -2326,32 +1813,36 @@ export class S3Storage extends Storage {
                 trace,
               },
             ),
+
+            this.client.putObject(
+              { key: `${selector.path}/metadata.json` },
+              binaryToByteStream(new TextEncoder().encode(JSON.stringify(metadata))),
+              {
+                trace,
+              },
+            ),
           ]);
         } else {
-          const found = await this.index
-            .query<[IndexRow]>({
-              mode: 'DEFERRED',
-              statements: [
-                {
-                  sql: 'SELECT * FROM resources WHERE key = ?;',
-                  params: [contents.key],
-                  method: 'all',
-                },
-              ],
-            })
-            .then(([{ rows }]) => rows[0] ?? null);
-
-          // Throw if the source Resource was not found.
-          if (!found) throw new ResourceNotFoundError(contents);
-
           // If not replicated locally, clone the source Resource onto the
           // target Resource in S3.
 
-          await this.client.copyObject(
-            { key: `${contents.path}/db.sqlite` },
-            { key: `${selector.path}/db.sqlite` },
-            { trace },
-          );
+          // TODO (@juriadams): Replace metadata in the index as well.
+
+          await this.index.get(source);
+
+          await Promise.all([
+            this.client.copyObject(
+              { key: `${source.path}/db.sqlite` },
+              { key: `${selector.path}/db.sqlite` },
+              { trace },
+            ),
+
+            this.client.copyObject(
+              { key: `${source.path}/metadata.json` },
+              { key: `${selector.path}/metadata.json` },
+              { trace },
+            ),
+          ]);
         }
 
         break;
@@ -2365,6 +1856,8 @@ export class S3Storage extends Storage {
 
     // If the Resource is cached, open a new Connection.
     if (cached) {
+      await cached.connection?.close();
+
       cached.connection = await this.driver.open(
         resolve(this.dir, selector.path, 'db.sqlite'),
         {
@@ -2458,7 +1951,7 @@ export class S3Storage extends Storage {
     })) as TransactionResult<T>;
 
     // If the query modified the Resource, update its `modifiedAt` timestamp.
-    if (transaction.statements.some(isWrite)) cached.modifiedAt = new Date();
+    if (transaction.statements.some(isWrite)) cached.metadata.modifiedAt = new Date();
 
     this.logger?.info('applied transaction', {
       module: S3Storage.name,
@@ -2508,21 +2001,7 @@ export class S3Storage extends Storage {
         `Index has not been initialized. Please initialize the ${S3Storage.name} instance first by invoking the '.start' method.`,
       );
 
-    const found = await this.index
-      .query<[IndexRow]>({
-        mode: 'DEFERRED',
-        statements: [
-          {
-            sql: 'SELECT * FROM resources WHERE key = ?;',
-            params: [selector.key],
-            method: 'all',
-          },
-        ],
-      })
-      .then(([{ rows }]) => rows[0] ?? null);
-
-    // Throw if the Resource was not found.
-    if (!found) throw new ResourceNotFoundError(selector);
+    await this.index.get(selector);
 
     const cached = this.cache.get(selector.key);
 
@@ -2604,29 +2083,11 @@ export class S3Storage extends Storage {
         `Index has not been initialized. Please initialize the ${S3Storage.name} instance first by invoking the '.start' method.`,
       );
 
-    const [{ rows: resourceEntry }, { rows: childrenEntries }] = await this.index.query<
-      [IndexRow, IndexRow]
-    >({
-      mode: 'DEFERRED',
-      statements: [
-        {
-          sql: 'SELECT * FROM resources WHERE key = ?;',
-          params: [selector.key],
-          method: 'all',
-        },
-        {
-          sql: 'SELECT * FROM resources WHERE parent = ?;',
-          params: [selector.key],
-          method: 'all',
-        },
-      ],
-    });
+    await this.index.get(selector);
 
-    const found = resourceEntry[0] ?? null;
-    const children = childrenEntries.map(({ key }) => new Selector(key));
-
-    // Throw if the Resource was not found.
-    if (!found) throw new ResourceNotFoundError(selector);
+    const children = await this.index.list(
+      selector as Selector<'namespace' | 'database'>,
+    );
 
     // Recursively delete all children Resources.
     // We explicitly first delete the children befre deleting the target
@@ -2634,7 +2095,9 @@ export class S3Storage extends Storage {
     // be left orphaned. Instead, they shall be deleted inside of a separate
     // deletion operation.
     await Promise.all(
-      children.map((child) => this.delete(child, { trace, emit: false })),
+      children
+        .map(({ key }) => new Selector(key))
+        .map((selector) => this.delete(selector, { trace, emit: false })),
     );
 
     const cached = this.cache.get(selector.key);
@@ -2662,16 +2125,7 @@ export class S3Storage extends Storage {
     ]);
 
     // Delete the Resource from the Index.
-    await this.index.query({
-      mode: 'DEFERRED',
-      statements: [
-        {
-          sql: 'DELETE FROM resources WHERE key = ?;',
-          params: [selector.key],
-          method: 'all',
-        },
-      ],
-    });
+    await this.index.remove(selector);
 
     this.logger?.info('deleted resource', {
       module: S3Storage.name,

@@ -36,7 +36,7 @@ describe('S3Storage', () => {
         dir,
       });
 
-      mock.putOnce(`${MOCK_S3_STORAGE.host}/.index.sqlite`, 200);
+      mock.getOnce(`${MOCK_S3_STORAGE.host}/.index.sqlite`, 404);
 
       mock.getOnce(
         `${MOCK_S3_STORAGE.host}?list-type=2&prefix=namespaces%2F&delimiter=%2F`,
@@ -83,15 +83,18 @@ describe('S3Storage', () => {
       expect(
         await storage.create(selector, {
           contents: binaryToByteStream(SQLITE_FIXTURE),
-          metadata: null,
         }),
       ).toBeInstanceOf(Database);
 
-      // Assert that the expected metadata is returned.
+      // Assert that the expected Metadata is returned.
       expect(await storage.getMetadata(selector)).toEqual({
-        createdAt: expect.any(Date),
-        updatedAt: null,
+        key: selector.key,
+        type: selector.type,
+        parent: null,
         size: expect.any(Number),
+        indexedAt: expect.any(Date),
+        createdAt: expect.any(Date),
+        modifiedAt: null,
       });
 
       const req = [
@@ -129,7 +132,7 @@ describe('S3Storage', () => {
         dir,
       });
 
-      mock.putOnce(`${MOCK_S3_STORAGE.host}/.index.sqlite`, 200);
+      mock.getOnce(`${MOCK_S3_STORAGE.host}/.index.sqlite`, 404);
 
       mock.getOnce(
         `${MOCK_S3_STORAGE.host}?list-type=2&prefix=namespaces%2F&delimiter=%2F`,
@@ -176,15 +179,18 @@ describe('S3Storage', () => {
       expect(
         await storage.create(selector, {
           contents: SQLITE_FIXTURE,
-          metadata: null,
         }),
       ).toBeInstanceOf(Database);
 
       // Assert that the expected metadata is returned.
       expect(await storage.getMetadata(selector)).toEqual({
-        createdAt: expect.any(Date),
-        updatedAt: null,
+        key: selector.key,
+        type: selector.type,
+        parent: null,
         size: expect.any(Number),
+        indexedAt: expect.any(Date),
+        createdAt: expect.any(Date),
+        modifiedAt: null,
       });
 
       const req = [
@@ -222,7 +228,7 @@ describe('S3Storage', () => {
         dir,
       });
 
-      mock.putOnce(`${MOCK_S3_STORAGE.host}/.index.sqlite`, 200);
+      mock.getOnce(`${MOCK_S3_STORAGE.host}/.index.sqlite`, 404);
 
       mock.getOnce(
         `${MOCK_S3_STORAGE.host}?list-type=2&prefix=namespaces%2F&delimiter=%2F`,
@@ -267,9 +273,6 @@ describe('S3Storage', () => {
 
       await storage.create(source, {
         contents: binaryToByteStream(SQLITE_FIXTURE),
-        metadata: {
-          createdAt: new Date().toISOString(),
-        },
       });
 
       const selector = new Selector({
@@ -285,15 +288,18 @@ describe('S3Storage', () => {
       expect(
         await storage.create(selector, {
           contents: source,
-          metadata: null,
         }),
       ).toBeInstanceOf(Database);
 
       // Assert that the expected metadata is returned.
       expect(await storage.getMetadata(selector)).toEqual({
-        createdAt: expect.any(Date),
-        updatedAt: null,
+        key: selector.key,
+        type: selector.type,
+        parent: null,
         size: expect.any(Number),
+        indexedAt: expect.any(Date),
+        createdAt: expect.any(Date),
+        modifiedAt: null,
       });
 
       const req = [
@@ -331,7 +337,7 @@ describe('S3Storage', () => {
         dir,
       });
 
-      mock.putOnce(`${MOCK_S3_STORAGE.host}/.index.sqlite`, 200);
+      mock.getOnce(`${MOCK_S3_STORAGE.host}/.index.sqlite`, 404);
 
       mock.getOnce(
         `${MOCK_S3_STORAGE.host}?list-type=2&prefix=namespaces%2F&delimiter=%2F`,
@@ -376,9 +382,6 @@ describe('S3Storage', () => {
 
       await storage.create(source, {
         contents: binaryToByteStream(SQLITE_FIXTURE),
-        metadata: {
-          createdAt: new Date().toISOString(),
-        },
       });
 
       mock.putOnce(`${MOCK_S3_STORAGE.host}/${source.path}/metadata.json`, 200);
@@ -401,15 +404,18 @@ describe('S3Storage', () => {
       expect(
         await storage.create(selector, {
           contents: source,
-          metadata: null,
         }),
       ).toBeInstanceOf(Database);
 
       // Assert that the expected metadata is returned.
       expect(await storage.getMetadata(selector)).toEqual({
-        createdAt: expect.any(Date),
-        updatedAt: null,
+        key: selector.key,
+        type: selector.type,
+        parent: null,
         size: expect.any(Number),
+        indexedAt: expect.any(Date),
+        createdAt: expect.any(Date),
+        modifiedAt: null,
       });
 
       const req = [
@@ -449,7 +455,7 @@ describe('S3Storage', () => {
         dir,
       });
 
-      mock.putOnce(`${MOCK_S3_STORAGE.host}/.index.sqlite`, 200);
+      mock.getOnce(`${MOCK_S3_STORAGE.host}/.index.sqlite`, 404);
 
       mock.getOnce(
         `${MOCK_S3_STORAGE.host}?list-type=2&prefix=namespaces%2F&delimiter=%2F`,
@@ -497,7 +503,6 @@ describe('S3Storage', () => {
       expect(
         storage.create(selector, {
           contents: source,
-          metadata: null,
         }),
       ).rejects.toThrow(ResourceNotFoundError);
 
@@ -528,7 +533,7 @@ describe('S3Storage', () => {
         dir,
       });
 
-      mock.putOnce(`${MOCK_S3_STORAGE.host}/.index.sqlite`, 200);
+      mock.getOnce(`${MOCK_S3_STORAGE.host}/.index.sqlite`, 404);
 
       mock.getOnce(
         `${MOCK_S3_STORAGE.host}?list-type=2&prefix=namespaces%2F&delimiter=%2F`,
@@ -575,7 +580,6 @@ describe('S3Storage', () => {
       expect(
         await storage.create(selector, {
           contents: binaryToByteStream(SQLITE_FIXTURE),
-          metadata: null,
         }),
       ).toBeInstanceOf(Database);
 
@@ -583,7 +587,6 @@ describe('S3Storage', () => {
       expect(
         storage.create(selector, {
           contents: binaryToByteStream(SQLITE_FIXTURE),
-          metadata: null,
         }),
       ).rejects.toThrow(ResourceExistsError);
 
@@ -614,7 +617,7 @@ describe('S3Storage', () => {
         dir,
       });
 
-      mock.putOnce(`${MOCK_S3_STORAGE.host}/.index.sqlite`, 200);
+      mock.getOnce(`${MOCK_S3_STORAGE.host}/.index.sqlite`, 404);
 
       mock.getOnce(
         `${MOCK_S3_STORAGE.host}?list-type=2&prefix=namespaces%2F&delimiter=%2F`,
@@ -661,7 +664,6 @@ describe('S3Storage', () => {
       expect(
         await storage.create(selector, {
           contents: SQLITE_FIXTURE,
-          metadata: null,
         }),
       ).toBeInstanceOf(Database);
 
@@ -669,7 +671,6 @@ describe('S3Storage', () => {
       expect(
         storage.create(selector, {
           contents: SQLITE_FIXTURE,
-          metadata: null,
         }),
       ).rejects.toThrow(ResourceExistsError);
 
@@ -700,7 +701,7 @@ describe('S3Storage', () => {
         dir,
       });
 
-      mock.putOnce(`${MOCK_S3_STORAGE.host}/.index.sqlite`, 200);
+      mock.getOnce(`${MOCK_S3_STORAGE.host}/.index.sqlite`, 404);
 
       mock.getOnce(
         `${MOCK_S3_STORAGE.host}?list-type=2&prefix=namespaces%2F&delimiter=%2F`,
@@ -745,9 +746,6 @@ describe('S3Storage', () => {
 
       await storage.create(source, {
         contents: binaryToByteStream(SQLITE_FIXTURE),
-        metadata: {
-          createdAt: new Date().toISOString(),
-        },
       });
 
       const selector = new Selector({
@@ -763,7 +761,6 @@ describe('S3Storage', () => {
       expect(
         await storage.create(selector, {
           contents: source,
-          metadata: null,
         }),
       ).toBeInstanceOf(Database);
 
@@ -771,7 +768,6 @@ describe('S3Storage', () => {
       expect(
         storage.create(selector, {
           contents: source,
-          metadata: null,
         }),
       ).rejects.toThrow(ResourceExistsError);
 
@@ -802,7 +798,7 @@ describe('S3Storage', () => {
         dir,
       });
 
-      mock.putOnce(`${MOCK_S3_STORAGE.host}/.index.sqlite`, 200);
+      mock.getOnce(`${MOCK_S3_STORAGE.host}/.index.sqlite`, 404);
 
       mock.getOnce(
         `${MOCK_S3_STORAGE.host}?list-type=2&prefix=namespaces%2F&delimiter=%2F`,
@@ -847,9 +843,6 @@ describe('S3Storage', () => {
 
       await storage.create(source, {
         contents: binaryToByteStream(SQLITE_FIXTURE),
-        metadata: {
-          createdAt: new Date().toISOString(),
-        },
       });
 
       mock.putOnce(`${MOCK_S3_STORAGE.host}/${source.path}/metadata.json`, 200);
@@ -872,7 +865,6 @@ describe('S3Storage', () => {
       expect(
         await storage.create(selector, {
           contents: source,
-          metadata: null,
         }),
       ).toBeInstanceOf(Database);
 
@@ -880,7 +872,6 @@ describe('S3Storage', () => {
       expect(
         storage.create(selector, {
           contents: source,
-          metadata: null,
         }),
       ).rejects.toThrow(ResourceExistsError);
 
@@ -911,7 +902,7 @@ describe('S3Storage', () => {
         dir,
       });
 
-      mock.putOnce(`${MOCK_S3_STORAGE.host}/.index.sqlite`, 200);
+      mock.getOnce(`${MOCK_S3_STORAGE.host}/.index.sqlite`, 404);
 
       mock.getOnce(
         `${MOCK_S3_STORAGE.host}?list-type=2&prefix=namespaces%2F&delimiter=%2F`,
@@ -961,16 +952,12 @@ describe('S3Storage', () => {
 
       await storage.create(selector, {
         contents: binaryToByteStream(SQLITE_FIXTURE),
-        metadata: {
-          createdAt: new Date().toISOString(),
-        },
       });
 
       // Assert that `create` rejects with a `ResourceExistsError`.
       expect(
         storage.create(selector, {
           contents: source,
-          metadata: null,
         }),
       ).rejects.toThrow(ResourceExistsError);
 
@@ -1001,7 +988,7 @@ describe('S3Storage', () => {
         dir,
       });
 
-      mock.putOnce(`${MOCK_S3_STORAGE.host}/.index.sqlite`, 200);
+      mock.getOnce(`${MOCK_S3_STORAGE.host}/.index.sqlite`, 404);
 
       mock.getOnce(
         `${MOCK_S3_STORAGE.host}?list-type=2&prefix=namespaces%2F&delimiter=%2F`,
@@ -1050,7 +1037,6 @@ describe('S3Storage', () => {
       expect(
         storage.create(selector, {
           contents: binaryToByteStream(SQLITE_FIXTURE),
-          metadata: null,
         }),
       ).rejects.toThrow(ResourceNotFoundError);
 
@@ -1081,7 +1067,7 @@ describe('S3Storage', () => {
         dir,
       });
 
-      mock.putOnce(`${MOCK_S3_STORAGE.host}/.index.sqlite`, 200);
+      mock.getOnce(`${MOCK_S3_STORAGE.host}/.index.sqlite`, 404);
 
       mock.getOnce(
         `${MOCK_S3_STORAGE.host}?list-type=2&prefix=namespaces%2F&delimiter=%2F`,
@@ -1130,7 +1116,6 @@ describe('S3Storage', () => {
       expect(
         storage.create(selector, {
           contents: SQLITE_FIXTURE,
-          metadata: null,
         }),
       ).rejects.toThrow(ResourceNotFoundError);
 
@@ -1161,7 +1146,7 @@ describe('S3Storage', () => {
         dir,
       });
 
-      mock.putOnce(`${MOCK_S3_STORAGE.host}/.index.sqlite`, 200);
+      mock.getOnce(`${MOCK_S3_STORAGE.host}/.index.sqlite`, 404);
 
       mock.getOnce(
         `${MOCK_S3_STORAGE.host}?list-type=2&prefix=namespaces%2F&delimiter=%2F`,
@@ -1211,9 +1196,6 @@ describe('S3Storage', () => {
 
       await storage.create(source, {
         contents: binaryToByteStream(SQLITE_FIXTURE),
-        metadata: {
-          createdAt: new Date().toISOString(),
-        },
       });
 
       const selector = new Selector({
@@ -1226,7 +1208,6 @@ describe('S3Storage', () => {
       expect(
         storage.create(selector, {
           contents: source,
-          metadata: null,
         }),
       ).rejects.toThrow(ResourceNotFoundError);
 
@@ -1257,7 +1238,7 @@ describe('S3Storage', () => {
         dir,
       });
 
-      mock.putOnce(`${MOCK_S3_STORAGE.host}/.index.sqlite`, 200);
+      mock.getOnce(`${MOCK_S3_STORAGE.host}/.index.sqlite`, 404);
 
       mock.getOnce(
         `${MOCK_S3_STORAGE.host}?list-type=2&prefix=namespaces%2F&delimiter=%2F`,
@@ -1307,9 +1288,6 @@ describe('S3Storage', () => {
 
       await storage.create(source, {
         contents: binaryToByteStream(SQLITE_FIXTURE),
-        metadata: {
-          createdAt: new Date().toISOString(),
-        },
       });
 
       mock.putOnce(`${MOCK_S3_STORAGE.host}/${source.path}/metadata.json`, 200);
@@ -1329,7 +1307,6 @@ describe('S3Storage', () => {
       expect(
         storage.create(selector, {
           contents: source,
-          metadata: null,
         }),
       ).rejects.toThrow(ResourceNotFoundError);
 
@@ -1360,7 +1337,7 @@ describe('S3Storage', () => {
         dir,
       });
 
-      mock.putOnce(`${MOCK_S3_STORAGE.host}/.index.sqlite`, 200);
+      mock.getOnce(`${MOCK_S3_STORAGE.host}/.index.sqlite`, 404);
 
       mock.getOnce(
         `${MOCK_S3_STORAGE.host}?list-type=2&prefix=namespaces%2F&delimiter=%2F`,
@@ -1414,7 +1391,6 @@ describe('S3Storage', () => {
       expect(
         storage.create(selector, {
           contents: source,
-          metadata: null,
         }),
       ).rejects.toThrow(ResourceNotFoundError);
 
@@ -1445,7 +1421,7 @@ describe('S3Storage', () => {
         dir,
       });
 
-      mock.putOnce(`${MOCK_S3_STORAGE.host}/.index.sqlite`, 200);
+      mock.getOnce(`${MOCK_S3_STORAGE.host}/.index.sqlite`, 404);
 
       mock.getOnce(
         `${MOCK_S3_STORAGE.host}?list-type=2&prefix=namespaces%2F&delimiter=%2F`,
@@ -1487,16 +1463,16 @@ describe('S3Storage', () => {
       mock.putOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/metadata.json`, 200);
 
       // Assert that `create` resolves a Namespace.
-      expect(
-        await storage.create(selector, {
-          metadata: null,
-        }),
-      ).toBeInstanceOf(Namespace);
+      expect(await storage.create(selector)).toBeInstanceOf(Namespace);
 
       // Assert that the expected metadata is returned.
       expect(await storage.getMetadata(selector)).toEqual({
+        key: selector.key,
+        type: selector.type,
+        parent: null,
+        indexedAt: expect.any(Date),
         createdAt: expect.any(Date),
-        updatedAt: null,
+        modifiedAt: null,
       });
 
       // Assert that the correct requests were made.
@@ -1526,7 +1502,7 @@ describe('S3Storage', () => {
         dir,
       });
 
-      mock.putOnce(`${MOCK_S3_STORAGE.host}/.index.sqlite`, 200);
+      mock.getOnce(`${MOCK_S3_STORAGE.host}/.index.sqlite`, 404);
 
       mock.getOnce(
         `${MOCK_S3_STORAGE.host}?list-type=2&prefix=namespaces%2F&delimiter=%2F`,
@@ -1570,11 +1546,7 @@ describe('S3Storage', () => {
       await storage.create(selector);
 
       // Assert that `create` rejects with a `ResourceExistsError`.
-      expect(
-        storage.create(selector, {
-          metadata: null,
-        }),
-      ).rejects.toThrow(ResourceExistsError);
+      expect(storage.create(selector)).rejects.toThrow(ResourceExistsError);
 
       // Assert that the correct requests were made.
       expect(mock.callHistory.calls()).toHaveLength(4);
@@ -1603,7 +1575,7 @@ describe('S3Storage', () => {
         dir,
       });
 
-      mock.putOnce(`${MOCK_S3_STORAGE.host}/.index.sqlite`, 200);
+      mock.getOnce(`${MOCK_S3_STORAGE.host}/.index.sqlite`, 404);
 
       mock.getOnce(
         `${MOCK_S3_STORAGE.host}?list-type=2&prefix=namespaces%2F&delimiter=%2F`,
@@ -1649,11 +1621,7 @@ describe('S3Storage', () => {
       });
 
       // Assert that `create` rejects with a `ResourceNotFoundError`.
-      expect(
-        storage.create(selector, {
-          metadata: null,
-        }),
-      ).rejects.toThrow(ResourceNotFoundError);
+      expect(storage.create(selector)).rejects.toThrow(ResourceNotFoundError);
 
       // Assert that the correct requests were made.
       expect(mock.callHistory.calls()).toHaveLength(3);

@@ -34,7 +34,7 @@ describe('S3Storage', () => {
         dir,
       });
 
-      mock.putOnce(`${MOCK_S3_STORAGE.host}/.index.sqlite`, 200);
+      mock.getOnce(`${MOCK_S3_STORAGE.host}/.index.sqlite`, 404);
 
       mock.getOnce(
         `${MOCK_S3_STORAGE.host}?list-type=2&prefix=namespaces%2F&delimiter=%2F`,
@@ -79,10 +79,24 @@ describe('S3Storage', () => {
 
       // Test ------------------------------------------------------------------
 
-      // Assert that `getContents` returns the contents from the local cache.
-      expect(await byteStreamToBinary(await storage.getContents(selector))).toEqual(
-        SQLITE_FIXTURE,
-      );
+      const { contents, metadata } = await storage.getContents(selector);
+
+      // Assert that `getContents` returns the correct contents.
+      expect(await byteStreamToBinary(contents)).toEqual(SQLITE_FIXTURE);
+
+      // Assert that `getContents` returns the correct metadata.
+      expect(metadata).toEqual({
+        key: selector.key,
+        type: selector.type,
+        parent: null,
+        size: expect.any(Number),
+        indexedAt: expect.any(Date),
+        createdAt: expect.any(Date),
+        modifiedAt: null,
+
+        // @ts-expect-error - TODO (@juriadams): Remove attribute.
+        synchronizedAt: expect.any(Date),
+      });
 
       // Assert that all expected requests were made.
       expect(mock.callHistory.calls()).toHaveLength(5);
@@ -111,7 +125,7 @@ describe('S3Storage', () => {
         dir,
       });
 
-      mock.putOnce(`${MOCK_S3_STORAGE.host}/.index.sqlite`, 200);
+      mock.getOnce(`${MOCK_S3_STORAGE.host}/.index.sqlite`, 404);
 
       mock.getOnce(
         `${MOCK_S3_STORAGE.host}?list-type=2&prefix=namespaces%2F&delimiter=%2F`,
@@ -166,10 +180,21 @@ describe('S3Storage', () => {
         body: SQLITE_FIXTURE,
       });
 
-      // Assert that `getContents` returns the contents from the local cache.
-      expect(await byteStreamToBinary(await storage.getContents(selector))).toEqual(
-        SQLITE_FIXTURE,
-      );
+      const { contents, metadata } = await storage.getContents(selector);
+
+      // Assert that `getContents` returns the correct contents.
+      expect(await byteStreamToBinary(contents)).toEqual(SQLITE_FIXTURE);
+
+      // Assert that `getContents` returns the correct metadata.
+      expect(metadata).toEqual({
+        key: selector.key,
+        type: selector.type,
+        parent: null,
+        size: expect.any(Number),
+        indexedAt: expect.any(Date),
+        createdAt: expect.any(Date),
+        modifiedAt: null,
+      });
 
       // Assert that all expected requests were made.
       expect(mock.callHistory.calls()).toHaveLength(8);
@@ -198,7 +223,7 @@ describe('S3Storage', () => {
         dir,
       });
 
-      mock.putOnce(`${MOCK_S3_STORAGE.host}/.index.sqlite`, 200);
+      mock.getOnce(`${MOCK_S3_STORAGE.host}/.index.sqlite`, 404);
 
       mock.getOnce(
         `${MOCK_S3_STORAGE.host}?list-type=2&prefix=namespaces%2F&delimiter=%2F`,

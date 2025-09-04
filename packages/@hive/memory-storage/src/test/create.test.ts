@@ -9,7 +9,7 @@ import { binaryToByteStream, byteStreamToBinary } from '@hive/streams';
 import { MemoryStorage } from '@/index';
 
 describe('MemoryStorage', () => {
-  test('create(Database, { contents: ByteStream, metadata: null })', async () => {
+  test('create(Database, { contents: ByteStream })', async () => {
     // Setup -------------------------------------------------------------------
 
     const storage = new MemoryStorage({
@@ -31,62 +31,27 @@ describe('MemoryStorage', () => {
     expect(
       await storage.create(selector, {
         contents: stream,
-        metadata: null,
       }),
     ).toBeInstanceOf(Database);
 
     // Ensure the contents were taken from the stream.
-    expect(await byteStreamToBinary(await storage.getContents(selector))).toEqual(
-      SQLITE_FIXTURE,
-    );
-
-    // Assert that the expected metadata is returned.
-    expect(await storage.getMetadata(selector)).toEqual({
-      size: expect.any(Number),
-    });
-  });
-
-  test('create(Database, { contents: ByteStream, metadata: DatabaseMetadata })', async () => {
-    // Setup -------------------------------------------------------------------
-
-    const storage = new MemoryStorage({
-      driver: new BunDriver(),
-    });
-
-    await storage.start();
-
-    // Test --------------------------------------------------------------------
-
-    const selector = new Selector({
-      type: 'database',
-      id: crypto.randomUUID(),
-    });
-
-    const stream = binaryToByteStream(SQLITE_FIXTURE);
-
-    // Assert that `create` returns a Database.
     expect(
-      await storage.create(selector, {
-        contents: stream,
-        metadata: {
-          createdAt: new Date().toISOString(),
-        },
-      }),
-    ).toBeInstanceOf(Database);
-
-    // Ensure the contents were taken from the stream.
-    expect(await byteStreamToBinary(await storage.getContents(selector))).toEqual(
-      SQLITE_FIXTURE,
-    );
+      await byteStreamToBinary((await storage.getContents(selector)).contents),
+    ).toEqual(SQLITE_FIXTURE);
 
     // Assert that the expected metadata is returned.
     expect(await storage.getMetadata(selector)).toEqual({
+      key: selector.key,
+      type: 'database',
+      parent: null,
       size: expect.any(Number),
-      createdAt: expect.any(String),
+      indexedAt: expect.any(Date),
+      createdAt: expect.any(Date),
+      modifiedAt: null,
     });
   });
 
-  test('create(Database, { contents: Uint8Array, metadata: null })', async () => {
+  test('create(Database, { contents: Uint8Array })', async () => {
     // Setup -------------------------------------------------------------------
 
     const storage = new MemoryStorage({
@@ -106,109 +71,22 @@ describe('MemoryStorage', () => {
     expect(
       await storage.create(selector, {
         contents: SQLITE_FIXTURE,
-        metadata: null,
       }),
     ).toBeInstanceOf(Database);
 
     // Assert that the expected metadata is returned.
     expect(await storage.getMetadata(selector)).toEqual({
+      key: selector.key,
+      type: 'database',
+      parent: null,
       size: expect.any(Number),
+      indexedAt: expect.any(Date),
+      createdAt: expect.any(Date),
+      modifiedAt: null,
     });
   });
 
-  test('create(Database, { contents: Uint8Array, metadata: DatabaseMetadata })', async () => {
-    // Setup -------------------------------------------------------------------
-
-    const storage = new MemoryStorage({
-      driver: new BunDriver(),
-    });
-
-    await storage.start();
-
-    // Test --------------------------------------------------------------------
-
-    const selector = new Selector({
-      type: 'database',
-      id: crypto.randomUUID(),
-    });
-
-    // Assert that `create` returns a Database.
-    expect(
-      await storage.create(selector, {
-        contents: SQLITE_FIXTURE,
-        metadata: {
-          createdAt: new Date().toISOString(),
-        },
-      }),
-    ).toBeInstanceOf(Database);
-
-    // Ensure the contents were taken from the Uint8Array.
-    expect(await byteStreamToBinary(await storage.getContents(selector))).toEqual(
-      SQLITE_FIXTURE,
-    );
-
-    // Assert that the expected metadata is returned.
-    expect(await storage.getMetadata(selector)).toEqual({
-      size: expect.any(Number),
-      createdAt: expect.any(String),
-    });
-  });
-
-  test('create(Database, { contents: Database, metadata: null })', async () => {
-    // Setup -------------------------------------------------------------------
-
-    const storage = new MemoryStorage({
-      driver: new BunDriver(),
-    });
-
-    await storage.start();
-
-    const sourceSelector = new Selector({
-      type: 'database',
-      id: crypto.randomUUID(),
-    });
-
-    const sourceResource = await storage.create(sourceSelector, {
-      metadata: {
-        createdAt: new Date().toISOString(),
-      },
-    });
-
-    await storage.query(sourceSelector, {
-      statements: [
-        { sql: 'CREATE TABLE samples (sample TEXT);', params: null, method: 'all' },
-      ],
-      mode: 'DEFERRED',
-    });
-
-    // Test --------------------------------------------------------------------
-
-    const selector = new Selector({
-      type: 'database',
-      id: crypto.randomUUID(),
-    });
-
-    // Assert that `create` returns a Database.
-    expect(
-      await storage.create(selector, {
-        contents: sourceSelector,
-        metadata: null,
-      }),
-    ).toBeInstanceOf(Database);
-
-    // Ensure the contents were taken from the source Resource.
-    expect(await byteStreamToBinary(await storage.getContents(selector))).toEqual(
-      await byteStreamToBinary(await sourceResource.getContents()),
-    );
-
-    // Assert that the expected metadata is returned.
-    expect(await storage.getMetadata(selector)).toEqual({
-      size: expect.any(Number),
-      createdAt: expect.any(String),
-    });
-  });
-
-  test('create(Database, { contents: Database, metadata: DatabaseMetadata })', async () => {
+  test('create(Database, { contents: Database })', async () => {
     // Setup -------------------------------------------------------------------
 
     const storage = new MemoryStorage({
@@ -242,25 +120,27 @@ describe('MemoryStorage', () => {
     expect(
       await storage.create(selector, {
         contents: sourceSelector,
-        metadata: {
-          createdAt: new Date().toISOString(),
-        },
       }),
     ).toBeInstanceOf(Database);
 
     // Ensure the contents were taken from the source Resource.
-    expect(await byteStreamToBinary(await storage.getContents(selector))).toEqual(
-      await byteStreamToBinary(await sourceResource.getContents()),
-    );
+    expect(
+      await byteStreamToBinary((await storage.getContents(selector)).contents),
+    ).toEqual(await byteStreamToBinary((await sourceResource.getContents()).contents));
 
     // Assert that the expected metadata is returned.
     expect(await storage.getMetadata(selector)).toEqual({
+      key: selector.key,
+      type: 'database',
+      parent: null,
       size: expect.any(Number),
-      createdAt: expect.any(String),
+      indexedAt: expect.any(Date),
+      createdAt: expect.any(Date),
+      modifiedAt: null,
     });
   });
 
-  test('create(Database, { contents: Database (non-existing), metadata: null })', async () => {
+  test('create(Database, { contents: Database (missing) })', async () => {
     // Setup -------------------------------------------------------------------
 
     const storage = new MemoryStorage({
@@ -285,12 +165,11 @@ describe('MemoryStorage', () => {
     expect(
       storage.create(selector, {
         contents: sourceSelector,
-        metadata: null,
       }),
     ).rejects.toThrow(ResourceNotFoundError);
   });
 
-  test('create(Database (existing), { contents: ByteStream, metadata: null })', async () => {
+  test('create(Database (existing), { contents: ByteStream })', async () => {
     // Setup -------------------------------------------------------------------
 
     const storage = new MemoryStorage({
@@ -306,7 +185,6 @@ describe('MemoryStorage', () => {
 
     await storage.create(selector, {
       contents: SQLITE_FIXTURE,
-      metadata: null,
     });
 
     // Test --------------------------------------------------------------------
@@ -321,7 +199,7 @@ describe('MemoryStorage', () => {
     ).rejects.toThrow(ResourceExistsError);
   });
 
-  test('create(Database (existing), { contents: Uint8Array, metadata: null })', async () => {
+  test('create(Database (existing), { contents: Uint8Array })', async () => {
     // Setup -------------------------------------------------------------------
 
     const storage = new MemoryStorage({
@@ -337,7 +215,6 @@ describe('MemoryStorage', () => {
 
     await storage.create(selector, {
       contents: SQLITE_FIXTURE,
-      metadata: null,
     });
 
     // Test --------------------------------------------------------------------
@@ -350,116 +227,7 @@ describe('MemoryStorage', () => {
     ).rejects.toThrow(ResourceExistsError);
   });
 
-  test('create(Database (existing), { contents: Database, metadata: null })', async () => {
-    // Setup -------------------------------------------------------------------
-
-    const storage = new MemoryStorage({
-      driver: new BunDriver(),
-    });
-
-    await storage.start();
-
-    const sourceSelector = new Selector({
-      type: 'database',
-      id: crypto.randomUUID(),
-    });
-
-    await storage.create(sourceSelector, {
-      contents: SQLITE_FIXTURE,
-      metadata: null,
-    });
-
-    await storage.query(sourceSelector, {
-      statements: [
-        { sql: 'CREATE TABLE samples (sample TEXT);', params: null, method: 'all' },
-      ],
-      mode: 'DEFERRED',
-    });
-
-    const selector = new Selector({
-      type: 'database',
-      id: crypto.randomUUID(),
-    });
-
-    await storage.create(selector, {
-      contents: SQLITE_FIXTURE,
-    });
-
-    // Test --------------------------------------------------------------------
-
-    // Ensure that `create` rejects with a `ResourceExistsError`.
-    expect(
-      storage.create(selector, {
-        contents: sourceSelector,
-      }),
-    ).rejects.toThrow(ResourceExistsError);
-  });
-
-  test('create(Database (non-existing parent), { contents: ByteStream, metadata: null })', async () => {
-    // Setup -------------------------------------------------------------------
-
-    const storage = new MemoryStorage({
-      driver: new BunDriver(),
-    });
-
-    await storage.start();
-
-    const parent = new Selector({
-      type: 'namespace',
-      id: crypto.randomUUID(),
-    });
-
-    const selector = new Selector({
-      type: 'database',
-      id: crypto.randomUUID(),
-      parent,
-    });
-
-    // Test --------------------------------------------------------------------
-
-    const stream = binaryToByteStream(SQLITE_FIXTURE);
-
-    // Ensure that `create` rejects with a `ResourceNotFoundError`.
-    expect(
-      storage.create(selector, {
-        contents: stream,
-        metadata: null,
-      }),
-    ).rejects.toThrow(ResourceNotFoundError);
-  });
-
-  test('create(Database (non-existing parent), { contents: Uint8Array, metadata: null })', async () => {
-    // Setup -------------------------------------------------------------------
-
-    const storage = new MemoryStorage({
-      driver: new BunDriver(),
-    });
-
-    await storage.start();
-
-    const parent = new Selector({
-      type: 'namespace',
-      id: crypto.randomUUID(),
-    });
-
-    const selector = new Selector({
-      type: 'database',
-      id: crypto.randomUUID(),
-      parent,
-    });
-
-    // Test --------------------------------------------------------------------
-
-    // Ensure that `create` rejects with a `ResourceNotFoundError`.
-    expect(
-      storage.create(selector, {
-        contents: SQLITE_FIXTURE,
-        metadata: null,
-      }),
-    ).rejects.toThrow(ResourceNotFoundError);
-  });
-
-  test('create(Database (non-existing parent), { contents: Database, metadata: null })', async () => {
+  test('create(Database (existing), { contents: Database })', async () => {
     // Setup -------------------------------------------------------------------
 
     const storage = new MemoryStorage({
@@ -484,6 +252,145 @@ describe('MemoryStorage', () => {
       mode: 'DEFERRED',
     });
 
+    const selector = new Selector({
+      type: 'database',
+      id: crypto.randomUUID(),
+    });
+
+    await storage.create(selector, {
+      contents: SQLITE_FIXTURE,
+    });
+
+    // Test --------------------------------------------------------------------
+
+    // Ensure that `create` rejects with a `ResourceExistsError`.
+    expect(
+      storage.create(selector, {
+        contents: sourceSelector,
+      }),
+    ).rejects.toThrow(ResourceExistsError);
+  });
+
+  test('create(Database (existing), { contents: Database (missing) })', async () => {
+    // Setup -------------------------------------------------------------------
+
+    const storage = new MemoryStorage({
+      driver: new BunDriver(),
+    });
+
+    await storage.start();
+
+    const selector = new Selector({
+      type: 'database',
+      id: crypto.randomUUID(),
+    });
+
+    await storage.create(selector, {
+      contents: SQLITE_FIXTURE,
+    });
+
+    // Test --------------------------------------------------------------------
+
+    const missingSourceSelector = new Selector({
+      type: 'database',
+      id: crypto.randomUUID(),
+    });
+
+    // Ensure that `create` rejects with a `ResourceExistsError` (target exists).
+    expect(
+      storage.create(selector, {
+        contents: missingSourceSelector,
+      }),
+    ).rejects.toThrow(ResourceExistsError);
+  });
+
+  test('create(Database (missing parent), { contents: ByteStream })', async () => {
+    // Setup -------------------------------------------------------------------
+
+    const storage = new MemoryStorage({
+      driver: new BunDriver(),
+    });
+
+    await storage.start();
+
+    const parent = new Selector({
+      type: 'namespace',
+      id: crypto.randomUUID(),
+    });
+
+    const selector = new Selector({
+      type: 'database',
+      id: crypto.randomUUID(),
+      parent,
+    });
+
+    // Test --------------------------------------------------------------------
+
+    const stream = binaryToByteStream(SQLITE_FIXTURE);
+
+    // Ensure that `create` rejects with a `ResourceNotFoundError`.
+    expect(
+      storage.create(selector, {
+        contents: stream,
+      }),
+    ).rejects.toThrow(ResourceNotFoundError);
+  });
+
+  test('create(Database (missing parent), { contents: Uint8Array })', async () => {
+    // Setup -------------------------------------------------------------------
+
+    const storage = new MemoryStorage({
+      driver: new BunDriver(),
+    });
+
+    await storage.start();
+
+    const parent = new Selector({
+      type: 'namespace',
+      id: crypto.randomUUID(),
+    });
+
+    const selector = new Selector({
+      type: 'database',
+      id: crypto.randomUUID(),
+      parent,
+    });
+
+    // Test --------------------------------------------------------------------
+
+    // Ensure that `create` rejects with a `ResourceNotFoundError`.
+    expect(
+      storage.create(selector, {
+        contents: SQLITE_FIXTURE,
+      }),
+    ).rejects.toThrow(ResourceNotFoundError);
+  });
+
+  test('create(Database (missing parent), { contents: Database })', async () => {
+    // Setup -------------------------------------------------------------------
+
+    const storage = new MemoryStorage({
+      driver: new BunDriver(),
+    });
+
+    await storage.start();
+
+    const sourceSelector = new Selector({
+      type: 'database',
+      id: crypto.randomUUID(),
+    });
+
+    await storage.create(sourceSelector, {
+      contents: SQLITE_FIXTURE,
+    });
+
+    await storage.query(sourceSelector, {
+      statements: [
+        { sql: 'CREATE TABLE samples (sample TEXT);', params: null, method: 'all' },
+      ],
+      mode: 'DEFERRED',
+    });
+
     const parent = new Selector({
       type: 'namespace',
       id: crypto.randomUUID(),
@@ -501,12 +408,11 @@ describe('MemoryStorage', () => {
     expect(
       storage.create(selector, {
         contents: sourceSelector,
-        metadata: null,
       }),
     ).rejects.toThrow(ResourceNotFoundError);
   });
 
-  test('create(Namespace, { metadata: null })', async () => {
+  test('create(Database (missing parent), { contents: Database (missing) })', async () => {
     // Setup -------------------------------------------------------------------
 
     const storage = new MemoryStorage({
@@ -515,25 +421,33 @@ describe('MemoryStorage', () => {
 
     await storage.start();
 
-    // Test --------------------------------------------------------------------
-
-    const selector = new Selector({
+    const parent = new Selector({
       type: 'namespace',
       id: crypto.randomUUID(),
     });
 
-    // Assert that `create` returns a Namespace.
-    expect(
-      await storage.create(selector, {
-        metadata: null,
-      }),
-    ).toBeInstanceOf(Namespace);
+    const selector = new Selector({
+      type: 'database',
+      id: crypto.randomUUID(),
+      parent,
+    });
 
-    // Assert that the expected metadata is returned.
-    expect(await storage.getMetadata(selector)).toEqual({});
+    const missingSourceSelector = new Selector({
+      type: 'database',
+      id: crypto.randomUUID(),
+    });
+
+    // Test --------------------------------------------------------------------
+
+    // Ensure that `create` rejects with a `ResourceNotFoundError` (parent missing).
+    expect(
+      storage.create(selector, {
+        contents: missingSourceSelector,
+      }),
+    ).rejects.toThrow(ResourceNotFoundError);
   });
 
-  test('create(Namespace, { metadata: NamespaceMetadata })', async () => {
+  test('create(Namespace)', async () => {
     // Setup -------------------------------------------------------------------
 
     const storage = new MemoryStorage({
@@ -550,21 +464,20 @@ describe('MemoryStorage', () => {
     });
 
     // Assert that `create` returns a Namespace.
-    expect(
-      await storage.create(selector, {
-        metadata: {
-          createdAt: new Date().toISOString(),
-        },
-      }),
-    ).toBeInstanceOf(Namespace);
+    expect(await storage.create(selector)).toBeInstanceOf(Namespace);
 
     // Assert that the expected metadata is returned.
     expect(await storage.getMetadata(selector)).toEqual({
-      createdAt: expect.any(String),
+      key: selector.key,
+      type: 'namespace',
+      parent: null,
+      indexedAt: expect.any(Date),
+      createdAt: expect.any(Date),
+      modifiedAt: null,
     });
   });
 
-  test('create(Namespace (existing), { metadata: null })', async () => {
+  test('create(Namespace (existing))', async () => {
     // Setup -------------------------------------------------------------------
 
     const storage = new MemoryStorage({
@@ -578,47 +491,15 @@ describe('MemoryStorage', () => {
       id: crypto.randomUUID(),
     });
 
-    await storage.create(selector, {
-      metadata: null,
-    });
+    await storage.create(selector);
 
     // Test --------------------------------------------------------------------
 
     // Ensure that `create` rejects with a `ResourceExistsError`.
-    expect(storage.create(selector, { metadata: null })).rejects.toThrow(
-      ResourceExistsError,
-    );
+    expect(storage.create(selector)).rejects.toThrow(ResourceExistsError);
   });
 
-  test('create(Namespace (existing), { metadata: NamespaceMetadata })', async () => {
-    // Setup -------------------------------------------------------------------
-
-    const storage = new MemoryStorage({
-      driver: new BunDriver(),
-    });
-
-    await storage.start();
-
-    const selector = new Selector({
-      type: 'namespace',
-      id: crypto.randomUUID(),
-    });
-
-    await storage.create(selector, {
-      metadata: {
-        createdAt: new Date().toISOString(),
-      },
-    });
-
-    // Test --------------------------------------------------------------------
-
-    // Ensure that `create` rejects with a `ResourceExistsError`.
-    expect(storage.create(selector, { metadata: null })).rejects.toThrow(
-      ResourceExistsError,
-    );
-  });
-
-  test('create(Namespace (non-existing parent), { metadata: null })', async () => {
+  test('create(Namespace (missing parent))', async () => {
     // Setup -------------------------------------------------------------------
 
     const storage = new MemoryStorage({
@@ -641,42 +522,6 @@ describe('MemoryStorage', () => {
     });
 
     // Ensure that `create` rejects with a `ResourceNotFoundError`.
-    expect(
-      storage.create(selector, {
-        metadata: null,
-      }),
-    ).rejects.toThrow(ResourceNotFoundError);
-  });
-
-  test('create(Namespace (non-existing parent), { metadata: NamespaceMetadata })', async () => {
-    // Setup -------------------------------------------------------------------
-
-    const storage = new MemoryStorage({
-      driver: new BunDriver(),
-    });
-
-    await storage.start();
-
-    // Test --------------------------------------------------------------------
-
-    const parent = new Selector({
-      type: 'namespace',
-      id: crypto.randomUUID(),
-    });
-
-    const selector = new Selector({
-      type: 'namespace',
-      id: crypto.randomUUID(),
-      parent,
-    });
-
-    // Ensure that `create` rejects with a `ResourceNotFoundError`.
-    expect(
-      storage.create(selector, {
-        metadata: {
-          createdAt: new Date().toISOString(),
-        },
-      }),
-    ).rejects.toThrow(ResourceNotFoundError);
+    expect(storage.create(selector)).rejects.toThrow(ResourceNotFoundError);
   });
 });

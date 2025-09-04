@@ -26,7 +26,7 @@ export const GetResourceContents = factory.createHandlers(
     if (!['database', 'snapshot', 'branch'].includes(selector.type))
       throw new InvalidSelectorError(selector);
 
-    const contents = await c.env.storage.getContents(
+    const { contents, metadata } = await c.env.storage.getContents(
       selector as Selector<'database' | 'snapshot' | 'branch'>,
       { trace },
     );
@@ -46,6 +46,8 @@ export const GetResourceContents = factory.createHandlers(
         // header. This workaround ensures that the length of the binary
         // contents can still be correctly read by clients.
         'Binary-Size': contents.length.toString(),
+
+        'X-Metadata': JSON.stringify(metadata),
       },
     });
   },

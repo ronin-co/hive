@@ -33,7 +33,7 @@ describe('S3Storage', () => {
         dir,
       });
 
-      mock.putOnce(`${MOCK_S3_STORAGE.host}/.index.sqlite`, 200);
+      mock.getOnce(`${MOCK_S3_STORAGE.host}/.index.sqlite`, 404);
 
       mock.getOnce(
         `${MOCK_S3_STORAGE.host}?list-type=2&prefix=namespaces%2F&delimiter=%2F`,
@@ -89,7 +89,7 @@ describe('S3Storage', () => {
       ]);
 
       // Assert that no modification was recorded.
-      expect(storage.cache.get(selector.key)!.modifiedAt).toBe(null);
+      expect(storage.cache.get(selector.key)!.metadata.modifiedAt).toBe(null);
 
       // Assert that all expected requests were made.
       expect(mock.callHistory.calls()).toHaveLength(5);
@@ -118,7 +118,7 @@ describe('S3Storage', () => {
         dir,
       });
 
-      mock.putOnce(`${MOCK_S3_STORAGE.host}/.index.sqlite`, 200);
+      mock.getOnce(`${MOCK_S3_STORAGE.host}/.index.sqlite`, 404);
 
       mock.getOnce(
         `${MOCK_S3_STORAGE.host}?list-type=2&prefix=namespaces%2F&delimiter=%2F`,
@@ -187,7 +187,7 @@ describe('S3Storage', () => {
       ]);
 
       // Assert that no modification was recorded.
-      expect(storage.cache.get(selector.key)!.modifiedAt).toBeInstanceOf(Date);
+      expect(storage.cache.get(selector.key)!.metadata.modifiedAt).toBeInstanceOf(Date);
 
       // Assert that all expected requests were made.
       expect(mock.callHistory.calls()).toHaveLength(5);
@@ -216,7 +216,7 @@ describe('S3Storage', () => {
         dir,
       });
 
-      mock.putOnce(`${MOCK_S3_STORAGE.host}/.index.sqlite`, 200);
+      mock.getOnce(`${MOCK_S3_STORAGE.host}/.index.sqlite`, 404);
 
       mock.getOnce(
         `${MOCK_S3_STORAGE.host}?list-type=2&prefix=namespaces%2F&delimiter=%2F`,
@@ -290,7 +290,7 @@ describe('S3Storage', () => {
       ]);
 
       // Assert that no modification was recorded.
-      expect(storage.cache.get(selector.key)!.modifiedAt).toBe(null);
+      expect(storage.cache.get(selector.key)!.metadata.modifiedAt).toBe(null);
 
       // Assert that all expected requests were made.
       expect(mock.callHistory.calls()).toHaveLength(9);
@@ -319,7 +319,7 @@ describe('S3Storage', () => {
         dir,
       });
 
-      mock.putOnce(`${MOCK_S3_STORAGE.host}/.index.sqlite`, 200);
+      mock.getOnce(`${MOCK_S3_STORAGE.host}/.index.sqlite`, 404);
 
       mock.getOnce(
         `${MOCK_S3_STORAGE.host}?list-type=2&prefix=namespaces%2F&delimiter=%2F`,
@@ -406,7 +406,7 @@ describe('S3Storage', () => {
       ]);
 
       // Assert that no modification was recorded.
-      expect(storage.cache.get(selector.key)!.modifiedAt).toBeInstanceOf(Date);
+      expect(storage.cache.get(selector.key)!.metadata.modifiedAt).toBeInstanceOf(Date);
 
       // Assert that all expected requests were made.
       expect(mock.callHistory.calls()).toHaveLength(9);
@@ -435,7 +435,7 @@ describe('S3Storage', () => {
         dir,
       });
 
-      mock.putOnce(`${MOCK_S3_STORAGE.host}/.index.sqlite`, 200);
+      mock.getOnce(`${MOCK_S3_STORAGE.host}/.index.sqlite`, 404);
 
       mock.getOnce(
         `${MOCK_S3_STORAGE.host}?list-type=2&prefix=namespaces%2F&delimiter=%2F`,
@@ -509,7 +509,7 @@ describe('S3Storage', () => {
         dir,
       });
 
-      mock.putOnce(`${MOCK_S3_STORAGE.host}/.index.sqlite`, 200);
+      mock.getOnce(`${MOCK_S3_STORAGE.host}/.index.sqlite`, 404);
 
       mock.getOnce(
         `${MOCK_S3_STORAGE.host}?list-type=2&prefix=namespaces%2F&delimiter=%2F`,

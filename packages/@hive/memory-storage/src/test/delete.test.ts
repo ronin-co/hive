@@ -27,7 +27,7 @@ describe('MemoryStorage', () => {
     await storage.delete(selector);
   });
 
-  test('delete(Database (non-existing))', async () => {
+  test('delete(Database (missing))', async () => {
     // Setup -------------------------------------------------------------------
 
     const storage = new MemoryStorage({
@@ -69,7 +69,7 @@ describe('MemoryStorage', () => {
     await storage.delete(selector);
   });
 
-  test('delete(Namespace (non-existing))', async () => {
+  test('delete(Namespace (missing))', async () => {
     // Setup -------------------------------------------------------------------
 
     const storage = new MemoryStorage({

@@ -25,7 +25,6 @@ import {
   ResourceGetMetadataEvent,
   ResourceGetSizeEvent,
   ResourceSetContentsEvent,
-  ResourceSetMetadataEvent,
   ResourceTransactionEvent,
   StorageCreateEvent,
   StorageDeleteEvent,
@@ -40,12 +39,7 @@ import { formatBytes, formatDuration } from '@hive/sdk/format';
 import type { Logger } from '@hive/sdk/logger';
 import { Namespace, type NamespaceMetadata } from '@hive/sdk/namespace';
 import { Operation, type Trace } from '@hive/sdk/operation';
-import {
-  type InstanceFor,
-  type MetadataFor,
-  type ReturnedMetadataFor,
-  Selector,
-} from '@hive/sdk/selector';
+import { type InstanceFor, type MetadataFor, Selector } from '@hive/sdk/selector';
 import { SQLITE_FIXTURE } from '@hive/sdk/sqlite';
 import { Storage } from '@hive/sdk/storage';
 import type {
@@ -590,7 +584,7 @@ export class DiskStorage extends Storage {
       trace?: Trace | null | undefined;
       emit?: boolean | null | undefined;
     },
-  ): Promise<ReturnedMetadataFor<S>> {
+  ): Promise<MetadataFor<S>> {
     const trace = opts?.trace ?? crypto.randomUUID();
     const emit = opts?.emit ?? true;
 
@@ -638,74 +632,7 @@ export class DiskStorage extends Storage {
         }),
       );
 
-    return metadata as ReturnedMetadataFor<S>;
-  }
-
-  public async setMetadata<const S extends Selector>(
-    selector: S,
-    metadata: MetadataFor<S>,
-    opts?: {
-      trace?: Trace | null | undefined;
-      emit?: boolean | null | undefined;
-    },
-  ): Promise<ReturnedMetadataFor<S>> {
-    const trace = opts?.trace ?? crypto.randomUUID();
-    const emit = opts?.emit ?? true;
-
-    const operation = new Operation({
-      type: ResourceSetMetadataEvent.type,
-      trace,
-    });
-
-    // Check if the Resource exists.
-    if (!(await this.has(selector, { trace, emit: false })))
-      throw new ResourceNotFoundError(selector);
-
-    const file = resolve(this.dir, selector.path, 'metadata.json');
-
-    const updated =
-      selector.type === 'namespace'
-        ? metadata
-        : {
-            ...metadata,
-            size: undefined,
-          };
-
-    await writeFile(file, JSON.stringify(updated));
-
-    const res =
-      selector.type === 'namespace'
-        ? updated
-        : {
-            ...updated,
-            // Dynamically attach the size of the Resource.
-            size: await this.getSize(
-              selector as Selector<'database' | 'snapshot' | 'branch'>,
-              {
-                trace,
-                emit: false,
-              },
-            ),
-          };
-
-    this.logger?.info('updated resource metadata', {
-      module: DiskStorage.name,
-      resource: selector.key,
-      trace: trace,
-      dur: formatDuration(operation.duration),
-    });
-
-    if (emit)
-      this.events?.emit(
-        ResourceSetMetadataEvent.type,
-        new ResourceSetMetadataEvent({
-          trace,
-          resource: selector,
-          metadata: res as MetadataFor<Selector>,
-        }),
-      );
-
-    return res as ReturnedMetadataFor<S>;
+    return metadata as MetadataFor<S>;
   }
 
   public async getSize(

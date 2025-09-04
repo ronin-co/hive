@@ -13,8 +13,14 @@ import type {
 } from '@/transaction';
 
 export type DatabaseMetadata = {
+  key: string;
+  type: 'database' | 'snapshot' | 'branch';
+  parent: Selector['key'] | null;
   size: number;
-} & Record<string, string | number | boolean | null>;
+  indexedAt: Date;
+  createdAt: Date | null;
+  modifiedAt: Date | null;
+};
 
 export type DatabaseConfig<T extends 'database' | 'branch' | 'snapshot' = 'database'> =
   Omit<SelectorInput<T>, 'type' | 'id'> & {
@@ -108,61 +114,6 @@ export class Database<
   };
 
   /**
-   * Update the metadata stored for the Database.
-   *
-   * @param metadata Metadata to store.
-   * @param opts Options for storing the metadata of the Database.
-   *
-   * @returns Promise resolving when the metadata of the Database has
-   * been stored.
-   *
-   * @throws `ResourceNotFoundError` if the Database was not found.
-   * @throws `ResourceNotInitializedError` if the Database is not initialized.
-   * To initialize the Database, pass it to either `hive.create()` or `hive.get()`.
-   */
-  public readonly setMetadata = (
-    metadata: Omit<DatabaseMetadata, 'size'>,
-    opts?: {
-      /**
-       * Trace to associate the operation with.
-       *
-       * @default `null`
-       */
-      trace?: Trace | null | undefined;
-    },
-  ): Promise<DatabaseMetadata> => {
-    if (!this.storage) throw new ResourceNotInitializedError(this);
-
-    return this.storage.setMetadata(this as Selector<'database'>, metadata, {
-      trace: opts?.trace,
-    });
-  };
-
-  /**
-   * Get the size of the Database.
-   *
-   * @param opts Options for getting the size of the Database.
-   *
-   * @returns Promise resolving with the size of the Database.
-   *
-   * @throws `ResourceNotFoundError` if the Database was not found.
-   * @throws `ResourceNotInitializedError` if the Database is not initialized.
-   * To initialize the Database, pass it to either `hive.create()` or `hive.get()`.
-   */
-  public readonly getSize = (opts?: {
-    /**
-     * Trace to associate the operation with.
-     *
-     * @default `null`
-     */
-    trace?: Trace | null | undefined;
-  }): Promise<number> => {
-    if (!this.storage) throw new ResourceNotInitializedError(this);
-
-    return this.storage.getSize(this, { trace: opts?.trace });
-  };
-
-  /**
    * Get the contents of the Database.
    *
    * @param opts Options for getting the contents of the Database.
@@ -180,7 +131,10 @@ export class Database<
      * @default `null`
      */
     trace?: Trace | null | undefined;
-  }): Promise<ByteStream> => {
+  }): Promise<{
+    contents: ByteStream;
+    metadata: DatabaseMetadata;
+  }> => {
     if (!this.storage) throw new ResourceNotInitializedError(this);
 
     return this.storage.getContents(this, { trace: opts?.trace });

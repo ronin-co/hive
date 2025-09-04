@@ -140,6 +140,15 @@ export type MetadataFor<S extends Selector> = S['type'] extends 'namespace'
   ? NamespaceMetadata
   : DatabaseMetadata;
 
+export type SerializedMetadataFor<S extends Selector> = Omit<
+  S['type'] extends 'namespace' ? NamespaceMetadata : DatabaseMetadata,
+  'indexedAt' | 'createdAt' | 'modifiedAt'
+> & {
+  indexedAt: string;
+  createdAt: string | null;
+  modifiedAt: string | null;
+};
+
 export type SelectorInput<T extends ResourceType = ResourceType> =
   | Selector['key']
   | {

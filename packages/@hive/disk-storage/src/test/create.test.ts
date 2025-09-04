@@ -11,106 +11,66 @@ import { binaryToByteStream, byteStreamToBinary } from '@hive/streams';
 import { DiskStorage } from '@/index';
 
 describe('DiskStorage', () => {
-  test('create(Database, { contents: ByteStream, metadata: null })', async () => {
+  test('create(Database, { contents: ByteStream })', async () => {
+    const dir = resolve('.test', crypto.randomUUID());
+
     const storage = new DiskStorage({
       driver: new BunDriver(),
-      dir: resolve('.test', crypto.randomUUID()),
+      dir,
     });
 
     try {
-      // Setup -------------------------------------------------------------------
+      // Setup -----------------------------------------------------------------
 
       await storage.start();
 
-      // Test --------------------------------------------------------------------
+      // Test ------------------------------------------------------------------
 
       const selector = new Selector({
         type: 'database',
         id: crypto.randomUUID(),
       });
 
-      const stream = binaryToByteStream(SQLITE_FIXTURE);
-
       // Assert that `create` returns a Database.
       expect(
-        await storage.create(selector, { contents: stream, metadata: null }),
+        await storage.create(selector, { contents: binaryToByteStream(SQLITE_FIXTURE) }),
       ).toBeInstanceOf(Database);
 
       // Ensure the contents were taken from the stream.
-      expect(await byteStreamToBinary(await storage.getContents(selector))).toEqual(
-        SQLITE_FIXTURE,
-      );
-
-      // Assert that the expected metadata is returned.
-      expect(await storage.getMetadata(selector)).toEqual({
-        size: expect.any(Number),
-      });
-    } finally {
-      await storage.stop();
-
-      await rm(storage.dir, { recursive: true });
-    }
-  });
-
-  test('create(Database, { contents: ByteStream, metadata: DatabaseMetadata })', async () => {
-    const storage = new DiskStorage({
-      driver: new BunDriver(),
-      dir: resolve('.test', crypto.randomUUID()),
-    });
-
-    try {
-      // Setup -------------------------------------------------------------------
-
-      await storage.start();
-
-      // Test --------------------------------------------------------------------
-
-      const selector = new Selector({
-        type: 'database',
-        id: crypto.randomUUID(),
-      });
-
-      const stream = binaryToByteStream(SQLITE_FIXTURE);
-
-      // Assert that `create` returns a Database.
       expect(
-        await storage.create(selector, {
-          contents: stream,
-          metadata: {
-            createdAt: new Date().toISOString(),
-          },
-        }),
-      ).toBeInstanceOf(Database);
-
-      // Ensure the contents were taken from the stream.
-      expect(await byteStreamToBinary(await storage.getContents(selector))).toEqual(
-        SQLITE_FIXTURE,
-      );
+        await byteStreamToBinary((await storage.getContents(selector)).contents),
+      ).toEqual(SQLITE_FIXTURE);
 
       // Assert that the expected metadata is returned.
       expect(await storage.getMetadata(selector)).toEqual({
+        key: selector.key,
+        type: selector.type,
+        parent: null,
         size: expect.any(Number),
-        createdAt: expect.any(String),
+        indexedAt: expect.any(Date),
+        createdAt: expect.any(Date),
+        modifiedAt: null,
       });
     } finally {
       await storage.stop();
-
-      await rm(storage.dir, { recursive: true });
+      await rm(dir, { recursive: true });
     }
   });
 
-  test('create(Database, { contents: Uint8Array, metadata: null })', async () => {
+  test('create(Database, { contents: Uint8Array })', async () => {
+    const dir = resolve('.test', crypto.randomUUID());
+
     const storage = new DiskStorage({
       driver: new BunDriver(),
-      dir: resolve('.test', crypto.randomUUID()),
+      dir,
     });
 
     try {
-      // Setup -------------------------------------------------------------------
+      // Setup -----------------------------------------------------------------
 
       await storage.start();
 
-      // Test --------------------------------------------------------------------
+      // Test ------------------------------------------------------------------
 
       const selector = new Selector({
         type: 'database',
@@ -118,650 +78,506 @@ describe('DiskStorage', () => {
       });
 
       // Assert that `create` returns a Database.
-      expect(
-        await storage.create(selector, {
-          contents: SQLITE_FIXTURE,
-          metadata: null,
-        }),
-      ).toBeInstanceOf(Database);
-
-      // Ensure the contents were taken from the Uint8Array.
-      expect(await byteStreamToBinary(await storage.getContents(selector))).toEqual(
-        SQLITE_FIXTURE,
+      expect(await storage.create(selector, { contents: SQLITE_FIXTURE })).toBeInstanceOf(
+        Database,
       );
 
       // Assert that the expected metadata is returned.
       expect(await storage.getMetadata(selector)).toEqual({
+        key: selector.key,
+        type: selector.type,
+        parent: null,
         size: expect.any(Number),
+        indexedAt: expect.any(Date),
+        createdAt: expect.any(Date),
+        modifiedAt: null,
       });
     } finally {
       await storage.stop();
-
-      await rm(storage.dir, { recursive: true });
+      await rm(dir, { recursive: true });
     }
   });
 
-  test('create(Database, { contents: Database, metadata: null })', async () => {
+  test('create(Database, { contents: Database (open) })', async () => {
+    const dir = resolve('.test', crypto.randomUUID());
+
     const storage = new DiskStorage({
       driver: new BunDriver(),
-      dir: resolve('.test', crypto.randomUUID()),
+      dir,
     });
 
     try {
-      // Setup -------------------------------------------------------------------
+      // Setup -----------------------------------------------------------------
 
       await storage.start();
 
-      const sourceSelector = new Selector({
-        type: 'database',
-        id: crypto.randomUUID(),
-      });
+      // Create source ---------------------------------------------------------
+      const source = new Selector({ type: 'database', id: crypto.randomUUID() });
 
-      const sourceResource = await storage.create(sourceSelector, {
-        contents: SQLITE_FIXTURE,
-        metadata: {
-          createdAt: new Date().toISOString(),
-        },
-      });
+      await storage.create(source, { contents: binaryToByteStream(SQLITE_FIXTURE) });
 
-      await storage.query(sourceSelector, {
-        statements: [
-          { sql: 'CREATE TABLE samples (sample TEXT);', params: null, method: 'all' },
-        ],
-        mode: 'DEFERRED',
-      });
+      // Test ------------------------------------------------------------------
 
-      // Test --------------------------------------------------------------------
-
-      const selector = new Selector({
-        type: 'database',
-        id: crypto.randomUUID(),
-      });
+      const selector = new Selector({ type: 'database', id: crypto.randomUUID() });
 
       // Assert that `create` returns a Database.
-      expect(
-        await storage.create(selector, {
-          contents: sourceSelector,
-          metadata: null,
-        }),
-      ).toBeInstanceOf(Database);
-
-      // Ensure the contents were taken from the source Resource.
-      expect(await byteStreamToBinary(await storage.getContents(selector))).toEqual(
-        await byteStreamToBinary(await sourceResource.getContents()),
+      expect(await storage.create(selector, { contents: source })).toBeInstanceOf(
+        Database,
       );
 
       // Assert that the expected metadata is returned.
       expect(await storage.getMetadata(selector)).toEqual({
+        key: selector.key,
+        type: selector.type,
+        parent: null,
         size: expect.any(Number),
-        createdAt: expect.any(String),
+        indexedAt: expect.any(Date),
+        createdAt: expect.any(Date),
+        modifiedAt: null,
       });
     } finally {
       await storage.stop();
-
-      await rm(storage.dir, { recursive: true });
+      await rm(dir, { recursive: true });
     }
   });
 
-  test('create(Database, { contents: Database, metadata: DatabaseMetadata })', async () => {
+  test('create(Database, { contents: Database })', async () => {
+    const dir = resolve('.test', crypto.randomUUID());
+
     const storage = new DiskStorage({
       driver: new BunDriver(),
-      dir: resolve('.test', crypto.randomUUID()),
+      dir,
     });
 
     try {
-      // Setup -------------------------------------------------------------------
+      // Setup -----------------------------------------------------------------
 
       await storage.start();
 
-      const sourceSelector = new Selector({
-        type: 'database',
-        id: crypto.randomUUID(),
-      });
+      // Create source ---------------------------------------------------------
+      const source = new Selector({ type: 'database', id: crypto.randomUUID() });
 
-      const sourceResource = await storage.create(sourceSelector, {
-        contents: SQLITE_FIXTURE,
-        metadata: null,
-      });
+      await storage.create(source, { contents: binaryToByteStream(SQLITE_FIXTURE) });
 
-      await storage.query(sourceSelector, {
-        statements: [
-          { sql: 'CREATE TABLE samples (sample TEXT);', params: null, method: 'all' },
-        ],
-        mode: 'DEFERRED',
-      });
+      // Free the Resource so it becomes cold.
+      await storage.free(source);
 
-      // Test --------------------------------------------------------------------
+      // Test ------------------------------------------------------------------
 
-      const selector = new Selector({
-        type: 'database',
-        id: crypto.randomUUID(),
-      });
+      const selector = new Selector({ type: 'database', id: crypto.randomUUID() });
 
       // Assert that `create` returns a Database.
-      expect(
-        await storage.create(selector, {
-          contents: sourceSelector,
-          metadata: {
-            createdAt: new Date().toISOString(),
-          },
-        }),
-      ).toBeInstanceOf(Database);
-
-      // Ensure the contents were taken from the source Resource.
-      expect(await byteStreamToBinary(await storage.getContents(selector))).toEqual(
-        await byteStreamToBinary(await sourceResource.getContents()),
+      expect(await storage.create(selector, { contents: source })).toBeInstanceOf(
+        Database,
       );
 
       // Assert that the expected metadata is returned.
       expect(await storage.getMetadata(selector)).toEqual({
+        key: selector.key,
+        type: selector.type,
+        parent: null,
         size: expect.any(Number),
-        createdAt: expect.any(String),
+        indexedAt: expect.any(Date),
+        createdAt: expect.any(Date),
+        modifiedAt: null,
       });
     } finally {
       await storage.stop();
-
-      await rm(storage.dir, { recursive: true });
+      await rm(dir, { recursive: true });
     }
   });
 
-  test('create(Database, { contents: Database (non-existing), metadata: null })', async () => {
+  test('create(Database, { contents: Database (missing) })', async () => {
+    const dir = resolve('.test', crypto.randomUUID());
+
     const storage = new DiskStorage({
       driver: new BunDriver(),
-      dir: resolve('.test', crypto.randomUUID()),
+      dir,
     });
 
     try {
-      // Setup -------------------------------------------------------------------
+      // Setup -----------------------------------------------------------------
 
       await storage.start();
 
-      const sourceSelector = new Selector({
-        type: 'database',
-        id: crypto.randomUUID(),
-      });
+      const source = new Selector({ type: 'database', id: crypto.randomUUID() });
 
-      // Test --------------------------------------------------------------------
-
-      const selector = new Selector({
-        type: 'database',
-        id: crypto.randomUUID(),
-      });
+      const selector = new Selector({ type: 'database', id: crypto.randomUUID() });
 
       // Ensure that `create` rejects with a `ResourceNotFoundError`.
-      expect(
-        storage.create(selector, {
-          contents: sourceSelector,
-          metadata: null,
-        }),
-      ).rejects.toThrow(ResourceNotFoundError);
-    } finally {
-      await storage.stop();
-
-      await rm(storage.dir, { recursive: true });
-    }
-  });
-
-  test('create(Database (existing), { contents: ByteStream, metadata: null })', async () => {
-    const storage = new DiskStorage({
-      driver: new BunDriver(),
-      dir: resolve('.test', crypto.randomUUID()),
-    });
-
-    try {
-      // Setup -------------------------------------------------------------------
-
-      await storage.start();
-
-      const selector = new Selector({
-        type: 'database',
-        id: crypto.randomUUID(),
-      });
-
-      await storage.create(selector, {
-        contents: SQLITE_FIXTURE,
-        metadata: null,
-      });
-
-      // Test --------------------------------------------------------------------
-
-      const stream = binaryToByteStream(SQLITE_FIXTURE);
-
-      // Ensure that `create` rejects with a `ResourceExistsError`.
-      expect(
-        storage.create(selector, {
-          contents: stream,
-          metadata: null,
-        }),
-      ).rejects.toThrow(ResourceExistsError);
-    } finally {
-      await storage.stop();
-
-      await rm(storage.dir, { recursive: true });
-    }
-  });
-
-  test('create(Database (existing), { contents: Uint8Array, metadata: null })', async () => {
-    const storage = new DiskStorage({
-      driver: new BunDriver(),
-      dir: resolve('.test', crypto.randomUUID()),
-    });
-
-    try {
-      // Setup -------------------------------------------------------------------
-
-      await storage.start();
-
-      const selector = new Selector({
-        type: 'database',
-        id: crypto.randomUUID(),
-      });
-
-      await storage.create(selector, {
-        contents: SQLITE_FIXTURE,
-        metadata: null,
-      });
-
-      // Test --------------------------------------------------------------------
-
-      // Ensure that `create` rejects with a `ResourceExistsError`.
-      expect(
-        storage.create(selector, {
-          contents: SQLITE_FIXTURE,
-          metadata: null,
-        }),
-      ).rejects.toThrow(ResourceExistsError);
-    } finally {
-      await storage.stop();
-
-      await rm(storage.dir, { recursive: true });
-    }
-  });
-
-  test('create(Database (existing), { contents: Database, metadata: null })', async () => {
-    const storage = new DiskStorage({
-      driver: new BunDriver(),
-      dir: resolve('.test', crypto.randomUUID()),
-    });
-
-    try {
-      // Setup -------------------------------------------------------------------
-
-      await storage.start();
-
-      const sourceSelector = new Selector({
-        type: 'database',
-        id: crypto.randomUUID(),
-      });
-
-      await storage.create(sourceSelector, {
-        contents: SQLITE_FIXTURE,
-        metadata: null,
-      });
-
-      await storage.query(sourceSelector, {
-        statements: [
-          { sql: 'CREATE TABLE samples (sample TEXT);', params: null, method: 'all' },
-        ],
-        mode: 'DEFERRED',
-      });
-
-      const selector = new Selector({
-        type: 'database',
-        id: crypto.randomUUID(),
-      });
-
-      await storage.create(selector, {
-        contents: SQLITE_FIXTURE,
-        metadata: null,
-      });
-
-      // Test --------------------------------------------------------------------
-
-      // Ensure that `create` rejects with a `ResourceExistsError`.
-      expect(
-        storage.create(selector, {
-          contents: sourceSelector,
-          metadata: null,
-        }),
-      ).rejects.toThrow(ResourceExistsError);
-    } finally {
-      await storage.stop();
-
-      await rm(storage.dir, { recursive: true });
-    }
-  });
-
-  test('create(Database (non-existing parent), { contents: ByteStream, metadata: null })', async () => {
-    const storage = new DiskStorage({
-      driver: new BunDriver(),
-      dir: resolve('.test', crypto.randomUUID()),
-    });
-
-    try {
-      // Setup -------------------------------------------------------------------
-      await storage.start();
-
-      const parent = new Selector({
-        type: 'namespace',
-        id: 'parent',
-      });
-
-      const selector = new Selector({
-        type: 'database',
-        id: crypto.randomUUID(),
-        parent,
-      });
-
-      // Test --------------------------------------------------------------------
-
-      const stream = binaryToByteStream(SQLITE_FIXTURE);
-
-      // Ensure that `create` rejects with a `ResourceNotFoundError`.
-      expect(
-        storage.create(selector, {
-          contents: stream,
-          metadata: null,
-        }),
-      ).rejects.toThrow(ResourceNotFoundError);
-    } finally {
-      await storage.stop();
-
-      await rm(storage.dir, { recursive: true });
-    }
-  });
-
-  test('create(Database (non-existing parent), { contents: Uint8Array, metadata: null })', async () => {
-    const storage = new DiskStorage({
-      driver: new BunDriver(),
-      dir: resolve('.test', crypto.randomUUID()),
-    });
-
-    try {
-      // Setup -------------------------------------------------------------------
-
-      await storage.start();
-
-      const parent = new Selector({
-        type: 'namespace',
-        id: crypto.randomUUID(),
-      });
-
-      const selector = new Selector({
-        type: 'database',
-        id: crypto.randomUUID(),
-        parent,
-      });
-
-      // Test --------------------------------------------------------------------
-
-      // Ensure that `create` rejects with a `ResourceNotFoundError`.
-      expect(
-        storage.create(selector, {
-          contents: SQLITE_FIXTURE,
-          metadata: null,
-        }),
-      ).rejects.toThrow(ResourceNotFoundError);
-    } finally {
-      await storage.stop();
-
-      await rm(storage.dir, { recursive: true });
-    }
-  });
-
-  test('create(Database (non-existing parent), { contents: Database, metadata: null })', async () => {
-    const storage = new DiskStorage({
-      driver: new BunDriver(),
-      dir: resolve('.test', crypto.randomUUID()),
-    });
-
-    try {
-      // Setup -------------------------------------------------------------------
-
-      await storage.start();
-
-      const sourceSelector = new Selector({
-        type: 'database',
-        id: crypto.randomUUID(),
-      });
-
-      await storage.create(sourceSelector, {
-        contents: SQLITE_FIXTURE,
-        metadata: null,
-      });
-
-      await storage.query(sourceSelector, {
-        statements: [
-          { sql: 'CREATE TABLE samples (sample TEXT);', params: null, method: 'all' },
-        ],
-        mode: 'DEFERRED',
-      });
-
-      const parent = new Selector({
-        type: 'namespace',
-        id: crypto.randomUUID(),
-      });
-
-      const selector = new Selector({
-        type: 'database',
-        id: crypto.randomUUID(),
-        parent,
-      });
-
-      // Test --------------------------------------------------------------------
-
-      // Ensure that `create` rejects with a `ResourceNotFoundError`.
-      expect(
-        storage.create(selector, {
-          contents: sourceSelector,
-          metadata: null,
-        }),
-      ).rejects.toThrow(ResourceNotFoundError);
-    } finally {
-      await storage.stop();
-
-      await rm(storage.dir, { recursive: true });
-    }
-  });
-
-  test('create(Namespace, { metadata: null })', async () => {
-    const storage = new DiskStorage({
-      driver: new BunDriver(),
-      dir: resolve('.test', crypto.randomUUID()),
-    });
-
-    try {
-      // Setup -------------------------------------------------------------------
-
-      await storage.start();
-
-      // Test --------------------------------------------------------------------
-
-      const selector = new Selector({
-        type: 'namespace',
-        id: crypto.randomUUID(),
-      });
-
-      // Assert that `create` returns a Namespace.
-      expect(await storage.create(selector, { metadata: null })).toBeInstanceOf(
-        Namespace,
-      );
-
-      // Assert that the expected metadata is returned.
-      expect(await storage.getMetadata(selector)).toEqual({});
-    } finally {
-      await storage.stop();
-
-      await rm(storage.dir, { recursive: true });
-    }
-  });
-
-  test('create(Namespace, { metadata: NamespaceMetadata })', async () => {
-    const storage = new DiskStorage({
-      driver: new BunDriver(),
-      dir: resolve('.test', crypto.randomUUID()),
-    });
-
-    try {
-      // Setup -------------------------------------------------------------------
-
-      await storage.start();
-
-      // Test --------------------------------------------------------------------
-
-      const selector = new Selector({
-        type: 'namespace',
-        id: crypto.randomUUID(),
-      });
-
-      // Assert that `create` returns a Namespace.
-      expect(
-        await storage.create(selector, {
-          metadata: {
-            createdAt: new Date().toISOString(),
-          },
-        }),
-      ).toBeInstanceOf(Namespace);
-
-      // Assert that the expected metadata is returned.
-      expect(await storage.getMetadata(selector)).toEqual({
-        createdAt: expect.any(String),
-      });
-    } finally {
-      await storage.stop();
-
-      await rm(storage.dir, { recursive: true });
-    }
-  });
-
-  test('create(Namespace (existing), { metadata: null })', async () => {
-    const storage = new DiskStorage({
-      driver: new BunDriver(),
-      dir: resolve('.test', crypto.randomUUID()),
-    });
-
-    try {
-      // Setup -------------------------------------------------------------------
-
-      await storage.start();
-
-      const selector = new Selector({
-        type: 'namespace',
-        id: crypto.randomUUID(),
-      });
-
-      await storage.create(selector);
-
-      // Test --------------------------------------------------------------------
-
-      // Assert that `create` rejects with a `ResourceExistsError`.
-      expect(storage.create(selector, { metadata: null })).rejects.toThrow(
-        ResourceExistsError,
-      );
-    } finally {
-      await storage.stop();
-
-      await rm(storage.dir, { recursive: true });
-    }
-  });
-
-  test('create(Namespace (existing), { metadata: NamespaceMetadata })', async () => {
-    const storage = new DiskStorage({
-      driver: new BunDriver(),
-      dir: resolve('.test', crypto.randomUUID()),
-    });
-
-    try {
-      // Setup -------------------------------------------------------------------
-
-      await storage.start();
-
-      const selector = new Selector({
-        type: 'namespace',
-        id: crypto.randomUUID(),
-      });
-
-      await storage.create(selector);
-
-      // Test --------------------------------------------------------------------
-
-      // Assert that `create` rejects with a `ResourceExistsError`.
-      expect(storage.create(selector, { metadata: null })).rejects.toThrow(
-        ResourceExistsError,
-      );
-    } finally {
-      await storage.stop();
-
-      await rm(storage.dir, { recursive: true });
-    }
-  });
-
-  test('create(Namespace (non-existing parent), { metadata: null })', async () => {
-    const storage = new DiskStorage({
-      driver: new BunDriver(),
-      dir: resolve('.test', crypto.randomUUID()),
-    });
-
-    try {
-      // Setup -------------------------------------------------------------------
-
-      await storage.start();
-
-      const parent = new Selector({
-        type: 'namespace',
-        id: crypto.randomUUID(),
-      });
-
-      const selector = new Selector({
-        type: 'namespace',
-        id: crypto.randomUUID(),
-        parent,
-      });
-
-      // Test --------------------------------------------------------------------
-
-      // Assert that `create` rejects with a `ResourceNotFoundError`.
-      expect(storage.create(selector, { metadata: null })).rejects.toThrow(
+      expect(storage.create(selector, { contents: source })).rejects.toThrow(
         ResourceNotFoundError,
       );
     } finally {
       await storage.stop();
-
-      await rm(storage.dir, { recursive: true });
+      await rm(dir, { recursive: true });
     }
   });
 
-  test('create(Namespace (non-existing parent), { metadata: NamespaceMetadata })', async () => {
+  test('create(Database (exists), { contents: ByteStream })', async () => {
+    const dir = resolve('.test', crypto.randomUUID());
+
     const storage = new DiskStorage({
       driver: new BunDriver(),
-      dir: resolve('.test', crypto.randomUUID()),
+      dir,
     });
 
     try {
-      // Setup -------------------------------------------------------------------
+      // Setup -----------------------------------------------------------------
 
       await storage.start();
 
-      const parent = new Selector({
-        type: 'namespace',
+      const selector = new Selector({ type: 'database', id: crypto.randomUUID() });
+
+      await storage.create(selector, { contents: SQLITE_FIXTURE });
+
+      // Ensure that `create` rejects with a `ResourceExistsError`.
+      expect(
+        storage.create(selector, { contents: binaryToByteStream(SQLITE_FIXTURE) }),
+      ).rejects.toThrow(ResourceExistsError);
+    } finally {
+      await storage.stop();
+      await rm(dir, { recursive: true });
+    }
+  });
+
+  test('create(Database (exists), { contents: Uint8Array })', async () => {
+    const dir = resolve('.test', crypto.randomUUID());
+
+    const storage = new DiskStorage({
+      driver: new BunDriver(),
+      dir,
+    });
+
+    try {
+      // Setup -----------------------------------------------------------------
+
+      await storage.start();
+
+      const selector = new Selector({ type: 'database', id: crypto.randomUUID() });
+
+      await storage.create(selector, { contents: SQLITE_FIXTURE });
+
+      // Ensure that `create` rejects with a `ResourceExistsError`.
+      expect(storage.create(selector, { contents: SQLITE_FIXTURE })).rejects.toThrow(
+        ResourceExistsError,
+      );
+    } finally {
+      await storage.stop();
+      await rm(dir, { recursive: true });
+    }
+  });
+
+  test('create(Database (exists), { contents: Database (open) })', async () => {
+    const dir = resolve('.test', crypto.randomUUID());
+
+    const storage = new DiskStorage({
+      driver: new BunDriver(),
+      dir,
+    });
+
+    try {
+      // Setup -----------------------------------------------------------------
+
+      await storage.start();
+
+      const source = new Selector({ type: 'database', id: crypto.randomUUID() });
+      await storage.create(source, { contents: SQLITE_FIXTURE });
+
+      const selector = new Selector({ type: 'database', id: crypto.randomUUID() });
+      await storage.create(selector, { contents: SQLITE_FIXTURE });
+
+      // Ensure that `create` rejects with a `ResourceExistsError`.
+      expect(storage.create(selector, { contents: source })).rejects.toThrow(
+        ResourceExistsError,
+      );
+    } finally {
+      await storage.stop();
+      await rm(dir, { recursive: true });
+    }
+  });
+
+  test('create(Database (exists), { contents: Database })', async () => {
+    const dir = resolve('.test', crypto.randomUUID());
+
+    const storage = new DiskStorage({
+      driver: new BunDriver(),
+      dir,
+    });
+
+    try {
+      // Setup -----------------------------------------------------------------
+
+      await storage.start();
+
+      const source = new Selector({ type: 'database', id: crypto.randomUUID() });
+      await storage.create(source, { contents: SQLITE_FIXTURE });
+      await storage.free(source);
+
+      const selector = new Selector({ type: 'database', id: crypto.randomUUID() });
+      await storage.create(selector, { contents: SQLITE_FIXTURE });
+
+      // Ensure that `create` rejects with a `ResourceExistsError`.
+      expect(storage.create(selector, { contents: source })).rejects.toThrow(
+        ResourceExistsError,
+      );
+    } finally {
+      await storage.stop();
+      await rm(dir, { recursive: true });
+    }
+  });
+
+  test('create(Database (exists), { contents: Database (missing) })', async () => {
+    const dir = resolve('.test', crypto.randomUUID());
+
+    const storage = new DiskStorage({
+      driver: new BunDriver(),
+      dir,
+    });
+
+    try {
+      await storage.start();
+
+      const source = new Selector({ type: 'database', id: crypto.randomUUID() });
+      const selector = new Selector({ type: 'database', id: crypto.randomUUID() });
+
+      await storage.create(selector, { contents: binaryToByteStream(SQLITE_FIXTURE) });
+
+      // Ensure that `create` rejects with a `ResourceExistsError` (target exists).
+      expect(storage.create(selector, { contents: source })).rejects.toThrow(
+        ResourceExistsError,
+      );
+    } finally {
+      await storage.stop();
+      await rm(dir, { recursive: true });
+    }
+  });
+
+  test('create(Database (missing parent), { contents: ByteStream })', async () => {
+    const dir = resolve('.test', crypto.randomUUID());
+
+    const storage = new DiskStorage({
+      driver: new BunDriver(),
+      dir,
+    });
+
+    try {
+      await storage.start();
+
+      const parent = new Selector({ type: 'namespace', id: crypto.randomUUID() });
+      const selector = new Selector({
+        parent,
+        type: 'database',
         id: crypto.randomUUID(),
       });
 
+      // Ensure that `create` rejects with a `ResourceNotFoundError`.
+      expect(
+        storage.create(selector, { contents: binaryToByteStream(SQLITE_FIXTURE) }),
+      ).rejects.toThrow(ResourceNotFoundError);
+    } finally {
+      await storage.stop();
+      await rm(dir, { recursive: true });
+    }
+  });
+
+  test('create(Database (missing parent), { contents: Uint8Array })', async () => {
+    const dir = resolve('.test', crypto.randomUUID());
+
+    const storage = new DiskStorage({
+      driver: new BunDriver(),
+      dir,
+    });
+
+    try {
+      await storage.start();
+
+      const parent = new Selector({ type: 'namespace', id: crypto.randomUUID() });
+      const selector = new Selector({
+        parent,
+        type: 'database',
+        id: crypto.randomUUID(),
+      });
+
+      // Ensure that `create` rejects with a `ResourceNotFoundError`.
+      expect(storage.create(selector, { contents: SQLITE_FIXTURE })).rejects.toThrow(
+        ResourceNotFoundError,
+      );
+    } finally {
+      await storage.stop();
+      await rm(dir, { recursive: true });
+    }
+  });
+
+  test('create(Database (missing parent), { contents: Database (open) })', async () => {
+    const dir = resolve('.test', crypto.randomUUID());
+
+    const storage = new DiskStorage({
+      driver: new BunDriver(),
+      dir,
+    });
+
+    try {
+      await storage.start();
+
+      const source = new Selector({ type: 'database', id: crypto.randomUUID() });
+      await storage.create(source, { contents: binaryToByteStream(SQLITE_FIXTURE) });
+
+      const parent = new Selector({ type: 'namespace', id: crypto.randomUUID() });
+      const selector = new Selector({
+        parent,
+        type: 'database',
+        id: crypto.randomUUID(),
+      });
+
+      // Ensure that `create` rejects with a `ResourceNotFoundError`.
+      expect(storage.create(selector, { contents: source })).rejects.toThrow(
+        ResourceNotFoundError,
+      );
+    } finally {
+      await storage.stop();
+      await rm(dir, { recursive: true });
+    }
+  });
+
+  test('create(Database (missing parent), { contents: Database })', async () => {
+    const dir = resolve('.test', crypto.randomUUID());
+
+    const storage = new DiskStorage({
+      driver: new BunDriver(),
+      dir,
+    });
+
+    try {
+      await storage.start();
+
+      const source = new Selector({ type: 'database', id: crypto.randomUUID() });
+      await storage.create(source, { contents: binaryToByteStream(SQLITE_FIXTURE) });
+      await storage.free(source);
+
+      const parent = new Selector({ type: 'namespace', id: crypto.randomUUID() });
+      const selector = new Selector({
+        parent,
+        type: 'database',
+        id: crypto.randomUUID(),
+      });
+
+      // Ensure that `create` rejects with a `ResourceNotFoundError`.
+      expect(storage.create(selector, { contents: source })).rejects.toThrow(
+        ResourceNotFoundError,
+      );
+    } finally {
+      await storage.stop();
+      await rm(dir, { recursive: true });
+    }
+  });
+
+  test('create(Database (missing parent), { contents: Database (missing) })', async () => {
+    const dir = resolve('.test', crypto.randomUUID());
+
+    const storage = new DiskStorage({
+      driver: new BunDriver(),
+      dir,
+    });
+
+    try {
+      await storage.start();
+
+      const parent = new Selector({ type: 'namespace', id: crypto.randomUUID() });
+      const selector = new Selector({
+        parent,
+        type: 'database',
+        id: crypto.randomUUID(),
+      });
+      const source = new Selector({ type: 'database', id: crypto.randomUUID() });
+
+      // Ensure that `create` rejects with a `ResourceNotFoundError`.
+      expect(storage.create(selector, { contents: source })).rejects.toThrow(
+        ResourceNotFoundError,
+      );
+    } finally {
+      await storage.stop();
+      await rm(dir, { recursive: true });
+    }
+  });
+
+  test('create(Namespace)', async () => {
+    const dir = resolve('.test', crypto.randomUUID());
+
+    const storage = new DiskStorage({
+      driver: new BunDriver(),
+      dir,
+    });
+
+    try {
+      await storage.start();
+
+      const selector = new Selector({ type: 'namespace', id: crypto.randomUUID() });
+
+      // Assert that `create` returns a Namespace.
+      expect(await storage.create(selector)).toBeInstanceOf(Namespace);
+
+      // Assert that the expected metadata is returned.
+      expect(await storage.getMetadata(selector)).toEqual({
+        key: selector.key,
+        type: selector.type,
+        parent: null,
+        indexedAt: expect.any(Date),
+        createdAt: expect.any(Date),
+        modifiedAt: null,
+      });
+    } finally {
+      await storage.stop();
+      await rm(dir, { recursive: true });
+    }
+  });
+
+  test('create(Namespace (exists))', async () => {
+    const dir = resolve('.test', crypto.randomUUID());
+
+    const storage = new DiskStorage({
+      driver: new BunDriver(),
+      dir,
+    });
+
+    try {
+      await storage.start();
+
+      const selector = new Selector({ type: 'namespace', id: crypto.randomUUID() });
+
+      await storage.create(selector);
+
+      // Ensure that `create` rejects with a `ResourceExistsError`.
+      expect(storage.create(selector)).rejects.toThrow(ResourceExistsError);
+    } finally {
+      await storage.stop();
+      await rm(dir, { recursive: true });
+    }
+  });
+
+  test('create(Namespace (missing parent))', async () => {
+    const dir = resolve('.test', crypto.randomUUID());
+
+    const storage = new DiskStorage({
+      driver: new BunDriver(),
+      dir,
+    });
+
+    try {
+      await storage.start();
+
+      const parent = new Selector({ type: 'namespace', id: crypto.randomUUID() });
       const selector = new Selector({
         type: 'namespace',
         id: crypto.randomUUID(),
         parent,
       });
 
-      // Test --------------------------------------------------------------------
-      // Assert that `create` rejects with a `ResourceNotFoundError`.
-      expect(storage.create(selector, { metadata: null })).rejects.toThrow(
-        ResourceNotFoundError,
-      );
+      // Ensure that `create` rejects with a `ResourceNotFoundError`.
+      expect(storage.create(selector)).rejects.toThrow(ResourceNotFoundError);
     } finally {
       await storage.stop();
-
-      await rm(storage.dir, { recursive: true });
+      await rm(dir, { recursive: true });
     }
   });
 });

@@ -6,9 +6,11 @@ import { DiskStorage } from '@/index';
 
 describe('DiskStorage', () => {
   test('stop()', async () => {
+    const dir = resolve('.test', crypto.randomUUID());
+
     const storage = new DiskStorage({
       driver: new BunDriver(),
-      dir: resolve('.test', crypto.randomUUID()),
+      dir,
     });
 
     try {
@@ -23,14 +25,16 @@ describe('DiskStorage', () => {
     } finally {
       await storage.stop();
 
-      await rm(storage.dir, { recursive: true });
+      await rm(dir, { recursive: true });
     }
   });
 
   test('stop() (already stopped)', async () => {
+    const dir = resolve('.test', crypto.randomUUID());
+
     const storage = new DiskStorage({
       driver: new BunDriver(),
-      dir: resolve('.test', crypto.randomUUID()),
+      dir,
     });
 
     try {
@@ -48,7 +52,7 @@ describe('DiskStorage', () => {
     } finally {
       await storage.stop();
 
-      await rm(storage.dir, { recursive: true });
+      await rm(dir, { recursive: true });
     }
   });
 });

@@ -6,14 +6,15 @@ import { Database } from '@hive/sdk/database';
 import { ResourceNotFoundError } from '@hive/sdk/errors';
 import { Namespace } from '@hive/sdk/namespace';
 import { Selector } from '@hive/sdk/selector';
-import { SQLITE_FIXTURE } from '@hive/sdk/sqlite';
 import { DiskStorage } from '@/index';
 
 describe('DiskStorage', () => {
   test('get(Database)', async () => {
+    const dir = resolve('.test', crypto.randomUUID());
+
     const storage = new DiskStorage({
       driver: new BunDriver(),
-      dir: resolve('.test', crypto.randomUUID()),
+      dir,
     });
 
     try {
@@ -26,32 +27,66 @@ describe('DiskStorage', () => {
         id: crypto.randomUUID(),
       });
 
-      await storage.create(selector, {
-        contents: SQLITE_FIXTURE,
-        metadata: null,
-      });
+      await storage.create(selector);
 
       // Test --------------------------------------------------------------------
 
-      // Assert that `get` resolves.
-      const resource = await storage.get(selector);
+      const { resource, metadata } = await storage.get(selector);
 
-      // Assert that `get` resolves a `Database`.
+      // Assert that the returned Resource is a `Database`.
       expect(resource).toBeInstanceOf(Database);
 
       // Assert that the key of the Database matches the key of the Selector.
       expect(resource.key).toEqual(selector.key);
+
+      // Assert that the expected metadata is returned.
+      expect(metadata).toEqual({
+        key: selector.key,
+        type: selector.type,
+        parent: null,
+        size: expect.any(Number),
+        indexedAt: expect.any(Date),
+        createdAt: expect.any(Date),
+        modifiedAt: null,
+      });
+
+      // Modify the Database.
+      await storage.query(selector, {
+        statements: [
+          { sql: 'CREATE TABLE samples (sample TEXT);', params: null, method: 'all' },
+        ],
+        mode: 'DEFERRED',
+      });
+
+      const { resource: newResource, metadata: newMetadata } =
+        await storage.get(selector);
+
+      // Assert that the key of the Database matches the key of the Selector.
+      expect(newResource.key).toEqual(selector.key);
+
+      // Assert that the expected metadata is returned.
+      expect(newMetadata).toEqual({
+        key: selector.key,
+        type: selector.type,
+        parent: null,
+        size: expect.any(Number),
+        indexedAt: expect.any(Date),
+        createdAt: expect.any(Date),
+        modifiedAt: expect.any(Date),
+      });
     } finally {
       await storage.stop();
 
-      await rm(storage.dir, { recursive: true });
+      await rm(dir, { recursive: true });
     }
   });
 
-  test('get(Database (non-existing))', async () => {
+  test('get(Database (missing))', async () => {
+    const dir = resolve('.test', crypto.randomUUID());
+
     const storage = new DiskStorage({
       driver: new BunDriver(),
-      dir: resolve('.test', crypto.randomUUID()),
+      dir,
     });
 
     try {
@@ -66,19 +101,21 @@ describe('DiskStorage', () => {
 
       // Test --------------------------------------------------------------------
 
-      // Assert that `get` throws a `ResourceNotFoundError`.
+      // Assert that `get` rejects with a `ResourceNotFoundError`.
       expect(storage.get(selector)).rejects.toThrow(ResourceNotFoundError);
     } finally {
       await storage.stop();
 
-      await rm(storage.dir, { recursive: true });
+      await rm(dir, { recursive: true });
     }
   });
 
   test('get(Namespace)', async () => {
+    const dir = resolve('.test', crypto.randomUUID());
+
     const storage = new DiskStorage({
       driver: new BunDriver(),
-      dir: resolve('.test', crypto.randomUUID()),
+      dir,
     });
 
     try {
@@ -91,20 +128,27 @@ describe('DiskStorage', () => {
         id: crypto.randomUUID(),
       });
 
-      await storage.create(selector, {
-        metadata: null,
-      });
+      await storage.create(selector);
 
       // Test --------------------------------------------------------------------
 
-      // Assert that `get` resolves.
-      const resource = await storage.get(selector);
+      const { resource, metadata } = await storage.get(selector);
 
-      // Assert that `get` resolves a `Namespace`.
+      // Assert that the returned Resource is a `Namespace`.
       expect(resource).toBeInstanceOf(Namespace);
 
       // Assert that the key of the Namespace matches the key of the Selector.
       expect(resource.key).toEqual(selector.key);
+
+      // Assert that the expected metadata is returned.
+      expect(metadata).toEqual({
+        key: selector.key,
+        type: selector.type,
+        parent: null,
+        indexedAt: expect.any(Date),
+        createdAt: expect.any(Date),
+        modifiedAt: null,
+      });
     } finally {
       await storage.stop();
 
@@ -112,10 +156,12 @@ describe('DiskStorage', () => {
     }
   });
 
-  test('get(Namespace (non-existing))', async () => {
+  test('get(Namespace (missing))', async () => {
+    const dir = resolve('.test', crypto.randomUUID());
+
     const storage = new DiskStorage({
       driver: new BunDriver(),
-      dir: resolve('.test', crypto.randomUUID()),
+      dir,
     });
 
     try {
@@ -130,12 +176,12 @@ describe('DiskStorage', () => {
 
       // Test --------------------------------------------------------------------
 
-      // Assert that `get` throws a `ResourceNotFoundError`.
+      // Assert that `get` rejects with a `ResourceNotFoundError`.
       expect(storage.get(selector)).rejects.toThrow(ResourceNotFoundError);
     } finally {
       await storage.stop();
 
-      await rm(storage.dir, { recursive: true });
+      await rm(dir, { recursive: true });
     }
   });
 });

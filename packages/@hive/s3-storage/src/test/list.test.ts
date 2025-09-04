@@ -100,6 +100,9 @@ describe('S3Storage', () => {
           indexedAt: expect.any(Date),
           createdAt: expect.any(Date),
           modifiedAt: null,
+
+          // @ts-expect-error - `synchronizedAt` is not expected to be present.
+          synchronizedAt: expect.any(Date),
         },
         {
           key: database.key,
@@ -109,6 +112,9 @@ describe('S3Storage', () => {
           indexedAt: expect.any(Date),
           createdAt: expect.any(Date),
           modifiedAt: null,
+
+          // @ts-expect-error - `synchronizedAt` is not expected to be present.
+          synchronizedAt: expect.any(Date),
         },
       ]);
 
@@ -223,6 +229,9 @@ describe('S3Storage', () => {
           indexedAt: expect.any(Date),
           createdAt: expect.any(Date),
           modifiedAt: null,
+
+          // @ts-expect-error - `synchronizedAt` is not expected to be present.
+          synchronizedAt: expect.any(Date),
         },
         {
           key: branch.key,
@@ -232,6 +241,9 @@ describe('S3Storage', () => {
           indexedAt: expect.any(Date),
           createdAt: expect.any(Date),
           modifiedAt: null,
+
+          // @ts-expect-error - `synchronizedAt` is not expected to be present.
+          synchronizedAt: expect.any(Date),
         },
       ]);
 
@@ -410,6 +422,9 @@ describe('S3Storage', () => {
           indexedAt: expect.any(Date),
           createdAt: expect.any(Date),
           modifiedAt: null,
+
+          // @ts-expect-error - `synchronizedAt` is not expected to be present.
+          synchronizedAt: expect.any(Date),
         },
         {
           key: database.key,
@@ -419,6 +434,9 @@ describe('S3Storage', () => {
           indexedAt: expect.any(Date),
           createdAt: expect.any(Date),
           modifiedAt: null,
+
+          // @ts-expect-error - `synchronizedAt` is not expected to be present.
+          synchronizedAt: expect.any(Date),
         },
       ]);
 

@@ -23,7 +23,6 @@ import {
   type EventMap,
   ResourceGetContentsEvent,
   ResourceGetMetadataEvent,
-  ResourceGetSizeEvent,
   ResourceSetContentsEvent,
   ResourceTransactionEvent,
   StorageCreateEvent,
@@ -42,11 +41,12 @@ import { Operation, type Trace } from '@hive/sdk/operation';
 import { type InstanceFor, type MetadataFor, Selector } from '@hive/sdk/selector';
 import { SQLITE_FIXTURE } from '@hive/sdk/sqlite';
 import { Storage } from '@hive/sdk/storage';
-import type {
-  RowObject,
-  RowValues,
-  Transaction,
-  TransactionResult,
+import {
+  isWrite,
+  type RowObject,
+  type RowValues,
+  type Transaction,
+  type TransactionResult,
 } from '@hive/sdk/transaction';
 import { ByteStream, binaryToByteStream, trackProgress } from '@hive/streams';
 
@@ -108,9 +108,17 @@ export class DiskStorage extends Storage {
   private readonly pending: Map<string, Array<Promise<unknown>>>;
 
   /**
-   * Map keeping track of all currently open `Connection` instances per Resource.
+   * Map keeping references to open Resources, their `Connection` (or `null` for
+   * Namespaces) and their Metadata.
    */
-  private readonly connections: Map<string, Connection>;
+  private readonly cache: Map<
+    string,
+    {
+      resource: Namespace | Database<'database' | 'snapshot' | 'branch'>;
+      metadata: DatabaseMetadata | NamespaceMetadata;
+      connection: Connection | null;
+    }
+  >;
 
   constructor(config: DiskStorageConfig) {
     super();
@@ -120,8 +128,8 @@ export class DiskStorage extends Storage {
     this.events = config.events ?? null;
     this.logger = config.logger ?? null;
 
-    this.pending = new Map<string, Array<Promise<unknown>>>();
-    this.connections = new Map<string, Connection>();
+    this.pending = new Map();
+    this.cache = new Map();
   }
 
   public async start(opts?: {
@@ -154,14 +162,9 @@ export class DiskStorage extends Storage {
           });
       })
       .catch((err) => {
-        const error =
-          err instanceof Error
-            ? new Error(
-                `Unable to access or prepare configured directory \`${this.dir}\`: ${err.message}`,
-              )
-            : new Error(
-                `Unable to access or prepare configured directory \`${this.dir}\`: ${String(err)}`,
-              );
+        const error = new Error(
+          `Unable to access or prepare configured directory \`${this.dir}\`: ${err instanceof Error ? err.message : String(err)}`,
+        );
 
         throw error;
       });
@@ -192,9 +195,9 @@ export class DiskStorage extends Storage {
     // Await all pending operations for all Resources.
     await Promise.all(this.pending.values());
 
-    // Free all currently open `Connection` instances.
-    for (const key of this.connections.keys())
-      await this.free(new Selector(key), { trace, emit: false });
+    // Free all currently open Resources.
+    for (const { resource } of this.cache.values())
+      await this.free(resource, { trace, emit: false });
 
     this.logger?.info('closed storage instance', {
       module: DiskStorage.name,
@@ -214,11 +217,8 @@ export class DiskStorage extends Storage {
       emit?: boolean | null | undefined;
       checkParent?: boolean | null | undefined;
     } & (S['type'] extends 'namespace'
-      ? {
-          metadata?: NamespaceMetadata | null | undefined;
-        }
+      ? never
       : {
-          metadata?: Omit<DatabaseMetadata, 'size'> | null | undefined;
           contents?:
             | ByteStream
             | Uint8Array
@@ -253,142 +253,247 @@ export class DiskStorage extends Storage {
     // Create the directory for the Resource.
     await mkdir(dir, { recursive: true });
 
-    if (selector.type === 'namespace') {
-      await writeFile(
-        resolve(dir, 'metadata.json'),
-        JSON.stringify(opts?.metadata ?? {}),
-      );
-    } else {
-      const file = resolve(dir, 'db.sqlite');
+    switch (selector.type) {
+      case 'database':
+      case 'snapshot':
+      case 'branch': {
+        const contents = opts?.contents ?? SQLITE_FIXTURE;
 
-      const contents =
-        (
-          opts as {
-            contents?:
-              | ByteStream
-              | Uint8Array
-              | Selector<'database' | 'snapshot' | 'branch'>
-              | null
-              | undefined;
-          }
-        )?.contents ?? SQLITE_FIXTURE;
+        switch (true) {
+          case contents instanceof ByteStream: {
+            const metadata = {
+              key: selector.key,
+              type: selector.type,
+              parent: selector.parent?.key ?? null,
+              size: contents.length,
+              indexedAt: new Date(),
+              createdAt: new Date(),
+              modifiedAt: null,
+            } satisfies DatabaseMetadata;
 
-      const metadata =
-        opts?.metadata ??
-        (contents instanceof Selector ? await this.getMetadata(contents, { trace }) : {});
+            await Promise.all([
+              await writeFile(resolve(dir, 'db.sqlite'), new Uint8Array()).then(() => {
+                const writer = createWriteStream(resolve(dir, 'db.sqlite'));
 
-      switch (true) {
-        case contents instanceof ByteStream: {
-          // Stream the contents into their file.
-          await writeFile(file, new Uint8Array());
+                return pipeline(
+                  Readable.fromWeb(contents.stream as unknown as WebReadableStream),
+                  writer,
+                );
+              }),
 
-          const writer = createWriteStream(file);
+              await writeFile(resolve(dir, 'metadata.json'), JSON.stringify(metadata)),
+            ]);
 
-          const stream = trackProgress(contents, {
-            progress: ({ processed, total, percent, duration, eta }) => {
-              this.logger?.debug(
-                `writing to disk (${formatBytes(processed)}/${formatBytes(total)}, ${percent.toFixed(2)}%${eta ? `, ${formatDuration(eta)} remaining` : ''})`,
-                {
-                  module: DiskStorage.name,
-                  resource: selector.key,
-                  trace: trace,
-                  dur: formatDuration(duration),
-                  path: file,
-                  processed: processed.toString(),
-                  total: total.toString(),
-                  percent: percent.toFixed(2),
-                  eta: eta ? formatDuration(eta) : null,
-                },
+            const resource =
+              selector instanceof Database
+                ? (selector as Database)
+                : new Database({
+                    type: selector.type,
+                    id: selector.id,
+                    parent: selector.parent as Selector<'namespace' | 'database'>,
+                    storage: this,
+                  });
+
+            // Assign the `Storage` instance to the Resource.
+            resource.storage = this;
+
+            // Cache the Resource with its open Connection and Metadata.
+            this.cache.set(selector.key, {
+              resource,
+              metadata,
+              connection: await this.driver.open(resolve(dir, 'db.sqlite'), { trace }),
+            });
+
+            this.logger?.info('created resource', {
+              module: DiskStorage.name,
+              trace: trace,
+              dur: formatDuration(operation.duration),
+            });
+
+            if (emit)
+              this.events?.emit(
+                StorageCreateEvent.type,
+                new StorageCreateEvent({ trace, resource }),
               );
-            },
-          });
 
-          await pipeline(
-            Readable.fromWeb(stream.stream as unknown as WebReadableStream),
-            writer,
-          );
+            return resource as InstanceFor<S>;
+          }
 
-          // Write the metadata to the file.
-          await writeFile(resolve(dir, 'metadata.json'), JSON.stringify(metadata));
+          case contents instanceof Uint8Array: {
+            const metadata = {
+              key: selector.key,
+              type: selector.type,
+              parent: selector.parent?.key ?? null,
+              size: contents.length,
+              indexedAt: new Date(),
+              createdAt: new Date(),
+              modifiedAt: null,
+            } satisfies DatabaseMetadata;
 
-          break;
+            await Promise.all([
+              await writeFile(resolve(dir, 'db.sqlite'), contents),
+
+              await writeFile(resolve(dir, 'metadata.json'), JSON.stringify(metadata)),
+            ]);
+
+            const resource =
+              selector instanceof Database
+                ? (selector as Database)
+                : new Database({
+                    type: selector.type,
+                    id: selector.id,
+                    parent: selector.parent as Selector<'namespace' | 'database'>,
+                    storage: this,
+                  });
+
+            // Assign the `Storage` instance to the Resource.
+            resource.storage = this;
+
+            // Cache the Resource with its open Connection and Metadata.
+            this.cache.set(selector.key, {
+              resource,
+              metadata,
+              connection: await this.driver.open(resolve(dir, 'db.sqlite'), { trace }),
+            });
+
+            this.logger?.info('created resource', {
+              module: DiskStorage.name,
+              trace: trace,
+              dur: formatDuration(operation.duration),
+            });
+
+            if (emit)
+              this.events?.emit(
+                StorageCreateEvent.type,
+                new StorageCreateEvent({ trace, resource }),
+              );
+
+            return resource as InstanceFor<S>;
+          }
+
+          case contents instanceof Selector: {
+            const source = await this.getContents(contents, { trace, emit: false });
+
+            const metadata = {
+              key: selector.key,
+              type: selector.type,
+              parent: selector.parent?.key ?? null,
+              size: source.contents.length,
+              indexedAt: new Date(),
+              createdAt: new Date(),
+              modifiedAt: null,
+            } satisfies DatabaseMetadata;
+
+            await Promise.all([
+              await writeFile(resolve(dir, 'db.sqlite'), new Uint8Array()).then(() => {
+                const writer = createWriteStream(resolve(dir, 'db.sqlite'));
+
+                return pipeline(
+                  Readable.fromWeb(
+                    source.contents.stream as unknown as WebReadableStream,
+                  ),
+                  writer,
+                );
+              }),
+
+              await writeFile(resolve(dir, 'metadata.json'), JSON.stringify(metadata)),
+            ]);
+
+            const resource =
+              selector instanceof Database
+                ? (selector as Database)
+                : new Database({
+                    type: selector.type,
+                    id: selector.id,
+                    parent: selector.parent as Selector<'namespace' | 'database'>,
+                    storage: this,
+                  });
+
+            // Assign the `Storage` instance to the Resource.
+            resource.storage = this;
+
+            // Cache the Resource with its open Connection and Metadata.
+            this.cache.set(selector.key, {
+              resource,
+              metadata,
+              connection: await this.driver.open(resolve(dir, 'db.sqlite'), { trace }),
+            });
+
+            this.logger?.info('created resource', {
+              module: DiskStorage.name,
+              trace: trace,
+              dur: formatDuration(operation.duration),
+            });
+
+            if (emit)
+              this.events?.emit(
+                StorageCreateEvent.type,
+                new StorageCreateEvent({ trace, resource }),
+              );
+
+            return resource as InstanceFor<S>;
+          }
+
+          default:
+            throw new Error(
+              'Contents must be provided either as `ByteStream`, `Uint8Array`, or `Selector`',
+            );
         }
-
-        case contents instanceof Uint8Array: {
-          // Write the contents to the file.
-          await writeFile(file, contents);
-
-          // Write the metadata to the file.
-          await writeFile(resolve(dir, 'metadata.json'), JSON.stringify(metadata));
-
-          break;
-        }
-
-        case contents instanceof Selector: {
-          // Copy the contents from the source file.
-          const sourcePath = resolve(this.dir, contents.path, 'db.sqlite');
-
-          if (!(await exists(sourcePath))) throw new ResourceNotFoundError(contents);
-
-          await copyFile(sourcePath, file);
-
-          // Write the metadata to the file.
-          await writeFile(resolve(dir, 'metadata.json'), JSON.stringify(metadata));
-
-          break;
-        }
-
-        default:
-          throw new Error(
-            'Contents must be provided either as `ByteStream`, `Uint8Array`, or `Selector`',
-          );
       }
-    }
 
-    const res =
-      selector instanceof Namespace
-        ? (selector as Namespace)
-        : selector.type === 'namespace'
-          ? new Namespace({
-              id: selector.id,
-              parent: selector.parent as Selector<'namespace'>,
-              storage: this,
-            })
-          : selector instanceof Database
-            ? (selector as Database)
-            : new Database({
-                type: selector.type,
+      case 'namespace': {
+        const metadata = {
+          key: selector.key,
+          type: selector.type,
+          parent: selector.parent?.key ?? null,
+          indexedAt: new Date(),
+          createdAt: new Date(),
+          modifiedAt: null,
+        } satisfies NamespaceMetadata;
+
+        await writeFile(resolve(dir, 'metadata.json'), JSON.stringify(metadata));
+
+        const resource =
+          selector instanceof Namespace
+            ? (selector as Namespace)
+            : new Namespace({
                 id: selector.id,
-                parent: selector.parent as Selector<'namespace' | 'database'>,
+                parent: selector.parent as Selector<'namespace'>,
                 storage: this,
               });
 
-    // Assign the `Storage` instance to the Resource.
-    res.storage = this;
+        // Assign the `Storage` instance to the Resource.
+        resource.storage = this;
 
-    this.logger?.info('created resource', {
-      module: DiskStorage.name,
-      trace: trace,
-      dur: formatDuration(operation.duration),
-    });
+        // Cache the Resource with its Metadata and no Connection.
+        this.cache.set(selector.key, {
+          resource,
+          metadata,
+          connection: null,
+        });
 
-    if (emit)
-      this.events?.emit(
-        StorageCreateEvent.type,
-        new StorageCreateEvent({
-          trace,
-          resource: selector,
-        }),
-      );
+        this.logger?.info('created resource', {
+          module: DiskStorage.name,
+          trace: trace,
+          dur: formatDuration(operation.duration),
+        });
 
-    return res as InstanceFor<S>;
+        if (emit)
+          this.events?.emit(
+            StorageCreateEvent.type,
+            new StorageCreateEvent({ trace, resource }),
+          );
+
+        return resource as InstanceFor<S>;
+      }
+    }
   }
 
   public async list(opts?: {
     parent?: Selector<'namespace'> | Selector<'database'> | null | undefined;
     trace?: Trace | null | undefined;
     emit?: boolean | null | undefined;
-  }): Promise<Array<Selector>> {
+  }): Promise<Array<DatabaseMetadata | NamespaceMetadata>> {
     const trace = opts?.trace ?? crypto.randomUUID();
     const emit = opts?.emit ?? true;
 
@@ -403,7 +508,7 @@ export class DiskStorage extends Storage {
     if (parent && !(await this.has(parent, { trace, emit: false })))
       throw new ResourceNotFoundError(parent);
 
-    const results: Array<Selector> = [];
+    const results: Array<DatabaseMetadata | NamespaceMetadata> = [];
 
     // Scan a directory and return all of its sub-directories.
     const scan = async (dir: string) =>
@@ -411,9 +516,14 @@ export class DiskStorage extends Storage {
         contents.filter((c) => c.isDirectory()).map((dir) => dir.name),
       );
 
-    // Check if either the root or parent directory exists.
     const dir = parent ? resolve(this.dir, parent.path) : this.dir;
-    if (!(await exists(dir))) return results;
+
+    // Check if either the root or parent directory exists.
+    if (!(await exists(dir))) {
+      if (parent) throw new ResourceNotFoundError(parent);
+
+      throw new Error(`Root directory \`${dir}\` does not exist`);
+    }
 
     // For Namespaces, list all nested Namespaces and Databases.
     // For Databases, list all nested Snapshots and Branches.
@@ -443,7 +553,12 @@ export class DiskStorage extends Storage {
         });
 
         // For each sub-directory, check whether it contains all required files.
-        if (await this.has(selector, { trace, emit: false })) results.push(selector);
+        if (await this.has(selector, { trace, emit: false })) {
+          // Prefer cached metadata if available.
+          const cached = this.cache.get(selector.key);
+          if (cached) results.push(cached.metadata);
+          else results.push(await this.getMetadata(selector, { trace, emit: false }));
+        }
       }
     }
 
@@ -487,8 +602,9 @@ export class DiskStorage extends Storage {
     // check if they have an open `Connection` or if their binary file exists.
     const res =
       selector.type === 'namespace'
-        ? await exists(resolve(this.dir, selector.path, 'metadata.json'))
-        : this.connections.has(selector.key) ||
+        ? this.cache.has(selector.key) ||
+          (await exists(resolve(this.dir, selector.path, 'metadata.json')))
+        : this.cache.has(selector.key) ||
           (await exists(resolve(this.dir, selector.path, 'db.sqlite')));
 
     this.logger?.info('checked resource', {
@@ -516,7 +632,10 @@ export class DiskStorage extends Storage {
       trace?: Trace | null | undefined;
       emit?: boolean | null | undefined;
     },
-  ): Promise<InstanceFor<S>> {
+  ): Promise<{
+    resource: InstanceFor<S>;
+    metadata: MetadataFor<S>;
+  }> {
     const trace = opts?.trace ?? crypto.randomUUID();
     const emit = opts?.emit ?? true;
 
@@ -529,16 +648,33 @@ export class DiskStorage extends Storage {
     if (!(await this.has(selector, { trace, emit: false })))
       throw new ResourceNotFoundError(selector);
 
-    // If the Resource is a Database and no `Connection` is open for it,
-    // open one and keep its reference.
-    if (selector.type !== 'namespace' && !this.connections.has(selector.key)) {
-      this.connections.set(
-        selector.key,
-        await this.driver.open(resolve(this.dir, selector.path, 'db.sqlite'), { trace }),
-      );
+    // If cached, return from cache. Ensure storage is set.
+    const cached = this.cache.get(selector.key);
+
+    if (cached) {
+      this.logger?.info('retrieved resource', {
+        module: DiskStorage.name,
+        resource: selector.key,
+        trace: trace,
+        dur: formatDuration(operation.duration),
+      });
+
+      if (emit)
+        this.events?.emit(
+          StorageGetEvent.type,
+          new StorageGetEvent({
+            trace,
+            resource: selector,
+          }),
+        );
+
+      return {
+        resource: cached.resource as InstanceFor<S>,
+        metadata: cached.metadata as MetadataFor<S>,
+      };
     }
 
-    const res =
+    const resource =
       selector instanceof Namespace
         ? (selector as Namespace)
         : selector.type === 'namespace'
@@ -557,7 +693,7 @@ export class DiskStorage extends Storage {
               });
 
     // Assign the `Storage` instance to the Resource.
-    res.storage = this;
+    resource.storage = this;
 
     this.logger?.info('retrieved resource', {
       module: DiskStorage.name,
@@ -575,7 +711,22 @@ export class DiskStorage extends Storage {
         }),
       );
 
-    return res as InstanceFor<S>;
+    const metadata = await this.getMetadata(selector, { trace, emit: false });
+
+    // Cache the Resource lazily with an open connection for DBs.
+    if (selector.type === 'namespace')
+      this.cache.set(selector.key, { resource, metadata, connection: null });
+    else
+      this.cache.set(selector.key, {
+        resource,
+        metadata,
+        connection: await this.driver.open(
+          resolve(this.dir, selector.path, 'db.sqlite'),
+          { trace },
+        ),
+      });
+
+    return { resource: resource as InstanceFor<S>, metadata: metadata as MetadataFor<S> };
   }
 
   public async getMetadata<const S extends Selector>(
@@ -597,24 +748,18 @@ export class DiskStorage extends Storage {
     if (!(await this.has(selector, { trace, emit: false })))
       throw new ResourceNotFoundError(selector);
 
-    const file = resolve(this.dir, selector.path, 'metadata.json');
+    const cached = this.cache.get(selector.key);
 
-    // Falls back to `{}` if the file does not exist.
-    const raw = JSON.parse(await readFile(file, 'utf-8').catch(() => '{}'));
-
-    const metadata =
-      selector.type === 'namespace'
-        ? raw
-        : {
-            ...raw,
-            size: await this.getSize(
-              selector as Selector<'database' | 'snapshot' | 'branch'>,
-              {
-                trace,
-                emit: false,
-              },
-            ),
-          };
+    const metadata = cached
+      ? cached.metadata
+      : await readFile(resolve(this.dir, selector.path, 'metadata.json'), 'utf-8')
+          .then((metadata) => JSON.parse(metadata))
+          .then((metadata) => ({
+            ...metadata,
+            indexedAt: new Date(metadata.indexedAt),
+            createdAt: metadata.createdAt ? new Date(metadata.createdAt) : null,
+            modifiedAt: metadata.modifiedAt ? new Date(metadata.modifiedAt) : null,
+          }));
 
     this.logger?.info('retrieved resource metadata', {
       module: DiskStorage.name,
@@ -635,54 +780,16 @@ export class DiskStorage extends Storage {
     return metadata as MetadataFor<S>;
   }
 
-  public async getSize(
-    selector: Selector<'database' | 'snapshot' | 'branch'>,
-    opts?: {
-      trace?: Trace | null | undefined;
-      emit?: boolean | null | undefined;
-    },
-  ): Promise<number> {
-    const trace = opts?.trace ?? crypto.randomUUID();
-    const emit = opts?.emit ?? true;
-
-    const operation = new Operation({
-      type: ResourceGetSizeEvent.type,
-      trace,
-    });
-
-    // Check if the Resource exists.
-    if (!(await this.has(selector, { trace, emit: false })))
-      throw new ResourceNotFoundError(selector);
-
-    const { size } = await stat(resolve(this.dir, selector.path, 'db.sqlite'));
-
-    this.logger?.info('retrieved resource size', {
-      module: DiskStorage.name,
-      resource: selector.key,
-      trace: trace,
-      dur: formatDuration(operation.duration),
-      size: size.toString(),
-    });
-
-    if (emit)
-      this.events?.emit(
-        ResourceGetSizeEvent.type,
-        new ResourceGetSizeEvent({
-          trace,
-          resource: selector,
-        }),
-      );
-
-    return size;
-  }
-
   public async getContents(
     selector: Selector<'database' | 'snapshot' | 'branch'>,
     opts?: {
       trace?: Trace | null | undefined;
       emit?: boolean | null | undefined;
     },
-  ): Promise<ByteStream> {
+  ): Promise<{
+    contents: ByteStream;
+    metadata: DatabaseMetadata;
+  }> {
     const trace = opts?.trace ?? crypto.randomUUID();
     const emit = opts?.emit ?? true;
 
@@ -696,10 +803,12 @@ export class DiskStorage extends Storage {
       throw new ResourceNotFoundError(selector);
 
     const contents =
-      (await this.connections.get(selector.key)?.getContents()) ??
+      (await this.cache.get(selector.key)?.connection?.getContents()) ??
       ((await readFile(resolve(this.dir, selector.path, 'db.sqlite')).then((contents) =>
         binaryToByteStream(new Uint8Array(contents)),
       )) as ByteStream);
+
+    const metadata = await this.getMetadata(selector, { trace, emit: false });
 
     this.logger?.info('retrieved resource contents', {
       module: DiskStorage.name,
@@ -718,7 +827,7 @@ export class DiskStorage extends Storage {
         }),
       );
 
-    return contents;
+    return { contents, metadata };
   }
 
   public async setContents(
@@ -745,7 +854,18 @@ export class DiskStorage extends Storage {
     const tmp = crypto.randomUUID();
     const tmpFile = resolve(this.dir, selector.path, `${tmp}.tmp`);
 
-    // Write the provided contents to the temporary file.
+    // Await pending operations for the Resource.
+    await Promise.all(this.pending.get(selector.key) ?? []);
+
+    const cached = this.cache.get(selector.key);
+
+    // If a `Connection` is open for the Resource, close it temporarily.
+    if (cached?.connection) {
+      await cached.connection.close();
+      cached.connection = null;
+    }
+
+    // Update the contents of the Resource.
     switch (true) {
       case contents instanceof ByteStream: {
         await writeFile(tmpFile, new Uint8Array());
@@ -799,14 +919,33 @@ export class DiskStorage extends Storage {
         );
     }
 
-    // Await pending operations for the Resource.
-    await Promise.all(this.pending.get(selector.key) ?? []);
-
-    // If a `Connection` is open for the Resource, close it and free it.
-    await this.free(selector, { trace, emit: false });
+    // TODO (@juriadams): Open a temporary connection to the new contents to validate them.
 
     // Replace the original file with the temporary file.
     await rename(tmpFile, resolve(this.dir, selector.path, 'db.sqlite'));
+
+    // Update the metadata and reopen the connection if the Resource is cached.
+    if (cached) {
+      const size = await stat(resolve(this.dir, selector.path, 'db.sqlite')).then(
+        ({ size }) => size,
+      );
+
+      (cached.metadata as DatabaseMetadata).size = size;
+
+      (cached.metadata as DatabaseMetadata).modifiedAt = new Date();
+
+      // Open a new Connection.
+      cached.connection = await this.driver.open(
+        resolve(this.dir, selector.path, 'db.sqlite'),
+        { trace },
+      );
+
+      // Update the metadata stored on disk.
+      await writeFile(
+        resolve(this.dir, selector.path, 'metadata.json'),
+        JSON.stringify(cached.metadata),
+      );
+    }
 
     this.logger?.info('updated resource contents', {
       module: DiskStorage.name,
@@ -847,21 +986,30 @@ export class DiskStorage extends Storage {
     if (!(await this.has(selector, { trace, emit: false })))
       throw new ResourceNotFoundError(selector);
 
-    let connection = this.connections.get(selector.key);
+    let cached = this.cache.get(selector.key);
 
-    // If no `Connection` is open for the Resource, open one and keep
-    // its reference.
-    if (!connection) {
-      connection = await this.driver.open(resolve(this.dir, selector.path, 'db.sqlite'), {
-        trace,
-      });
+    // Ensure we have a cached reference and an open connection.
+    if (!cached) {
+      await this.get(selector, { trace, emit: false });
 
-      this.connections.set(selector.key, connection);
+      cached = this.cache.get(selector.key)!;
     }
+
+    const connection = cached.connection as Connection;
 
     const res = await connection.query<T>(transaction, {
       trace,
     });
+
+    // If the Transaction modified the Resource, update its `modifiedAt` timestamp.
+    if (transaction.statements.some(isWrite)) {
+      cached.metadata.modifiedAt = new Date();
+
+      await writeFile(
+        resolve(this.dir, selector.path, 'metadata.json'),
+        JSON.stringify(cached.metadata),
+      );
+    }
 
     this.logger?.info('applied transaction', {
       module: DiskStorage.name,
@@ -901,13 +1049,13 @@ export class DiskStorage extends Storage {
     // Await pending operations for the Resource.
     await Promise.all(this.pending.get(selector.key) ?? []);
 
-    const connection = this.connections.get(selector.key);
+    const cached = this.cache.get(selector.key);
 
-    // If a `Connection` is open for the Resource, close it and free it.
-    if (connection) {
-      await connection.close();
-      this.connections.delete(selector.key);
-    }
+    // If a `Connection` is open for the Resource, close it.
+    if (cached?.connection) await cached.connection.close();
+
+    // Remove from cache.
+    this.cache.delete(selector.key);
 
     this.logger?.info('freed resource', {
       module: DiskStorage.name,

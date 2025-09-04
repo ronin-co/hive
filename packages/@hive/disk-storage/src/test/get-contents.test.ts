@@ -5,14 +5,16 @@ import { BunDriver } from '@hive/bun-driver';
 import { ResourceNotFoundError } from '@hive/sdk/errors';
 import { Selector } from '@hive/sdk/selector';
 import { SQLITE_FIXTURE } from '@hive/sdk/sqlite';
-import { ByteStream, byteStreamToBinary } from '@hive/streams';
+import { byteStreamToBinary } from '@hive/streams';
 import { DiskStorage } from '@/index';
 
 describe('DiskStorage', () => {
   test('getContents(Database)', async () => {
+    const dir = resolve('.test', crypto.randomUUID());
+
     const storage = new DiskStorage({
       driver: new BunDriver(),
-      dir: resolve('.test', crypto.randomUUID()),
+      dir,
     });
 
     try {
@@ -25,11 +27,27 @@ describe('DiskStorage', () => {
         id: crypto.randomUUID(),
       });
 
-      await storage.create(selector, {
-        contents: SQLITE_FIXTURE,
-        metadata: null,
+      await storage.create(selector);
+
+      // Test --------------------------------------------------------------------
+
+      const { contents, metadata } = await storage.getContents(selector);
+
+      // Assert that the expected contents are returned.
+      expect(await byteStreamToBinary(contents)).toEqual(SQLITE_FIXTURE);
+
+      // Assert that the expected metadata is returned.
+      expect(metadata).toEqual({
+        key: selector.key,
+        type: selector.type,
+        parent: null,
+        size: expect.any(Number),
+        indexedAt: expect.any(Date),
+        createdAt: expect.any(Date),
+        modifiedAt: null,
       });
 
+      // Modify the contents of the Database.
       await storage.query(selector, {
         statements: [
           { sql: 'CREATE TABLE samples (sample TEXT);', params: null, method: 'all' },
@@ -37,27 +55,35 @@ describe('DiskStorage', () => {
         mode: 'DEFERRED',
       });
 
-      // Test --------------------------------------------------------------------
+      const { contents: newContents, metadata: newMetadata } =
+        await storage.getContents(selector);
 
-      // Assert that `getContents` resolves.
-      const contents = await storage.getContents(selector);
+      // Assert that the expected contents are returned.
+      expect(await byteStreamToBinary(newContents)).not.toEqual(SQLITE_FIXTURE);
 
-      // Assert that `getContents` resolves a `ByteStream`.
-      expect(contents).toBeInstanceOf(ByteStream);
-
-      // Assert that the current contents of the Database are returned.
-      expect(await byteStreamToBinary(contents)).not.toEqual(SQLITE_FIXTURE);
+      // Assert that the expected metadata is returned.
+      expect(newMetadata).toEqual({
+        key: selector.key,
+        type: selector.type,
+        parent: null,
+        size: expect.any(Number),
+        indexedAt: expect.any(Date),
+        createdAt: expect.any(Date),
+        modifiedAt: expect.any(Date),
+      });
     } finally {
       await storage.stop();
 
-      await rm(storage.dir, { recursive: true });
+      await rm(dir, { recursive: true });
     }
   });
 
-  test('getContents(Database (non-existing))', async () => {
+  test('getContents(Database (missing))', async () => {
+    const dir = resolve('.test', crypto.randomUUID());
+
     const storage = new DiskStorage({
       driver: new BunDriver(),
-      dir: resolve('.test', crypto.randomUUID()),
+      dir,
     });
 
     try {
@@ -72,12 +98,12 @@ describe('DiskStorage', () => {
 
       // Test --------------------------------------------------------------------
 
-      // Assert that `getContents` throws a `ResourceNotFoundError`.
+      // Assert that `getContents` rejects with a `ResourceNotFoundError`.
       expect(storage.getContents(selector)).rejects.toThrow(ResourceNotFoundError);
     } finally {
       await storage.stop();
 
-      await rm(storage.dir, { recursive: true });
+      await rm(dir, { recursive: true });
     }
   });
 });

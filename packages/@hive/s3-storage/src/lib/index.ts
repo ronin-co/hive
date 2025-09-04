@@ -12,7 +12,7 @@ interface IndexOptions {
   connection: Connection;
 }
 
-export interface IndexRow {
+interface IndexRow {
   id: string;
   key: string;
   type: Selector['type'];
@@ -24,19 +24,7 @@ export interface IndexRow {
   modified_at: number | null;
 }
 
-export interface IndexEntry {
-  id: string;
-  key: string;
-  type: Selector['type'];
-  path: string;
-  parent: string | null;
-  size: number | null;
-  indexedAt: Date;
-  createdAt: Date | null;
-  modifiedAt: Date | null;
-}
-
-export const parseDatabaseMetadata = (metadata: IndexRow): DatabaseMetadata => ({
+const parseDatabaseMetadata = (metadata: IndexRow): DatabaseMetadata => ({
   key: metadata.key,
   type: metadata.type as 'database' | 'snapshot' | 'branch',
   parent: metadata.parent,
@@ -46,7 +34,7 @@ export const parseDatabaseMetadata = (metadata: IndexRow): DatabaseMetadata => (
   modifiedAt: metadata.modified_at ? new Date(metadata.modified_at) : null,
 });
 
-export const parseNamespaceMetadata = (metadata: IndexRow): NamespaceMetadata => ({
+const parseNamespaceMetadata = (metadata: IndexRow): NamespaceMetadata => ({
   key: metadata.key,
   type: metadata.type as 'namespace',
   parent: metadata.parent,

@@ -1065,6 +1065,9 @@ export class S3Storage extends Storage {
 
     if (index) {
       res = await this.index.list(parent);
+
+      // Replace metadata with cached versions when available.
+      res = res.map((m) => this.cache.get(m.key)?.metadata ?? m);
     } else {
       await Promise.all(
         (!parent || parent.type === 'namespace'
@@ -1076,7 +1079,7 @@ export class S3Storage extends Storage {
               { segment: 'snapshots', type: 'snapshot' as const },
               { segment: 'branches', type: 'branch' as const },
             ]
-        ).map(async ({ segment }) => {
+        ).map(async ({ segment, type }) => {
           const prefix = parent ? `${parent.path}/${segment}/` : `${segment}/`;
           const paths = await this.client.listObjects(prefix, '/', { trace });
 
@@ -1087,6 +1090,15 @@ export class S3Storage extends Storage {
 
               const id = parts.at(-1) ? decodeURIComponent(parts.at(-1)!) : null;
               if (!id) return;
+
+              const key = new Selector({ type, id, parent }).key;
+
+              // If cached, prefer cached metadata and skip remote fetch.
+              const cached = this.cache.get(key);
+              if (cached) {
+                res.push(cached.metadata);
+                return;
+              }
 
               // TODO (@juriadams): Instead of `GET`ting the metadata of every
               // Resource from its metadata file, embed the metadata into the
@@ -1287,7 +1299,6 @@ export class S3Storage extends Storage {
       };
     }
 
-    // Check if the Resource exists.
     const metadata = await this.index.get(selector);
 
     const dir = resolve(this.dir, selector.path);

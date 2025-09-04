@@ -4,14 +4,15 @@ import { resolve } from 'node:path';
 import { BunDriver } from '@hive/bun-driver';
 import { ResourceNotFoundError } from '@hive/sdk/errors';
 import { Selector } from '@hive/sdk/selector';
-import { SQLITE_FIXTURE } from '@hive/sdk/sqlite';
 import { DiskStorage } from '@/index';
 
 describe('DiskStorage', () => {
   test('getMetadata(Database)', async () => {
+    const dir = resolve('.test', crypto.randomUUID());
+
     const storage = new DiskStorage({
       driver: new BunDriver(),
-      dir: resolve('.test', crypto.randomUUID()),
+      dir,
     });
 
     try {
@@ -24,13 +25,22 @@ describe('DiskStorage', () => {
         id: crypto.randomUUID(),
       });
 
-      await storage.create(selector, {
-        contents: SQLITE_FIXTURE,
-        metadata: {
-          createdAt: new Date().toISOString(),
-        },
+      await storage.create(selector);
+
+      // Test --------------------------------------------------------------------
+
+      // Assert that `getMetadata` resolves the expected metadata.
+      expect(await storage.getMetadata(selector)).toEqual({
+        key: selector.key,
+        type: selector.type,
+        parent: null,
+        size: expect.any(Number),
+        indexedAt: expect.any(Date),
+        createdAt: expect.any(Date),
+        modifiedAt: null,
       });
 
+      // Modify the Database.
       await storage.query(selector, {
         statements: [
           { sql: 'CREATE TABLE samples (sample TEXT);', params: null, method: 'all' },
@@ -38,12 +48,15 @@ describe('DiskStorage', () => {
         mode: 'DEFERRED',
       });
 
-      // Test --------------------------------------------------------------------
-
-      // Assert that `getMetadata` resolves the expected metadata.
+      // Assert that the expected metadata is returned.
       expect(await storage.getMetadata(selector)).toEqual({
+        key: selector.key,
+        type: selector.type,
+        parent: null,
         size: expect.any(Number),
-        createdAt: expect.any(String),
+        indexedAt: expect.any(Date),
+        createdAt: expect.any(Date),
+        modifiedAt: expect.any(Date),
       });
     } finally {
       await storage.stop();
@@ -52,51 +65,12 @@ describe('DiskStorage', () => {
     }
   });
 
-  test('getMetadata(Database (no metadata))', async () => {
+  test('getMetadata(Database (missing))', async () => {
+    const dir = resolve('.test', crypto.randomUUID());
+
     const storage = new DiskStorage({
       driver: new BunDriver(),
-      dir: resolve('.test', crypto.randomUUID()),
-    });
-
-    try {
-      // Setup -------------------------------------------------------------------
-
-      await storage.start();
-
-      const selector = new Selector({
-        type: 'database',
-        id: crypto.randomUUID(),
-      });
-
-      await storage.create(selector, {
-        contents: SQLITE_FIXTURE,
-        metadata: null,
-      });
-
-      await storage.query(selector, {
-        statements: [
-          { sql: 'CREATE TABLE samples (sample TEXT);', params: null, method: 'all' },
-        ],
-        mode: 'DEFERRED',
-      });
-
-      // Test --------------------------------------------------------------------
-
-      // Assert that `getMetadata` resolves the expected metadata.
-      expect(await storage.getMetadata(selector)).toEqual({
-        size: expect.any(Number),
-      });
-    } finally {
-      await storage.stop();
-
-      await rm(storage.dir, { recursive: true });
-    }
-  });
-
-  test('getMetadata(Database (non-existing))', async () => {
-    const storage = new DiskStorage({
-      driver: new BunDriver(),
-      dir: resolve('.test', crypto.randomUUID()),
+      dir,
     });
 
     try {
@@ -111,19 +85,21 @@ describe('DiskStorage', () => {
 
       // Test --------------------------------------------------------------------
 
-      // Assert that `getMetadata` throws a `ResourceNotFoundError`.
+      // Assert that `getMetadata` rejects with a `ResourceNotFoundError`.
       expect(storage.getMetadata(selector)).rejects.toThrow(ResourceNotFoundError);
     } finally {
       await storage.stop();
 
-      await rm(storage.dir, { recursive: true });
+      await rm(dir, { recursive: true });
     }
   });
 
   test('getMetadata(Namespace)', async () => {
+    const dir = resolve('.test', crypto.randomUUID());
+
     const storage = new DiskStorage({
       driver: new BunDriver(),
-      dir: resolve('.test', crypto.randomUUID()),
+      dir,
     });
 
     try {
@@ -136,60 +112,32 @@ describe('DiskStorage', () => {
         id: crypto.randomUUID(),
       });
 
-      await storage.create(selector, {
-        metadata: {
-          createdAt: new Date().toISOString(),
-        },
-      });
+      await storage.create(selector);
 
       // Test --------------------------------------------------------------------
 
       // Assert that `getMetadata` resolves the expected metadata.
       expect(await storage.getMetadata(selector)).toEqual({
-        createdAt: expect.any(String),
+        key: selector.key,
+        type: selector.type,
+        parent: null,
+        indexedAt: expect.any(Date),
+        createdAt: expect.any(Date),
+        modifiedAt: null,
       });
     } finally {
       await storage.stop();
 
-      await rm(storage.dir, { recursive: true });
+      await rm(dir, { recursive: true });
     }
   });
 
-  test('getMetadata(Namespace (no metadata))', async () => {
+  test('getMetadata(Namespace (missing))', async () => {
+    const dir = resolve('.test', crypto.randomUUID());
+
     const storage = new DiskStorage({
       driver: new BunDriver(),
-      dir: resolve('.test', crypto.randomUUID()),
-    });
-
-    try {
-      // Setup -------------------------------------------------------------------
-
-      await storage.start();
-
-      const selector = new Selector({
-        type: 'namespace',
-        id: crypto.randomUUID(),
-      });
-
-      await storage.create(selector, {
-        metadata: null,
-      });
-
-      // Test --------------------------------------------------------------------
-
-      // Assert that `getMetadata` resolves the expected metadata.
-      expect(await storage.getMetadata(selector)).toEqual({});
-    } finally {
-      await storage.stop();
-
-      await rm(storage.dir, { recursive: true });
-    }
-  });
-
-  test('getMetadata(Namespace (non-existing))', async () => {
-    const storage = new DiskStorage({
-      driver: new BunDriver(),
-      dir: resolve('.test', crypto.randomUUID()),
+      dir,
     });
 
     try {
@@ -204,12 +152,12 @@ describe('DiskStorage', () => {
 
       // Test --------------------------------------------------------------------
 
-      // Assert that `getMetadata` throws a `ResourceNotFoundError`.
+      // Assert that `getMetadata` rejects with a `ResourceNotFoundError`.
       expect(storage.getMetadata(selector)).rejects.toThrow(ResourceNotFoundError);
     } finally {
       await storage.stop();
 
-      await rm(storage.dir, { recursive: true });
+      await rm(dir, { recursive: true });
     }
   });
 });

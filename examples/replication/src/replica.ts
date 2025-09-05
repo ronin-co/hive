@@ -12,11 +12,12 @@ const hive = new Hive({
       logger,
       events,
       remote: 'http://localhost:3000/api',
-      cache: ({ logger }) =>
-        new MemoryStorage({
+      replication: {
+        storage: new MemoryStorage({
           logger,
           driver: new BunDriver(),
         }),
+      },
     }),
 });
 

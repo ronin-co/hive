@@ -4,44 +4,54 @@ import { MemoryStorage } from '@hive/memory-storage';
 import { Database } from '@hive/sdk/database';
 import { ResourceExistsError } from '@hive/sdk/errors';
 import { StorageCreateEvent } from '@hive/sdk/events';
-import { Selector } from '@hive/sdk/selector';
+import { Selector, type SelectorInput } from '@hive/sdk/selector';
 import { SQLITE_FIXTURE } from '@hive/sdk/sqlite';
 import { Hive } from '@/index';
 import { MockStorage } from './lib/utils.ts';
 
-describe('hive.create()', () => {
-  test('create a resource by `Selector`', async () => {
+describe('Hive', () => {
+  test('create(Selector)', async () => {
     const driver = new BunDriver();
 
-    const hive = new Hive({
+    const hive = new Hive<MockStorage>({
       storage: ({ events }) => new MockStorage(new MemoryStorage({ driver, events })),
     });
-
-    const storage = hive.storage as MockStorage;
 
     const events: Array<StorageCreateEvent> = [];
     hive.events.on(StorageCreateEvent.type, (event) => events.push(event));
 
-    expect(storage.invocations.start.shift()).toEqual([{ trace: expect.any(String) }]);
+    expect(hive.storage.invocations.start.shift()).toEqual([
+      { trace: expect.any(String) },
+    ]);
 
     // Test --------------------------------------------------------------------
 
     const trace = crypto.randomUUID();
 
-    // 1. Create a Resource.
-    const resource = await hive.create(
-      new Selector({
-        type: 'database',
-        id: crypto.randomUUID(),
-      }),
-      { trace },
-    );
+    const selector = new Selector({
+      type: 'database',
+      id: crypto.randomUUID(),
+    });
 
-    // Assert that `hive.create` returns a `Database` instance.
+    // Assert that `create` resolves.
+    const { resource, metadata } = await hive.create(selector, { trace });
+
+    // Assert that the expected resource is returned.
     expect(resource).toBeInstanceOf(Database);
 
+    // Assert that the expected metadata is returned.
+    expect(metadata).toEqual({
+      key: expect.any(String),
+      type: 'database',
+      parent: null,
+      size: expect.any(Number),
+      indexedAt: expect.any(Date),
+      createdAt: expect.any(Date),
+      modifiedAt: null,
+    });
+
     // Assert that `storage.create` was invoked.
-    expect(storage.invocations.create.shift()).toEqual([
+    expect(hive.storage.invocations.create.shift()).toEqual([
       expect.any(Selector),
       {
         trace,
@@ -52,19 +62,12 @@ describe('hive.create()', () => {
     // Assert that a `StorageCreateEvent` event was emitted.
     expect(events.shift()).toBeInstanceOf(StorageCreateEvent);
 
-    // 2. Assert that creating a Resource with the same identifier throws a
+    // Assert that creating a Resource with the same identifier throws a
     // `ResourceExistsError`.
-    expect(
-      hive.create(
-        new Selector({
-          type: 'database',
-          id: resource.id,
-        }),
-      ),
-    ).rejects.toThrow(ResourceExistsError);
+    expect(hive.create(selector)).rejects.toThrow(ResourceExistsError);
 
     // Assert that `storage.create` was invoked.
-    expect(storage.invocations.create.shift()).toEqual([
+    expect(hive.storage.invocations.create.shift()).toEqual([
       expect.any(Selector),
       {
         trace: expect.any(String),
@@ -73,42 +76,52 @@ describe('hive.create()', () => {
     ]);
 
     // Assert that no other Storage methods were invoked or events were emitted.
-    expect(storage.totalInvocations).toBe(0);
+    expect(hive.storage.totalInvocations).toBe(0);
     expect(events.length).toBe(0);
   });
 
-  test('create a resource by `SelectorInput`', async () => {
+  test('create(SelectorInput)', async () => {
     const driver = new BunDriver();
 
-    const hive = new Hive({
+    const hive = new Hive<MockStorage>({
       storage: ({ events }) => new MockStorage(new MemoryStorage({ driver, events })),
     });
-
-    const storage = hive.storage as MockStorage;
 
     const events: Array<StorageCreateEvent> = [];
     hive.events.on(StorageCreateEvent.type, (event) => events.push(event));
 
-    expect(storage.invocations.start.shift()).toEqual([{ trace: expect.any(String) }]);
+    expect(hive.storage.invocations.start.shift()).toEqual([
+      { trace: expect.any(String) },
+    ]);
 
     // Test --------------------------------------------------------------------
 
     const trace = crypto.randomUUID();
 
-    // 1. Create a Resource.
-    const resource = await hive.create(
-      {
-        type: 'database',
-        id: crypto.randomUUID(),
-      },
-      { trace },
-    );
+    const selectorInput = {
+      type: 'database',
+      id: crypto.randomUUID(),
+    } satisfies SelectorInput<'database'>;
 
-    // Assert that `hive.create` returns a `Database` instance.
+    // Assert that `create` resolves.
+    const { resource, metadata } = await hive.create(selectorInput, { trace });
+
+    // Assert that the expected resource is returned.
     expect(resource).toBeInstanceOf(Database);
 
+    // Assert that the expected metadata is returned.
+    expect(metadata).toEqual({
+      key: expect.any(String),
+      type: 'database',
+      parent: null,
+      size: expect.any(Number),
+      indexedAt: expect.any(Date),
+      createdAt: expect.any(Date),
+      modifiedAt: null,
+    });
+
     // Assert that `storage.create` was invoked.
-    expect(storage.invocations.create.shift()).toEqual([
+    expect(hive.storage.invocations.create.shift()).toEqual([
       expect.any(Selector),
       {
         trace,
@@ -119,17 +132,12 @@ describe('hive.create()', () => {
     // Assert that a `StorageCreateEvent` event was emitted.
     expect(events.shift()).toBeInstanceOf(StorageCreateEvent);
 
-    // 2. Assert that creating a Resource with the same identifier throws a
+    // Assert that creating a Resource with the same identifier throws a
     // `ResourceExistsError`.
-    expect(
-      hive.create({
-        type: 'database',
-        id: resource.id,
-      }),
-    ).rejects.toThrow(ResourceExistsError);
+    expect(hive.create(selectorInput)).rejects.toThrow(ResourceExistsError);
 
     // Assert that `storage.create` was invoked.
-    expect(storage.invocations.create.shift()).toEqual([
+    expect(hive.storage.invocations.create.shift()).toEqual([
       expect.any(Selector),
       {
         trace: expect.any(String),
@@ -138,42 +146,55 @@ describe('hive.create()', () => {
     ]);
 
     // Assert that no other Storage methods were invoked or events were emitted.
-    expect(storage.totalInvocations).toBe(0);
+    expect(hive.storage.totalInvocations).toBe(0);
     expect(events.length).toBe(0);
   });
 
-  test('create a resource with binary contents', async () => {
+  test('create(SelectorInput, { contents: Uint8Array })', async () => {
     const driver = new BunDriver();
 
-    const hive = new Hive({
+    const hive = new Hive<MockStorage>({
       storage: ({ events }) => new MockStorage(new MemoryStorage({ driver, events })),
     });
-
-    const storage = hive.storage as MockStorage;
 
     const events: Array<StorageCreateEvent> = [];
     hive.events.on(StorageCreateEvent.type, (event) => events.push(event));
 
-    expect(storage.invocations.start.shift()).toEqual([{ trace: expect.any(String) }]);
+    expect(hive.storage.invocations.start.shift()).toEqual([
+      { trace: expect.any(String) },
+    ]);
 
     // Test --------------------------------------------------------------------
 
     const trace = crypto.randomUUID();
 
-    // 1. Create a Resource.
-    const resource = await hive.create(
-      {
-        type: 'database',
-        id: crypto.randomUUID(),
-      },
-      { contents: SQLITE_FIXTURE, trace },
-    );
+    const selectorInput = {
+      type: 'database',
+      id: crypto.randomUUID(),
+    } satisfies SelectorInput<'database'>;
 
-    // Assert that `hive.create` returns a `Database` instance.
+    // Assert that `create` resolves.
+    const { resource, metadata } = await hive.create(selectorInput, {
+      contents: SQLITE_FIXTURE,
+      trace,
+    });
+
+    // Assert that the expected resource is returned.
     expect(resource).toBeInstanceOf(Database);
 
+    // Assert that the expected metadata is returned.
+    expect(metadata).toEqual({
+      key: expect.any(String),
+      type: 'database',
+      parent: null,
+      size: expect.any(Number),
+      indexedAt: expect.any(Date),
+      createdAt: expect.any(Date),
+      modifiedAt: null,
+    });
+
     // Assert that `storage.create` was invoked.
-    expect(storage.invocations.create.shift()).toEqual([
+    expect(hive.storage.invocations.create.shift()).toEqual([
       expect.any(Selector),
       {
         trace,
@@ -184,17 +205,12 @@ describe('hive.create()', () => {
     // Assert that a `StorageCreateEvent` event was emitted.
     expect(events.shift()).toBeInstanceOf(StorageCreateEvent);
 
-    // 2. Assert that creating a Resource with the same identifier throws a
+    // Assert that creating a Resource with the same identifier throws a
     // `ResourceExistsError`.
-    expect(
-      hive.create({
-        type: 'database',
-        id: resource.id,
-      }),
-    ).rejects.toThrow(ResourceExistsError);
+    expect(hive.create(selectorInput)).rejects.toThrow(ResourceExistsError);
 
     // Assert that `storage.create` was invoked.
-    expect(storage.invocations.create.shift()).toEqual([
+    expect(hive.storage.invocations.create.shift()).toEqual([
       expect.any(Selector),
       {
         trace: expect.any(String),
@@ -203,35 +219,40 @@ describe('hive.create()', () => {
     ]);
 
     // Assert that no other Storage methods were invoked or events were emitted.
-    expect(storage.totalInvocations).toBe(0);
+    expect(hive.storage.totalInvocations).toBe(0);
     expect(events.length).toBe(0);
   });
 
-  test('create a resource from contents of another resource', async () => {
+  test('create(SelectorInput, { contents: Selector })', async () => {
     const driver = new BunDriver();
 
-    const hive = new Hive({
+    const hive = new Hive<MockStorage>({
       storage: ({ events }) => new MockStorage(new MemoryStorage({ driver, events })),
     });
-
-    const storage = hive.storage as MockStorage;
 
     const events: Array<StorageCreateEvent> = [];
     hive.events.on(StorageCreateEvent.type, (event) => events.push(event));
 
-    expect(storage.invocations.start.shift()).toEqual([{ trace: expect.any(String) }]);
+    expect(hive.storage.invocations.start.shift()).toEqual([
+      { trace: expect.any(String) },
+    ]);
+
+    const selectorInput = {
+      type: 'database',
+      id: crypto.randomUUID(),
+    } satisfies SelectorInput<'database'>;
 
     const sample = new Selector({
       type: 'database',
       id: crypto.randomUUID(),
     });
 
-    await storage.create(sample, {
+    await hive.storage.create(sample, {
       contents: SQLITE_FIXTURE,
       trace: expect.any(String),
     });
 
-    expect(storage.invocations.create.shift()).toBeDefined();
+    expect(hive.storage.invocations.create.shift()).toBeDefined();
 
     expect(events.shift()).toBeInstanceOf(StorageCreateEvent);
 
@@ -239,20 +260,28 @@ describe('hive.create()', () => {
 
     const trace = crypto.randomUUID();
 
-    // 1. Create a Resource.
-    const resource = await hive.create(
-      {
-        type: 'database',
-        id: crypto.randomUUID(),
-      },
-      { contents: sample, trace },
-    );
+    // Assert that `create` resolves.
+    const { resource, metadata } = await hive.create(selectorInput, {
+      contents: sample,
+      trace,
+    });
 
-    // Assert that `hive.create` returns a `Database` instance.
+    // Assert that the expected resource is returned.
     expect(resource).toBeInstanceOf(Database);
 
+    // Assert that the expected metadata is returned.
+    expect(metadata).toEqual({
+      key: expect.any(String),
+      type: 'database',
+      parent: null,
+      size: expect.any(Number),
+      indexedAt: expect.any(Date),
+      createdAt: expect.any(Date),
+      modifiedAt: null,
+    });
+
     // Assert that `storage.create` was invoked.
-    expect(storage.invocations.create.shift()).toEqual([
+    expect(hive.storage.invocations.create.shift()).toEqual([
       expect.any(Selector),
       {
         trace,
@@ -263,17 +292,12 @@ describe('hive.create()', () => {
     // Assert that a `StorageCreateEvent` event was emitted.
     expect(events.shift()).toBeInstanceOf(StorageCreateEvent);
 
-    // 2. Assert that creating a Resource with the same identifier throws a
+    // Assert that creating a Resource with the same identifier throws a
     // `ResourceExistsError`.
-    expect(
-      hive.create({
-        type: 'database',
-        id: resource.id,
-      }),
-    ).rejects.toThrow(ResourceExistsError);
+    expect(hive.create(selectorInput)).rejects.toThrow(ResourceExistsError);
 
     // Assert that `storage.create` was invoked.
-    expect(storage.invocations.create.shift()).toEqual([
+    expect(hive.storage.invocations.create.shift()).toEqual([
       expect.any(Selector),
       {
         trace: expect.any(String),
@@ -282,7 +306,7 @@ describe('hive.create()', () => {
     ]);
 
     // Assert that no other Storage methods were invoked or events were emitted.
-    expect(storage.totalInvocations).toBe(0);
+    expect(hive.storage.totalInvocations).toBe(0);
     expect(events.length).toBe(0);
   });
 });

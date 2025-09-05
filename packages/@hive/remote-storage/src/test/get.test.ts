@@ -1,24 +1,17 @@
 import { describe, expect, test } from 'bun:test';
+import { api } from '@hive/api';
+import { BunDriver } from '@hive/bun-driver';
+import { Hive } from '@hive/hive';
+import { MemoryStorage } from '@hive/memory-storage';
+import { Database } from '@hive/sdk/database';
+import { ResourceNotFoundError } from '@hive/sdk/errors';
+import { Namespace } from '@hive/sdk/namespace';
+import { Selector } from '@hive/sdk/selector';
+import { Server } from '@hive/server';
 import getPort from 'get-port';
-import { Hive } from 'hive';
-import { api } from 'hive/api';
-import { BunDriver } from 'hive/bun-driver';
-import { MemoryStorage } from 'hive/memory-storage';
-import { RemoteStorage } from 'hive/remote-storage';
-import { Database } from 'hive/sdk/database';
-import {
-  InvalidCredentialsError,
-  MissingCredentialsError,
-  ResourceNotFoundError,
-} from 'hive/sdk/errors';
-import { Namespace } from 'hive/sdk/namespace';
-import { Selector } from 'hive/sdk/selector';
-import { SQLITE_FIXTURE } from 'hive/sdk/sqlite';
-import { Server } from 'hive/server';
-import { StaticAuth } from 'hive/static-auth';
-import { byteStreamToBinary } from 'hive/streams';
+import { RemoteStorage } from '@/index';
 
-describe('RemoteStorage', () => {
+describe('RemoteStorage()', () => {
   test('get(Database)', async () => {
     // Setup -----------------------------------------------------------------
     const port = await getPort();
@@ -38,16 +31,11 @@ describe('RemoteStorage', () => {
       route: (router) => router.route('/api', api()),
     }).start();
 
-    const local = await new Hive({
+    const local = await new Hive<RemoteStorage>({
       storage: ({ events }) =>
         new RemoteStorage({
           events,
           remote: `http://localhost:${port}/api`,
-          cache: ({ logger }) =>
-            new MemoryStorage({
-              logger,
-              driver: new BunDriver(),
-            }),
         }),
     }).start();
 
@@ -61,136 +49,22 @@ describe('RemoteStorage', () => {
     try {
       // Test ------------------------------------------------------------------
 
-      // Assert that `get` resolves the expected Database.
-      expect(await local.storage.get(selector)).toBeInstanceOf(Database);
+      // Assert that `get` resolves.
+      const { resource, metadata } = await local.storage.get(selector);
 
-      // Assert that the Database is replicated locally.
-      expect(await (local.storage as RemoteStorage).cache!.has(selector)).toEqual(true);
-    } finally {
-      await local.stop();
+      // Assert that the expected resource is returned.
+      expect(resource).toBeInstanceOf(Database);
 
-      server.stop();
-      await remote.stop();
-    }
-  });
-
-  test('get(Database (cached))', async () => {
-    // Setup -----------------------------------------------------------------
-    const port = await getPort();
-
-    const remote = await new Hive({
-      storage: ({ events }) =>
-        new MemoryStorage({
-          events,
-          driver: new BunDriver(),
-        }),
-    }).start();
-
-    const server = await new Server({
-      port,
-      storage: remote.storage,
-      events: remote.events,
-      route: (router) => router.route('/api', api()),
-    }).start();
-
-    const local = await new Hive({
-      storage: ({ events }) =>
-        new RemoteStorage({
-          events,
-          remote: `http://localhost:${port}/api`,
-          cache: ({ logger }) =>
-            new MemoryStorage({
-              logger,
-              driver: new BunDriver(),
-            }),
-        }),
-    }).start();
-
-    const selector = new Selector({
-      type: 'database',
-      id: crypto.randomUUID(),
-    });
-
-    await local.storage.create(selector);
-
-    try {
-      // Test ------------------------------------------------------------------
-
-      // Assert that `get` resolves the expected Database.
-      expect(await local.storage.get(selector)).toBeInstanceOf(Database);
-
-      // Assert that the Database is replicated locally.
-      expect(await (local.storage as RemoteStorage).cache!.has(selector)).toEqual(true);
-    } finally {
-      await local.stop();
-
-      server.stop();
-      await remote.stop();
-    }
-  });
-
-  test('get(Database (cached but stale))', async () => {
-    // Setup -----------------------------------------------------------------
-    const port = await getPort();
-
-    const remote = await new Hive({
-      storage: ({ events }) =>
-        new MemoryStorage({
-          events,
-          driver: new BunDriver(),
-        }),
-    }).start();
-
-    const server = await new Server({
-      port,
-      storage: remote.storage,
-      events: remote.events,
-      route: (router) => router.route('/api', api()),
-    }).start();
-
-    const local = await new Hive({
-      storage: ({ events }) =>
-        new RemoteStorage({
-          events,
-          remote: `http://localhost:${port}/api`,
-          cache: ({ logger }) =>
-            new MemoryStorage({
-              logger,
-              driver: new BunDriver(),
-            }),
-        }),
-    }).start();
-
-    const selector = new Selector({
-      type: 'database',
-      id: crypto.randomUUID(),
-    });
-
-    await local.storage.create(selector);
-
-    try {
-      // Test ------------------------------------------------------------------
-
-      // Modify the Resource in the cache so that its contents differ.
-      await (local.storage as RemoteStorage).cache!.query(selector, {
-        statements: [
-          { sql: 'CREATE TABLE samples (sample TEXT);', params: null, method: 'all' },
-        ],
-        mode: 'DEFERRED',
+      // Assert that the expected metadata is returned.
+      expect(metadata).toEqual({
+        key: selector.key,
+        type: 'database',
+        parent: null,
+        size: expect.any(Number),
+        indexedAt: expect.any(Date),
+        createdAt: expect.any(Date),
+        modifiedAt: null,
       });
-
-      // Assert that `get` resolves the expected Resource.
-      expect(await local.storage.get(selector)).toBeInstanceOf(Database);
-
-      // Assert that the Database is replicated locally.
-      expect(await (local.storage as RemoteStorage).cache!.has(selector)).toEqual(true);
-
-      // Assert that the replicated Resource now has the correct state.
-      expect(
-        await (local.storage as RemoteStorage)
-          .cache!.getContents(selector)
-          .then(byteStreamToBinary),
-      ).toEqual(SQLITE_FIXTURE);
     } finally {
       await local.stop();
 
@@ -199,7 +73,7 @@ describe('RemoteStorage', () => {
     }
   });
 
-  test('get(Database (non-existent))', async () => {
+  test('get(Database (missing))', async () => {
     // Setup -----------------------------------------------------------------
     const port = await getPort();
 
@@ -218,16 +92,11 @@ describe('RemoteStorage', () => {
       route: (router) => router.route('/api', api()),
     }).start();
 
-    const local = await new Hive({
+    const local = await new Hive<RemoteStorage>({
       storage: ({ events }) =>
         new RemoteStorage({
           events,
           remote: `http://localhost:${port}/api`,
-          cache: ({ logger }) =>
-            new MemoryStorage({
-              logger,
-              driver: new BunDriver(),
-            }),
         }),
     }).start();
 
@@ -241,120 +110,6 @@ describe('RemoteStorage', () => {
 
       // Assert that `get` rejects with a `ResourceNotFoundError`.
       expect(local.storage.get(selector)).rejects.toThrow(ResourceNotFoundError);
-    } finally {
-      await local.stop();
-
-      server.stop();
-      await remote.stop();
-    }
-  });
-
-  test('get(Database) (invalid credentials)', async () => {
-    // Setup -----------------------------------------------------------------
-    const port = await getPort();
-
-    const remote = await new Hive({
-      storage: ({ events }) =>
-        new MemoryStorage({
-          events,
-          driver: new BunDriver(),
-        }),
-    }).start();
-
-    const server = await new Server({
-      port,
-      storage: remote.storage,
-      events: remote.events,
-      auth: new StaticAuth(['super-secret']),
-      route: (router) => router.route('/api', api()),
-    }).start();
-
-    const local = await new Hive({
-      storage: ({ events }) =>
-        new RemoteStorage({
-          events,
-          remote: `http://localhost:${port}/api`,
-          token: 'invalid',
-          cache: ({ logger }) =>
-            new MemoryStorage({
-              logger,
-              driver: new BunDriver(),
-            }),
-        }),
-    }).start();
-
-    const selector = new Selector({
-      type: 'database',
-      id: crypto.randomUUID(),
-    });
-
-    await remote.storage.create(selector);
-
-    try {
-      // Test ------------------------------------------------------------------
-
-      // Assert that `get` rejects with an `InvalidCredentialsError`.
-      expect(local.storage.get(selector)).rejects.toThrow(InvalidCredentialsError);
-
-      // Assert that the Resource was not replicated locally.
-      expect(await (local.storage as RemoteStorage).cache!.has(selector)).toEqual(false);
-    } finally {
-      await local.stop();
-
-      server.stop();
-      await remote.stop();
-    }
-  });
-
-  test('get(Database) (missing credentials)', async () => {
-    // Setup -----------------------------------------------------------------
-    const port = await getPort();
-
-    const remote = await new Hive({
-      storage: ({ events }) =>
-        new MemoryStorage({
-          events,
-          driver: new BunDriver(),
-        }),
-    }).start();
-
-    const server = await new Server({
-      port,
-      storage: remote.storage,
-      events: remote.events,
-      auth: new StaticAuth(['super-secret']),
-      route: (router) => router.route('/api', api()),
-    }).start();
-
-    const local = await new Hive({
-      storage: ({ events }) =>
-        new RemoteStorage({
-          events,
-          remote: `http://localhost:${port}/api`,
-          token: null,
-          cache: ({ logger }) =>
-            new MemoryStorage({
-              logger,
-              driver: new BunDriver(),
-            }),
-        }),
-    }).start();
-
-    const selector = new Selector({
-      type: 'database',
-      id: crypto.randomUUID(),
-    });
-
-    await remote.storage.create(selector);
-
-    try {
-      // Test ------------------------------------------------------------------
-
-      // Assert that `get` rejects with a `MissingCredentialsError`.
-      expect(local.storage.get(selector)).rejects.toThrow(MissingCredentialsError);
-
-      // Assert that the Resource was not replicated locally.
-      expect(await (local.storage as RemoteStorage).cache!.has(selector)).toEqual(false);
     } finally {
       await local.stop();
 
@@ -382,16 +137,11 @@ describe('RemoteStorage', () => {
       route: (router) => router.route('/api', api()),
     }).start();
 
-    const local = await new Hive({
+    const local = await new Hive<RemoteStorage>({
       storage: ({ events }) =>
         new RemoteStorage({
           events,
           remote: `http://localhost:${port}/api`,
-          cache: ({ logger }) =>
-            new MemoryStorage({
-              logger,
-              driver: new BunDriver(),
-            }),
         }),
     }).start();
 
@@ -405,11 +155,21 @@ describe('RemoteStorage', () => {
     try {
       // Test ------------------------------------------------------------------
 
-      // Assert that `get` resolves the expected Namespace.
-      expect(await local.storage.get(selector)).toBeInstanceOf(Namespace);
+      // Assert that `get` resolves.
+      const { resource, metadata } = await local.storage.get(selector);
 
-      // Assert that the Namespace is replicated locally.
-      expect(await (local.storage as RemoteStorage).cache!.has(selector)).toEqual(true);
+      // Assert that the expected resource is returned.
+      expect(resource).toBeInstanceOf(Namespace);
+
+      // Assert that the expected metadata is returned.
+      expect(metadata).toEqual({
+        key: selector.key,
+        type: 'namespace',
+        parent: null,
+        indexedAt: expect.any(Date),
+        createdAt: expect.any(Date),
+        modifiedAt: null,
+      });
     } finally {
       await local.stop();
 
@@ -418,7 +178,7 @@ describe('RemoteStorage', () => {
     }
   });
 
-  test('get(Namespace (cached))', async () => {
+  test('get(Namespace (missing))', async () => {
     // Setup -----------------------------------------------------------------
     const port = await getPort();
 
@@ -437,71 +197,11 @@ describe('RemoteStorage', () => {
       route: (router) => router.route('/api', api()),
     }).start();
 
-    const local = await new Hive({
+    const local = await new Hive<RemoteStorage>({
       storage: ({ events }) =>
         new RemoteStorage({
           events,
           remote: `http://localhost:${port}/api`,
-          cache: ({ logger }) =>
-            new MemoryStorage({
-              logger,
-              driver: new BunDriver(),
-            }),
-        }),
-    }).start();
-
-    const selector = new Selector({
-      type: 'namespace',
-      id: crypto.randomUUID(),
-    });
-
-    await local.storage.create(selector);
-
-    try {
-      // Test ------------------------------------------------------------------
-
-      // Assert that `get` resolves the expected Namespace.
-      expect(await local.storage.get(selector)).toBeInstanceOf(Namespace);
-
-      // Assert that the Namespace is replicated locally.
-      expect(await (local.storage as RemoteStorage).cache!.has(selector)).toEqual(true);
-    } finally {
-      await local.stop();
-
-      server.stop();
-      await remote.stop();
-    }
-  });
-
-  test('get(Namespace (non-existent))', async () => {
-    // Setup -----------------------------------------------------------------
-    const port = await getPort();
-
-    const remote = await new Hive({
-      storage: ({ events }) =>
-        new MemoryStorage({
-          events,
-          driver: new BunDriver(),
-        }),
-    }).start();
-
-    const server = await new Server({
-      port,
-      storage: remote.storage,
-      events: remote.events,
-      route: (router) => router.route('/api', api()),
-    }).start();
-
-    const local = await new Hive({
-      storage: ({ events }) =>
-        new RemoteStorage({
-          events,
-          remote: `http://localhost:${port}/api`,
-          cache: ({ logger }) =>
-            new MemoryStorage({
-              logger,
-              driver: new BunDriver(),
-            }),
         }),
     }).start();
 
@@ -522,8 +222,10 @@ describe('RemoteStorage', () => {
       await remote.stop();
     }
   });
+});
 
-  test('get(Namespace) (invalid credentials)', async () => {
+describe('RemoteStorage({ replication: { ... } })', () => {
+  test('get(Database)', async () => {
     // Setup -----------------------------------------------------------------
     const port = await getPort();
 
@@ -539,26 +241,24 @@ describe('RemoteStorage', () => {
       port,
       storage: remote.storage,
       events: remote.events,
-      auth: new StaticAuth(['super-secret']),
       route: (router) => router.route('/api', api()),
     }).start();
 
-    const local = await new Hive({
+    const local = await new Hive<RemoteStorage>({
       storage: ({ events }) =>
         new RemoteStorage({
           events,
           remote: `http://localhost:${port}/api`,
-          token: 'invalid',
-          cache: ({ logger }) =>
-            new MemoryStorage({
-              logger,
+          replication: {
+            storage: new MemoryStorage({
               driver: new BunDriver(),
             }),
+          },
         }),
     }).start();
 
     const selector = new Selector({
-      type: 'namespace',
+      type: 'database',
       id: crypto.randomUUID(),
     });
 
@@ -567,11 +267,29 @@ describe('RemoteStorage', () => {
     try {
       // Test ------------------------------------------------------------------
 
-      // Assert that `get` rejects with an `InvalidCredentialsError`.
-      expect(local.storage.get(selector)).rejects.toThrow(InvalidCredentialsError);
+      // Assert that `get` resolves.
+      const { resource, metadata } = await local.storage.get(selector);
 
-      // Assert that the Resource was not replicated locally.
-      expect(await (local.storage as RemoteStorage).cache!.has(selector)).toEqual(false);
+      // Assert that the expected resource is returned.
+      expect(resource).toBeInstanceOf(Database);
+
+      // Assert that the expected contents are returned.
+      expect(metadata).toEqual({
+        key: selector.key,
+        type: 'database',
+        parent: null,
+        size: expect.any(Number),
+        indexedAt: expect.any(Date),
+        createdAt: expect.any(Date),
+        modifiedAt: null,
+      });
+
+      // Assert that a WebSocket connection is open.
+      expect(local.storage.ws).toBeDefined();
+      expect(local.storage.ws!.state).toBe('connected');
+
+      // Assert that the Resource was subscribed to.
+      expect(local.storage.ws!.channels.has(selector.key)).toEqual(true);
     } finally {
       await local.stop();
 
@@ -580,7 +298,7 @@ describe('RemoteStorage', () => {
     }
   });
 
-  test('get(Namespace) (missing credentials)', async () => {
+  test('get(Database (missing))', async () => {
     // Setup -----------------------------------------------------------------
     const port = await getPort();
 
@@ -596,21 +314,69 @@ describe('RemoteStorage', () => {
       port,
       storage: remote.storage,
       events: remote.events,
-      auth: new StaticAuth(['super-secret']),
       route: (router) => router.route('/api', api()),
     }).start();
 
-    const local = await new Hive({
+    const local = await new Hive<RemoteStorage>({
       storage: ({ events }) =>
         new RemoteStorage({
           events,
           remote: `http://localhost:${port}/api`,
-          token: null,
-          cache: ({ logger }) =>
-            new MemoryStorage({
-              logger,
+          replication: {
+            storage: new MemoryStorage({
               driver: new BunDriver(),
             }),
+          },
+        }),
+    }).start();
+
+    const selector = new Selector({
+      type: 'database',
+      id: crypto.randomUUID(),
+    });
+
+    try {
+      // Test ------------------------------------------------------------------
+
+      // Assert that `get` rejects with a `ResourceNotFoundError`.
+      expect(local.storage.get(selector)).rejects.toThrow(ResourceNotFoundError);
+    } finally {
+      await local.stop();
+
+      server.stop();
+      await remote.stop();
+    }
+  });
+
+  test('get(Namespace)', async () => {
+    // Setup -----------------------------------------------------------------
+    const port = await getPort();
+
+    const remote = await new Hive({
+      storage: ({ events }) =>
+        new MemoryStorage({
+          events,
+          driver: new BunDriver(),
+        }),
+    }).start();
+
+    const server = await new Server({
+      port,
+      storage: remote.storage,
+      events: remote.events,
+      route: (router) => router.route('/api', api()),
+    }).start();
+
+    const local = await new Hive<RemoteStorage>({
+      storage: ({ events }) =>
+        new RemoteStorage({
+          events,
+          remote: `http://localhost:${port}/api`,
+          replication: {
+            storage: new MemoryStorage({
+              driver: new BunDriver(),
+            }),
+          },
         }),
     }).start();
 
@@ -624,11 +390,78 @@ describe('RemoteStorage', () => {
     try {
       // Test ------------------------------------------------------------------
 
-      // Assert that `get` rejects with a `MissingCredentialsError`.
-      expect(local.storage.get(selector)).rejects.toThrow(MissingCredentialsError);
+      // Assert that `get` resolves.
+      const { resource, metadata } = await local.storage.get(selector);
 
-      // Assert that the Resource was not replicated locally.
-      expect(await (local.storage as RemoteStorage).cache!.has(selector)).toEqual(false);
+      // Assert that the expected resource is returned.
+      expect(resource).toBeInstanceOf(Namespace);
+
+      // Assert that the expected metadata is returned.
+      expect(metadata).toEqual({
+        key: selector.key,
+        type: 'namespace',
+        parent: null,
+        indexedAt: expect.any(Date),
+        createdAt: expect.any(Date),
+        modifiedAt: null,
+      });
+
+      // Assert that a WebSocket connection is open.
+      expect(local.storage.ws).toBeDefined();
+      expect(local.storage.ws!.state).toBe('connected');
+
+      // Assert that the Resource was subscribed to.
+      expect(local.storage.ws!.channels.has(selector.key)).toEqual(true);
+    } finally {
+      await local.stop();
+
+      server.stop();
+      await remote.stop();
+    }
+  });
+
+  test('get(Namespace (missing))', async () => {
+    // Setup -----------------------------------------------------------------
+    const port = await getPort();
+
+    const remote = await new Hive({
+      storage: ({ events }) =>
+        new MemoryStorage({
+          events,
+          driver: new BunDriver(),
+        }),
+    }).start();
+
+    const server = await new Server({
+      port,
+      storage: remote.storage,
+      events: remote.events,
+      route: (router) => router.route('/api', api()),
+    }).start();
+
+    const local = await new Hive<RemoteStorage>({
+      storage: ({ events }) =>
+        new RemoteStorage({
+          events,
+          remote: `http://localhost:${port}/api`,
+          replication: {
+            storage: new MemoryStorage({
+              driver: new BunDriver(),
+            }),
+          },
+        }),
+    }).start();
+
+    const selector = new Selector({
+      type: 'namespace',
+      id: crypto.randomUUID(),
+    });
+
+    try {
+      // Test ------------------------------------------------------------------
+
+      // Assert that `get` rejects with a `ResourceNotFoundError`.
+      expect(local.storage.get(selector)).rejects.toThrow(ResourceNotFoundError);
     } finally {
       await local.stop();
 

@@ -5,6 +5,88 @@ import type { Trace } from '@/operation';
 import type { InstanceFor, MetadataFor, Selector } from '@/selector';
 import type { RowObject, RowValues, Transaction, TransactionResult } from '@/transaction';
 
+export type CreateResourceOptions<S extends Selector> = S['type'] extends 'namespace'
+  ? {
+      /**
+       * Trace to associate the operation with.
+       *
+       * @default () => crypto.randomUUID()
+       */
+      trace?: Trace | null | undefined;
+
+      /**
+       * Whether to emit a `StorageCreateEvent` when the Resource has been
+       * created.
+       *
+       * @default true
+       */
+      emit?: boolean | null | undefined;
+
+      /**
+       * Whether to check if the parent Resource exists before creating the
+       * contents of the Resource.
+       *
+       * @default true
+       */
+      checkParent?: boolean | null | undefined;
+    }
+  : {
+      /**
+       * Trace to associate the operation with.
+       *
+       * @default () => crypto.randomUUID()
+       */
+      trace?: Trace | null | undefined;
+
+      /**
+       * Whether to emit a `StorageCreateEvent` when the Resource has been
+       * created.
+       *
+       * @default true
+       */
+      emit?: boolean | null | undefined;
+
+      /**
+       * Whether to check if the parent Resource exists before creating the
+       * contents of the Resource.
+       *
+       * @default true
+       */
+      checkParent?: boolean | null | undefined;
+
+      /**
+       * For Databases, optional contents to set for the Database.
+       *
+       * Can either
+       *
+       * @default null
+       *
+       * @example ```
+       * // With contents from a `Uint8Array`.
+       * const contents = await readFile('my-db.sqlite');
+       * const db = await storage.create({ type: 'database', id: 'my-db' }, { contents });
+       * ```
+       *
+       * @example ```
+       * // With contents from a `ByteStream`.
+       * const contents = await streamFile('my-db.sqlite');
+       * const db = await storage.create({ type: 'database', id: 'my-db' }, { contents });
+       * ```
+       *
+       * @example ```
+       * // With contents copied from another Database.
+       * const source = new Selector({ type: 'database', id: 'source-db' });
+       * const db = await storage.create({ type: 'database', id: 'my-db' }, { contents: source });
+       * ```
+       */
+      contents?:
+        | ByteStream
+        | Uint8Array
+        | Selector<'database' | 'snapshot' | 'branch'>
+        | null
+        | undefined;
+    };
+
 /**
  * `Storage` instances are responsible for managing the persistence of
  * Resources. They facilitate the creation, retrieval, listing, and deletion
@@ -83,28 +165,22 @@ export abstract class Storage {
    * @example ```
    * // With contents from a `Uint8Array`.
    * const contents = await readFile('my-db.sqlite');
-   * const db = await storage.create({ type: 'database', id: 'my-db' }, contents);
+   * const db = await storage.create({ type: 'database', id: 'my-db' }, { contents });
    * ```
    *
    * @example ```
    * // With contents from a `ByteStream`.
    * const contents = await streamFile('my-db.sqlite');
-   * const db = await storage.create({ type: 'database', id: 'my-db' }, contents);
+   * const db = await storage.create({ type: 'database', id: 'my-db' }, { contents });
    * ```
    *
    * @example ```
-   * // With contents from a `Selector`.
+   * // With contents copied from another Database.
    * const source = new Selector({ type: 'database', id: 'source-db' });
-   * const db = await storage.create({ type: 'database', id: 'my-db' }, source);
+   * const db = await storage.create({ type: 'database', id: 'my-db' }, { contents: source });
    * ```
    *
-   * @example ```
-   * // With contents from a `Resource`.
-   * const source = await storage.create({ type: 'database', id: 'source-db' }, new Uint8Array(8192));
-   * const db = await storage.create({ type: 'database', id: 'my-db' }, source);
-   * ```
-   *
-   * @returns Promise resolving with the created Resource.
+   * @returns Promise resolving with the created Resource and its metadata.
    *
    * @throws `ResourceExistsError` if the Resource already exists.
    * @throws `ResourceNotFoundError` if the parent Resource does not exist.
@@ -114,45 +190,11 @@ export abstract class Storage {
    */
   public abstract create<const S extends Selector>(
     selector: S,
-    opts?: {
-      /**
-       * Trace to associate the operation with.
-       *
-       * @default `null`
-       */
-      trace?: Trace | null | undefined;
-
-      /**
-       * Whether to emit a `StorageCreateEvent` when the Resource has been
-       * created.
-       *
-       * @default `true`
-       */
-      emit?: boolean | null | undefined;
-
-      /**
-       * Whether to check if the parent Resource exists before creating the
-       * contents of the Resource.
-       *
-       * @default `true`
-       */
-      checkParent?: boolean | null | undefined;
-    } & (S['type'] extends 'namespace'
-      ? never
-      : {
-          /**
-           * Contents to set for the Database.
-           *
-           * @default `null`
-           */
-          contents?:
-            | ByteStream
-            | Uint8Array
-            | Selector<'database' | 'snapshot' | 'branch'>
-            | null
-            | undefined;
-        }),
-  ): Promise<InstanceFor<S>>;
+    opts?: CreateResourceOptions<S>,
+  ): Promise<{
+    resource: InstanceFor<S>;
+    metadata: MetadataFor<S>;
+  }>;
 
   /**
    * List Resources managed by the `Storage` instance.

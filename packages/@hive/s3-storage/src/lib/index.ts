@@ -3,7 +3,7 @@ import type { DatabaseMetadata } from '@hive/sdk/database';
 import { ResourceNotFoundError } from '@hive/sdk/errors';
 import type { NamespaceMetadata } from '@hive/sdk/namespace';
 import type { Trace } from '@hive/sdk/operation';
-import { Selector, type MetadataFor } from '@hive/sdk/selector';
+import { type MetadataFor, Selector } from '@hive/sdk/selector';
 import type { Storage } from '@hive/sdk/storage';
 import type { ByteStream } from '@hive/streams';
 

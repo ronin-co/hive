@@ -82,7 +82,7 @@ describe('DiskStorage', () => {
       await storage.start();
 
       // Create a new Database.
-      const parent = await storage.create(
+      const { resource: parent } = await storage.create(
         new Selector({
           type: 'database',
           id: crypto.randomUUID(),
@@ -181,7 +181,7 @@ describe('DiskStorage', () => {
       await storage.start();
 
       // Create a new Database.
-      const parent = await storage.create(
+      const { resource: parent } = await storage.create(
         new Selector({
           type: 'namespace',
           id: crypto.randomUUID(),

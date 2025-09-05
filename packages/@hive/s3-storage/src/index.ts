@@ -35,7 +35,7 @@ import { Namespace, type NamespaceMetadata } from '@hive/sdk/namespace';
 import { Operation, type Trace } from '@hive/sdk/operation';
 import { type InstanceFor, type MetadataFor, Selector } from '@hive/sdk/selector';
 import { SQLITE_FIXTURE } from '@hive/sdk/sqlite';
-import { Storage } from '@hive/sdk/storage';
+import { type CreateResourceOptions, Storage } from '@hive/sdk/storage';
 import {
   isWrite,
   type RowObject,
@@ -538,45 +538,11 @@ export class S3Storage extends Storage {
      * Selector of the Resource to create.
      */
     selector: S,
-    opts?: {
-      /**
-       * Optional Trace to associate the operation with.
-       *
-       * @default `null`
-       */
-      trace?: Trace | null | undefined;
-
-      /**
-       * Whether to emit a `StorageCreateEvent` when the Resource has been
-       * created.
-       *
-       * @default `true`
-       */
-      emit?: boolean | null | undefined;
-
-      /**
-       * Whether to check if the parent Resource exists before creating the
-       * new Resource.
-       *
-       * @default `true`
-       */
-      checkParent?: boolean | null | undefined;
-    } & (S['type'] extends 'namespace'
-      ? never
-      : {
-          /**
-           * Contents to set for the Database.
-           *
-           * @default `null`
-           */
-          contents?:
-            | ByteStream
-            | Uint8Array
-            | Selector<'database' | 'snapshot' | 'branch'>
-            | null
-            | undefined;
-        }),
-  ): Promise<InstanceFor<S>> {
+    opts?: CreateResourceOptions<S>,
+  ): Promise<{
+    resource: InstanceFor<S>;
+    metadata: MetadataFor<S>;
+  }> {
     const trace = opts?.trace ?? crypto.randomUUID();
     const emit = opts?.emit ?? true;
     const checkParent = opts?.checkParent ?? true;
@@ -608,7 +574,9 @@ export class S3Storage extends Storage {
       case 'database':
       case 'snapshot':
       case 'branch': {
-        const contents = opts?.contents ?? SQLITE_FIXTURE;
+        const contents =
+          (opts as CreateResourceOptions<Selector<'database' | 'snapshot' | 'branch'>>)
+            ?.contents ?? SQLITE_FIXTURE;
 
         switch (true) {
           case contents instanceof ByteStream: {
@@ -994,7 +962,10 @@ export class S3Storage extends Storage {
         }),
       );
 
-    return resource;
+    return {
+      resource: resource as InstanceFor<S>,
+      metadata: metadata as MetadataFor<S>,
+    };
   }
 
   /**

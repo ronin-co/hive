@@ -24,7 +24,7 @@ import { Namespace, type NamespaceMetadata } from '@hive/sdk/namespace';
 import { Operation, type Trace } from '@hive/sdk/operation';
 import { type InstanceFor, type MetadataFor, Selector } from '@hive/sdk/selector';
 import { SQLITE_FIXTURE } from '@hive/sdk/sqlite';
-import { Storage } from '@hive/sdk/storage';
+import { type CreateResourceOptions, Storage } from '@hive/sdk/storage';
 import {
   isWrite,
   type RowObject,
@@ -170,21 +170,11 @@ export class MemoryStorage extends Storage {
 
   public async create<const S extends Selector>(
     selector: S,
-    opts?: {
-      trace?: Trace | null | undefined;
-      emit?: boolean | null | undefined;
-      checkParent?: boolean | null | undefined;
-    } & (S['type'] extends 'namespace'
-      ? never
-      : {
-          contents?:
-            | ByteStream
-            | Uint8Array
-            | Selector<'database' | 'snapshot' | 'branch'>
-            | null
-            | undefined;
-        }),
-  ): Promise<InstanceFor<S>> {
+    opts?: CreateResourceOptions<S>,
+  ): Promise<{
+    resource: InstanceFor<S>;
+    metadata: MetadataFor<S>;
+  }> {
     const trace = opts?.trace ?? crypto.randomUUID();
     const emit = opts?.emit ?? true;
     const checkParent = opts?.checkParent ?? true;
@@ -201,98 +191,128 @@ export class MemoryStorage extends Storage {
     // Check if the Resource already exists.
     if (this.resources.has(selector.key)) throw new ResourceExistsError(selector);
 
-    let resource: InstanceFor<S>;
+    switch (selector.type) {
+      case 'database':
+      case 'snapshot':
+      case 'branch': {
+        const contents =
+          (opts as CreateResourceOptions<Selector<'database' | 'snapshot' | 'branch'>>)
+            ?.contents ?? null;
 
-    if (selector.type === 'namespace') {
-      const metadata = {
-        key: selector.key,
-        type: selector.type,
-        parent: selector.parent?.key ?? null,
-        indexedAt: new Date(),
-        createdAt: new Date(),
-        modifiedAt: null,
-      } satisfies NamespaceMetadata;
+        const binary =
+          contents instanceof Uint8Array
+            ? contents
+            : contents instanceof ByteStream
+              ? await byteStreamToBinary(contents)
+              : contents instanceof Selector
+                ? await this.getContents(contents, { trace, emit: false })
+                    .then((res) => res.contents)
+                    .then(byteStreamToBinary)
+                : SQLITE_FIXTURE;
 
-      resource =
-        selector instanceof Namespace
-          ? (selector as unknown as InstanceFor<S>)
-          : (new Namespace({
-              id: selector.id,
-              parent: selector.parent as Selector<'namespace'>,
-              storage: this,
-            }) as InstanceFor<S>);
+        const metadata = {
+          key: selector.key,
+          type: selector.type,
+          parent: selector.parent?.key ?? null,
+          size: binary.length,
+          indexedAt: new Date(),
+          createdAt: new Date(),
+          modifiedAt: null,
+        } satisfies DatabaseMetadata;
 
-      // Assign the `Storage` instance to the Resource.
-      resource.storage = this;
+        const resource =
+          selector instanceof Database
+            ? (selector as unknown as InstanceFor<S>)
+            : (new Database({
+                type: selector.type,
+                id: selector.id,
+                parent: selector.parent as Selector<'namespace' | 'database'>,
+                storage: this,
+              }) as InstanceFor<S>);
 
-      // Register the Namespace and its metadata.
-      this.resources.set(selector.key, {
-        resource: resource as Namespace,
-        metadata,
-        connection: null,
-      });
-    } else {
-      const contents = opts?.contents ?? null;
+        // Assign the `Storage` instance to the Resource.
+        resource.storage = this;
 
-      const binary =
-        contents instanceof Uint8Array
-          ? contents
-          : contents instanceof ByteStream
-            ? await byteStreamToBinary(contents)
-            : contents instanceof Selector
-              ? await this.getContents(contents, { trace, emit: false })
-                  .then((res) => res.contents)
-                  .then(byteStreamToBinary)
-              : SQLITE_FIXTURE;
+        // Register the Database and its metadata.
+        this.resources.set(selector.key, {
+          resource: resource as Database,
+          metadata,
+          connection: await this.driver.open(binary, { trace }),
+        });
 
-      const metadata = {
-        key: selector.key,
-        type: selector.type,
-        parent: selector.parent?.key ?? null,
-        size: binary.length,
-        indexedAt: new Date(),
-        createdAt: new Date(),
-        modifiedAt: null,
-      } satisfies DatabaseMetadata;
+        this.logger?.info('created resource', {
+          module: MemoryStorage.name,
+          resource: selector.key,
+          trace: trace,
+          dur: formatDuration(operation.duration),
+        });
 
-      resource =
-        selector instanceof Database
-          ? (selector as unknown as InstanceFor<S>)
-          : (new Database({
-              type: selector.type,
-              id: selector.id,
-              parent: selector.parent as Selector<'namespace' | 'database'>,
-              storage: this,
-            }) as InstanceFor<S>);
+        if (emit)
+          this.events?.emit(
+            StorageCreateEvent.type,
+            new StorageCreateEvent({
+              trace,
+              resource: selector,
+            }),
+          );
 
-      // Assign the `Storage` instance to the Resource.
-      resource.storage = this;
+        return {
+          resource: resource as InstanceFor<S>,
+          metadata: metadata as MetadataFor<S>,
+        };
+      }
 
-      // Register the Database and its metadata.
-      this.resources.set(selector.key, {
-        resource: resource as Database,
-        metadata,
-        connection: await this.driver.open(binary, { trace }),
-      });
+      case 'namespace': {
+        const metadata = {
+          key: selector.key,
+          type: selector.type as 'namespace',
+          parent: selector.parent?.key ?? null,
+          indexedAt: new Date(),
+          createdAt: new Date(),
+          modifiedAt: null,
+        } satisfies NamespaceMetadata;
+
+        const resource =
+          selector instanceof Namespace
+            ? (selector as unknown as InstanceFor<S>)
+            : (new Namespace({
+                id: selector.id,
+                parent: selector.parent as Selector<'namespace'>,
+                storage: this,
+              }) as InstanceFor<S>);
+
+        // Assign the `Storage` instance to the Resource.
+        resource.storage = this;
+
+        // Register the Namespace and its metadata.
+        this.resources.set(selector.key, {
+          resource: resource as Namespace,
+          metadata,
+          connection: null,
+        });
+
+        this.logger?.info('created resource', {
+          module: MemoryStorage.name,
+          resource: selector.key,
+          trace: trace,
+          dur: formatDuration(operation.duration),
+        });
+
+        if (emit)
+          this.events?.emit(
+            StorageCreateEvent.type,
+            new StorageCreateEvent({
+              trace,
+              resource: selector,
+            }),
+          );
+
+        return {
+          resource: resource as InstanceFor<S>,
+          metadata: metadata as MetadataFor<S>,
+        };
+      }
     }
-
-    this.logger?.info('created resource', {
-      module: MemoryStorage.name,
-      resource: selector.key,
-      trace: trace,
-      dur: formatDuration(operation.duration),
-    });
-
-    if (emit)
-      this.events?.emit(
-        StorageCreateEvent.type,
-        new StorageCreateEvent({
-          trace,
-          resource: selector,
-        }),
-      );
-
-    return resource as InstanceFor<S>;
   }
 
   public async list(opts?: {

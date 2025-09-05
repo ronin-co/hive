@@ -1,13 +1,13 @@
+import { api } from '@hive/api';
+import { BunDriver } from '@hive/bun-driver';
+import { Hive } from '@hive/hive';
+import { MemoryStorage } from '@hive/memory-storage';
+import { EventEmitter, type EventMap } from '@hive/sdk/events';
+import type { Selector } from '@hive/sdk/selector';
+import { Server } from '@hive/server';
+import { byteStreamToBinary } from '@hive/streams';
 import getPort from 'get-port';
-import { Hive } from 'hive';
-import { api } from 'hive/api';
-import { BunDriver } from 'hive/bun-driver';
-import { MemoryStorage } from 'hive/memory-storage';
-import { RemoteStorage } from 'hive/remote-storage';
-import { EventEmitter, type EventMap } from 'hive/sdk/events';
-import type { Selector } from 'hive/sdk/selector';
-import { Server } from 'hive/server';
-import { byteStreamToBinary } from 'hive/streams';
+import { RemoteStorage } from '@/index';
 
 export const ARTIFICIAL_DELAY = 'GITHUB_ACTIONS' in process.env ? 50 : 10;
 
@@ -75,42 +75,42 @@ export const contents = (
   Promise.all([
     context.instances.l1A.storage
       .getContents(selector)
-      .then(byteStreamToBinary)
+      .then(({ contents }) => byteStreamToBinary(contents))
       .then((contents) => ({
         name: 'L1-A',
         binary: contents,
       })),
     context.instances.l2A.storage
       .getContents(selector)
-      .then(byteStreamToBinary)
+      .then(({ contents }) => byteStreamToBinary(contents))
       .then((contents) => ({
         name: 'L2-A',
         binary: contents,
       })),
     context.instances.l2B.storage
       .getContents(selector)
-      .then(byteStreamToBinary)
+      .then(({ contents }) => byteStreamToBinary(contents))
       .then((contents) => ({
         name: 'L2-B',
         binary: contents,
       })),
     context.instances.l3AA.storage
       .getContents(selector)
-      .then(byteStreamToBinary)
+      .then(({ contents }) => byteStreamToBinary(contents))
       .then((contents) => ({
         name: 'L3-AA',
         binary: contents,
       })),
     context.instances.l3AB.storage
       .getContents(selector)
-      .then(byteStreamToBinary)
+      .then(({ contents }) => byteStreamToBinary(contents))
       .then((contents) => ({
         name: 'L3-AB',
         binary: contents,
       })),
     context.instances.l3BA.storage
       .getContents(selector)
-      .then(byteStreamToBinary)
+      .then(({ contents }) => byteStreamToBinary(contents))
       .then((contents) => ({
         name: 'L3-BA',
         binary: contents,
@@ -118,7 +118,7 @@ export const contents = (
   ]);
 
 /**
- * Spawn a mock-infrastructure for testing complex replication.
+ * Spawn a mock-infrastructure for testing various replication scenarios.
  *
  * The infrastructure is organized in layers and implements the
  * following hierarchy:
@@ -131,7 +131,8 @@ export const contents = (
  *
  * Layer-1: Single leader (l1A).
  * Layer-2: Two replicas (l2A, l2B).
- * Layer-3: Two replicas for each Layer-2 instance (l3AA, l3AB, l3BA, l3BB).
+ * Layer-3: Two replicas for instance l2a, one replica for instance l2b
+ * (l3AA, l3AB, l3BA).
  *
  * @returns Promise resolving a tuple with the spawned instances
  * and a destroy function.
@@ -173,11 +174,11 @@ export const setup = async (): Promise<Context> => {
       new RemoteStorage({
         events,
         remote: `http://localhost:${l1APort}/api`,
-        cache: ({ logger }) =>
-          new MemoryStorage({
-            logger,
+        replication: {
+          storage: new MemoryStorage({
             driver: new BunDriver(),
           }),
+        },
       }),
   }).start();
 
@@ -196,11 +197,11 @@ export const setup = async (): Promise<Context> => {
       new RemoteStorage({
         events,
         remote: `http://localhost:${l1APort}/api`,
-        cache: ({ logger }) =>
-          new MemoryStorage({
-            logger,
+        replication: {
+          storage: new MemoryStorage({
             driver: new BunDriver(),
           }),
+        },
       }),
   }).start();
 
@@ -219,11 +220,11 @@ export const setup = async (): Promise<Context> => {
       new RemoteStorage({
         events,
         remote: `http://localhost:${l2APort}/api`,
-        cache: ({ logger }) =>
-          new MemoryStorage({
-            logger,
+        replication: {
+          storage: new MemoryStorage({
             driver: new BunDriver(),
           }),
+        },
       }),
   }).start();
 
@@ -242,11 +243,11 @@ export const setup = async (): Promise<Context> => {
       new RemoteStorage({
         events,
         remote: `http://localhost:${l2APort}/api`,
-        cache: ({ logger }) =>
-          new MemoryStorage({
-            logger,
+        replication: {
+          storage: new MemoryStorage({
             driver: new BunDriver(),
           }),
+        },
       }),
   }).start();
 
@@ -265,11 +266,11 @@ export const setup = async (): Promise<Context> => {
       new RemoteStorage({
         events,
         remote: `http://localhost:${l2BPort}/api`,
-        cache: ({ logger }) =>
-          new MemoryStorage({
-            logger,
+        replication: {
+          storage: new MemoryStorage({
             driver: new BunDriver(),
           }),
+        },
       }),
   }).start();
 

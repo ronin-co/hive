@@ -1,26 +1,21 @@
 import { describe, expect, test } from 'bun:test';
+import { api } from '@hive/api';
+import { BunDriver } from '@hive/bun-driver';
+import { Hive } from '@hive/hive';
+import { MemoryStorage } from '@hive/memory-storage';
+import { Database } from '@hive/sdk/database';
+import { ResourceExistsError, ResourceNotFoundError } from '@hive/sdk/errors';
+import { Namespace } from '@hive/sdk/namespace';
+import { Selector } from '@hive/sdk/selector';
+import { SQLITE_FIXTURE } from '@hive/sdk/sqlite';
+import { Server } from '@hive/server';
+import { WebSocketClient } from '@hive/sockets';
+import { binaryToByteStream, byteStreamToBinary } from '@hive/streams';
 import getPort from 'get-port';
-import { Hive } from 'hive';
-import { api } from 'hive/api';
-import { BunDriver } from 'hive/bun-driver';
-import { MemoryStorage } from 'hive/memory-storage';
-import { RemoteStorage } from 'hive/remote-storage';
-import { Database } from 'hive/sdk/database';
-import {
-  InvalidCredentialsError,
-  MissingCredentialsError,
-  ResourceExistsError,
-  ResourceNotFoundError,
-} from 'hive/sdk/errors';
-import { Namespace } from 'hive/sdk/namespace';
-import { Selector } from 'hive/sdk/selector';
-import { SQLITE_FIXTURE } from 'hive/sdk/sqlite';
-import { Server } from 'hive/server';
-import { StaticAuth } from 'hive/static-auth';
-import { binaryToByteStream, byteStreamToBinary } from 'hive/streams';
+import { RemoteStorage } from '@/index';
 
-describe('RemoteStorage', () => {
-  test('create(Database, { contents: ByteStream, metadata: null })', async () => {
+describe('RemoteStorage()', () => {
+  test('create(Database, { contents: null })', async () => {
     // Setup -----------------------------------------------------------------
     const port = await getPort();
 
@@ -39,16 +34,92 @@ describe('RemoteStorage', () => {
       route: (router) => router.route('/api', api()),
     }).start();
 
-    const local = await new Hive({
+    const local = await new Hive<RemoteStorage>({
       storage: ({ events }) =>
         new RemoteStorage({
           events,
           remote: `http://localhost:${port}/api`,
-          cache: ({ logger }) =>
-            new MemoryStorage({
-              logger,
-              driver: new BunDriver(),
-            }),
+        }),
+    }).start();
+
+    try {
+      // Test ------------------------------------------------------------------
+
+      const selector = new Selector({
+        type: 'database',
+        id: crypto.randomUUID(),
+      });
+
+      // Assert that `create` resolves.
+      const { resource, metadata } = await local.storage.create(selector, {
+        contents: null,
+      });
+
+      // Assert that the expected Resource is returned.
+      expect(resource).toBeInstanceOf(Database);
+
+      // Assert that the expected metadata is returned.
+      expect(metadata).toEqual({
+        key: selector.key,
+        type: 'database',
+        parent: null,
+        size: expect.any(Number),
+        indexedAt: expect.any(Date),
+        createdAt: expect.any(Date),
+        modifiedAt: null,
+      });
+
+      // Assert that the Database was created on the remote instance.
+      expect(await remote.storage.has(selector)).toEqual(true);
+
+      // Assert that the remote instance has the expected contents.
+      expect(
+        await remote.storage
+          .getContents(selector)
+          .then(({ contents }) => byteStreamToBinary(contents)),
+      ).toEqual(SQLITE_FIXTURE);
+
+      // Assert that the Database was created on the local instance.
+      expect(await local.storage.has(selector)).toEqual(true);
+
+      // Assert that the local instance has the expected contents.
+      expect(
+        await local.storage
+          .getContents(selector)
+          .then(({ contents }) => byteStreamToBinary(contents)),
+      ).toEqual(SQLITE_FIXTURE);
+    } finally {
+      await local.stop();
+
+      server.stop();
+      await remote.stop();
+    }
+  });
+
+  test('create(Database, { contents: ByteStream })', async () => {
+    // Setup -----------------------------------------------------------------
+    const port = await getPort();
+
+    const remote = await new Hive({
+      storage: ({ events }) =>
+        new MemoryStorage({
+          events,
+          driver: new BunDriver(),
+        }),
+    }).start();
+
+    const server = await new Server({
+      port,
+      storage: remote.storage,
+      events: remote.events,
+      route: (router) => router.route('/api', api()),
+    }).start();
+
+    const local = await new Hive<RemoteStorage>({
+      storage: ({ events }) =>
+        new RemoteStorage({
+          events,
+          remote: `http://localhost:${port}/api`,
         }),
     }).start();
 
@@ -61,27 +132,42 @@ describe('RemoteStorage', () => {
       });
 
       // Assert that `create` resolves a `Database`.
-      expect(
-        await local.storage.create(selector, {
-          contents: binaryToByteStream(SQLITE_FIXTURE),
-        }),
-      ).toBeInstanceOf(Database);
-
-      // Assert that the Database was created on the remote instance.
-      expect(await remote.storage.getContents(selector).then(byteStreamToBinary)).toEqual(
-        SQLITE_FIXTURE,
-      );
-
-      // Assert that the expected metadata is returned.
-      expect(await remote.storage.getMetadata(selector)).toEqual({
-        size: expect.any(Number),
+      const { resource, metadata } = await local.storage.create(selector, {
+        contents: binaryToByteStream(SQLITE_FIXTURE),
       });
 
-      // Assert that the Database is replicated locally.
+      // Assert that the expected resource is returned.
+      expect(resource).toBeInstanceOf(Database);
+
+      // Assert that the expected metadata is returned.
+      expect(metadata).toEqual({
+        key: selector.key,
+        type: 'database',
+        parent: null,
+        size: expect.any(Number),
+        indexedAt: expect.any(Date),
+        createdAt: expect.any(Date),
+        modifiedAt: null,
+      });
+
+      // Assert that the Database was created on the remote instance.
+      expect(await remote.storage.has(selector)).toEqual(true);
+
+      // Assert that the remote instance has the expected contents.
       expect(
-        await (local.storage as RemoteStorage)
-          .cache!.getContents(selector)
-          .then(byteStreamToBinary),
+        await remote.storage
+          .getContents(selector)
+          .then(({ contents }) => byteStreamToBinary(contents)),
+      ).toEqual(SQLITE_FIXTURE);
+
+      // Assert that the Database was created on the local instance.
+      expect(await local.storage.has(selector)).toEqual(true);
+
+      // Assert that the local instance has the expected contents.
+      expect(
+        await local.storage
+          .getContents(selector)
+          .then(({ contents }) => byteStreamToBinary(contents)),
       ).toEqual(SQLITE_FIXTURE);
     } finally {
       await local.stop();
@@ -91,7 +177,7 @@ describe('RemoteStorage', () => {
     }
   });
 
-  test('create(Database, { contents: ByteStream, metadata: DatabaseMetadata })', async () => {
+  test('create(Database, { contents: Uint8Array })', async () => {
     // Setup -----------------------------------------------------------------
     const port = await getPort();
 
@@ -110,16 +196,11 @@ describe('RemoteStorage', () => {
       route: (router) => router.route('/api', api()),
     }).start();
 
-    const local = await new Hive({
+    const local = await new Hive<RemoteStorage>({
       storage: ({ events }) =>
         new RemoteStorage({
           events,
           remote: `http://localhost:${port}/api`,
-          cache: ({ logger }) =>
-            new MemoryStorage({
-              logger,
-              driver: new BunDriver(),
-            }),
         }),
     }).start();
 
@@ -131,346 +212,43 @@ describe('RemoteStorage', () => {
         id: crypto.randomUUID(),
       });
 
-      // Assert that `create` resolves a `Database`.
-      expect(
-        await local.storage.create(selector, {
-          contents: binaryToByteStream(SQLITE_FIXTURE),
-          metadata: {
-            createdAt: new Date().toISOString(),
-          },
-        }),
-      ).toBeInstanceOf(Database);
-
-      // Assert that the Database was created on the remote instance.
-      expect(await remote.storage.getContents(selector).then(byteStreamToBinary)).toEqual(
-        SQLITE_FIXTURE,
-      );
-
-      // Assert that the expected metadata is returned.
-      expect(await remote.storage.getMetadata(selector)).toEqual({
-        size: expect.any(Number),
-        createdAt: expect.any(String),
-      });
-
-      // Assert that the Database is replicated locally.
-      expect(
-        await (local.storage as RemoteStorage)
-          .cache!.getContents(selector)
-          .then(byteStreamToBinary),
-      ).toEqual(SQLITE_FIXTURE);
-    } finally {
-      await local.stop();
-
-      server.stop();
-      await remote.stop();
-    }
-  });
-
-  test('create(Database, { contents: Uint8Array, metadata: null })', async () => {
-    // Setup -----------------------------------------------------------------
-    const port = await getPort();
-
-    const remote = await new Hive({
-      storage: ({ events }) =>
-        new MemoryStorage({
-          events,
-          driver: new BunDriver(),
-        }),
-    }).start();
-
-    const server = await new Server({
-      port,
-      storage: remote.storage,
-      events: remote.events,
-      route: (router) => router.route('/api', api()),
-    }).start();
-
-    const local = await new Hive({
-      storage: ({ events }) =>
-        new RemoteStorage({
-          events,
-          remote: `http://localhost:${port}/api`,
-          cache: ({ logger }) =>
-            new MemoryStorage({
-              logger,
-              driver: new BunDriver(),
-            }),
-        }),
-    }).start();
-
-    try {
-      // Test ------------------------------------------------------------------
-
-      const selector = new Selector({
-        type: 'database',
-        id: crypto.randomUUID(),
-      });
-
-      // Assert that `create` resolves a `Database`.
-      expect(
-        await local.storage.create(selector, {
-          contents: SQLITE_FIXTURE,
-        }),
-      ).toBeInstanceOf(Database);
-
-      // Assert that the expected metadata is returned.
-      expect(await remote.storage.getMetadata(selector)).toEqual({
-        size: expect.any(Number),
-      });
-
-      // Assert that the Database was created on the remote instance.
-      expect(await remote.storage.getContents(selector).then(byteStreamToBinary)).toEqual(
-        SQLITE_FIXTURE,
-      );
-
-      // Assert that the Database is replicated locally.
-      expect(
-        await (local.storage as RemoteStorage)
-          .cache!.getContents(selector)
-          .then(byteStreamToBinary),
-      ).toEqual(SQLITE_FIXTURE);
-    } finally {
-      await local.stop();
-
-      server.stop();
-      await remote.stop();
-    }
-  });
-
-  test('create(Database, { contents: Uint8Array, metadata: DatabaseMetadata })', async () => {
-    // Setup -----------------------------------------------------------------
-    const port = await getPort();
-
-    const remote = await new Hive({
-      storage: ({ events }) =>
-        new MemoryStorage({
-          events,
-          driver: new BunDriver(),
-        }),
-    }).start();
-
-    const server = await new Server({
-      port,
-      storage: remote.storage,
-      events: remote.events,
-      route: (router) => router.route('/api', api()),
-    }).start();
-
-    const local = await new Hive({
-      storage: ({ events }) =>
-        new RemoteStorage({
-          events,
-          remote: `http://localhost:${port}/api`,
-          cache: ({ logger }) =>
-            new MemoryStorage({
-              logger,
-              driver: new BunDriver(),
-            }),
-        }),
-    }).start();
-
-    try {
-      // Test ------------------------------------------------------------------
-
-      const selector = new Selector({
-        type: 'database',
-        id: crypto.randomUUID(),
-      });
-
-      // Assert that `create` resolves a `Database`.
-      expect(
-        await local.storage.create(selector, {
-          contents: SQLITE_FIXTURE,
-          metadata: {
-            createdAt: new Date().toISOString(),
-          },
-        }),
-      ).toBeInstanceOf(Database);
-
-      // Assert that the expected metadata is returned.
-      expect(await remote.storage.getMetadata(selector)).toEqual({
-        size: expect.any(Number),
-        createdAt: expect.any(String),
-      });
-
-      // Assert that the Database was created on the remote instance.
-      expect(await remote.storage.getContents(selector).then(byteStreamToBinary)).toEqual(
-        SQLITE_FIXTURE,
-      );
-
-      // Assert that the Database is replicated locally.
-      expect(
-        await (local.storage as RemoteStorage)
-          .cache!.getContents(selector)
-          .then(byteStreamToBinary),
-      ).toEqual(SQLITE_FIXTURE);
-    } finally {
-      await local.stop();
-
-      server.stop();
-      await remote.stop();
-    }
-  });
-
-  test('create(Database, { contents: Database, metadata: null })', async () => {
-    // Setup -----------------------------------------------------------------
-    const port = await getPort();
-
-    const remote = await new Hive({
-      storage: ({ events }) =>
-        new MemoryStorage({
-          events,
-          driver: new BunDriver(),
-        }),
-    }).start();
-
-    const server = await new Server({
-      port,
-      storage: remote.storage,
-      events: remote.events,
-      route: (router) => router.route('/api', api()),
-    }).start();
-
-    const local = await new Hive({
-      storage: ({ events }) =>
-        new RemoteStorage({
-          events,
-          remote: `http://localhost:${port}/api`,
-          cache: ({ logger }) =>
-            new MemoryStorage({
-              logger,
-              driver: new BunDriver(),
-            }),
-        }),
-    }).start();
-
-    try {
-      // Test ------------------------------------------------------------------
-
-      const source = new Selector({
-        type: 'database',
-        id: crypto.randomUUID(),
-      });
-
-      await remote.storage.create(source, {
-        contents: SQLITE_FIXTURE,
-        metadata: {
-          createdAt: new Date().toISOString(),
-        },
-      });
-
-      const selector = new Selector({
-        type: 'database',
-        id: crypto.randomUUID(),
-      });
-
-      // Assert that `create` resolves a `Database`.
-      expect(
-        await local.storage.create(selector, {
-          contents: source,
-        }),
-      ).toBeInstanceOf(Database);
-
-      // Assert that the expected metadata is returned.
-      expect(await remote.storage.getMetadata(selector)).toEqual({
-        size: expect.any(Number),
-        createdAt: expect.any(String),
-      });
-
-      // Assert that the Database was created on the remote instance.
-      expect(await remote.storage.getContents(selector).then(byteStreamToBinary)).toEqual(
-        SQLITE_FIXTURE,
-      );
-
-      // Assert that the Database is replicated locally.
-      expect(
-        await (local.storage as RemoteStorage)
-          .cache!.getContents(selector)
-          .then(byteStreamToBinary),
-      ).toEqual(SQLITE_FIXTURE);
-    } finally {
-      await local.stop();
-
-      server.stop();
-      await remote.stop();
-    }
-  });
-
-  test('create(Database, { contents: Database, metadata: DatabaseMetadata })', async () => {
-    // Setup -----------------------------------------------------------------
-    const port = await getPort();
-
-    const remote = await new Hive({
-      storage: ({ events }) =>
-        new MemoryStorage({
-          events,
-          driver: new BunDriver(),
-        }),
-    }).start();
-
-    const server = await new Server({
-      port,
-      storage: remote.storage,
-      events: remote.events,
-      route: (router) => router.route('/api', api()),
-    }).start();
-
-    const local = await new Hive({
-      storage: ({ events }) =>
-        new RemoteStorage({
-          events,
-          remote: `http://localhost:${port}/api`,
-          cache: ({ logger }) =>
-            new MemoryStorage({
-              logger,
-              driver: new BunDriver(),
-            }),
-        }),
-    }).start();
-
-    try {
-      // Test ------------------------------------------------------------------
-
-      const source = new Selector({
-        type: 'database',
-        id: crypto.randomUUID(),
-      });
-
-      await remote.storage.create(source, {
+      // Assert that `create` resolves.
+      const { resource, metadata } = await local.storage.create(selector, {
         contents: SQLITE_FIXTURE,
       });
 
-      const selector = new Selector({
-        type: 'database',
-        id: crypto.randomUUID(),
-      });
-
-      // Assert that `create` resolves a `Database`.
-      expect(
-        await local.storage.create(selector, {
-          contents: source,
-          metadata: {
-            createdAt: new Date().toISOString(),
-          },
-        }),
-      ).toBeInstanceOf(Database);
+      // Assert that the expected resource is returned.
+      expect(resource).toBeInstanceOf(Database);
 
       // Assert that the expected metadata is returned.
-      expect(await remote.storage.getMetadata(selector)).toEqual({
+      expect(metadata).toEqual({
+        key: selector.key,
+        type: 'database',
+        parent: null,
         size: expect.any(Number),
-        createdAt: expect.any(String),
+        indexedAt: expect.any(Date),
+        createdAt: expect.any(Date),
+        modifiedAt: null,
       });
 
       // Assert that the Database was created on the remote instance.
-      expect(await remote.storage.getContents(selector).then(byteStreamToBinary)).toEqual(
-        SQLITE_FIXTURE,
-      );
+      expect(await remote.storage.has(selector)).toEqual(true);
 
-      // Assert that the Database is replicated locally.
+      // Assert that the remote instance has the expected contents.
       expect(
-        await (local.storage as RemoteStorage)
-          .cache!.getContents(selector)
-          .then(byteStreamToBinary),
+        await remote.storage
+          .getContents(selector)
+          .then(({ contents }) => byteStreamToBinary(contents)),
+      ).toEqual(SQLITE_FIXTURE);
+
+      // Assert that the Database was created on the local instance.
+      expect(await local.storage.has(selector)).toEqual(true);
+
+      // Assert that the local instance has the expected contents.
+      expect(
+        await local.storage
+          .getContents(selector)
+          .then(({ contents }) => byteStreamToBinary(contents)),
       ).toEqual(SQLITE_FIXTURE);
     } finally {
       await local.stop();
@@ -480,7 +258,7 @@ describe('RemoteStorage', () => {
     }
   });
 
-  test('create(Database, { contents: Database, metadata: null })', async () => {
+  test('create(Database, { contents: Database (open) })', async () => {
     // Setup -----------------------------------------------------------------
     const port = await getPort();
 
@@ -499,100 +277,11 @@ describe('RemoteStorage', () => {
       route: (router) => router.route('/api', api()),
     }).start();
 
-    const local = await new Hive({
+    const local = await new Hive<RemoteStorage>({
       storage: ({ events }) =>
         new RemoteStorage({
           events,
           remote: `http://localhost:${port}/api`,
-          cache: ({ logger }) =>
-            new MemoryStorage({
-              logger,
-              driver: new BunDriver(),
-            }),
-        }),
-    }).start();
-
-    try {
-      // Test ------------------------------------------------------------------
-
-      const source = new Selector({
-        type: 'database',
-        id: crypto.randomUUID(),
-      });
-
-      await local.storage.create(source, {
-        contents: SQLITE_FIXTURE,
-        metadata: {
-          createdAt: new Date().toISOString(),
-        },
-      });
-
-      const selector = new Selector({
-        type: 'database',
-        id: crypto.randomUUID(),
-      });
-
-      // Assert that `create` resolves a `Database`.
-      expect(
-        await local.storage.create(selector, {
-          contents: source,
-        }),
-      ).toBeInstanceOf(Database);
-
-      // Assert that the expected metadata is returned.
-      expect(await remote.storage.getMetadata(selector)).toEqual({
-        size: expect.any(Number),
-        createdAt: expect.any(String),
-      });
-
-      // Assert that the Database was created on the remote instance.
-      expect(await remote.storage.getContents(selector).then(byteStreamToBinary)).toEqual(
-        SQLITE_FIXTURE,
-      );
-
-      // Assert that the Database is replicated locally.
-      expect(
-        await (local.storage as RemoteStorage)
-          .cache!.getContents(selector)
-          .then(byteStreamToBinary),
-      ).toEqual(SQLITE_FIXTURE);
-    } finally {
-      await local.stop();
-
-      server.stop();
-      await remote.stop();
-    }
-  });
-
-  test('create(Database, { contents: Database, metadata: DatabaseMetadata })', async () => {
-    // Setup -----------------------------------------------------------------
-    const port = await getPort();
-
-    const remote = await new Hive({
-      storage: ({ events }) =>
-        new MemoryStorage({
-          events,
-          driver: new BunDriver(),
-        }),
-    }).start();
-
-    const server = await new Server({
-      port,
-      storage: remote.storage,
-      events: remote.events,
-      route: (router) => router.route('/api', api()),
-    }).start();
-
-    const local = await new Hive({
-      storage: ({ events }) =>
-        new RemoteStorage({
-          events,
-          remote: `http://localhost:${port}/api`,
-          cache: ({ logger }) =>
-            new MemoryStorage({
-              logger,
-              driver: new BunDriver(),
-            }),
         }),
     }).start();
 
@@ -613,32 +302,43 @@ describe('RemoteStorage', () => {
         id: crypto.randomUUID(),
       });
 
-      // Assert that `create` resolves a `Database`.
-      expect(
-        await local.storage.create(selector, {
-          contents: source,
-          metadata: {
-            createdAt: new Date().toISOString(),
-          },
-        }),
-      ).toBeInstanceOf(Database);
+      // Assert that `create` resolves.
+      const { resource, metadata } = await local.storage.create(selector, {
+        contents: source,
+      });
+
+      // Assert that the expected resource is returned.
+      expect(resource).toBeInstanceOf(Database);
 
       // Assert that the expected metadata is returned.
-      expect(await remote.storage.getMetadata(selector)).toEqual({
+      expect(metadata).toEqual({
+        key: selector.key,
+        type: 'database',
+        parent: null,
         size: expect.any(Number),
-        createdAt: expect.any(String),
+        indexedAt: expect.any(Date),
+        createdAt: expect.any(Date),
+        modifiedAt: null,
       });
 
       // Assert that the Database was created on the remote instance.
-      expect(await remote.storage.getContents(selector).then(byteStreamToBinary)).toEqual(
-        SQLITE_FIXTURE,
-      );
+      expect(await remote.storage.has(selector)).toEqual(true);
 
-      // Assert that the Database is replicated locally.
+      // Assert that the remote instance has the expected contents.
       expect(
-        await (local.storage as RemoteStorage)
-          .cache!.getContents(selector)
-          .then(byteStreamToBinary),
+        await remote.storage
+          .getContents(selector)
+          .then(({ contents }) => byteStreamToBinary(contents)),
+      ).toEqual(SQLITE_FIXTURE);
+
+      // Assert that the Database was created on the local instance.
+      expect(await local.storage.has(selector)).toEqual(true);
+
+      // Assert that the local instance has the expected contents.
+      expect(
+        await local.storage
+          .getContents(selector)
+          .then(({ contents }) => byteStreamToBinary(contents)),
       ).toEqual(SQLITE_FIXTURE);
     } finally {
       await local.stop();
@@ -648,7 +348,7 @@ describe('RemoteStorage', () => {
     }
   });
 
-  test('create(Database, { contents: Database (non-existing), metadata: null })', async () => {
+  test('create(Database, { contents: Database (remote) })', async () => {
     // Setup -----------------------------------------------------------------
     const port = await getPort();
 
@@ -667,16 +367,101 @@ describe('RemoteStorage', () => {
       route: (router) => router.route('/api', api()),
     }).start();
 
-    const local = await new Hive({
+    const local = await new Hive<RemoteStorage>({
       storage: ({ events }) =>
         new RemoteStorage({
           events,
           remote: `http://localhost:${port}/api`,
-          cache: ({ logger }) =>
-            new MemoryStorage({
-              logger,
-              driver: new BunDriver(),
-            }),
+        }),
+    }).start();
+
+    try {
+      // Test ------------------------------------------------------------------
+
+      const source = new Selector({
+        type: 'database',
+        id: crypto.randomUUID(),
+      });
+
+      await remote.storage.create(source, {
+        contents: SQLITE_FIXTURE,
+      });
+
+      const selector = new Selector({
+        type: 'database',
+        id: crypto.randomUUID(),
+      });
+
+      // Assert that `create` resolves.
+      const { resource, metadata } = await local.storage.create(selector, {
+        contents: source,
+      });
+
+      // Assert that the expected resource is returned.
+      expect(resource).toBeInstanceOf(Database);
+
+      // Assert that the expected metadata is returned.
+      expect(metadata).toEqual({
+        key: selector.key,
+        type: 'database',
+        parent: null,
+        size: expect.any(Number),
+        indexedAt: expect.any(Date),
+        createdAt: expect.any(Date),
+        modifiedAt: null,
+      });
+
+      // Assert that the Database was created on the remote instance.
+      expect(await remote.storage.has(selector)).toEqual(true);
+
+      // Assert that the remote instance has the expected contents.
+      expect(
+        await remote.storage
+          .getContents(selector)
+          .then(({ contents }) => byteStreamToBinary(contents)),
+      ).toEqual(SQLITE_FIXTURE);
+
+      // Assert that the Database was created on the local instance.
+      expect(await local.storage.has(selector)).toEqual(true);
+
+      // Assert that the local instance has the expected contents.
+      expect(
+        await local.storage
+          .getContents(selector)
+          .then(({ contents }) => byteStreamToBinary(contents)),
+      ).toEqual(SQLITE_FIXTURE);
+    } finally {
+      await local.stop();
+
+      server.stop();
+      await remote.stop();
+    }
+  });
+
+  test('create(Database, { contents: Database (missing) })', async () => {
+    // Setup -----------------------------------------------------------------
+    const port = await getPort();
+
+    const remote = await new Hive({
+      storage: ({ events }) =>
+        new MemoryStorage({
+          events,
+          driver: new BunDriver(),
+        }),
+    }).start();
+
+    const server = await new Server({
+      port,
+      storage: remote.storage,
+      events: remote.events,
+      route: (router) => router.route('/api', api()),
+    }).start();
+
+    const local = await new Hive<RemoteStorage>({
+      storage: ({ events }) =>
+        new RemoteStorage({
+          events,
+          remote: `http://localhost:${port}/api`,
         }),
     }).start();
 
@@ -701,10 +486,10 @@ describe('RemoteStorage', () => {
       ).rejects.toThrow(ResourceNotFoundError);
 
       // Assert that the Database was not created on the remote instance.
-      expect(await remote.storage.has(selector)).toBe(false);
+      expect(await remote.storage.has(selector)).toEqual(false);
 
-      // Assert that the Database is not replicated locally.
-      expect(await (local.storage as RemoteStorage).cache!.has(selector)).toBe(false);
+      // Assert that the Database was not created on the local instance.
+      expect(await local.storage.has(selector)).toEqual(false);
     } finally {
       await local.stop();
 
@@ -713,7 +498,7 @@ describe('RemoteStorage', () => {
     }
   });
 
-  test('create(Database, { contents: Database (non-existing), metadata: DatabaseMetadata })', async () => {
+  test('create(Database (existing), { contents: null })', async () => {
     // Setup -----------------------------------------------------------------
     const port = await getPort();
 
@@ -732,28 +517,302 @@ describe('RemoteStorage', () => {
       route: (router) => router.route('/api', api()),
     }).start();
 
-    const local = await new Hive({
+    const local = await new Hive<RemoteStorage>({
       storage: ({ events }) =>
         new RemoteStorage({
           events,
           remote: `http://localhost:${port}/api`,
-          cache: ({ logger }) =>
-            new MemoryStorage({
-              logger,
-              driver: new BunDriver(),
-            }),
         }),
     }).start();
 
     try {
       // Test ------------------------------------------------------------------
 
-      const source = new Selector({
-        type: 'database',
-        id: crypto.randomUUID(),
+      const selector = new Selector({ type: 'database', id: crypto.randomUUID() });
+
+      await remote.storage.create(selector, { contents: SQLITE_FIXTURE });
+
+      // Assert that `create` rejects with a `ResourceExistsError`.
+      expect(
+        local.storage.create(selector, {
+          contents: null,
+        }),
+      ).rejects.toThrow(ResourceExistsError);
+    } finally {
+      await local.stop();
+
+      server.stop();
+      await remote.stop();
+    }
+  });
+
+  test('create(Database (existing), { contents: ByteStream })', async () => {
+    // Setup -----------------------------------------------------------------
+    const port = await getPort();
+
+    const remote = await new Hive({
+      storage: ({ events }) =>
+        new MemoryStorage({
+          events,
+          driver: new BunDriver(),
+        }),
+    }).start();
+
+    const server = await new Server({
+      port,
+      storage: remote.storage,
+      events: remote.events,
+      route: (router) => router.route('/api', api()),
+    }).start();
+
+    const local = await new Hive<RemoteStorage>({
+      storage: ({ events }) =>
+        new RemoteStorage({
+          events,
+          remote: `http://localhost:${port}/api`,
+        }),
+    }).start();
+
+    try {
+      // Test ------------------------------------------------------------------
+
+      const selector = new Selector({ type: 'database', id: crypto.randomUUID() });
+
+      await remote.storage.create(selector, { contents: SQLITE_FIXTURE });
+
+      // Assert that `create` rejects with a `ResourceExistsError`.
+      expect(
+        local.storage.create(selector, { contents: binaryToByteStream(SQLITE_FIXTURE) }),
+      ).rejects.toThrow(ResourceExistsError);
+    } finally {
+      await local.stop();
+
+      server.stop();
+      await remote.stop();
+    }
+  });
+
+  test('create(Database (existing), { contents: Uint8Array })', async () => {
+    // Setup -----------------------------------------------------------------
+    const port = await getPort();
+
+    const remote = await new Hive({
+      storage: ({ events }) =>
+        new MemoryStorage({
+          events,
+          driver: new BunDriver(),
+        }),
+    }).start();
+
+    const server = await new Server({
+      port,
+      storage: remote.storage,
+      events: remote.events,
+      route: (router) => router.route('/api', api()),
+    }).start();
+
+    const local = await new Hive<RemoteStorage>({
+      storage: ({ events }) =>
+        new RemoteStorage({
+          events,
+          remote: `http://localhost:${port}/api`,
+        }),
+    }).start();
+
+    try {
+      // Test ------------------------------------------------------------------
+
+      const selector = new Selector({ type: 'database', id: crypto.randomUUID() });
+
+      await remote.storage.create(selector, { contents: SQLITE_FIXTURE });
+
+      // Assert that `create` rejects with a `ResourceExistsError`.
+      expect(
+        local.storage.create(selector, { contents: SQLITE_FIXTURE }),
+      ).rejects.toThrow(ResourceExistsError);
+    } finally {
+      await local.stop();
+
+      server.stop();
+      await remote.stop();
+    }
+  });
+
+  test('create(Database (existing), { contents: Database (open) })', async () => {
+    // Setup -----------------------------------------------------------------
+    const port = await getPort();
+
+    const remote = await new Hive({
+      storage: ({ events }) =>
+        new MemoryStorage({
+          events,
+          driver: new BunDriver(),
+        }),
+    }).start();
+
+    const server = await new Server({
+      port,
+      storage: remote.storage,
+      events: remote.events,
+      route: (router) => router.route('/api', api()),
+    }).start();
+
+    const local = await new Hive<RemoteStorage>({
+      storage: ({ events }) =>
+        new RemoteStorage({
+          events,
+          remote: `http://localhost:${port}/api`,
+        }),
+    }).start();
+
+    try {
+      // Test ------------------------------------------------------------------
+
+      const source = new Selector({ type: 'database', id: crypto.randomUUID() });
+      await local.storage.create(source, {
+        contents: binaryToByteStream(SQLITE_FIXTURE),
       });
 
+      const selector = new Selector({ type: 'database', id: crypto.randomUUID() });
+      await remote.storage.create(selector, { contents: SQLITE_FIXTURE });
+
+      // Assert that `create` rejects with a `ResourceExistsError`.
+      expect(local.storage.create(selector, { contents: source })).rejects.toThrow(
+        ResourceExistsError,
+      );
+    } finally {
+      await local.stop();
+
+      server.stop();
+      await remote.stop();
+    }
+  });
+
+  test('create(Database (existing), { contents: Database (remote) })', async () => {
+    // Setup -----------------------------------------------------------------
+    const port = await getPort();
+
+    const remote = await new Hive({
+      storage: ({ events }) =>
+        new MemoryStorage({
+          events,
+          driver: new BunDriver(),
+        }),
+    }).start();
+
+    const server = await new Server({
+      port,
+      storage: remote.storage,
+      events: remote.events,
+      route: (router) => router.route('/api', api()),
+    }).start();
+
+    const local = await new Hive<RemoteStorage>({
+      storage: ({ events }) =>
+        new RemoteStorage({
+          events,
+          remote: `http://localhost:${port}/api`,
+        }),
+    }).start();
+
+    try {
+      // Test ------------------------------------------------------------------
+
+      const source = new Selector({ type: 'database', id: crypto.randomUUID() });
+      await remote.storage.create(source, { contents: SQLITE_FIXTURE });
+
+      const selector = new Selector({ type: 'database', id: crypto.randomUUID() });
+      await remote.storage.create(selector, { contents: SQLITE_FIXTURE });
+
+      // Assert that `create` rejects with a `ResourceExistsError`.
+      expect(local.storage.create(selector, { contents: source })).rejects.toThrow(
+        ResourceExistsError,
+      );
+    } finally {
+      await local.stop();
+
+      server.stop();
+      await remote.stop();
+    }
+  });
+
+  test('create(Database (existing), { contents: Database (missing) })', async () => {
+    // Setup -----------------------------------------------------------------
+    const port = await getPort();
+
+    const remote = await new Hive({
+      storage: ({ events }) =>
+        new MemoryStorage({
+          events,
+          driver: new BunDriver(),
+        }),
+    }).start();
+
+    const server = await new Server({
+      port,
+      storage: remote.storage,
+      events: remote.events,
+      route: (router) => router.route('/api', api()),
+    }).start();
+
+    const local = await new Hive<RemoteStorage>({
+      storage: ({ events }) =>
+        new RemoteStorage({
+          events,
+          remote: `http://localhost:${port}/api`,
+        }),
+    }).start();
+
+    try {
+      // Test ------------------------------------------------------------------
+
+      const source = new Selector({ type: 'database', id: crypto.randomUUID() });
+      const selector = new Selector({ type: 'database', id: crypto.randomUUID() });
+      await remote.storage.create(selector, { contents: SQLITE_FIXTURE });
+
+      // Assert that `create` rejects with a `ResourceExistsError`.
+      expect(local.storage.create(selector, { contents: source })).rejects.toThrow(
+        ResourceExistsError,
+      );
+    } finally {
+      await local.stop();
+
+      server.stop();
+      await remote.stop();
+    }
+  });
+
+  test('create(Database (missing parent), { contents: null })', async () => {
+    // Setup -----------------------------------------------------------------
+    const port = await getPort();
+
+    const remote = await new Hive({
+      storage: ({ events }) =>
+        new MemoryStorage({
+          events,
+          driver: new BunDriver(),
+        }),
+    }).start();
+
+    const server = await new Server({
+      port,
+      storage: remote.storage,
+      events: remote.events,
+      route: (router) => router.route('/api', api()),
+    }).start();
+
+    const local = await new Hive<RemoteStorage>({
+      storage: ({ events }) =>
+        new RemoteStorage({
+          events,
+          remote: `http://localhost:${port}/api`,
+        }),
+    }).start();
+
+    try {
+      const parent = new Selector({ type: 'namespace', id: crypto.randomUUID() });
       const selector = new Selector({
+        parent,
         type: 'database',
         id: crypto.randomUUID(),
       });
@@ -761,27 +820,17 @@ describe('RemoteStorage', () => {
       // Assert that `create` rejects with a `ResourceNotFoundError`.
       expect(
         local.storage.create(selector, {
-          contents: source,
-          metadata: {
-            createdAt: new Date().toISOString(),
-          },
+          contents: null,
         }),
       ).rejects.toThrow(ResourceNotFoundError);
-
-      // Assert that the Database was not created on the remote instance.
-      expect(await remote.storage.has(selector)).toBe(false);
-
-      // Assert that the Database is not replicated locally.
-      expect(await (local.storage as RemoteStorage).cache!.has(selector)).toBe(false);
     } finally {
       await local.stop();
-
       server.stop();
       await remote.stop();
     }
   });
 
-  test('create(Database (existing), { contents: ByteStream, metadata: null })', async () => {
+  test('create(Database (missing parent), { contents: ByteStream })', async () => {
     // Setup -----------------------------------------------------------------
     const port = await getPort();
 
@@ -800,49 +849,34 @@ describe('RemoteStorage', () => {
       route: (router) => router.route('/api', api()),
     }).start();
 
-    const local = await new Hive({
+    const local = await new Hive<RemoteStorage>({
       storage: ({ events }) =>
         new RemoteStorage({
           events,
           remote: `http://localhost:${port}/api`,
-          cache: ({ logger }) =>
-            new MemoryStorage({
-              logger,
-              driver: new BunDriver(),
-            }),
         }),
     }).start();
 
     try {
-      // Test ------------------------------------------------------------------
-
+      const parent = new Selector({ type: 'namespace', id: crypto.randomUUID() });
       const selector = new Selector({
+        parent,
         type: 'database',
         id: crypto.randomUUID(),
       });
 
-      await remote.storage.create(selector, {
-        contents: SQLITE_FIXTURE,
-      });
-
-      // Assert that `create` rejects with a `ResourceExistsError`.
+      // Assert that `create` rejects with a `ResourceNotFoundError`.
       expect(
-        local.storage.create(selector, {
-          contents: binaryToByteStream(SQLITE_FIXTURE),
-        }),
-      ).rejects.toThrow(ResourceExistsError);
-
-      // Assert that the Database is not replicated locally.
-      expect(await (local.storage as RemoteStorage).cache!.has(selector)).toBe(false);
+        local.storage.create(selector, { contents: binaryToByteStream(SQLITE_FIXTURE) }),
+      ).rejects.toThrow(ResourceNotFoundError);
     } finally {
       await local.stop();
-
       server.stop();
       await remote.stop();
     }
   });
 
-  test('create(Database (existing), { contents: ByteStream, metadata: DatabaseMetadata })', async () => {
+  test('create(Database (missing parent), { contents: Uint8Array })', async () => {
     // Setup -----------------------------------------------------------------
     const port = await getPort();
 
@@ -861,52 +895,34 @@ describe('RemoteStorage', () => {
       route: (router) => router.route('/api', api()),
     }).start();
 
-    const local = await new Hive({
+    const local = await new Hive<RemoteStorage>({
       storage: ({ events }) =>
         new RemoteStorage({
           events,
           remote: `http://localhost:${port}/api`,
-          cache: ({ logger }) =>
-            new MemoryStorage({
-              logger,
-              driver: new BunDriver(),
-            }),
         }),
     }).start();
 
     try {
-      // Test ------------------------------------------------------------------
-
+      const parent = new Selector({ type: 'namespace', id: crypto.randomUUID() });
       const selector = new Selector({
+        parent,
         type: 'database',
         id: crypto.randomUUID(),
       });
 
-      await remote.storage.create(selector, {
-        contents: SQLITE_FIXTURE,
-      });
-
-      // Assert that `create` rejects with a `ResourceExistsError`.
+      // Assert that `create` rejects with a `ResourceNotFoundError`.
       expect(
-        local.storage.create(selector, {
-          contents: binaryToByteStream(SQLITE_FIXTURE),
-          metadata: {
-            createdAt: new Date().toISOString(),
-          },
-        }),
-      ).rejects.toThrow(ResourceExistsError);
-
-      // Assert that the Database is not replicated locally.
-      expect(await (local.storage as RemoteStorage).cache!.has(selector)).toBe(false);
+        local.storage.create(selector, { contents: SQLITE_FIXTURE }),
+      ).rejects.toThrow(ResourceNotFoundError);
     } finally {
       await local.stop();
-
       server.stop();
       await remote.stop();
     }
   });
 
-  test('create(Database (existing), { contents: Uint8Array, metadata: null })', async () => {
+  test('create(Database (missing parent), { contents: Database (remote) })', async () => {
     // Setup -----------------------------------------------------------------
     const port = await getPort();
 
@@ -925,49 +941,36 @@ describe('RemoteStorage', () => {
       route: (router) => router.route('/api', api()),
     }).start();
 
-    const local = await new Hive({
+    const local = await new Hive<RemoteStorage>({
       storage: ({ events }) =>
         new RemoteStorage({
           events,
           remote: `http://localhost:${port}/api`,
-          cache: ({ logger }) =>
-            new MemoryStorage({
-              logger,
-              driver: new BunDriver(),
-            }),
         }),
     }).start();
 
     try {
-      // Test ------------------------------------------------------------------
-
+      const parent = new Selector({ type: 'namespace', id: crypto.randomUUID() });
+      const source = new Selector({ type: 'database', id: crypto.randomUUID() });
+      await remote.storage.create(source, { contents: SQLITE_FIXTURE });
       const selector = new Selector({
+        parent,
         type: 'database',
         id: crypto.randomUUID(),
       });
 
-      await remote.storage.create(selector, {
-        contents: SQLITE_FIXTURE,
-      });
-
-      // Assert that `create` rejects with a `ResourceExistsError`.
-      expect(
-        local.storage.create(selector, {
-          contents: SQLITE_FIXTURE,
-        }),
-      ).rejects.toThrow(ResourceExistsError);
-
-      // Assert that the Database is not replicated locally.
-      expect(await (local.storage as RemoteStorage).cache!.has(selector)).toBe(false);
+      // Assert that `create` rejects with a `ResourceNotFoundError`.
+      expect(local.storage.create(selector, { contents: source })).rejects.toThrow(
+        ResourceNotFoundError,
+      );
     } finally {
       await local.stop();
-
       server.stop();
       await remote.stop();
     }
   });
 
-  test('create(Database (existing), { contents: Uint8Array, metadata: DatabaseMetadata })', async () => {
+  test('create(Database (missing parent), { contents: Database (missing) })', async () => {
     // Setup -----------------------------------------------------------------
     const port = await getPort();
 
@@ -986,52 +989,35 @@ describe('RemoteStorage', () => {
       route: (router) => router.route('/api', api()),
     }).start();
 
-    const local = await new Hive({
+    const local = await new Hive<RemoteStorage>({
       storage: ({ events }) =>
         new RemoteStorage({
           events,
           remote: `http://localhost:${port}/api`,
-          cache: ({ logger }) =>
-            new MemoryStorage({
-              logger,
-              driver: new BunDriver(),
-            }),
         }),
     }).start();
 
     try {
-      // Test ------------------------------------------------------------------
-
+      const parent = new Selector({ type: 'namespace', id: crypto.randomUUID() });
+      const source = new Selector({ type: 'database', id: crypto.randomUUID() });
       const selector = new Selector({
+        parent,
         type: 'database',
         id: crypto.randomUUID(),
       });
 
-      await remote.storage.create(selector, {
-        contents: SQLITE_FIXTURE,
-      });
-
-      // Assert that `create` rejects with a `ResourceExistsError`.
-      expect(
-        local.storage.create(selector, {
-          contents: SQLITE_FIXTURE,
-          metadata: {
-            createdAt: new Date().toISOString(),
-          },
-        }),
-      ).rejects.toThrow(ResourceExistsError);
-
-      // Assert that the Database is not replicated locally.
-      expect(await (local.storage as RemoteStorage).cache!.has(selector)).toBe(false);
+      // Assert that `create` rejects with a `ResourceNotFoundError`.
+      expect(local.storage.create(selector, { contents: source })).rejects.toThrow(
+        ResourceNotFoundError,
+      );
     } finally {
       await local.stop();
-
       server.stop();
       await remote.stop();
     }
   });
 
-  test('create(Database (existing), { contents: Database, metadata: null })', async () => {
+  test('create(Namespace)', async () => {
     // Setup -----------------------------------------------------------------
     const port = await getPort();
 
@@ -1050,561 +1036,11 @@ describe('RemoteStorage', () => {
       route: (router) => router.route('/api', api()),
     }).start();
 
-    const local = await new Hive({
+    const local = await new Hive<RemoteStorage>({
       storage: ({ events }) =>
         new RemoteStorage({
           events,
           remote: `http://localhost:${port}/api`,
-          cache: ({ logger }) =>
-            new MemoryStorage({
-              logger,
-              driver: new BunDriver(),
-            }),
-        }),
-    }).start();
-
-    try {
-      // Test ------------------------------------------------------------------
-
-      const source = new Selector({
-        type: 'database',
-        id: crypto.randomUUID(),
-      });
-
-      await remote.storage.create(source, {
-        contents: SQLITE_FIXTURE,
-      });
-
-      const selector = new Selector({
-        type: 'database',
-        id: crypto.randomUUID(),
-      });
-
-      await remote.storage.create(selector, {
-        contents: SQLITE_FIXTURE,
-      });
-
-      // Assert that `create` rejects with a `ResourceExistsError`.
-      expect(
-        local.storage.create(selector, {
-          contents: source,
-        }),
-      ).rejects.toThrow(ResourceExistsError);
-
-      // Assert that the Database is not replicated locally.
-      expect(await (local.storage as RemoteStorage).cache!.has(selector)).toBe(false);
-    } finally {
-      await local.stop();
-
-      server.stop();
-      await remote.stop();
-    }
-  });
-
-  test('create(Database (existing), { contents: Database, metadata: DatabaseMetadata })', async () => {
-    // Setup -----------------------------------------------------------------
-    const port = await getPort();
-
-    const remote = await new Hive({
-      storage: ({ events }) =>
-        new MemoryStorage({
-          events,
-          driver: new BunDriver(),
-        }),
-    }).start();
-
-    const server = await new Server({
-      port,
-      storage: remote.storage,
-      events: remote.events,
-      route: (router) => router.route('/api', api()),
-    }).start();
-
-    const local = await new Hive({
-      storage: ({ events }) =>
-        new RemoteStorage({
-          events,
-          remote: `http://localhost:${port}/api`,
-          cache: ({ logger }) =>
-            new MemoryStorage({
-              logger,
-              driver: new BunDriver(),
-            }),
-        }),
-    }).start();
-
-    try {
-      // Test ------------------------------------------------------------------
-
-      const source = new Selector({
-        type: 'database',
-        id: crypto.randomUUID(),
-      });
-
-      await remote.storage.create(source, {
-        contents: SQLITE_FIXTURE,
-      });
-
-      const selector = new Selector({
-        type: 'database',
-        id: crypto.randomUUID(),
-      });
-
-      await remote.storage.create(selector, {
-        contents: SQLITE_FIXTURE,
-      });
-
-      // Assert that `create` rejects with a `ResourceExistsError`.
-      expect(
-        local.storage.create(selector, {
-          contents: source,
-          metadata: {
-            createdAt: new Date().toISOString(),
-          },
-        }),
-      ).rejects.toThrow(ResourceExistsError);
-
-      // Assert that the Database is not replicated locally.
-      expect(await (local.storage as RemoteStorage).cache!.has(selector)).toBe(false);
-    } finally {
-      await local.stop();
-
-      server.stop();
-      await remote.stop();
-    }
-  });
-
-  test('create(Database (existing), { contents: Database (cached), metadata: null })', async () => {
-    // Setup -----------------------------------------------------------------
-    const port = await getPort();
-
-    const remote = await new Hive({
-      storage: ({ events }) =>
-        new MemoryStorage({
-          events,
-          driver: new BunDriver(),
-        }),
-    }).start();
-
-    const server = await new Server({
-      port,
-      storage: remote.storage,
-      events: remote.events,
-      route: (router) => router.route('/api', api()),
-    }).start();
-
-    const local = await new Hive({
-      storage: ({ events }) =>
-        new RemoteStorage({
-          events,
-          remote: `http://localhost:${port}/api`,
-          cache: ({ logger }) =>
-            new MemoryStorage({
-              logger,
-              driver: new BunDriver(),
-            }),
-        }),
-    }).start();
-
-    try {
-      // Test ------------------------------------------------------------------
-
-      const source = new Selector({
-        type: 'database',
-        id: crypto.randomUUID(),
-      });
-
-      await local.storage.create(source, {
-        contents: SQLITE_FIXTURE,
-      });
-
-      const selector = new Selector({
-        type: 'database',
-        id: crypto.randomUUID(),
-      });
-
-      await remote.storage.create(selector, {
-        contents: SQLITE_FIXTURE,
-      });
-
-      // Assert that `create` rejects with a `ResourceExistsError`.
-      expect(
-        local.storage.create(selector, {
-          contents: source,
-        }),
-      ).rejects.toThrow(ResourceExistsError);
-
-      // Assert that the Database is not replicated locally.
-      expect(await (local.storage as RemoteStorage).cache!.has(selector)).toBe(false);
-    } finally {
-      await local.stop();
-
-      server.stop();
-      await remote.stop();
-    }
-  });
-
-  test('create(Database (existing), { contents: Database (cached), metadata: DatabaseMetadata })', async () => {
-    // Setup -----------------------------------------------------------------
-    const port = await getPort();
-
-    const remote = await new Hive({
-      storage: ({ events }) =>
-        new MemoryStorage({
-          events,
-          driver: new BunDriver(),
-        }),
-    }).start();
-
-    const server = await new Server({
-      port,
-      storage: remote.storage,
-      events: remote.events,
-      route: (router) => router.route('/api', api()),
-    }).start();
-
-    const local = await new Hive({
-      storage: ({ events }) =>
-        new RemoteStorage({
-          events,
-          remote: `http://localhost:${port}/api`,
-          cache: ({ logger }) =>
-            new MemoryStorage({
-              logger,
-              driver: new BunDriver(),
-            }),
-        }),
-    }).start();
-
-    try {
-      // Test ------------------------------------------------------------------
-
-      const source = new Selector({
-        type: 'database',
-        id: crypto.randomUUID(),
-      });
-
-      await local.storage.create(source, {
-        contents: SQLITE_FIXTURE,
-      });
-
-      const selector = new Selector({
-        type: 'database',
-        id: crypto.randomUUID(),
-      });
-
-      await remote.storage.create(selector, {
-        contents: SQLITE_FIXTURE,
-      });
-
-      // Assert that `create` rejects with a `ResourceExistsError`.
-      expect(
-        local.storage.create(selector, {
-          contents: source,
-          metadata: {
-            createdAt: new Date().toISOString(),
-          },
-        }),
-      ).rejects.toThrow(ResourceExistsError);
-
-      // Assert that the Database is not replicated locally.
-      expect(await (local.storage as RemoteStorage).cache!.has(selector)).toBe(false);
-    } finally {
-      await local.stop();
-
-      server.stop();
-      await remote.stop();
-    }
-  });
-
-  test('create(Database (existing), { contents: Database (non-existing), metadata: null })', async () => {
-    // Setup -----------------------------------------------------------------
-    const port = await getPort();
-
-    const remote = await new Hive({
-      storage: ({ events }) =>
-        new MemoryStorage({
-          events,
-          driver: new BunDriver(),
-        }),
-    }).start();
-
-    const server = await new Server({
-      port,
-      storage: remote.storage,
-      events: remote.events,
-      route: (router) => router.route('/api', api()),
-    }).start();
-
-    const local = await new Hive({
-      storage: ({ events }) =>
-        new RemoteStorage({
-          events,
-          remote: `http://localhost:${port}/api`,
-          cache: ({ logger }) =>
-            new MemoryStorage({
-              logger,
-              driver: new BunDriver(),
-            }),
-        }),
-    }).start();
-
-    try {
-      // Test ------------------------------------------------------------------
-
-      const source = new Selector({
-        type: 'database',
-        id: crypto.randomUUID(),
-      });
-
-      const selector = new Selector({
-        type: 'database',
-        id: crypto.randomUUID(),
-      });
-
-      await remote.storage.create(selector, {
-        contents: SQLITE_FIXTURE,
-      });
-
-      // Assert that `create` rejects with a `ResourceExistsError`.
-      expect(
-        local.storage.create(selector, {
-          contents: source,
-        }),
-      ).rejects.toThrow(ResourceExistsError);
-
-      // Assert that the Database is not replicated locally.
-      expect(await (local.storage as RemoteStorage).cache!.has(selector)).toBe(false);
-    } finally {
-      await local.stop();
-
-      server.stop();
-      await remote.stop();
-    }
-  });
-
-  test('create(Database (existing), { contents: Database (non-existing), metadata: DatabaseMetadata })', async () => {
-    // Setup -----------------------------------------------------------------
-    const port = await getPort();
-
-    const remote = await new Hive({
-      storage: ({ events }) =>
-        new MemoryStorage({
-          events,
-          driver: new BunDriver(),
-        }),
-    }).start();
-
-    const server = await new Server({
-      port,
-      storage: remote.storage,
-      events: remote.events,
-      route: (router) => router.route('/api', api()),
-    }).start();
-
-    const local = await new Hive({
-      storage: ({ events }) =>
-        new RemoteStorage({
-          events,
-          remote: `http://localhost:${port}/api`,
-          cache: ({ logger }) =>
-            new MemoryStorage({
-              logger,
-              driver: new BunDriver(),
-            }),
-        }),
-    }).start();
-
-    try {
-      // Test ------------------------------------------------------------------
-
-      const source = new Selector({
-        type: 'database',
-        id: crypto.randomUUID(),
-      });
-
-      const selector = new Selector({
-        type: 'database',
-        id: crypto.randomUUID(),
-      });
-
-      await remote.storage.create(selector, {
-        contents: SQLITE_FIXTURE,
-      });
-
-      // Assert that `create` rejects with a `ResourceExistsError`.
-      expect(
-        local.storage.create(selector, {
-          contents: source,
-          metadata: {
-            createdAt: new Date().toISOString(),
-          },
-        }),
-      ).rejects.toThrow(ResourceExistsError);
-
-      // Assert that the Database is not replicated locally.
-      expect(await (local.storage as RemoteStorage).cache!.has(selector)).toBe(false);
-    } finally {
-      await local.stop();
-
-      server.stop();
-      await remote.stop();
-    }
-  });
-
-  test('create(Database, { contents: ByteStream, metadata: null }) (invalid credentials)', async () => {
-    // Setup -----------------------------------------------------------------
-    const port = await getPort();
-
-    const remote = await new Hive({
-      storage: ({ events }) =>
-        new MemoryStorage({
-          events,
-          driver: new BunDriver(),
-        }),
-    }).start();
-
-    const server = await new Server({
-      port,
-      storage: remote.storage,
-      events: remote.events,
-      route: (router) => router.route('/api', api()),
-      auth: new StaticAuth(['super-secret']),
-    }).start();
-
-    const local = await new Hive({
-      storage: ({ events }) =>
-        new RemoteStorage({
-          events,
-          remote: `http://localhost:${port}/api`,
-          token: 'invalid',
-          cache: ({ logger }) =>
-            new MemoryStorage({
-              logger,
-              driver: new BunDriver(),
-            }),
-        }),
-    }).start();
-
-    try {
-      // Test ------------------------------------------------------------------
-
-      const selector = new Selector({
-        type: 'database',
-        id: crypto.randomUUID(),
-      });
-
-      // Assert that `create` rejects with an `InvalidCredentialsError`.
-      expect(
-        local.storage.create(selector, {
-          contents: binaryToByteStream(SQLITE_FIXTURE),
-        }),
-      ).rejects.toThrow(InvalidCredentialsError);
-
-      // Assert that the Database was not created on the remote instance.
-      expect(await remote.storage.has(selector)).toBe(false);
-
-      // Assert that the Database was not created locally.
-      expect(await (local.storage as RemoteStorage).cache!.has(selector)).toBe(false);
-    } finally {
-      await local.stop();
-
-      server.stop();
-      await remote.stop();
-    }
-  });
-
-  test('create(Database, { contents: ByteStream, metadata: null }) (missing credentials)', async () => {
-    // Setup -----------------------------------------------------------------
-    const port = await getPort();
-
-    const remote = await new Hive({
-      storage: ({ events }) =>
-        new MemoryStorage({
-          events,
-          driver: new BunDriver(),
-        }),
-    }).start();
-
-    const server = await new Server({
-      port,
-      storage: remote.storage,
-      events: remote.events,
-      route: (router) => router.route('/api', api()),
-      auth: new StaticAuth(['super-secret']),
-    }).start();
-
-    const local = await new Hive({
-      storage: ({ events }) =>
-        new RemoteStorage({
-          events,
-          remote: `http://localhost:${port}/api`,
-          token: null,
-          cache: ({ logger }) =>
-            new MemoryStorage({
-              logger,
-              driver: new BunDriver(),
-            }),
-        }),
-    }).start();
-
-    try {
-      // Test ------------------------------------------------------------------
-
-      const selector = new Selector({
-        type: 'database',
-        id: crypto.randomUUID(),
-      });
-
-      // Assert that `create` rejects with a `MissingCredentialsError`.
-      expect(
-        local.storage.create(selector, {
-          contents: binaryToByteStream(SQLITE_FIXTURE),
-        }),
-      ).rejects.toThrow(MissingCredentialsError);
-
-      // Assert that the Database was not created on the remote instance.
-      expect(await remote.storage.has(selector)).toBe(false);
-
-      // Assert that the Database was not created locally.
-      expect(await (local.storage as RemoteStorage).cache!.has(selector)).toBe(false);
-    } finally {
-      await local.stop();
-
-      server.stop();
-      await remote.stop();
-    }
-  });
-
-  test('create(Namespace, { metadata: null })', async () => {
-    // Setup -----------------------------------------------------------------
-    const port = await getPort();
-
-    const remote = await new Hive({
-      storage: ({ events }) =>
-        new MemoryStorage({
-          events,
-          driver: new BunDriver(),
-        }),
-    }).start();
-
-    const server = await new Server({
-      port,
-      storage: remote.storage,
-      events: remote.events,
-      route: (router) => router.route('/api', api()),
-    }).start();
-
-    const local = await new Hive({
-      storage: ({ events }) =>
-        new RemoteStorage({
-          events,
-          remote: `http://localhost:${port}/api`,
-          cache: ({ logger }) =>
-            new MemoryStorage({
-              logger,
-              driver: new BunDriver(),
-            }),
         }),
     }).start();
 
@@ -1616,84 +1052,27 @@ describe('RemoteStorage', () => {
         id: crypto.randomUUID(),
       });
 
-      // Assert that `create` resolves a `Namespace`.
-      expect(await local.storage.create(selector)).toBeInstanceOf(Namespace);
+      // Assert that `create` resolves`.
+      const { resource, metadata } = await local.storage.create(selector);
 
-      // Assert that the Namespace was created on the remote instance.
-      expect(await remote.storage.has(selector)).toBe(true);
+      // Assert that the expected resource is returned.
+      expect(resource).toBeInstanceOf(Namespace);
 
       // Assert that the expected metadata is returned.
-      expect(await remote.storage.getMetadata(selector)).toEqual({});
-
-      // Assert that the Namespace is replicated locally.
-      expect(await (local.storage as RemoteStorage).cache!.has(selector)).toEqual(true);
-    } finally {
-      await local.stop();
-
-      server.stop();
-      await remote.stop();
-    }
-  });
-
-  test('create(Namespace, { metadata: NamespaceMetadata })', async () => {
-    // Setup -----------------------------------------------------------------
-    const port = await getPort();
-
-    const remote = await new Hive({
-      storage: ({ events }) =>
-        new MemoryStorage({
-          events,
-          driver: new BunDriver(),
-        }),
-    }).start();
-
-    const server = await new Server({
-      port,
-      storage: remote.storage,
-      events: remote.events,
-      route: (router) => router.route('/api', api()),
-    }).start();
-
-    const local = await new Hive({
-      storage: ({ events }) =>
-        new RemoteStorage({
-          events,
-          remote: `http://localhost:${port}/api`,
-          cache: ({ logger }) =>
-            new MemoryStorage({
-              logger,
-              driver: new BunDriver(),
-            }),
-        }),
-    }).start();
-
-    try {
-      // Test ------------------------------------------------------------------
-
-      const selector = new Selector({
+      expect(metadata).toEqual({
+        key: selector.key,
         type: 'namespace',
-        id: crypto.randomUUID(),
+        parent: null,
+        indexedAt: expect.any(Date),
+        createdAt: expect.any(Date),
+        modifiedAt: null,
       });
-
-      // Assert that `create` resolves a `Namespace`.
-      expect(
-        await local.storage.create(selector, {
-          metadata: {
-            createdAt: new Date().toISOString(),
-          },
-        }),
-      ).toBeInstanceOf(Namespace);
 
       // Assert that the Namespace was created on the remote instance.
-      expect(await remote.storage.has(selector)).toBe(true);
+      expect(await remote.storage.has(selector)).toEqual(true);
 
-      // Assert that the expected metadata is returned.
-      expect(await remote.storage.getMetadata(selector)).toEqual({
-        createdAt: expect.any(String),
-      });
-
-      // Assert that the Namespace is replicated locally.
-      expect(await (local.storage as RemoteStorage).cache!.has(selector)).toEqual(true);
+      // Assert that the Namespace was created on the local instance.
+      expect(await local.storage.has(selector)).toEqual(true);
     } finally {
       await local.stop();
 
@@ -1702,7 +1081,7 @@ describe('RemoteStorage', () => {
     }
   });
 
-  test('create(Namespace (existing), { metadata: null })', async () => {
+  test('create(Namespace (existing))', async () => {
     // Setup -----------------------------------------------------------------
     const port = await getPort();
 
@@ -1721,16 +1100,11 @@ describe('RemoteStorage', () => {
       route: (router) => router.route('/api', api()),
     }).start();
 
-    const local = await new Hive({
+    const local = await new Hive<RemoteStorage>({
       storage: ({ events }) =>
         new RemoteStorage({
           events,
           remote: `http://localhost:${port}/api`,
-          cache: ({ logger }) =>
-            new MemoryStorage({
-              logger,
-              driver: new BunDriver(),
-            }),
         }),
     }).start();
 
@@ -1742,7 +1116,6 @@ describe('RemoteStorage', () => {
         id: crypto.randomUUID(),
       });
 
-      // Create the Namespace on the remote instance.
       await remote.storage.create(selector);
 
       // Assert that `create` rejects with a `ResourceExistsError`.
@@ -1755,7 +1128,7 @@ describe('RemoteStorage', () => {
     }
   });
 
-  test('create(Namespace (existing), { metadata: NamespaceMetadata })', async () => {
+  test('create(Namespace (missing parent))', async () => {
     // Setup -----------------------------------------------------------------
     const port = await getPort();
 
@@ -1774,85 +1147,18 @@ describe('RemoteStorage', () => {
       route: (router) => router.route('/api', api()),
     }).start();
 
-    const local = await new Hive({
+    const local = await new Hive<RemoteStorage>({
       storage: ({ events }) =>
         new RemoteStorage({
           events,
           remote: `http://localhost:${port}/api`,
-          cache: ({ logger }) =>
-            new MemoryStorage({
-              logger,
-              driver: new BunDriver(),
-            }),
         }),
     }).start();
 
     try {
       // Test ------------------------------------------------------------------
 
-      const selector = new Selector({
-        type: 'namespace',
-        id: crypto.randomUUID(),
-      });
-
-      // Create the Namespace on the remote instance.
-      await remote.storage.create(selector);
-
-      // Assert that `create` rejects with a `ResourceExistsError`.
-      expect(
-        local.storage.create(selector, {
-          metadata: {
-            createdAt: new Date().toISOString(),
-          },
-        }),
-      ).rejects.toThrow(ResourceExistsError);
-    } finally {
-      await local.stop();
-
-      server.stop();
-      await remote.stop();
-    }
-  });
-
-  test('create(Namespace (non-existing parent), { metadata: null })', async () => {
-    // Setup -----------------------------------------------------------------
-    const port = await getPort();
-
-    const remote = await new Hive({
-      storage: ({ events }) =>
-        new MemoryStorage({
-          events,
-          driver: new BunDriver(),
-        }),
-    }).start();
-
-    const server = await new Server({
-      port,
-      storage: remote.storage,
-      events: remote.events,
-      route: (router) => router.route('/api', api()),
-    }).start();
-
-    const local = await new Hive({
-      storage: ({ events }) =>
-        new RemoteStorage({
-          events,
-          remote: `http://localhost:${port}/api`,
-          cache: ({ logger }) =>
-            new MemoryStorage({
-              logger,
-              driver: new BunDriver(),
-            }),
-        }),
-    }).start();
-
-    const parent = new Selector({
-      type: 'namespace',
-      id: crypto.randomUUID(),
-    });
-
-    try {
-      // Test ------------------------------------------------------------------
+      const parent = new Selector({ type: 'namespace', id: crypto.randomUUID() });
 
       const selector = new Selector({
         type: 'namespace',
@@ -1869,8 +1175,10 @@ describe('RemoteStorage', () => {
       await remote.stop();
     }
   });
+});
 
-  test('create(Namespace (non-existing parent), { metadata: NamespaceMetadata })', async () => {
+describe('RemoteStorage({ replication: { ... } })', () => {
+  test('create(Database, { contents: null })', async () => {
     // Setup -----------------------------------------------------------------
     const port = await getPort();
 
@@ -1889,26 +1197,1364 @@ describe('RemoteStorage', () => {
       route: (router) => router.route('/api', api()),
     }).start();
 
-    const local = await new Hive({
+    const local = await new Hive<RemoteStorage>({
       storage: ({ events }) =>
         new RemoteStorage({
           events,
           remote: `http://localhost:${port}/api`,
-          cache: ({ logger }) =>
-            new MemoryStorage({
-              logger,
+          replication: {
+            storage: new MemoryStorage({
               driver: new BunDriver(),
             }),
+          },
         }),
     }).start();
 
-    const parent = new Selector({
-      type: 'namespace',
-      id: crypto.randomUUID(),
-    });
+    try {
+      // Test ------------------------------------------------------------------
+
+      const selector = new Selector({
+        type: 'database',
+        id: crypto.randomUUID(),
+      });
+
+      // Assert that `create` resolves.
+      const { resource, metadata } = await local.storage.create(selector, {
+        contents: null,
+      });
+
+      // Assert that the expected resource is returned.
+      expect(resource).toBeInstanceOf(Database);
+
+      // Assert that the expected metadata is returned.
+      expect(metadata).toEqual({
+        key: selector.key,
+        type: 'database',
+        parent: null,
+        size: expect.any(Number),
+        indexedAt: expect.any(Date),
+        createdAt: expect.any(Date),
+        modifiedAt: null,
+      });
+
+      // Assert that the Database was created on the remote instance.
+      expect(await remote.storage.has(selector)).toEqual(true);
+
+      // Assert that the remote instance has the expected contents.
+      expect(
+        await remote.storage
+          .getContents(selector)
+          .then(({ contents }) => byteStreamToBinary(contents)),
+      ).toEqual(SQLITE_FIXTURE);
+
+      // Assert that the Database was created on the local instance.
+      expect(await local.storage.has(selector)).toEqual(true);
+
+      // Assert that the local instance has the expected contents.
+      expect(
+        await local.storage
+          .getContents(selector)
+          .then(({ contents }) => byteStreamToBinary(contents)),
+      ).toEqual(SQLITE_FIXTURE);
+
+      // Assert that a WebSocket connection was opened.
+      expect(local.storage.ws).toBeInstanceOf(WebSocketClient);
+      expect(local.storage.ws!.state).toBe('connected');
+
+      // Assert that the created Resource was subscribed to.
+      expect(local.storage.ws!.channels.has(selector.key)).toEqual(true);
+    } finally {
+      await local.stop();
+
+      server.stop();
+      await remote.stop();
+    }
+  });
+
+  test('create(Database, { contents: ByteStream })', async () => {
+    // Setup -----------------------------------------------------------------
+    const port = await getPort();
+
+    const remote = await new Hive({
+      storage: ({ events }) =>
+        new MemoryStorage({
+          events,
+          driver: new BunDriver(),
+        }),
+    }).start();
+
+    const server = await new Server({
+      port,
+      storage: remote.storage,
+      events: remote.events,
+      route: (router) => router.route('/api', api()),
+    }).start();
+
+    const local = await new Hive<RemoteStorage>({
+      storage: ({ events }) =>
+        new RemoteStorage({
+          events,
+          remote: `http://localhost:${port}/api`,
+          replication: {
+            storage: new MemoryStorage({
+              driver: new BunDriver(),
+            }),
+          },
+        }),
+    }).start();
 
     try {
       // Test ------------------------------------------------------------------
+
+      const selector = new Selector({
+        type: 'database',
+        id: crypto.randomUUID(),
+      });
+
+      // Assert that `create` resolves.
+      const { resource, metadata } = await local.storage.create(selector, {
+        contents: binaryToByteStream(SQLITE_FIXTURE),
+      });
+
+      // Assert that the expected resource is returned.
+      expect(resource).toBeInstanceOf(Database);
+
+      // Assert that the expected metadata is returned.
+      expect(metadata).toEqual({
+        key: selector.key,
+        type: 'database',
+        parent: null,
+        size: expect.any(Number),
+        indexedAt: expect.any(Date),
+        createdAt: expect.any(Date),
+        modifiedAt: null,
+      });
+
+      // Assert that the Database was created on the remote instance.
+      expect(await remote.storage.has(selector)).toEqual(true);
+
+      // Assert that the remote instance has the expected contents.
+      expect(
+        await remote.storage
+          .getContents(selector)
+          .then(({ contents }) => byteStreamToBinary(contents)),
+      ).toEqual(SQLITE_FIXTURE);
+
+      // Assert that the Database was created on the local instance.
+      expect(await local.storage.has(selector)).toEqual(true);
+
+      // Assert that the local instance has the expected contents.
+      expect(
+        await local.storage
+          .getContents(selector)
+          .then(({ contents }) => byteStreamToBinary(contents)),
+      ).toEqual(SQLITE_FIXTURE);
+
+      // Assert that a WebSocket connection was opened.
+      expect(local.storage.ws).toBeInstanceOf(WebSocketClient);
+      expect(local.storage.ws!.state).toBe('connected');
+
+      // Assert that the created Resource was subscribed to.
+      expect(local.storage.ws!.channels.has(selector.key)).toEqual(true);
+    } finally {
+      await local.stop();
+
+      server.stop();
+      await remote.stop();
+    }
+  });
+
+  test('create(Database, { contents: Uint8Array })', async () => {
+    // Setup -----------------------------------------------------------------
+    const port = await getPort();
+
+    const remote = await new Hive({
+      storage: ({ events }) =>
+        new MemoryStorage({
+          events,
+          driver: new BunDriver(),
+        }),
+    }).start();
+
+    const server = await new Server({
+      port,
+      storage: remote.storage,
+      events: remote.events,
+      route: (router) => router.route('/api', api()),
+    }).start();
+
+    const local = await new Hive<RemoteStorage>({
+      storage: ({ events }) =>
+        new RemoteStorage({
+          events,
+          remote: `http://localhost:${port}/api`,
+          replication: {
+            storage: new MemoryStorage({
+              driver: new BunDriver(),
+            }),
+          },
+        }),
+    }).start();
+
+    try {
+      // Test ------------------------------------------------------------------
+
+      const selector = new Selector({
+        type: 'database',
+        id: crypto.randomUUID(),
+      });
+
+      // Assert that `create` resolves.
+      const { resource, metadata } = await local.storage.create(selector, {
+        contents: SQLITE_FIXTURE,
+      });
+
+      // Assert that the expected resource is returned.
+      expect(resource).toBeInstanceOf(Database);
+
+      // Assert that the expected metadata is returned.
+      expect(metadata).toEqual({
+        key: selector.key,
+        type: 'database',
+        parent: null,
+        size: expect.any(Number),
+        indexedAt: expect.any(Date),
+        createdAt: expect.any(Date),
+        modifiedAt: null,
+      });
+
+      // Assert that the Database was created on the remote instance.
+      expect(await remote.storage.has(selector)).toEqual(true);
+
+      // Assert that the remote instance has the expected contents.
+      expect(
+        await remote.storage
+          .getContents(selector)
+          .then(({ contents }) => byteStreamToBinary(contents)),
+      ).toEqual(SQLITE_FIXTURE);
+
+      // Assert that the Database was created on the local instance.
+      expect(await local.storage.has(selector)).toEqual(true);
+
+      // Assert that the local instance has the expected contents.
+      expect(
+        await local.storage
+          .getContents(selector)
+          .then(({ contents }) => byteStreamToBinary(contents)),
+      ).toEqual(SQLITE_FIXTURE);
+
+      // Assert that a WebSocket connection was opened.
+      expect(local.storage.ws).toBeInstanceOf(WebSocketClient);
+      expect(local.storage.ws!.state).toBe('connected');
+
+      // Assert that the created Resource was subscribed to.
+      expect(local.storage.ws!.channels.has(selector.key)).toEqual(true);
+    } finally {
+      await local.stop();
+
+      server.stop();
+      await remote.stop();
+    }
+  });
+
+  test('create(Database, { contents: Database (open) })', async () => {
+    // Setup -----------------------------------------------------------------
+    const port = await getPort();
+
+    const remote = await new Hive({
+      storage: ({ events }) =>
+        new MemoryStorage({
+          events,
+          driver: new BunDriver(),
+        }),
+    }).start();
+
+    const server = await new Server({
+      port,
+      storage: remote.storage,
+      events: remote.events,
+      route: (router) => router.route('/api', api()),
+    }).start();
+
+    const local = await new Hive<RemoteStorage>({
+      storage: ({ events }) =>
+        new RemoteStorage({
+          events,
+          remote: `http://localhost:${port}/api`,
+          replication: {
+            storage: new MemoryStorage({
+              driver: new BunDriver(),
+            }),
+          },
+        }),
+    }).start();
+
+    try {
+      // Test ------------------------------------------------------------------
+
+      const source = new Selector({
+        type: 'database',
+        id: crypto.randomUUID(),
+      });
+
+      await local.storage.create(source, {
+        contents: SQLITE_FIXTURE,
+      });
+
+      const selector = new Selector({
+        type: 'database',
+        id: crypto.randomUUID(),
+      });
+
+      // Assert that `create` resolves.
+      const { resource, metadata } = await local.storage.create(selector, {
+        contents: source,
+      });
+
+      // Assert that the expected resource is returned.
+      expect(resource).toBeInstanceOf(Database);
+
+      // Assert that the expected metadata is returned.
+      expect(metadata).toEqual({
+        key: selector.key,
+        type: 'database',
+        parent: null,
+        size: expect.any(Number),
+        indexedAt: expect.any(Date),
+        createdAt: expect.any(Date),
+        modifiedAt: null,
+      });
+
+      // Assert that the Database was created on the remote instance.
+      expect(await remote.storage.has(selector)).toEqual(true);
+
+      // Assert that the remote instance has the expected contents.
+      expect(
+        await remote.storage
+          .getContents(selector)
+          .then(({ contents }) => byteStreamToBinary(contents)),
+      ).toEqual(SQLITE_FIXTURE);
+
+      // Assert that the Database was created on the local instance.
+      expect(await local.storage.has(selector)).toEqual(true);
+
+      // Assert that the local instance has the expected contents.
+      expect(
+        await local.storage
+          .getContents(selector)
+          .then(({ contents }) => byteStreamToBinary(contents)),
+      ).toEqual(SQLITE_FIXTURE);
+
+      // Assert that a WebSocket connection was opened.
+      expect(local.storage.ws).toBeInstanceOf(WebSocketClient);
+      expect(local.storage.ws!.state).toBe('connected');
+
+      // Assert that the created Resource was subscribed to.
+      expect(local.storage.ws!.channels.has(selector.key)).toEqual(true);
+    } finally {
+      await local.stop();
+
+      server.stop();
+      await remote.stop();
+    }
+  });
+
+  test('create(Database, { contents: Database (remote) })', async () => {
+    // Setup -----------------------------------------------------------------
+    const port = await getPort();
+
+    const remote = await new Hive({
+      storage: ({ events }) =>
+        new MemoryStorage({
+          events,
+          driver: new BunDriver(),
+        }),
+    }).start();
+
+    const server = await new Server({
+      port,
+      storage: remote.storage,
+      events: remote.events,
+      route: (router) => router.route('/api', api()),
+    }).start();
+
+    const local = await new Hive<RemoteStorage>({
+      storage: ({ events }) =>
+        new RemoteStorage({
+          events,
+          remote: `http://localhost:${port}/api`,
+          replication: {
+            storage: new MemoryStorage({
+              driver: new BunDriver(),
+            }),
+          },
+        }),
+    }).start();
+
+    try {
+      // Test ------------------------------------------------------------------
+
+      const source = new Selector({
+        type: 'database',
+        id: crypto.randomUUID(),
+      });
+
+      await remote.storage.create(source, {
+        contents: SQLITE_FIXTURE,
+      });
+
+      const selector = new Selector({
+        type: 'database',
+        id: crypto.randomUUID(),
+      });
+
+      // Assert that `create` resolves.
+      const { resource, metadata } = await local.storage.create(selector, {
+        contents: source,
+      });
+
+      // Assert that the expected resource is returned.
+      expect(resource).toBeInstanceOf(Database);
+
+      // Assert that the expected metadata is returned.
+      expect(metadata).toEqual({
+        key: selector.key,
+        type: 'database',
+        parent: null,
+        size: expect.any(Number),
+        indexedAt: expect.any(Date),
+        createdAt: expect.any(Date),
+        modifiedAt: null,
+      });
+
+      // Assert that the Database was created on the remote instance.
+      expect(await remote.storage.has(selector)).toEqual(true);
+
+      // Assert that the remote instance has the expected contents.
+      expect(
+        await remote.storage
+          .getContents(selector)
+          .then(({ contents }) => byteStreamToBinary(contents)),
+      ).toEqual(SQLITE_FIXTURE);
+
+      // Assert that the Database was created on the local instance.
+      expect(await local.storage.has(selector)).toEqual(true);
+
+      // Assert that the local instance has the expected contents.
+      expect(
+        await local.storage
+          .getContents(selector)
+          .then(({ contents }) => byteStreamToBinary(contents)),
+      ).toEqual(SQLITE_FIXTURE);
+
+      // Assert that a WebSocket connection was opened.
+      expect(local.storage.ws).toBeInstanceOf(WebSocketClient);
+      expect(local.storage.ws!.state).toBe('connected');
+
+      // Assert that the created Resource was subscribed to.
+      expect(local.storage.ws!.channels.has(selector.key)).toEqual(true);
+    } finally {
+      await local.stop();
+
+      server.stop();
+      await remote.stop();
+    }
+  });
+
+  test('create(Database, { contents: Database (missing) })', async () => {
+    // Setup -----------------------------------------------------------------
+    const port = await getPort();
+
+    const remote = await new Hive({
+      storage: ({ events }) =>
+        new MemoryStorage({
+          events,
+          driver: new BunDriver(),
+        }),
+    }).start();
+
+    const server = await new Server({
+      port,
+      storage: remote.storage,
+      events: remote.events,
+      route: (router) => router.route('/api', api()),
+    }).start();
+
+    const local = await new Hive<RemoteStorage>({
+      storage: ({ events }) =>
+        new RemoteStorage({
+          events,
+          remote: `http://localhost:${port}/api`,
+          replication: {
+            storage: new MemoryStorage({
+              driver: new BunDriver(),
+            }),
+          },
+        }),
+    }).start();
+
+    try {
+      // Test ------------------------------------------------------------------
+
+      const source = new Selector({
+        type: 'database',
+        id: crypto.randomUUID(),
+      });
+
+      const selector = new Selector({
+        type: 'database',
+        id: crypto.randomUUID(),
+      });
+
+      // Assert that `create` rejects with a `ResourceNotFoundError`.
+      expect(
+        local.storage.create(selector, {
+          contents: source,
+        }),
+      ).rejects.toThrow(ResourceNotFoundError);
+
+      // Assert that the Database was not created on the remote instance.
+      expect(await remote.storage.has(selector)).toEqual(false);
+
+      // Assert that the Database was not created on the local instance.
+      expect(await local.storage.has(selector)).toEqual(false);
+
+      // Assert that a WebSocket connection was opened.
+      expect(local.storage.ws).toBeInstanceOf(WebSocketClient);
+      expect(local.storage.ws!.state).toBe('connected');
+
+      // Assert that the created Resource was not subscribed to.
+      expect(local.storage.ws!.channels.has(selector.key)).toEqual(false);
+    } finally {
+      await local.stop();
+
+      server.stop();
+      await remote.stop();
+    }
+  });
+
+  test('create(Database (existing), { contents: null })', async () => {
+    // Setup -----------------------------------------------------------------
+    const port = await getPort();
+
+    const remote = await new Hive({
+      storage: ({ events }) =>
+        new MemoryStorage({
+          events,
+          driver: new BunDriver(),
+        }),
+    }).start();
+
+    const server = await new Server({
+      port,
+      storage: remote.storage,
+      events: remote.events,
+      route: (router) => router.route('/api', api()),
+    }).start();
+
+    const local = await new Hive<RemoteStorage>({
+      storage: ({ events }) =>
+        new RemoteStorage({
+          events,
+          remote: `http://localhost:${port}/api`,
+          replication: {
+            storage: new MemoryStorage({
+              driver: new BunDriver(),
+            }),
+          },
+        }),
+    }).start();
+
+    try {
+      // Test ------------------------------------------------------------------
+
+      const selector = new Selector({ type: 'database', id: crypto.randomUUID() });
+
+      await remote.storage.create(selector, { contents: SQLITE_FIXTURE });
+
+      // Assert that `create` rejects with a `ResourceExistsError`.
+      expect(
+        local.storage.create(selector, {
+          contents: null,
+        }),
+      ).rejects.toThrow(ResourceExistsError);
+
+      // Assert that a WebSocket connection was opened.
+      expect(local.storage.ws).toBeInstanceOf(WebSocketClient);
+      expect(local.storage.ws!.state).toBe('connected');
+
+      // Assert that the created Resource was not subscribed to.
+      expect(local.storage.ws!.channels.has(selector.key)).toEqual(false);
+    } finally {
+      await local.stop();
+
+      server.stop();
+      await remote.stop();
+    }
+  });
+
+  test('create(Database (existing), { contents: ByteStream })', async () => {
+    // Setup -----------------------------------------------------------------
+    const port = await getPort();
+
+    const remote = await new Hive({
+      storage: ({ events }) =>
+        new MemoryStorage({
+          events,
+          driver: new BunDriver(),
+        }),
+    }).start();
+
+    const server = await new Server({
+      port,
+      storage: remote.storage,
+      events: remote.events,
+      route: (router) => router.route('/api', api()),
+    }).start();
+
+    const local = await new Hive<RemoteStorage>({
+      storage: ({ events }) =>
+        new RemoteStorage({
+          events,
+          remote: `http://localhost:${port}/api`,
+          replication: {
+            storage: new MemoryStorage({
+              driver: new BunDriver(),
+            }),
+          },
+        }),
+    }).start();
+
+    try {
+      // Test ------------------------------------------------------------------
+
+      const selector = new Selector({ type: 'database', id: crypto.randomUUID() });
+
+      await remote.storage.create(selector, { contents: SQLITE_FIXTURE });
+
+      // Assert that `create` rejects with a `ResourceExistsError`.
+      expect(
+        local.storage.create(selector, { contents: binaryToByteStream(SQLITE_FIXTURE) }),
+      ).rejects.toThrow(ResourceExistsError);
+
+      // Assert that a WebSocket connection was opened.
+      expect(local.storage.ws).toBeInstanceOf(WebSocketClient);
+      expect(local.storage.ws!.state).toBe('connected');
+
+      // Assert that the created Resource was not subscribed to.
+      expect(local.storage.ws!.channels.has(selector.key)).toEqual(false);
+    } finally {
+      await local.stop();
+
+      server.stop();
+      await remote.stop();
+    }
+  });
+
+  test('create(Database (existing), { contents: Uint8Array })', async () => {
+    // Setup -----------------------------------------------------------------
+    const port = await getPort();
+
+    const remote = await new Hive({
+      storage: ({ events }) =>
+        new MemoryStorage({
+          events,
+          driver: new BunDriver(),
+        }),
+    }).start();
+
+    const server = await new Server({
+      port,
+      storage: remote.storage,
+      events: remote.events,
+      route: (router) => router.route('/api', api()),
+    }).start();
+
+    const local = await new Hive<RemoteStorage>({
+      storage: ({ events }) =>
+        new RemoteStorage({
+          events,
+          remote: `http://localhost:${port}/api`,
+          replication: {
+            storage: new MemoryStorage({
+              driver: new BunDriver(),
+            }),
+          },
+        }),
+    }).start();
+
+    try {
+      // Test ------------------------------------------------------------------
+
+      const selector = new Selector({ type: 'database', id: crypto.randomUUID() });
+
+      await remote.storage.create(selector, { contents: SQLITE_FIXTURE });
+
+      // Assert that `create` rejects with a `ResourceExistsError`.
+      expect(
+        local.storage.create(selector, { contents: SQLITE_FIXTURE }),
+      ).rejects.toThrow(ResourceExistsError);
+
+      // Assert that a WebSocket connection was opened.
+      expect(local.storage.ws).toBeInstanceOf(WebSocketClient);
+      expect(local.storage.ws!.state).toBe('connected');
+
+      // Assert that the created Resource was not subscribed to.
+      expect(local.storage.ws!.channels.has(selector.key)).toEqual(false);
+    } finally {
+      await local.stop();
+
+      server.stop();
+      await remote.stop();
+    }
+  });
+
+  test('create(Database (existing), { contents: Database (open) })', async () => {
+    // Setup -----------------------------------------------------------------
+    const port = await getPort();
+
+    const remote = await new Hive({
+      storage: ({ events }) =>
+        new MemoryStorage({
+          events,
+          driver: new BunDriver(),
+        }),
+    }).start();
+
+    const server = await new Server({
+      port,
+      storage: remote.storage,
+      events: remote.events,
+      route: (router) => router.route('/api', api()),
+    }).start();
+
+    const local = await new Hive<RemoteStorage>({
+      storage: ({ events }) =>
+        new RemoteStorage({
+          events,
+          remote: `http://localhost:${port}/api`,
+          replication: {
+            storage: new MemoryStorage({
+              driver: new BunDriver(),
+            }),
+          },
+        }),
+    }).start();
+
+    try {
+      // Test ------------------------------------------------------------------
+
+      const source = new Selector({ type: 'database', id: crypto.randomUUID() });
+      await local.storage.create(source, {
+        contents: binaryToByteStream(SQLITE_FIXTURE),
+      });
+
+      const selector = new Selector({ type: 'database', id: crypto.randomUUID() });
+      await remote.storage.create(selector, { contents: SQLITE_FIXTURE });
+
+      // Assert that `create` rejects with a `ResourceExistsError`.
+      expect(local.storage.create(selector, { contents: source })).rejects.toThrow(
+        ResourceExistsError,
+      );
+
+      // Assert that a WebSocket connection was opened.
+      expect(local.storage.ws).toBeInstanceOf(WebSocketClient);
+      expect(local.storage.ws!.state).toBe('connected');
+
+      // Assert that the created Resource was not subscribed to.
+      expect(local.storage.ws!.channels.has(selector.key)).toEqual(false);
+    } finally {
+      await local.stop();
+
+      server.stop();
+      await remote.stop();
+    }
+  });
+
+  test('create(Database (existing), { contents: Database (remote) })', async () => {
+    // Setup -----------------------------------------------------------------
+    const port = await getPort();
+
+    const remote = await new Hive({
+      storage: ({ events }) =>
+        new MemoryStorage({
+          events,
+          driver: new BunDriver(),
+        }),
+    }).start();
+
+    const server = await new Server({
+      port,
+      storage: remote.storage,
+      events: remote.events,
+      route: (router) => router.route('/api', api()),
+    }).start();
+
+    const local = await new Hive<RemoteStorage>({
+      storage: ({ events }) =>
+        new RemoteStorage({
+          events,
+          remote: `http://localhost:${port}/api`,
+          replication: {
+            storage: new MemoryStorage({
+              driver: new BunDriver(),
+            }),
+          },
+        }),
+    }).start();
+
+    try {
+      // Test ------------------------------------------------------------------
+
+      const source = new Selector({ type: 'database', id: crypto.randomUUID() });
+      await remote.storage.create(source, { contents: SQLITE_FIXTURE });
+
+      const selector = new Selector({ type: 'database', id: crypto.randomUUID() });
+      await remote.storage.create(selector, { contents: SQLITE_FIXTURE });
+
+      // Assert that `create` rejects with a `ResourceExistsError`.
+      expect(local.storage.create(selector, { contents: source })).rejects.toThrow(
+        ResourceExistsError,
+      );
+
+      // Assert that a WebSocket connection was opened.
+      expect(local.storage.ws).toBeInstanceOf(WebSocketClient);
+      expect(local.storage.ws!.state).toBe('connected');
+
+      // Assert that the created Resource was not subscribed to.
+      expect(local.storage.ws!.channels.has(selector.key)).toEqual(false);
+    } finally {
+      await local.stop();
+
+      server.stop();
+      await remote.stop();
+    }
+  });
+
+  test('create(Database (existing), { contents: Database (missing) })', async () => {
+    // Setup -----------------------------------------------------------------
+    const port = await getPort();
+
+    const remote = await new Hive({
+      storage: ({ events }) =>
+        new MemoryStorage({
+          events,
+          driver: new BunDriver(),
+        }),
+    }).start();
+
+    const server = await new Server({
+      port,
+      storage: remote.storage,
+      events: remote.events,
+      route: (router) => router.route('/api', api()),
+    }).start();
+
+    const local = await new Hive<RemoteStorage>({
+      storage: ({ events }) =>
+        new RemoteStorage({
+          events,
+          remote: `http://localhost:${port}/api`,
+          replication: {
+            storage: new MemoryStorage({
+              driver: new BunDriver(),
+            }),
+          },
+        }),
+    }).start();
+
+    try {
+      // Test ------------------------------------------------------------------
+
+      const source = new Selector({ type: 'database', id: crypto.randomUUID() });
+      const selector = new Selector({ type: 'database', id: crypto.randomUUID() });
+      await remote.storage.create(selector, { contents: SQLITE_FIXTURE });
+
+      // Assert that `create` rejects with a `ResourceExistsError`.
+      expect(local.storage.create(selector, { contents: source })).rejects.toThrow(
+        ResourceExistsError,
+      );
+
+      // Assert that a WebSocket connection was opened.
+      expect(local.storage.ws).toBeInstanceOf(WebSocketClient);
+      expect(local.storage.ws!.state).toBe('connected');
+
+      // Assert that the created Resource was not subscribed to.
+      expect(local.storage.ws!.channels.has(selector.key)).toEqual(false);
+    } finally {
+      await local.stop();
+
+      server.stop();
+      await remote.stop();
+    }
+  });
+
+  test('create(Database (missing parent), { contents: null })', async () => {
+    // Setup -----------------------------------------------------------------
+    const port = await getPort();
+
+    const remote = await new Hive({
+      storage: ({ events }) =>
+        new MemoryStorage({
+          events,
+          driver: new BunDriver(),
+        }),
+    }).start();
+
+    const server = await new Server({
+      port,
+      storage: remote.storage,
+      events: remote.events,
+      route: (router) => router.route('/api', api()),
+    }).start();
+
+    const local = await new Hive<RemoteStorage>({
+      storage: ({ events }) =>
+        new RemoteStorage({
+          events,
+          remote: `http://localhost:${port}/api`,
+          replication: {
+            storage: new MemoryStorage({
+              driver: new BunDriver(),
+            }),
+          },
+        }),
+    }).start();
+
+    try {
+      const parent = new Selector({ type: 'namespace', id: crypto.randomUUID() });
+      const selector = new Selector({
+        parent,
+        type: 'database',
+        id: crypto.randomUUID(),
+      });
+
+      // Assert that `create` rejects with a `ResourceNotFoundError`.
+      expect(
+        local.storage.create(selector, {
+          contents: null,
+        }),
+      ).rejects.toThrow(ResourceNotFoundError);
+
+      // Assert that a WebSocket connection was opened.
+      expect(local.storage.ws).toBeInstanceOf(WebSocketClient);
+      expect(local.storage.ws!.state).toBe('connected');
+
+      // Assert that the created Resource was not subscribed to.
+      expect(local.storage.ws!.channels.has(selector.key)).toEqual(false);
+    } finally {
+      await local.stop();
+      server.stop();
+      await remote.stop();
+    }
+  });
+
+  test('create(Database (missing parent), { contents: ByteStream })', async () => {
+    // Setup -----------------------------------------------------------------
+    const port = await getPort();
+
+    const remote = await new Hive({
+      storage: ({ events }) =>
+        new MemoryStorage({
+          events,
+          driver: new BunDriver(),
+        }),
+    }).start();
+
+    const server = await new Server({
+      port,
+      storage: remote.storage,
+      events: remote.events,
+      route: (router) => router.route('/api', api()),
+    }).start();
+
+    const local = await new Hive<RemoteStorage>({
+      storage: ({ events }) =>
+        new RemoteStorage({
+          events,
+          remote: `http://localhost:${port}/api`,
+          replication: {
+            storage: new MemoryStorage({
+              driver: new BunDriver(),
+            }),
+          },
+        }),
+    }).start();
+
+    try {
+      const parent = new Selector({ type: 'namespace', id: crypto.randomUUID() });
+      const selector = new Selector({
+        parent,
+        type: 'database',
+        id: crypto.randomUUID(),
+      });
+
+      // Assert that `create` rejects with a `ResourceNotFoundError`.
+      expect(
+        local.storage.create(selector, { contents: binaryToByteStream(SQLITE_FIXTURE) }),
+      ).rejects.toThrow(ResourceNotFoundError);
+
+      // Assert that a WebSocket connection was opened.
+      expect(local.storage.ws).toBeInstanceOf(WebSocketClient);
+      expect(local.storage.ws!.state).toBe('connected');
+
+      // Assert that the created Resource was not subscribed to.
+      expect(local.storage.ws!.channels.has(selector.key)).toEqual(false);
+    } finally {
+      await local.stop();
+      server.stop();
+      await remote.stop();
+    }
+  });
+
+  test('create(Database (missing parent), { contents: Uint8Array })', async () => {
+    // Setup -----------------------------------------------------------------
+    const port = await getPort();
+
+    const remote = await new Hive({
+      storage: ({ events }) =>
+        new MemoryStorage({
+          events,
+          driver: new BunDriver(),
+        }),
+    }).start();
+
+    const server = await new Server({
+      port,
+      storage: remote.storage,
+      events: remote.events,
+      route: (router) => router.route('/api', api()),
+    }).start();
+
+    const local = await new Hive<RemoteStorage>({
+      storage: ({ events }) =>
+        new RemoteStorage({
+          events,
+          remote: `http://localhost:${port}/api`,
+          replication: {
+            storage: new MemoryStorage({
+              driver: new BunDriver(),
+            }),
+          },
+        }),
+    }).start();
+
+    try {
+      const parent = new Selector({ type: 'namespace', id: crypto.randomUUID() });
+      const selector = new Selector({
+        parent,
+        type: 'database',
+        id: crypto.randomUUID(),
+      });
+
+      // Assert that `create` rejects with a `ResourceNotFoundError`.
+      expect(
+        local.storage.create(selector, { contents: SQLITE_FIXTURE }),
+      ).rejects.toThrow(ResourceNotFoundError);
+
+      // Assert that a WebSocket connection was opened.
+      expect(local.storage.ws).toBeInstanceOf(WebSocketClient);
+      expect(local.storage.ws!.state).toBe('connected');
+
+      // Assert that the created Resource was not subscribed to.
+      expect(local.storage.ws!.channels.has(selector.key)).toEqual(false);
+    } finally {
+      await local.stop();
+      server.stop();
+      await remote.stop();
+    }
+  });
+
+  test('create(Database (missing parent), { contents: Database (remote) })', async () => {
+    // Setup -----------------------------------------------------------------
+    const port = await getPort();
+
+    const remote = await new Hive({
+      storage: ({ events }) =>
+        new MemoryStorage({
+          events,
+          driver: new BunDriver(),
+        }),
+    }).start();
+
+    const server = await new Server({
+      port,
+      storage: remote.storage,
+      events: remote.events,
+      route: (router) => router.route('/api', api()),
+    }).start();
+
+    const local = await new Hive<RemoteStorage>({
+      storage: ({ events }) =>
+        new RemoteStorage({
+          events,
+          remote: `http://localhost:${port}/api`,
+          replication: {
+            storage: new MemoryStorage({
+              driver: new BunDriver(),
+            }),
+          },
+        }),
+    }).start();
+
+    try {
+      const parent = new Selector({ type: 'namespace', id: crypto.randomUUID() });
+      const source = new Selector({ type: 'database', id: crypto.randomUUID() });
+      await remote.storage.create(source, { contents: SQLITE_FIXTURE });
+      const selector = new Selector({
+        parent,
+        type: 'database',
+        id: crypto.randomUUID(),
+      });
+
+      // Assert that `create` rejects with a `ResourceNotFoundError`.
+      expect(local.storage.create(selector, { contents: source })).rejects.toThrow(
+        ResourceNotFoundError,
+      );
+
+      // Assert that a WebSocket connection was opened.
+      expect(local.storage.ws).toBeInstanceOf(WebSocketClient);
+      expect(local.storage.ws!.state).toBe('connected');
+
+      // Assert that the created Resource was not subscribed to.
+      expect(local.storage.ws!.channels.has(selector.key)).toEqual(false);
+    } finally {
+      await local.stop();
+      server.stop();
+      await remote.stop();
+    }
+  });
+
+  test('create(Database (missing parent), { contents: Database (missing) })', async () => {
+    // Setup -----------------------------------------------------------------
+    const port = await getPort();
+
+    const remote = await new Hive({
+      storage: ({ events }) =>
+        new MemoryStorage({
+          events,
+          driver: new BunDriver(),
+        }),
+    }).start();
+
+    const server = await new Server({
+      port,
+      storage: remote.storage,
+      events: remote.events,
+      route: (router) => router.route('/api', api()),
+    }).start();
+
+    const local = await new Hive<RemoteStorage>({
+      storage: ({ events }) =>
+        new RemoteStorage({
+          events,
+          remote: `http://localhost:${port}/api`,
+          replication: {
+            storage: new MemoryStorage({
+              driver: new BunDriver(),
+            }),
+          },
+        }),
+    }).start();
+
+    try {
+      const parent = new Selector({ type: 'namespace', id: crypto.randomUUID() });
+      const source = new Selector({ type: 'database', id: crypto.randomUUID() });
+      const selector = new Selector({
+        parent,
+        type: 'database',
+        id: crypto.randomUUID(),
+      });
+
+      // Assert that `create` rejects with a `ResourceNotFoundError`.
+      expect(local.storage.create(selector, { contents: source })).rejects.toThrow(
+        ResourceNotFoundError,
+      );
+
+      // Assert that a WebSocket connection was opened.
+      expect(local.storage.ws).toBeInstanceOf(WebSocketClient);
+      expect(local.storage.ws!.state).toBe('connected');
+
+      // Assert that the created Resource was not subscribed to.
+      expect(local.storage.ws!.channels.has(selector.key)).toEqual(false);
+    } finally {
+      await local.stop();
+      server.stop();
+      await remote.stop();
+    }
+  });
+
+  test('create(Namespace)', async () => {
+    // Setup -----------------------------------------------------------------
+    const port = await getPort();
+
+    const remote = await new Hive({
+      storage: ({ events }) =>
+        new MemoryStorage({
+          events,
+          driver: new BunDriver(),
+        }),
+    }).start();
+
+    const server = await new Server({
+      port,
+      storage: remote.storage,
+      events: remote.events,
+      route: (router) => router.route('/api', api()),
+    }).start();
+
+    const local = await new Hive<RemoteStorage>({
+      storage: ({ events }) =>
+        new RemoteStorage({
+          events,
+          remote: `http://localhost:${port}/api`,
+          replication: {
+            storage: new MemoryStorage({
+              driver: new BunDriver(),
+            }),
+          },
+        }),
+    }).start();
+
+    try {
+      // Test ------------------------------------------------------------------
+
+      const selector = new Selector({
+        type: 'namespace',
+        id: crypto.randomUUID(),
+      });
+
+      // Assert that `create` resolves.
+      const { resource, metadata } = await local.storage.create(selector);
+
+      // Assert that the expected resource is returned.
+      expect(resource).toBeInstanceOf(Namespace);
+
+      // Assert that the expected metadata is returned.
+      expect(metadata).toEqual({
+        key: selector.key,
+        type: 'namespace',
+        parent: null,
+        indexedAt: expect.any(Date),
+        createdAt: expect.any(Date),
+        modifiedAt: null,
+      });
+
+      // Assert that the Namespace was created on the remote instance.
+      expect(await remote.storage.has(selector)).toEqual(true);
+
+      // Assert that the Namespace was created on the local instance.
+      expect(await local.storage.has(selector)).toEqual(true);
+
+      // Assert that a WebSocket connection was opened.
+      expect(local.storage.ws).toBeInstanceOf(WebSocketClient);
+      expect(local.storage.ws!.state).toBe('connected');
+
+      // Assert that the created Resource was subscribed to.
+      expect(local.storage.ws!.channels.has(selector.key)).toEqual(true);
+    } finally {
+      await local.stop();
+
+      server.stop();
+      await remote.stop();
+    }
+  });
+
+  test('create(Namespace (existing))', async () => {
+    // Setup -----------------------------------------------------------------
+    const port = await getPort();
+
+    const remote = await new Hive({
+      storage: ({ events }) =>
+        new MemoryStorage({
+          events,
+          driver: new BunDriver(),
+        }),
+    }).start();
+
+    const server = await new Server({
+      port,
+      storage: remote.storage,
+      events: remote.events,
+      route: (router) => router.route('/api', api()),
+    }).start();
+
+    const local = await new Hive<RemoteStorage>({
+      storage: ({ events }) =>
+        new RemoteStorage({
+          events,
+          remote: `http://localhost:${port}/api`,
+          replication: {
+            storage: new MemoryStorage({
+              driver: new BunDriver(),
+            }),
+          },
+        }),
+    }).start();
+
+    try {
+      // Test ------------------------------------------------------------------
+
+      const selector = new Selector({
+        type: 'namespace',
+        id: crypto.randomUUID(),
+      });
+
+      await remote.storage.create(selector);
+
+      // Assert that `create` rejects with a `ResourceExistsError`.
+      expect(local.storage.create(selector)).rejects.toThrow(ResourceExistsError);
+
+      // Assert that a WebSocket connection was opened.
+      expect(local.storage.ws).toBeInstanceOf(WebSocketClient);
+      expect(local.storage.ws!.state).toBe('connected');
+
+      // Assert that the created Resource was not subscribed to.
+      expect(local.storage.ws!.channels.has(selector.key)).toEqual(false);
+    } finally {
+      await local.stop();
+
+      server.stop();
+      await remote.stop();
+    }
+  });
+
+  test('create(Namespace (missing parent))', async () => {
+    // Setup -----------------------------------------------------------------
+    const port = await getPort();
+
+    const remote = await new Hive({
+      storage: ({ events }) =>
+        new MemoryStorage({
+          events,
+          driver: new BunDriver(),
+        }),
+    }).start();
+
+    const server = await new Server({
+      port,
+      storage: remote.storage,
+      events: remote.events,
+      route: (router) => router.route('/api', api()),
+    }).start();
+
+    const local = await new Hive<RemoteStorage>({
+      storage: ({ events }) =>
+        new RemoteStorage({
+          events,
+          remote: `http://localhost:${port}/api`,
+          replication: {
+            storage: new MemoryStorage({
+              driver: new BunDriver(),
+            }),
+          },
+        }),
+    }).start();
+
+    try {
+      // Test ------------------------------------------------------------------
+
+      const parent = new Selector({ type: 'namespace', id: crypto.randomUUID() });
 
       const selector = new Selector({
         type: 'namespace',
@@ -1917,129 +2563,14 @@ describe('RemoteStorage', () => {
       });
 
       // Assert that `create` rejects with a `ResourceNotFoundError`.
-      expect(
-        local.storage.create(selector, {
-          metadata: {
-            createdAt: new Date().toISOString(),
-          },
-        }),
-      ).rejects.toThrow(ResourceNotFoundError);
-    } finally {
-      await local.stop();
+      expect(local.storage.create(selector)).rejects.toThrow(ResourceNotFoundError);
 
-      server.stop();
-      await remote.stop();
-    }
-  });
+      // Assert that a WebSocket connection was opened.
+      expect(local.storage.ws).toBeInstanceOf(WebSocketClient);
+      expect(local.storage.ws!.state).toBe('connected');
 
-  test('create(Namespace, { metadata: null }) (invalid credentials)', async () => {
-    // Setup -----------------------------------------------------------------
-    const port = await getPort();
-
-    const remote = await new Hive({
-      storage: ({ events }) =>
-        new MemoryStorage({
-          events,
-          driver: new BunDriver(),
-        }),
-    }).start();
-
-    const server = await new Server({
-      port,
-      storage: remote.storage,
-      events: remote.events,
-      route: (router) => router.route('/api', api()),
-      auth: new StaticAuth(['super-secret']),
-    }).start();
-
-    const local = await new Hive({
-      storage: ({ events }) =>
-        new RemoteStorage({
-          events,
-          remote: `http://localhost:${port}/api`,
-          token: 'invalid',
-          cache: ({ logger }) =>
-            new MemoryStorage({
-              logger,
-              driver: new BunDriver(),
-            }),
-        }),
-    }).start();
-
-    try {
-      // Test ------------------------------------------------------------------
-
-      const selector = new Selector({
-        type: 'namespace',
-        id: crypto.randomUUID(),
-      });
-
-      // Assert that `create` rejects with an `InvalidCredentialsError`.
-      expect(local.storage.create(selector)).rejects.toThrow(InvalidCredentialsError);
-
-      // Assert that the Namespace was not created on the remote instance.
-      expect(await remote.storage.has(selector)).toBe(false);
-
-      // Assert that the Namespace was not created locally.
-      expect(await (local.storage as RemoteStorage).cache!.has(selector)).toBe(false);
-    } finally {
-      await local.stop();
-
-      server.stop();
-      await remote.stop();
-    }
-  });
-
-  test('create(Namespace, { metadata: null }) (missing credentials)', async () => {
-    // Setup -----------------------------------------------------------------
-    const port = await getPort();
-
-    const remote = await new Hive({
-      storage: ({ events }) =>
-        new MemoryStorage({
-          events,
-          driver: new BunDriver(),
-        }),
-    }).start();
-
-    const server = await new Server({
-      port,
-      storage: remote.storage,
-      events: remote.events,
-      route: (router) => router.route('/api', api()),
-      auth: new StaticAuth(['super-secret']),
-    }).start();
-
-    const local = await new Hive({
-      storage: ({ events }) =>
-        new RemoteStorage({
-          events,
-          remote: `http://localhost:${port}/api`,
-          token: null,
-          cache: ({ logger }) =>
-            new MemoryStorage({
-              logger,
-              driver: new BunDriver(),
-            }),
-        }),
-    }).start();
-
-    try {
-      // Test ------------------------------------------------------------------
-
-      const selector = new Selector({
-        type: 'namespace',
-        id: crypto.randomUUID(),
-      });
-
-      // Assert that `create` rejects with a `MissingCredentialsError`.
-      expect(local.storage.create(selector)).rejects.toThrow(MissingCredentialsError);
-
-      // Assert that the Namespace was not created on the remote instance.
-      expect(await remote.storage.has(selector)).toBe(false);
-
-      // Assert that the Namespace was not created locally.
-      expect(await (local.storage as RemoteStorage).cache!.has(selector)).toBe(false);
+      // Assert that the created Resource was not subscribed to.
+      expect(local.storage.ws!.channels.has(selector.key)).toEqual(false);
     } finally {
       await local.stop();
 

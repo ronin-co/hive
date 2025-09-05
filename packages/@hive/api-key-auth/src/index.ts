@@ -98,7 +98,7 @@ export class ApiKeyAuth extends Auth {
         }
 
         // Create and provision a new Database.
-        this.database = await this.storage.create(selector);
+        this.database = (await this.storage.create(selector)).resource;
         await this.database.query([KEYS_TABLE_SCHEMA]);
 
         resolve(this.database as Database);

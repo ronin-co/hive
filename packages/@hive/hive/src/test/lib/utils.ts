@@ -2,7 +2,7 @@ import type { DatabaseMetadata } from '@hive/sdk/database';
 import type { NamespaceMetadata } from '@hive/sdk/namespace';
 import type { Trace } from '@hive/sdk/operation';
 import type { InstanceFor, MetadataFor, Selector } from '@hive/sdk/selector';
-import { Storage } from '@hive/sdk/storage';
+import { type CreateResourceOptions, Storage } from '@hive/sdk/storage';
 import type {
   RowObject,
   RowValues,
@@ -69,19 +69,8 @@ export class MockStorage extends Storage {
 
   public override create<const S extends Selector>(
     resource: S,
-    opts?: {
-      trace?: Trace | null | undefined;
-    } & (S['type'] extends 'namespace'
-      ? never
-      : {
-          contents?:
-            | ByteStream
-            | Uint8Array
-            | Selector<'database' | 'snapshot' | 'branch'>
-            | null
-            | undefined;
-        }),
-  ): Promise<InstanceFor<S>> {
+    opts?: CreateResourceOptions<S>,
+  ): Promise<{ resource: InstanceFor<S>; metadata: MetadataFor<S> }> {
     this.invocations.create.push([resource, opts]);
 
     return this.storage.create(resource, opts);

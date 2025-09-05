@@ -1,20 +1,15 @@
 import { describe, expect, test } from 'bun:test';
+import { api } from '@hive/api';
+import { BunDriver } from '@hive/bun-driver';
+import { Hive } from '@hive/hive';
+import { MemoryStorage } from '@hive/memory-storage';
+import { ResourceNotFoundError } from '@hive/sdk/errors';
+import { Selector } from '@hive/sdk/selector';
+import { Server } from '@hive/server';
 import getPort from 'get-port';
-import { Hive } from 'hive';
-import { api } from 'hive/api';
-import { BunDriver } from 'hive/bun-driver';
-import { MemoryStorage } from 'hive/memory-storage';
-import { RemoteStorage } from 'hive/remote-storage';
-import {
-  InvalidCredentialsError,
-  MissingCredentialsError,
-  ResourceNotFoundError,
-} from 'hive/sdk/errors';
-import { Selector } from 'hive/sdk/selector';
-import { Server } from 'hive/server';
-import { StaticAuth } from 'hive/static-auth';
+import { RemoteStorage } from '@/index';
 
-describe('RemoteStorage', () => {
+describe('RemoteStorage()', () => {
   test('delete(Database)', async () => {
     // Setup -----------------------------------------------------------------
     const port = await getPort();
@@ -34,74 +29,11 @@ describe('RemoteStorage', () => {
       route: (router) => router.route('/api', api()),
     }).start();
 
-    const local = await new Hive({
+    const local = await new Hive<RemoteStorage>({
       storage: ({ events }) =>
         new RemoteStorage({
           events,
           remote: `http://localhost:${port}/api`,
-          cache: ({ logger }) =>
-            new MemoryStorage({
-              logger,
-              driver: new BunDriver(),
-            }),
-        }),
-    }).start();
-
-    const selector = new Selector({
-      type: 'database',
-      id: crypto.randomUUID(),
-    });
-
-    await remote.storage.create(selector);
-
-    try {
-      // Test ------------------------------------------------------------------
-
-      // Assert that `delete` resolves.
-      await local.storage.delete(selector);
-
-      // Assert that the Database was deleted on the remote instance.
-      expect(await remote.storage.has(selector)).toBe(false);
-
-      // Assert that the Database is deleted locally.
-      expect(await local.storage.has(selector)).toBe(false);
-    } finally {
-      await local.stop();
-
-      server.stop();
-      await remote.stop();
-    }
-  });
-
-  test('delete(Database (cached))', async () => {
-    // Setup -----------------------------------------------------------------
-    const port = await getPort();
-
-    const remote = await new Hive({
-      storage: ({ events }) =>
-        new MemoryStorage({
-          events,
-          driver: new BunDriver(),
-        }),
-    }).start();
-
-    const server = await new Server({
-      port,
-      storage: remote.storage,
-      events: remote.events,
-      route: (router) => router.route('/api', api()),
-    }).start();
-
-    const local = await new Hive({
-      storage: ({ events }) =>
-        new RemoteStorage({
-          events,
-          remote: `http://localhost:${port}/api`,
-          cache: ({ logger }) =>
-            new MemoryStorage({
-              logger,
-              driver: new BunDriver(),
-            }),
         }),
     }).start();
 
@@ -116,13 +48,13 @@ describe('RemoteStorage', () => {
       // Test ------------------------------------------------------------------
 
       // Assert that `delete` resolves.
-      await local.storage.delete(selector);
+      expect(await local.storage.delete(selector)).toBeUndefined();
 
       // Assert that the Database was deleted on the remote instance.
-      expect(await remote.storage.has(selector)).toBe(false);
+      expect(await remote.storage.has(selector)).toEqual(false);
 
-      // Assert that the Database is deleted locally.
-      expect(await local.storage.has(selector)).toBe(false);
+      // Assert that the Database was deleted on the local instance.
+      expect(await local.storage.has(selector)).toEqual(false);
     } finally {
       await local.stop();
 
@@ -131,7 +63,7 @@ describe('RemoteStorage', () => {
     }
   });
 
-  test('delete(Database (non-existent))', async () => {
+  test('delete(Database (missing))', async () => {
     // Setup -----------------------------------------------------------------
     const port = await getPort();
 
@@ -150,16 +82,11 @@ describe('RemoteStorage', () => {
       route: (router) => router.route('/api', api()),
     }).start();
 
-    const local = await new Hive({
+    const local = await new Hive<RemoteStorage>({
       storage: ({ events }) =>
         new RemoteStorage({
           events,
           remote: `http://localhost:${port}/api`,
-          cache: ({ logger }) =>
-            new MemoryStorage({
-              logger,
-              driver: new BunDriver(),
-            }),
         }),
     }).start();
 
@@ -173,114 +100,6 @@ describe('RemoteStorage', () => {
 
       // Assert that `delete` rejects with a `ResourceNotFoundError`.
       expect(local.storage.delete(selector)).rejects.toThrow(ResourceNotFoundError);
-    } finally {
-      await local.stop();
-
-      server.stop();
-      await remote.stop();
-    }
-  });
-
-  test('delete(Database) (invalid credentials)', async () => {
-    // Setup -----------------------------------------------------------------
-    const port = await getPort();
-
-    const remote = await new Hive({
-      storage: ({ events }) =>
-        new MemoryStorage({
-          events,
-          driver: new BunDriver(),
-        }),
-    }).start();
-
-    const server = await new Server({
-      port,
-      storage: remote.storage,
-      events: remote.events,
-      route: (router) => router.route('/api', api()),
-      auth: new StaticAuth(['super-secret']),
-    }).start();
-
-    const local = await new Hive({
-      storage: ({ events }) =>
-        new RemoteStorage({
-          events,
-          remote: `http://localhost:${port}/api`,
-          token: 'invalid',
-          cache: ({ logger }) =>
-            new MemoryStorage({
-              logger,
-              driver: new BunDriver(),
-            }),
-        }),
-    }).start();
-
-    const selector = new Selector({
-      type: 'database',
-      id: crypto.randomUUID(),
-    });
-
-    await remote.storage.create(selector);
-
-    try {
-      // Test ------------------------------------------------------------------
-
-      // Assert that `delete` rejects with an `InvalidCredentialsError`.
-      expect(local.storage.delete(selector)).rejects.toThrow(InvalidCredentialsError);
-    } finally {
-      await local.stop();
-
-      server.stop();
-      await remote.stop();
-    }
-  });
-
-  test('delete(Database) (missing credentials)', async () => {
-    // Setup -----------------------------------------------------------------
-    const port = await getPort();
-
-    const remote = await new Hive({
-      storage: ({ events }) =>
-        new MemoryStorage({
-          events,
-          driver: new BunDriver(),
-        }),
-    }).start();
-
-    const server = await new Server({
-      port,
-      storage: remote.storage,
-      events: remote.events,
-      route: (router) => router.route('/api', api()),
-      auth: new StaticAuth(['super-secret']),
-    }).start();
-
-    const local = await new Hive({
-      storage: ({ events }) =>
-        new RemoteStorage({
-          events,
-          remote: `http://localhost:${port}/api`,
-          token: null,
-          cache: ({ logger }) =>
-            new MemoryStorage({
-              logger,
-              driver: new BunDriver(),
-            }),
-        }),
-    }).start();
-
-    const selector = new Selector({
-      type: 'database',
-      id: crypto.randomUUID(),
-    });
-
-    await remote.storage.create(selector);
-
-    try {
-      // Test ------------------------------------------------------------------
-
-      // Assert that `delete` rejects with a `MissingCredentialsError`.
-      expect(local.storage.delete(selector)).rejects.toThrow(MissingCredentialsError);
     } finally {
       await local.stop();
 
@@ -308,74 +127,11 @@ describe('RemoteStorage', () => {
       route: (router) => router.route('/api', api()),
     }).start();
 
-    const local = await new Hive({
+    const local = await new Hive<RemoteStorage>({
       storage: ({ events }) =>
         new RemoteStorage({
           events,
           remote: `http://localhost:${port}/api`,
-          cache: ({ logger }) =>
-            new MemoryStorage({
-              logger,
-              driver: new BunDriver(),
-            }),
-        }),
-    }).start();
-
-    const selector = new Selector({
-      type: 'namespace',
-      id: crypto.randomUUID(),
-    });
-
-    await remote.storage.create(selector);
-
-    try {
-      // Test ------------------------------------------------------------------
-
-      // Assert that `delete` resolves.
-      await local.storage.delete(selector);
-
-      // Assert that the Namespace was deleted on the remote instance.
-      expect(await remote.storage.has(selector)).toBe(false);
-
-      // Assert that the Namespace is deleted locally.
-      expect(await local.storage.has(selector)).toBe(false);
-    } finally {
-      await local.stop();
-
-      server.stop();
-      await remote.stop();
-    }
-  });
-
-  test('delete(Namespace (cached))', async () => {
-    // Setup -----------------------------------------------------------------
-    const port = await getPort();
-
-    const remote = await new Hive({
-      storage: ({ events }) =>
-        new MemoryStorage({
-          events,
-          driver: new BunDriver(),
-        }),
-    }).start();
-
-    const server = await new Server({
-      port,
-      storage: remote.storage,
-      events: remote.events,
-      route: (router) => router.route('/api', api()),
-    }).start();
-
-    const local = await new Hive({
-      storage: ({ events }) =>
-        new RemoteStorage({
-          events,
-          remote: `http://localhost:${port}/api`,
-          cache: ({ logger }) =>
-            new MemoryStorage({
-              logger,
-              driver: new BunDriver(),
-            }),
         }),
     }).start();
 
@@ -390,13 +146,13 @@ describe('RemoteStorage', () => {
       // Test ------------------------------------------------------------------
 
       // Assert that `delete` resolves.
-      await local.storage.delete(selector);
+      expect(await local.storage.delete(selector)).toBeUndefined();
 
       // Assert that the Namespace was deleted on the remote instance.
-      expect(await remote.storage.has(selector)).toBe(false);
+      expect(await remote.storage.has(selector)).toEqual(false);
 
-      // Assert that the Namespace is deleted locally.
-      expect(await local.storage.has(selector)).toBe(false);
+      // Assert that the Namespace was deleted on the local instance.
+      expect(await local.storage.has(selector)).toEqual(false);
     } finally {
       await local.stop();
 
@@ -405,7 +161,7 @@ describe('RemoteStorage', () => {
     }
   });
 
-  test('delete(Namespace (non-existent))', async () => {
+  test('delete(Namespace (missing))', async () => {
     // Setup -----------------------------------------------------------------
     const port = await getPort();
 
@@ -424,16 +180,124 @@ describe('RemoteStorage', () => {
       route: (router) => router.route('/api', api()),
     }).start();
 
-    const local = await new Hive({
+    const local = await new Hive<RemoteStorage>({
       storage: ({ events }) =>
         new RemoteStorage({
           events,
           remote: `http://localhost:${port}/api`,
-          cache: ({ logger }) =>
-            new MemoryStorage({
-              logger,
+        }),
+    }).start();
+
+    const selector = new Selector({
+      type: 'namespace',
+      id: crypto.randomUUID(),
+    });
+
+    try {
+      // Test ------------------------------------------------------------------
+
+      // Assert that `delete` rejects with a `ResourceNotFoundError`.
+      expect(local.storage.delete(selector)).rejects.toThrow(ResourceNotFoundError);
+    } finally {
+      await local.stop();
+
+      server.stop();
+      await remote.stop();
+    }
+  });
+});
+
+describe('RemoteStorage({ replication: { ... } })', () => {
+  test('delete(Database)', async () => {
+    // Setup -----------------------------------------------------------------
+    const port = await getPort();
+
+    const remote = await new Hive({
+      storage: ({ events }) =>
+        new MemoryStorage({
+          events,
+          driver: new BunDriver(),
+        }),
+    }).start();
+
+    const server = await new Server({
+      port,
+      storage: remote.storage,
+      events: remote.events,
+      route: (router) => router.route('/api', api()),
+    }).start();
+
+    const local = await new Hive<RemoteStorage>({
+      storage: ({ events }) =>
+        new RemoteStorage({
+          events,
+          remote: `http://localhost:${port}/api`,
+          replication: {
+            storage: new MemoryStorage({
               driver: new BunDriver(),
             }),
+          },
+        }),
+    }).start();
+
+    const selector = new Selector({
+      type: 'database',
+      id: crypto.randomUUID(),
+    });
+
+    await local.storage.create(selector);
+
+    try {
+      // Test ------------------------------------------------------------------
+
+      // Assert that `delete` resolves.
+      expect(await local.storage.delete(selector)).toBeUndefined();
+
+      // Assert that the Database was deleted on the remote instance.
+      expect(await remote.storage.has(selector)).toEqual(false);
+
+      // Assert that the Database was deleted on the local instance.
+      expect(await local.storage.has(selector)).toEqual(false);
+
+      // Assert that the Resource is no longer subscribed to.
+      expect(local.storage.ws!.channels.get(selector.key)?.active).toEqual(false);
+    } finally {
+      await local.stop();
+
+      server.stop();
+      await remote.stop();
+    }
+  });
+
+  test('delete(Database (missing))', async () => {
+    // Setup -----------------------------------------------------------------
+    const port = await getPort();
+
+    const remote = await new Hive({
+      storage: ({ events }) =>
+        new MemoryStorage({
+          events,
+          driver: new BunDriver(),
+        }),
+    }).start();
+
+    const server = await new Server({
+      port,
+      storage: remote.storage,
+      events: remote.events,
+      route: (router) => router.route('/api', api()),
+    }).start();
+
+    const local = await new Hive<RemoteStorage>({
+      storage: ({ events }) =>
+        new RemoteStorage({
+          events,
+          remote: `http://localhost:${port}/api`,
+          replication: {
+            storage: new MemoryStorage({
+              driver: new BunDriver(),
+            }),
+          },
         }),
     }).start();
 
@@ -455,7 +319,7 @@ describe('RemoteStorage', () => {
     }
   });
 
-  test('delete(Namespace) (invalid credentials)', async () => {
+  test('delete(Namespace)', async () => {
     // Setup -----------------------------------------------------------------
     const port = await getPort();
 
@@ -472,20 +336,18 @@ describe('RemoteStorage', () => {
       storage: remote.storage,
       events: remote.events,
       route: (router) => router.route('/api', api()),
-      auth: new StaticAuth(['super-secret']),
     }).start();
 
-    const local = await new Hive({
+    const local = await new Hive<RemoteStorage>({
       storage: ({ events }) =>
         new RemoteStorage({
           events,
           remote: `http://localhost:${port}/api`,
-          token: 'invalid',
-          cache: ({ logger }) =>
-            new MemoryStorage({
-              logger,
+          replication: {
+            storage: new MemoryStorage({
               driver: new BunDriver(),
             }),
+          },
         }),
     }).start();
 
@@ -494,13 +356,22 @@ describe('RemoteStorage', () => {
       id: crypto.randomUUID(),
     });
 
-    await remote.storage.create(selector);
+    await local.storage.create(selector);
 
     try {
       // Test ------------------------------------------------------------------
 
-      // Assert that `delete` rejects with an `InvalidCredentialsError`.
-      expect(local.storage.delete(selector)).rejects.toThrow(InvalidCredentialsError);
+      // Assert that `delete` resolves.
+      expect(await local.storage.delete(selector)).toBeUndefined();
+
+      // Assert that the Namespace was deleted on the remote instance.
+      expect(await remote.storage.has(selector)).toEqual(false);
+
+      // Assert that the Namespace was deleted on the local instance.
+      expect(await local.storage.has(selector)).toEqual(false);
+
+      // Assert that the Resource is no longer subscribed to.
+      expect(local.storage.ws!.channels.get(selector.key)?.active).toEqual(false);
     } finally {
       await local.stop();
 
@@ -509,7 +380,7 @@ describe('RemoteStorage', () => {
     }
   });
 
-  test('delete(Namespace) (missing credentials)', async () => {
+  test('delete(Namespace (missing))', async () => {
     // Setup -----------------------------------------------------------------
     const port = await getPort();
 
@@ -526,20 +397,18 @@ describe('RemoteStorage', () => {
       storage: remote.storage,
       events: remote.events,
       route: (router) => router.route('/api', api()),
-      auth: new StaticAuth(['super-secret']),
     }).start();
 
-    const local = await new Hive({
+    const local = await new Hive<RemoteStorage>({
       storage: ({ events }) =>
         new RemoteStorage({
           events,
           remote: `http://localhost:${port}/api`,
-          token: null,
-          cache: ({ logger }) =>
-            new MemoryStorage({
-              logger,
+          replication: {
+            storage: new MemoryStorage({
               driver: new BunDriver(),
             }),
+          },
         }),
     }).start();
 
@@ -548,13 +417,11 @@ describe('RemoteStorage', () => {
       id: crypto.randomUUID(),
     });
 
-    await remote.storage.create(selector);
-
     try {
       // Test ------------------------------------------------------------------
 
-      // Assert that `delete` rejects with a `MissingCredentialsError`.
-      expect(local.storage.delete(selector)).rejects.toThrow(MissingCredentialsError);
+      // Assert that `delete` rejects with a `ResourceNotFoundError`.
+      expect(local.storage.delete(selector)).rejects.toThrow(ResourceNotFoundError);
     } finally {
       await local.stop();
 

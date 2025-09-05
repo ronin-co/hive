@@ -40,7 +40,7 @@ import { Namespace, type NamespaceMetadata } from '@hive/sdk/namespace';
 import { Operation, type Trace } from '@hive/sdk/operation';
 import { type InstanceFor, type MetadataFor, Selector } from '@hive/sdk/selector';
 import { SQLITE_FIXTURE } from '@hive/sdk/sqlite';
-import { Storage } from '@hive/sdk/storage';
+import { type CreateResourceOptions, Storage } from '@hive/sdk/storage';
 import {
   isWrite,
   type RowObject,
@@ -212,21 +212,11 @@ export class DiskStorage extends Storage {
 
   public async create<const S extends Selector>(
     selector: S,
-    opts?: {
-      trace?: Trace | null | undefined;
-      emit?: boolean | null | undefined;
-      checkParent?: boolean | null | undefined;
-    } & (S['type'] extends 'namespace'
-      ? never
-      : {
-          contents?:
-            | ByteStream
-            | Uint8Array
-            | Selector<'database' | 'snapshot' | 'branch'>
-            | null
-            | undefined;
-        }),
-  ): Promise<InstanceFor<S>> {
+    opts?: CreateResourceOptions<S>,
+  ): Promise<{
+    resource: InstanceFor<S>;
+    metadata: MetadataFor<S>;
+  }> {
     const trace = opts?.trace ?? crypto.randomUUID();
     const emit = opts?.emit ?? true;
     const checkParent = opts?.checkParent ?? true;
@@ -257,7 +247,9 @@ export class DiskStorage extends Storage {
       case 'database':
       case 'snapshot':
       case 'branch': {
-        const contents = opts?.contents ?? SQLITE_FIXTURE;
+        const contents =
+          (opts as CreateResourceOptions<Selector<'database' | 'snapshot' | 'branch'>>)
+            ?.contents ?? SQLITE_FIXTURE;
 
         switch (true) {
           case contents instanceof ByteStream: {
@@ -316,7 +308,10 @@ export class DiskStorage extends Storage {
                 new StorageCreateEvent({ trace, resource }),
               );
 
-            return resource as InstanceFor<S>;
+            return {
+              resource: resource as InstanceFor<S>,
+              metadata: metadata as MetadataFor<S>,
+            };
           }
 
           case contents instanceof Uint8Array: {
@@ -368,7 +363,10 @@ export class DiskStorage extends Storage {
                 new StorageCreateEvent({ trace, resource }),
               );
 
-            return resource as InstanceFor<S>;
+            return {
+              resource: resource as InstanceFor<S>,
+              metadata: metadata as MetadataFor<S>,
+            };
           }
 
           case contents instanceof Selector: {
@@ -431,7 +429,10 @@ export class DiskStorage extends Storage {
                 new StorageCreateEvent({ trace, resource }),
               );
 
-            return resource as InstanceFor<S>;
+            return {
+              resource: resource as InstanceFor<S>,
+              metadata: metadata as MetadataFor<S>,
+            };
           }
 
           default:
@@ -484,7 +485,10 @@ export class DiskStorage extends Storage {
             new StorageCreateEvent({ trace, resource }),
           );
 
-        return resource as InstanceFor<S>;
+        return {
+          resource: resource as InstanceFor<S>,
+          metadata: metadata as MetadataFor<S>,
+        };
       }
     }
   }

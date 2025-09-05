@@ -79,15 +79,16 @@ describe('S3Storage', () => {
 
       mock.putOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/db.sqlite`, 200);
 
-      // Assert that `create` resolves a Database.
-      expect(
-        await storage.create(selector, {
-          contents: binaryToByteStream(SQLITE_FIXTURE),
-        }),
-      ).toBeInstanceOf(Database);
+      // Assert that `create` resolves.
+      const { resource, metadata } = await storage.create(selector, {
+        contents: binaryToByteStream(SQLITE_FIXTURE),
+      });
+
+      // Assert that the expected resource is returned.
+      expect(resource).toBeInstanceOf(Database);
 
       // Assert that the expected Metadata is returned.
-      expect(await storage.getMetadata(selector)).toEqual({
+      expect(metadata).toEqual({
         key: selector.key,
         type: selector.type,
         parent: null,
@@ -175,15 +176,16 @@ describe('S3Storage', () => {
 
       mock.putOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/db.sqlite`, 200);
 
+      // Assert that `create` resolves.
+      const { resource, metadata } = await storage.create(selector, {
+        contents: SQLITE_FIXTURE,
+      });
+
       // Assert that `create` resolves a Database.
-      expect(
-        await storage.create(selector, {
-          contents: SQLITE_FIXTURE,
-        }),
-      ).toBeInstanceOf(Database);
+      expect(resource).toBeInstanceOf(Database);
 
       // Assert that the expected metadata is returned.
-      expect(await storage.getMetadata(selector)).toEqual({
+      expect(metadata).toEqual({
         key: selector.key,
         type: selector.type,
         parent: null,
@@ -284,15 +286,17 @@ describe('S3Storage', () => {
 
       mock.putOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/db.sqlite`, 200);
 
-      // Assert that `create` resolves a Database.
-      expect(
-        await storage.create(selector, {
-          contents: source,
-        }),
-      ).toBeInstanceOf(Database);
+      // Assert that `create` resolves.
+      const { resource, metadata } = await storage.create(selector, {
+        contents: source,
+      });
+
+      // Assert that the expected resource is returned.
+
+      expect(resource).toBeInstanceOf(Database);
 
       // Assert that the expected metadata is returned.
-      expect(await storage.getMetadata(selector)).toEqual({
+      expect(metadata).toEqual({
         key: selector.key,
         type: selector.type,
         parent: null,
@@ -400,15 +404,16 @@ describe('S3Storage', () => {
 
       mock.putOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/db.sqlite`, 200);
 
-      // Assert that `create` resolves a Database.
-      expect(
-        await storage.create(selector, {
-          contents: source,
-        }),
-      ).toBeInstanceOf(Database);
+      // Assert that `create` resolves.
+      const { resource, metadata } = await storage.create(selector, {
+        contents: source,
+      });
+
+      // Assert that the expected resource is returned.
+      expect(resource).toBeInstanceOf(Database);
 
       // Assert that the expected metadata is returned.
-      expect(await storage.getMetadata(selector)).toEqual({
+      expect(metadata).toEqual({
         key: selector.key,
         type: selector.type,
         parent: null,
@@ -576,12 +581,7 @@ describe('S3Storage', () => {
 
       mock.putOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/db.sqlite`, 200);
 
-      // Assert that `create` resolves a Database.
-      expect(
-        await storage.create(selector, {
-          contents: binaryToByteStream(SQLITE_FIXTURE),
-        }),
-      ).toBeInstanceOf(Database);
+      await storage.create(selector);
 
       // Assert that `create` rejects with a `ResourceExistsError`.
       expect(
@@ -660,12 +660,7 @@ describe('S3Storage', () => {
 
       mock.putOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/db.sqlite`, 200);
 
-      // Assert that `create` resolves a Database.
-      expect(
-        await storage.create(selector, {
-          contents: SQLITE_FIXTURE,
-        }),
-      ).toBeInstanceOf(Database);
+      await storage.create(selector);
 
       // Assert that `create` rejects with a `ResourceExistsError`.
       expect(
@@ -757,12 +752,7 @@ describe('S3Storage', () => {
 
       mock.putOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/db.sqlite`, 200);
 
-      // Assert that `create` resolves a Database.
-      expect(
-        await storage.create(selector, {
-          contents: source,
-        }),
-      ).toBeInstanceOf(Database);
+      await storage.create(selector);
 
       // Assert that `create` rejects with a `ResourceExistsError`.
       expect(
@@ -861,12 +851,7 @@ describe('S3Storage', () => {
 
       mock.putOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/db.sqlite`, 200);
 
-      // Assert that `create` resolves a Database.
-      expect(
-        await storage.create(selector, {
-          contents: source,
-        }),
-      ).toBeInstanceOf(Database);
+      await storage.create(selector);
 
       // Assert that `create` rejects with a `ResourceExistsError`.
       expect(
@@ -950,9 +935,7 @@ describe('S3Storage', () => {
 
       mock.putOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/db.sqlite`, 200);
 
-      await storage.create(selector, {
-        contents: binaryToByteStream(SQLITE_FIXTURE),
-      });
+      await storage.create(selector);
 
       // Assert that `create` rejects with a `ResourceExistsError`.
       expect(
@@ -1462,11 +1445,14 @@ describe('S3Storage', () => {
 
       mock.putOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/metadata.json`, 200);
 
+      // Assert that `create` resolves.
+      const { resource, metadata } = await storage.create(selector);
+
       // Assert that `create` resolves a Namespace.
-      expect(await storage.create(selector)).toBeInstanceOf(Namespace);
+      expect(resource).toBeInstanceOf(Namespace);
 
       // Assert that the expected metadata is returned.
-      expect(await storage.getMetadata(selector)).toEqual({
+      expect(metadata).toEqual({
         key: selector.key,
         type: selector.type,
         parent: null,

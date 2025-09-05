@@ -31,18 +31,16 @@ describe('DiskStorage', () => {
         id: crypto.randomUUID(),
       });
 
-      // Assert that `create` returns a Database.
-      expect(
-        await storage.create(selector, { contents: binaryToByteStream(SQLITE_FIXTURE) }),
-      ).toBeInstanceOf(Database);
+      // Assert that `create` resolves.
+      const { resource, metadata } = await storage.create(selector, {
+        contents: binaryToByteStream(SQLITE_FIXTURE),
+      });
 
-      // Ensure the contents were taken from the stream.
-      expect(
-        await byteStreamToBinary((await storage.getContents(selector)).contents),
-      ).toEqual(SQLITE_FIXTURE);
+      // Assert that the expected resource is returned.
+      expect(resource).toBeInstanceOf(Database);
 
       // Assert that the expected metadata is returned.
-      expect(await storage.getMetadata(selector)).toEqual({
+      expect(metadata).toEqual({
         key: selector.key,
         type: selector.type,
         parent: null,
@@ -51,6 +49,11 @@ describe('DiskStorage', () => {
         createdAt: expect.any(Date),
         modifiedAt: null,
       });
+
+      // Assert that the expected contents are returned.
+      expect(
+        await byteStreamToBinary((await storage.getContents(selector)).contents),
+      ).toEqual(SQLITE_FIXTURE);
     } finally {
       await storage.stop();
       await rm(dir, { recursive: true });
@@ -77,13 +80,16 @@ describe('DiskStorage', () => {
         id: crypto.randomUUID(),
       });
 
-      // Assert that `create` returns a Database.
-      expect(await storage.create(selector, { contents: SQLITE_FIXTURE })).toBeInstanceOf(
-        Database,
-      );
+      // Assert that `create` resolves.
+      const { resource, metadata } = await storage.create(selector, {
+        contents: SQLITE_FIXTURE,
+      });
+
+      // Assert that the expected resource is returned.
+      expect(resource).toBeInstanceOf(Database);
 
       // Assert that the expected metadata is returned.
-      expect(await storage.getMetadata(selector)).toEqual({
+      expect(metadata).toEqual({
         key: selector.key,
         type: selector.type,
         parent: null,
@@ -92,6 +98,11 @@ describe('DiskStorage', () => {
         createdAt: expect.any(Date),
         modifiedAt: null,
       });
+
+      // Assert that the expected contents are returned.
+      expect(
+        await byteStreamToBinary((await storage.getContents(selector)).contents),
+      ).toEqual(SQLITE_FIXTURE);
     } finally {
       await storage.stop();
       await rm(dir, { recursive: true });
@@ -120,13 +131,14 @@ describe('DiskStorage', () => {
 
       const selector = new Selector({ type: 'database', id: crypto.randomUUID() });
 
-      // Assert that `create` returns a Database.
-      expect(await storage.create(selector, { contents: source })).toBeInstanceOf(
-        Database,
-      );
+      // Assert that `create` resolves.
+      const { resource, metadata } = await storage.create(selector, { contents: source });
+
+      // Assert that the expected resource is returned.
+      expect(resource).toBeInstanceOf(Database);
 
       // Assert that the expected metadata is returned.
-      expect(await storage.getMetadata(selector)).toEqual({
+      expect(metadata).toEqual({
         key: selector.key,
         type: selector.type,
         parent: null,
@@ -135,6 +147,11 @@ describe('DiskStorage', () => {
         createdAt: expect.any(Date),
         modifiedAt: null,
       });
+
+      // Assert that the expected contents are returned.
+      expect(
+        await byteStreamToBinary((await storage.getContents(selector)).contents),
+      ).toEqual(await byteStreamToBinary((await storage.getContents(source)).contents));
     } finally {
       await storage.stop();
       await rm(dir, { recursive: true });
@@ -166,13 +183,14 @@ describe('DiskStorage', () => {
 
       const selector = new Selector({ type: 'database', id: crypto.randomUUID() });
 
-      // Assert that `create` returns a Database.
-      expect(await storage.create(selector, { contents: source })).toBeInstanceOf(
-        Database,
-      );
+      // Assert that `create` resolves.
+      const { resource, metadata } = await storage.create(selector, { contents: source });
+
+      // Assert that the expected resource is returned.
+      expect(resource).toBeInstanceOf(Database);
 
       // Assert that the expected metadata is returned.
-      expect(await storage.getMetadata(selector)).toEqual({
+      expect(metadata).toEqual({
         key: selector.key,
         type: selector.type,
         parent: null,
@@ -181,6 +199,11 @@ describe('DiskStorage', () => {
         createdAt: expect.any(Date),
         modifiedAt: null,
       });
+
+      // Assert that the expected contents are returned.
+      expect(
+        await byteStreamToBinary((await storage.getContents(selector)).contents),
+      ).toEqual(await byteStreamToBinary((await storage.getContents(source)).contents));
     } finally {
       await storage.stop();
       await rm(dir, { recursive: true });
@@ -204,7 +227,7 @@ describe('DiskStorage', () => {
 
       const selector = new Selector({ type: 'database', id: crypto.randomUUID() });
 
-      // Ensure that `create` rejects with a `ResourceNotFoundError`.
+      // Assert that `create` rejects with a `ResourceNotFoundError`.
       expect(storage.create(selector, { contents: source })).rejects.toThrow(
         ResourceNotFoundError,
       );
@@ -231,7 +254,7 @@ describe('DiskStorage', () => {
 
       await storage.create(selector, { contents: SQLITE_FIXTURE });
 
-      // Ensure that `create` rejects with a `ResourceExistsError`.
+      // Assert that `create` rejects with a `ResourceExistsError`.
       expect(
         storage.create(selector, { contents: binaryToByteStream(SQLITE_FIXTURE) }),
       ).rejects.toThrow(ResourceExistsError);
@@ -258,7 +281,7 @@ describe('DiskStorage', () => {
 
       await storage.create(selector, { contents: SQLITE_FIXTURE });
 
-      // Ensure that `create` rejects with a `ResourceExistsError`.
+      // Assert that `create` rejects with a `ResourceExistsError`.
       expect(storage.create(selector, { contents: SQLITE_FIXTURE })).rejects.toThrow(
         ResourceExistsError,
       );
@@ -287,7 +310,7 @@ describe('DiskStorage', () => {
       const selector = new Selector({ type: 'database', id: crypto.randomUUID() });
       await storage.create(selector, { contents: SQLITE_FIXTURE });
 
-      // Ensure that `create` rejects with a `ResourceExistsError`.
+      // Assert that `create` rejects with a `ResourceExistsError`.
       expect(storage.create(selector, { contents: source })).rejects.toThrow(
         ResourceExistsError,
       );
@@ -317,7 +340,7 @@ describe('DiskStorage', () => {
       const selector = new Selector({ type: 'database', id: crypto.randomUUID() });
       await storage.create(selector, { contents: SQLITE_FIXTURE });
 
-      // Ensure that `create` rejects with a `ResourceExistsError`.
+      // Assert that `create` rejects with a `ResourceExistsError`.
       expect(storage.create(selector, { contents: source })).rejects.toThrow(
         ResourceExistsError,
       );
@@ -343,7 +366,7 @@ describe('DiskStorage', () => {
 
       await storage.create(selector, { contents: binaryToByteStream(SQLITE_FIXTURE) });
 
-      // Ensure that `create` rejects with a `ResourceExistsError` (target exists).
+      // Assert that `create` rejects with a `ResourceExistsError` (target exists).
       expect(storage.create(selector, { contents: source })).rejects.toThrow(
         ResourceExistsError,
       );
@@ -371,7 +394,7 @@ describe('DiskStorage', () => {
         id: crypto.randomUUID(),
       });
 
-      // Ensure that `create` rejects with a `ResourceNotFoundError`.
+      // Assert that `create` rejects with a `ResourceNotFoundError`.
       expect(
         storage.create(selector, { contents: binaryToByteStream(SQLITE_FIXTURE) }),
       ).rejects.toThrow(ResourceNotFoundError);
@@ -399,7 +422,7 @@ describe('DiskStorage', () => {
         id: crypto.randomUUID(),
       });
 
-      // Ensure that `create` rejects with a `ResourceNotFoundError`.
+      // Assert that `create` rejects with a `ResourceNotFoundError`.
       expect(storage.create(selector, { contents: SQLITE_FIXTURE })).rejects.toThrow(
         ResourceNotFoundError,
       );
@@ -421,21 +444,24 @@ describe('DiskStorage', () => {
       await storage.start();
 
       const source = new Selector({ type: 'database', id: crypto.randomUUID() });
+
       await storage.create(source, { contents: binaryToByteStream(SQLITE_FIXTURE) });
 
       const parent = new Selector({ type: 'namespace', id: crypto.randomUUID() });
+
       const selector = new Selector({
         parent,
         type: 'database',
         id: crypto.randomUUID(),
       });
 
-      // Ensure that `create` rejects with a `ResourceNotFoundError`.
+      // Assert that `create` rejects with a `ResourceNotFoundError`.
       expect(storage.create(selector, { contents: source })).rejects.toThrow(
         ResourceNotFoundError,
       );
     } finally {
       await storage.stop();
+
       await rm(dir, { recursive: true });
     }
   });
@@ -452,17 +478,20 @@ describe('DiskStorage', () => {
       await storage.start();
 
       const source = new Selector({ type: 'database', id: crypto.randomUUID() });
+
       await storage.create(source, { contents: binaryToByteStream(SQLITE_FIXTURE) });
+
       await storage.free(source);
 
       const parent = new Selector({ type: 'namespace', id: crypto.randomUUID() });
+
       const selector = new Selector({
         parent,
         type: 'database',
         id: crypto.randomUUID(),
       });
 
-      // Ensure that `create` rejects with a `ResourceNotFoundError`.
+      // Assert that `create` rejects with a `ResourceNotFoundError`.
       expect(storage.create(selector, { contents: source })).rejects.toThrow(
         ResourceNotFoundError,
       );
@@ -484,14 +513,16 @@ describe('DiskStorage', () => {
       await storage.start();
 
       const parent = new Selector({ type: 'namespace', id: crypto.randomUUID() });
+
       const selector = new Selector({
         parent,
         type: 'database',
         id: crypto.randomUUID(),
       });
+
       const source = new Selector({ type: 'database', id: crypto.randomUUID() });
 
-      // Ensure that `create` rejects with a `ResourceNotFoundError`.
+      // Assert that `create` rejects with a `ResourceNotFoundError`.
       expect(storage.create(selector, { contents: source })).rejects.toThrow(
         ResourceNotFoundError,
       );
@@ -514,11 +545,14 @@ describe('DiskStorage', () => {
 
       const selector = new Selector({ type: 'namespace', id: crypto.randomUUID() });
 
+      // Assert that `create` resolves.
+      const { resource, metadata } = await storage.create(selector);
+
       // Assert that `create` returns a Namespace.
-      expect(await storage.create(selector)).toBeInstanceOf(Namespace);
+      expect(resource).toBeInstanceOf(Namespace);
 
       // Assert that the expected metadata is returned.
-      expect(await storage.getMetadata(selector)).toEqual({
+      expect(metadata).toEqual({
         key: selector.key,
         type: selector.type,
         parent: null,
@@ -547,10 +581,11 @@ describe('DiskStorage', () => {
 
       await storage.create(selector);
 
-      // Ensure that `create` rejects with a `ResourceExistsError`.
+      // Assert that `create` rejects with a `ResourceExistsError`.
       expect(storage.create(selector)).rejects.toThrow(ResourceExistsError);
     } finally {
       await storage.stop();
+
       await rm(dir, { recursive: true });
     }
   });
@@ -573,10 +608,11 @@ describe('DiskStorage', () => {
         parent,
       });
 
-      // Ensure that `create` rejects with a `ResourceNotFoundError`.
+      // Assert that `create` rejects with a `ResourceNotFoundError`.
       expect(storage.create(selector)).rejects.toThrow(ResourceNotFoundError);
     } finally {
       await storage.stop();
+
       await rm(dir, { recursive: true });
     }
   });

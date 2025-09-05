@@ -2,7 +2,7 @@ import { serializeError } from '@hive/sdk/errors';
 import { formatBytes, formatDuration } from '@hive/sdk/format';
 import type { Logger } from '@hive/sdk/logger';
 import { Operation, type Trace } from '@hive/sdk/operation';
-import { ByteStream, trackProgress } from '@hive/streams';
+import { ByteStream, byteStreamToBinary, trackProgress } from '@hive/streams';
 import { AwsClient } from 'aws4fetch';
 import { XMLParser } from 'fast-xml-parser';
 import { BucketNotAccessibleError, BucketNotFoundError } from '@/s3-client/lib/bucket';
@@ -518,14 +518,20 @@ export class S3Client {
       },
     });
 
+    // TODO (@juriadams): This is a temporary bandaid to fix the
+    // 411 Length Required error. To properly fix this, we'd need to implement
+    // Multipart Uploads.
+
+    const binary = await byteStreamToBinary(stream);
+
     try {
       await this.aws
         .fetch(`${this.host}/${selector.key}`, {
           method: 'PUT',
-          body: stream.stream,
+          body: binary,
           headers: {
             'Content-Type': 'application/octet-stream',
-            'Content-Length': contents.length.toString(),
+            'Content-Length': binary.length.toString(),
           },
         })
         .then(async (res) => {

@@ -101,9 +101,9 @@ export class Index {
         {
           sql: `
             CREATE TABLE IF NOT EXISTS resources_${run} (
-              id TEXT PRIMARY KEY,
+              key TEXT PRIMARY KEY,
+              id TEXT,
               type TEXT NOT NULL,
-              key TEXT NOT NULL,
               parent TEXT,
               size INTEGER,
               indexed_at INTEGER NOT NULL,

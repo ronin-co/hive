@@ -1101,8 +1101,6 @@ export class S3Storage extends Storage {
           );
         }),
       );
-
-      res.push(...res);
     }
 
     this.logger?.info('listed resources', {

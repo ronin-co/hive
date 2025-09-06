@@ -34,12 +34,6 @@
   },
   "exports": {
     "./package.json": "./package.json",
-    ".": {
-      "import": {
-        "types": "./dist/index.d.ts",
-        "default": "./dist/index.mjs"
-      }
-    },
     "./errors": {
       "import": {
         "types": "./dist/errors/index.d.ts",
@@ -80,6 +74,12 @@
       "import": {
         "types": "./dist/format.d.ts",
         "default": "./dist/format.mjs"
+      }
+    },
+    "./index": {
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.mjs"
       }
     },
     "./logger": {

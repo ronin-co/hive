@@ -32,7 +32,7 @@ describe('S3Storage', () => {
         dir,
       });
 
-      mock.getOnce(`${MOCK_S3_STORAGE.host}/.index.sqlite`, 404);
+      mock.getOnce(`${MOCK_S3_STORAGE.host}/index.sqlite`, 404);
 
       mock.getOnce(
         `${MOCK_S3_STORAGE.host}?list-type=2&prefix=namespaces%2F&delimiter=%2F`,
@@ -62,17 +62,19 @@ describe('S3Storage', () => {
         },
       );
 
+      mock.putOnce(`${MOCK_S3_STORAGE.host}/index.sqlite`, 200);
+
       await storage.start();
 
       // Test ------------------------------------------------------------------
 
-      mock.putOnce(`${MOCK_S3_STORAGE.host}/.index.sqlite`, 200);
+      mock.putOnce(`${MOCK_S3_STORAGE.host}/index.sqlite`, 200);
 
       // Assert `stop` resolves the `S3Storage` instance.
       expect(await storage.stop()).toBe(storage);
 
       // Assert that all expected requests were made.
-      expect(mock.callHistory.calls()).toHaveLength(4);
+      expect(mock.callHistory.calls()).toHaveLength(5);
     } finally {
       // Cleanup ---------------------------------------------------------------
 
@@ -98,7 +100,7 @@ describe('S3Storage', () => {
         dir,
       });
 
-      mock.getOnce(`${MOCK_S3_STORAGE.host}/.index.sqlite`, 404);
+      mock.getOnce(`${MOCK_S3_STORAGE.host}/index.sqlite`, 404);
 
       mock.getOnce(
         `${MOCK_S3_STORAGE.host}?list-type=2&prefix=namespaces%2F&delimiter=%2F`,
@@ -128,9 +130,11 @@ describe('S3Storage', () => {
         },
       );
 
+      mock.putOnce(`${MOCK_S3_STORAGE.host}/index.sqlite`, 200);
+
       await storage.start();
 
-      mock.putOnce(`${MOCK_S3_STORAGE.host}/.index.sqlite`, 200);
+      mock.putOnce(`${MOCK_S3_STORAGE.host}/index.sqlite`, 200);
 
       await storage.stop();
 
@@ -140,7 +144,7 @@ describe('S3Storage', () => {
       expect(await storage.stop()).toBe(storage);
 
       // Assert that all expected requests were made.
-      expect(mock.callHistory.calls()).toHaveLength(4);
+      expect(mock.callHistory.calls()).toHaveLength(5);
     } finally {
       // Cleanup ---------------------------------------------------------------
 
@@ -166,7 +170,7 @@ describe('S3Storage', () => {
         dir,
       });
 
-      mock.getOnce(`${MOCK_S3_STORAGE.host}/.index.sqlite`, 404);
+      mock.getOnce(`${MOCK_S3_STORAGE.host}/index.sqlite`, 404);
 
       mock.getOnce(
         `${MOCK_S3_STORAGE.host}?list-type=2&prefix=namespaces%2F&delimiter=%2F`,
@@ -196,6 +200,8 @@ describe('S3Storage', () => {
         },
       );
 
+      mock.putOnce(`${MOCK_S3_STORAGE.host}/index.sqlite`, 200);
+
       await storage.start();
 
       const resource = new Selector({
@@ -220,7 +226,7 @@ describe('S3Storage', () => {
 
       // Test ------------------------------------------------------------------
 
-      mock.putOnce(`${MOCK_S3_STORAGE.host}/.index.sqlite`, 200);
+      mock.putOnce(`${MOCK_S3_STORAGE.host}/index.sqlite`, 200);
 
       mock.putOnce(`${MOCK_S3_STORAGE.host}/${resource.path}/db.sqlite`, 200);
 
@@ -230,7 +236,7 @@ describe('S3Storage', () => {
       expect(await storage.stop()).toBe(storage);
 
       // Assert that all expected requests were made.
-      expect(mock.callHistory.calls()).toHaveLength(8);
+      expect(mock.callHistory.calls()).toHaveLength(9);
     } finally {
       // Cleanup ---------------------------------------------------------------
 

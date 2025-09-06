@@ -3,6 +3,7 @@ import {
   type BaseEventConfig,
   type SerializedBaseEvent,
 } from '@/events/lib/base';
+import type { Selector } from '@/selector';
 
 export class IndexStartEvent extends BaseEvent {
   public static readonly type = 'index:start' as const;
@@ -34,71 +35,47 @@ export type SerializedIndexStopEvent = SerializedBaseEvent & {
   type: typeof IndexStopEvent.type;
 };
 
-export class IndexCompleteEvent extends BaseEvent {
-  public static readonly type = 'index:complete' as const;
-  public readonly type = IndexCompleteEvent.type;
+export class IndexRefreshEvent extends BaseEvent {
+  public static readonly type = 'index:refresh' as const;
+  public readonly type = IndexRefreshEvent.type;
 
-  public readonly resources: number;
+  public readonly parent: Selector<'namespace' | 'database'> | null | undefined;
 
-  constructor(config: BaseEventConfig & { resources: number }) {
+  constructor(
+    config: BaseEventConfig & {
+      parent: Selector<'namespace' | 'database'> | null | undefined;
+    },
+  ) {
     super(config);
 
-    this.resources = config.resources;
+    this.parent = config.parent;
   }
 
-  public readonly serialize = (): SerializedIndexCompleteEvent => ({
+  public readonly serialize = (): SerializedIndexRefreshEvent => ({
     id: this.id,
     type: this.type,
     trace: this.trace,
-    resources: this.resources,
+    parent: this.parent,
   });
 }
 
-export type SerializedIndexCompleteEvent = SerializedBaseEvent & {
-  type: typeof IndexCompleteEvent.type;
-  resources: number;
-};
-
-export class IndexUpdateEvent extends BaseEvent {
-  public static readonly type = 'index:update' as const;
-  public readonly type = IndexUpdateEvent.type;
-
-  public readonly resources: number;
-
-  constructor(config: BaseEventConfig & { resources: number }) {
-    super(config);
-
-    this.resources = config.resources;
-  }
-
-  public readonly serialize = (): SerializedIndexUpdateEvent => ({
-    id: this.id,
-    type: this.type,
-    trace: this.trace,
-    resources: this.resources,
-  });
-}
-
-export type SerializedIndexUpdateEvent = SerializedBaseEvent & {
-  type: typeof IndexUpdateEvent.type;
-  resources: number;
+export type SerializedIndexRefreshEvent = SerializedBaseEvent & {
+  type: typeof IndexRefreshEvent.type;
+  parent: Selector<'namespace' | 'database'> | null | undefined;
 };
 
 export type SerializedIndexEvent =
   | SerializedIndexStartEvent
   | SerializedIndexStopEvent
-  | SerializedIndexCompleteEvent
-  | SerializedIndexUpdateEvent;
+  | SerializedIndexRefreshEvent;
 
 export type IndexEventType =
   | typeof IndexStartEvent.type
   | typeof IndexStopEvent.type
-  | typeof IndexCompleteEvent.type
-  | typeof IndexUpdateEvent.type;
+  | typeof IndexRefreshEvent.type;
 
 export interface IndexEventMap {
   [IndexStartEvent.type]: IndexStartEvent;
   [IndexStopEvent.type]: IndexStopEvent;
-  [IndexCompleteEvent.type]: IndexCompleteEvent;
-  [IndexUpdateEvent.type]: IndexUpdateEvent;
+  [IndexRefreshEvent.type]: IndexRefreshEvent;
 }

@@ -32,7 +32,7 @@ describe('S3Storage', () => {
         dir,
       });
 
-      mock.getOnce(`${MOCK_S3_STORAGE.host}/.index.sqlite`, 404);
+      mock.getOnce(`${MOCK_S3_STORAGE.host}/index.sqlite`, 404);
 
       mock.getOnce(
         `${MOCK_S3_STORAGE.host}?list-type=2&prefix=namespaces%2F&delimiter=%2F`,
@@ -62,6 +62,8 @@ describe('S3Storage', () => {
         },
       );
 
+      mock.putOnce(`${MOCK_S3_STORAGE.host}/index.sqlite`, 200);
+
       await storage.start();
 
       // Test ------------------------------------------------------------------
@@ -89,7 +91,7 @@ describe('S3Storage', () => {
       });
 
       // Assert that all expected requests were made.
-      expect(mock.callHistory.calls()).toHaveLength(5);
+      expect(mock.callHistory.calls()).toHaveLength(6);
     } finally {
       // Cleanup ---------------------------------------------------------------
 
@@ -115,7 +117,7 @@ describe('S3Storage', () => {
         dir,
       });
 
-      mock.getOnce(`${MOCK_S3_STORAGE.host}/.index.sqlite`, 404);
+      mock.getOnce(`${MOCK_S3_STORAGE.host}/index.sqlite`, 404);
 
       mock.getOnce(
         `${MOCK_S3_STORAGE.host}?list-type=2&prefix=namespaces%2F&delimiter=%2F`,
@@ -144,6 +146,8 @@ describe('S3Storage', () => {
           }),
         },
       );
+
+      mock.putOnce(`${MOCK_S3_STORAGE.host}/index.sqlite`, 200);
 
       await storage.start();
 
@@ -178,7 +182,7 @@ describe('S3Storage', () => {
       });
 
       // Assert that all expected requests were made.
-      expect(mock.callHistory.calls()).toHaveLength(7);
+      expect(mock.callHistory.calls()).toHaveLength(8);
     } finally {
       // Cleanup ---------------------------------------------------------------
 
@@ -204,7 +208,7 @@ describe('S3Storage', () => {
         dir,
       });
 
-      mock.getOnce(`${MOCK_S3_STORAGE.host}/.index.sqlite`, 404);
+      mock.getOnce(`${MOCK_S3_STORAGE.host}/index.sqlite`, 404);
 
       mock.getOnce(
         `${MOCK_S3_STORAGE.host}?list-type=2&prefix=namespaces%2F&delimiter=%2F`,
@@ -234,6 +238,8 @@ describe('S3Storage', () => {
         },
       );
 
+      mock.putOnce(`${MOCK_S3_STORAGE.host}/index.sqlite`, 200);
+
       await storage.start();
 
       // Test ------------------------------------------------------------------
@@ -247,7 +253,7 @@ describe('S3Storage', () => {
       expect(storage.getMetadata(selector)).rejects.toThrow(ResourceNotFoundError);
 
       // Assert that all expected requests were made.
-      expect(mock.callHistory.calls()).toHaveLength(3);
+      expect(mock.callHistory.calls()).toHaveLength(4);
     } finally {
       // Cleanup ---------------------------------------------------------------
 
@@ -273,7 +279,7 @@ describe('S3Storage', () => {
         dir,
       });
 
-      mock.getOnce(`${MOCK_S3_STORAGE.host}/.index.sqlite`, 404);
+      mock.getOnce(`${MOCK_S3_STORAGE.host}/index.sqlite`, 404);
 
       mock.getOnce(
         `${MOCK_S3_STORAGE.host}?list-type=2&prefix=namespaces%2F&delimiter=%2F`,
@@ -302,6 +308,8 @@ describe('S3Storage', () => {
           }),
         },
       );
+
+      mock.putOnce(`${MOCK_S3_STORAGE.host}/index.sqlite`, 200);
 
       await storage.start();
 
@@ -327,7 +335,7 @@ describe('S3Storage', () => {
       });
 
       // Assert that all expected requests were made.
-      expect(mock.callHistory.calls()).toHaveLength(4);
+      expect(mock.callHistory.calls()).toHaveLength(5);
     } finally {
       // Cleanup ---------------------------------------------------------------
 
@@ -353,7 +361,7 @@ describe('S3Storage', () => {
         dir,
       });
 
-      mock.getOnce(`${MOCK_S3_STORAGE.host}/.index.sqlite`, 404);
+      mock.getOnce(`${MOCK_S3_STORAGE.host}/index.sqlite`, 404);
 
       mock.getOnce(
         `${MOCK_S3_STORAGE.host}?list-type=2&prefix=namespaces%2F&delimiter=%2F`,
@@ -382,6 +390,8 @@ describe('S3Storage', () => {
           }),
         },
       );
+
+      mock.putOnce(`${MOCK_S3_STORAGE.host}/index.sqlite`, 200);
 
       await storage.start();
 
@@ -411,7 +421,7 @@ describe('S3Storage', () => {
       });
 
       // Assert that all expected requests were made.
-      expect(mock.callHistory.calls()).toHaveLength(5);
+      expect(mock.callHistory.calls()).toHaveLength(6);
     } finally {
       // Cleanup ---------------------------------------------------------------
 
@@ -437,7 +447,7 @@ describe('S3Storage', () => {
         dir,
       });
 
-      mock.getOnce(`${MOCK_S3_STORAGE.host}/.index.sqlite`, 404);
+      mock.getOnce(`${MOCK_S3_STORAGE.host}/index.sqlite`, 404);
 
       mock.getOnce(
         `${MOCK_S3_STORAGE.host}?list-type=2&prefix=namespaces%2F&delimiter=%2F`,
@@ -467,6 +477,8 @@ describe('S3Storage', () => {
         },
       );
 
+      mock.putOnce(`${MOCK_S3_STORAGE.host}/index.sqlite`, 200);
+
       await storage.start();
 
       // Test ------------------------------------------------------------------
@@ -480,7 +492,7 @@ describe('S3Storage', () => {
       expect(storage.getMetadata(selector)).rejects.toThrow(ResourceNotFoundError);
 
       // Assert that all expected requests were made.
-      expect(mock.callHistory.calls()).toHaveLength(3);
+      expect(mock.callHistory.calls()).toHaveLength(4);
     } finally {
       // Cleanup ---------------------------------------------------------------
 

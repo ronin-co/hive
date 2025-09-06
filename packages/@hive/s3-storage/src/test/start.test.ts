@@ -32,7 +32,7 @@ describe('S3Storage', () => {
 
       // Test ------------------------------------------------------------------
 
-      mock.getOnce(`${MOCK_S3_STORAGE.host}/.index.sqlite`, 404);
+      mock.getOnce(`${MOCK_S3_STORAGE.host}/index.sqlite`, 404);
 
       mock.getOnce(
         `${MOCK_S3_STORAGE.host}?list-type=2&prefix=namespaces%2F&delimiter=%2F`,
@@ -62,11 +62,13 @@ describe('S3Storage', () => {
         },
       );
 
+      mock.putOnce(`${MOCK_S3_STORAGE.host}/index.sqlite`, 200);
+
       // Assert `start` resolves the `S3Storage` instance.
       expect(await storage.start()).toBe(storage);
 
       // Assert that all expected requests were made.
-      expect(mock.callHistory.calls()).toHaveLength(3);
+      expect(mock.callHistory.calls()).toHaveLength(4);
     } finally {
       // Cleanup ---------------------------------------------------------------
 
@@ -92,7 +94,7 @@ describe('S3Storage', () => {
         dir,
       });
 
-      mock.getOnce(`${MOCK_S3_STORAGE.host}/.index.sqlite`, 404);
+      mock.getOnce(`${MOCK_S3_STORAGE.host}/index.sqlite`, 404);
 
       mock.getOnce(
         `${MOCK_S3_STORAGE.host}?list-type=2&prefix=namespaces%2F&delimiter=%2F`,
@@ -121,44 +123,19 @@ describe('S3Storage', () => {
           }),
         },
       );
+
+      mock.putOnce(`${MOCK_S3_STORAGE.host}/index.sqlite`, 200);
 
       await storage.start();
 
       // Test ------------------------------------------------------------------
 
-      mock.getOnce(
-        `${MOCK_S3_STORAGE.host}?list-type=2&prefix=namespaces%2F&delimiter=%2F`,
-        {
-          body: new XMLBuilder().build({
-            ListBucketResult: {
-              Name: MOCK_S3_STORAGE.bucket,
-              Prefix: 'namespaces/',
-              KeyCount: 0,
-              IsTruncated: false,
-            },
-          }),
-        },
-      );
-
-      mock.getOnce(
-        `${MOCK_S3_STORAGE.host}?list-type=2&prefix=databases%2F&delimiter=%2F`,
-        {
-          body: new XMLBuilder().build({
-            ListBucketResult: {
-              Name: MOCK_S3_STORAGE.bucket,
-              Prefix: 'databases/',
-              KeyCount: 0,
-              IsTruncated: false,
-            },
-          }),
-        },
-      );
-
-      // Assert `start` resolves the `S3Storage` instance.
+      // Assert `start` resolves the `S3Storage` instance and that no
+      // additional requests were made.
       expect(await storage.start()).toBe(storage);
 
       // Assert that all expected requests were made.
-      expect(mock.callHistory.calls()).toHaveLength(5);
+      expect(mock.callHistory.calls()).toHaveLength(4);
     } finally {
       // Cleanup ---------------------------------------------------------------
 
@@ -186,7 +163,7 @@ describe('S3Storage', () => {
 
       // Test ------------------------------------------------------------------
 
-      mock.getOnce(`${MOCK_S3_STORAGE.host}/.index.sqlite`, 403);
+      mock.getOnce(`${MOCK_S3_STORAGE.host}/index.sqlite`, 403);
 
       // Assert `start` rejects with a `ObjectNotAccessibleError`.
       expect(storage.start()).rejects.toThrow(ObjectNotAccessibleError);

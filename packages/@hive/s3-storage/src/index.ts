@@ -1,6 +1,6 @@
 import { createWriteStream } from 'node:fs';
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
-import { resolve } from 'node:path';
+import { resolve as resolvePath } from 'node:path';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import type { ReadableStream as WebReadableStream } from 'node:stream/web';
@@ -30,6 +30,7 @@ import {
   UnexpectedErrorEvent,
 } from '@hive/sdk/events';
 import { formatDuration } from '@hive/sdk/format';
+import { Index } from '@hive/sdk/index';
 import type { Logger } from '@hive/sdk/logger';
 import { Namespace, type NamespaceMetadata } from '@hive/sdk/namespace';
 import { Operation, type Trace } from '@hive/sdk/operation';
@@ -50,7 +51,6 @@ import {
   splitStream,
 } from '@hive/streams';
 import { ObjectNotFoundError, S3Client, type S3ClientConfig } from '@/s3-client';
-import { Index } from './lib';
 
 // TODO: Add internal `pending` state for various operations.
 // TODO: Properly implement `modifiedAt` tracking of Resources.
@@ -161,6 +161,14 @@ export class S3Storage extends Storage {
     }
   >();
 
+  /**
+   * Map containing references to pending operations.
+   */
+  public pending: {
+    start: Promise<S3Storage> | null;
+    stop: Promise<S3Storage> | null;
+  };
+
   constructor(config: S3StorageConfig) {
     super();
 
@@ -170,6 +178,11 @@ export class S3Storage extends Storage {
     this.events = config.events ?? null;
     this.syncInterval = config.syncInterval ?? 5_000;
     this.onError = config.onError ?? null;
+
+    this.pending = {
+      start: null,
+      stop: null,
+    };
 
     this.client = new S3Client({
       logger: this.logger,
@@ -245,12 +258,12 @@ export class S3Storage extends Storage {
       case 'snapshot':
       case 'branch': {
         const [contents, metadata] = await Promise.all([
-          readFile(resolve(this.dir, selector.path, 'db.sqlite')).then((contents) =>
+          readFile(resolvePath(this.dir, selector.path, 'db.sqlite')).then((contents) =>
             binaryToByteStream(new Uint8Array(contents)),
           ),
 
-          readFile(resolve(this.dir, selector.path, 'metadata.json')).then((contents) =>
-            binaryToByteStream(new Uint8Array(contents)),
+          readFile(resolvePath(this.dir, selector.path, 'metadata.json')).then(
+            (contents) => binaryToByteStream(new Uint8Array(contents)),
           ),
         ]);
 
@@ -269,7 +282,7 @@ export class S3Storage extends Storage {
 
       case 'namespace': {
         const metadata = await readFile(
-          resolve(this.dir, selector.path, 'metadata.json'),
+          resolvePath(this.dir, selector.path, 'metadata.json'),
           'utf-8',
         ).then((res) => JSON.parse(res) as NamespaceMetadata);
 
@@ -381,7 +394,7 @@ export class S3Storage extends Storage {
 
     const contents = await this.index.getContents();
 
-    await this.client.putObject({ key: '.index.sqlite' }, contents, {
+    await this.client.putObject({ key: 'index.sqlite' }, contents, {
       trace,
     });
 
@@ -420,6 +433,9 @@ export class S3Storage extends Storage {
      */
     emit?: boolean | null | undefined;
   }): Promise<this> {
+    // If a start operation is already pending, return the existing promise.
+    if (this.pending.start) return this.pending.start as ReturnType<typeof this.start>;
+
     const trace = opts?.trace ?? crypto.randomUUID();
     const emit = opts?.emit ?? true;
 
@@ -428,39 +444,79 @@ export class S3Storage extends Storage {
       trace,
     });
 
-    // Create the local directory.
-    await mkdir(this.dir, { recursive: true });
+    // biome-ignore lint/suspicious/noAsyncPromiseExecutor: Implementation.
+    this.pending.start = new Promise<S3Storage>(async (resolve, reject) => {
+      try {
+        // Create the local directory.
+        await mkdir(this.dir, { recursive: true });
 
-    if (!this.index) {
-      // Fetch the latest Index state from S3.
-      const contents = await this.client
-        .getObject({ key: '.index.sqlite' }, { trace })
-        .then(byteStreamToBinary)
-        .catch((err) => {
-          if (err instanceof ObjectNotFoundError) return null;
+        const path = resolvePath(this.dir, 'index.sqlite');
 
-          throw err;
+        if (!this.index) {
+          // If a local Index database exists, delete it.
+          await rm(path, { force: true });
+
+          // Fetch the latest Index state from S3.
+          await this.client
+            .getObject({ key: 'index.sqlite' }, { trace })
+            .then((res) =>
+              writeFile(path, new Uint8Array()).then(() => {
+                const writer = createWriteStream(path);
+
+                return pipeline(
+                  Readable.fromWeb(res.stream as unknown as WebReadableStream),
+                  writer,
+                );
+              }),
+            )
+            .catch(async (err) => {
+              if (err instanceof ObjectNotFoundError) {
+                this.logger?.info('no previous index state found', {
+                  module: S3Storage.name,
+                  trace: trace,
+                  dur: formatDuration(operation.duration),
+                });
+
+                // Create an empty Index database.
+                await writeFile(path, SQLITE_FIXTURE);
+
+                return;
+              }
+
+              throw err;
+            });
+
+          this.index = new Index({
+            storage: this,
+            connection: await this.driver.open(path, {
+              trace: crypto.randomUUID(),
+            }),
+          });
+
+          // Start the Index. Resolves if the index was provided with existing
+          // state, performs an initial index if not.
+          await this.index.start({ trace, emit: false });
+
+          // Synchronize the Index with S3.
+          await this.synchronizeIndex({ trace, emit: false });
+        }
+
+        this.logger?.info('initialized storage instance', {
+          module: S3Storage.name,
+          trace: trace,
+          dur: formatDuration(operation.duration),
         });
 
-      this.index = new Index({
-        storage: this,
-        connection: await this.driver.open(contents ?? ':memory:', {
-          trace: crypto.randomUUID(),
-        }),
-      });
-    }
+        if (emit)
+          this.events?.emit(StorageStartEvent.type, new StorageStartEvent({ trace }));
 
-    await this.index.start({ trace, emit: false });
-
-    this.logger?.info('initialized storage instance', {
-      module: S3Storage.name,
-      trace: trace,
-      dur: formatDuration(operation.duration),
+        resolve(this);
+      } catch (err) {
+        reject(err);
+      }
     });
 
-    if (emit) this.events?.emit(StorageStartEvent.type, new StorageStartEvent({ trace }));
-
-    return this;
+    return this.pending.start as ReturnType<typeof this.start>;
   }
 
   /**
@@ -491,6 +547,9 @@ export class S3Storage extends Storage {
      */
     emit?: boolean | null | undefined;
   }): Promise<this> {
+    // If a stop operation is already pending, return the existing promise.
+    if (this.pending.stop) return this.pending.stop as ReturnType<typeof this.stop>;
+
     const trace = opts?.trace ?? crypto.randomUUID();
     const emit = opts?.emit ?? true;
 
@@ -499,25 +558,35 @@ export class S3Storage extends Storage {
       trace,
     });
 
-    // Persist the Index to S3.
-    await this.synchronizeIndex({ trace, emit: false });
+    // biome-ignore lint/suspicious/noAsyncPromiseExecutor: Implementation.
+    this.pending.stop = new Promise<S3Storage>(async (resolve, reject) => {
+      try {
+        // Persist the Index to S3.
+        await this.synchronizeIndex({ trace, emit: false });
 
-    // Close the index.
-    await this.index?.stop();
-    this.index = null;
+        // Close the index.
+        await this.index?.stop();
+        this.index = null;
 
-    // Synchronize all pending modifications.
-    await this.synchronizeResources({ trace, force: true });
+        // Synchronize all pending modifications.
+        await this.synchronizeResources({ trace, force: true });
 
-    this.logger?.info('closed storage instance', {
-      module: S3Storage.name,
-      trace: trace,
-      dur: formatDuration(operation.duration),
+        this.logger?.info('closed storage instance', {
+          module: S3Storage.name,
+          trace: trace,
+          dur: formatDuration(operation.duration),
+        });
+
+        if (emit)
+          this.events?.emit(StorageStopEvent.type, new StorageStopEvent({ trace }));
+
+        resolve(this);
+      } catch (err) {
+        reject(err);
+      }
     });
 
-    if (emit) this.events?.emit(StorageStopEvent.type, new StorageStopEvent({ trace }));
-
-    return this;
+    return this.pending.stop as ReturnType<typeof this.stop>;
   }
 
   /**
@@ -596,15 +665,15 @@ export class S3Storage extends Storage {
               binaryToByteStream(new TextEncoder().encode(JSON.stringify(metadata))),
             );
 
-            const dir = resolve(this.dir, selector.path);
+            const dir = resolvePath(this.dir, selector.path);
 
             // Create the directory for the Resource.
             await mkdir(dir, { recursive: true });
 
             // Create the Resource in the local cache and in S3.
             await Promise.all([
-              writeFile(resolve(dir, 'db.sqlite'), new Uint8Array()).then(() => {
-                const writer = createWriteStream(resolve(dir, 'db.sqlite'));
+              writeFile(resolvePath(dir, 'db.sqlite'), new Uint8Array()).then(() => {
+                const writer = createWriteStream(resolvePath(dir, 'db.sqlite'));
 
                 return pipeline(
                   Readable.fromWeb(
@@ -614,8 +683,8 @@ export class S3Storage extends Storage {
                 );
               }),
 
-              writeFile(resolve(dir, 'metadata.json'), new Uint8Array()).then(() => {
-                const writer = createWriteStream(resolve(dir, 'metadata.json'));
+              writeFile(resolvePath(dir, 'metadata.json'), new Uint8Array()).then(() => {
+                const writer = createWriteStream(resolvePath(dir, 'metadata.json'));
 
                 return pipeline(
                   Readable.fromWeb(
@@ -665,7 +734,9 @@ export class S3Storage extends Storage {
                 ...metadata,
                 synchronizedAt: new Date(),
               },
-              connection: await this.driver.open(resolve(dir, 'db.sqlite'), { trace }),
+              connection: await this.driver.open(resolvePath(dir, 'db.sqlite'), {
+                trace,
+              }),
             });
 
             break;
@@ -690,15 +761,15 @@ export class S3Storage extends Storage {
               binaryToByteStream(new TextEncoder().encode(JSON.stringify(metadata))),
             );
 
-            const dir = resolve(this.dir, selector.path);
+            const dir = resolvePath(this.dir, selector.path);
 
             // Create the directory for the Resource.
             await mkdir(dir, { recursive: true });
 
             // Create the Resource in the local cache and in S3.
             await Promise.all([
-              writeFile(resolve(dir, 'db.sqlite'), new Uint8Array()).then(() => {
-                const writer = createWriteStream(resolve(dir, 'db.sqlite'));
+              writeFile(resolvePath(dir, 'db.sqlite'), new Uint8Array()).then(() => {
+                const writer = createWriteStream(resolvePath(dir, 'db.sqlite'));
 
                 return pipeline(
                   Readable.fromWeb(
@@ -708,8 +779,8 @@ export class S3Storage extends Storage {
                 );
               }),
 
-              writeFile(resolve(dir, 'metadata.json'), new Uint8Array()).then(() => {
-                const writer = createWriteStream(resolve(dir, 'metadata.json'));
+              writeFile(resolvePath(dir, 'metadata.json'), new Uint8Array()).then(() => {
+                const writer = createWriteStream(resolvePath(dir, 'metadata.json'));
 
                 return pipeline(
                   Readable.fromWeb(
@@ -755,7 +826,9 @@ export class S3Storage extends Storage {
                 ...metadata,
                 synchronizedAt: new Date(),
               },
-              connection: await this.driver.open(resolve(dir, 'db.sqlite'), { trace }),
+              connection: await this.driver.open(resolvePath(dir, 'db.sqlite'), {
+                trace,
+              }),
             });
 
             break;
@@ -766,10 +839,10 @@ export class S3Storage extends Storage {
             // replicated, read the locally replicated state.
             if (this.cache.has(contents.key)) {
               const binary = await readFile(
-                resolve(this.dir, contents.path, 'db.sqlite'),
+                resolvePath(this.dir, contents.path, 'db.sqlite'),
               );
 
-              const dir = resolve(this.dir, selector.path);
+              const dir = resolvePath(this.dir, selector.path);
 
               // Create the directory for the Resource.
               await mkdir(dir, { recursive: true });
@@ -785,9 +858,9 @@ export class S3Storage extends Storage {
               } satisfies DatabaseMetadata;
 
               await Promise.all([
-                writeFile(resolve(dir, 'db.sqlite'), binary),
+                writeFile(resolvePath(dir, 'db.sqlite'), binary),
 
-                writeFile(resolve(dir, 'metadata.json'), JSON.stringify(metadata)),
+                writeFile(resolvePath(dir, 'metadata.json'), JSON.stringify(metadata)),
 
                 this.client.putObject(
                   { key: `${selector.path}/db.sqlite` },
@@ -825,7 +898,9 @@ export class S3Storage extends Storage {
                   ...metadata,
                   synchronizedAt: new Date(),
                 },
-                connection: await this.driver.open(resolve(dir, 'db.sqlite'), { trace }),
+                connection: await this.driver.open(resolvePath(dir, 'db.sqlite'), {
+                  trace,
+                }),
               });
             } else {
               // If not replicated locally, clone the source Resource onto the
@@ -893,7 +968,7 @@ export class S3Storage extends Storage {
       }
 
       case 'namespace': {
-        const dir = resolve(this.dir, selector.path);
+        const dir = resolvePath(this.dir, selector.path);
 
         metadata = {
           key: selector.key,
@@ -908,7 +983,7 @@ export class S3Storage extends Storage {
         await mkdir(dir, { recursive: true });
 
         await Promise.all([
-          writeFile(resolve(dir, 'metadata.json'), JSON.stringify(metadata)),
+          writeFile(resolvePath(dir, 'metadata.json'), JSON.stringify(metadata)),
 
           this.client.putObject(
             { key: `${selector.path}/metadata.json` },
@@ -1035,7 +1110,7 @@ export class S3Storage extends Storage {
     >();
 
     if (index) {
-      res = await this.index.list(parent);
+      res = await this.index.list({ parent });
 
       // Replace metadata with cached versions when available.
       res = res.map((m) => this.cache.get(m.key)?.metadata ?? m);
@@ -1270,7 +1345,7 @@ export class S3Storage extends Storage {
 
     const metadata = await this.index.get(selector);
 
-    const dir = resolve(this.dir, selector.path);
+    const dir = resolvePath(this.dir, selector.path);
 
     let res: InstanceFor<S> | null = null;
 
@@ -1303,16 +1378,16 @@ export class S3Storage extends Storage {
 
         // Create the Resource on the local file system.
         await Promise.all([
-          writeFile(resolve(dir, 'db.sqlite'), new Uint8Array()).then(() => {
-            const writer = createWriteStream(resolve(dir, 'db.sqlite'));
+          writeFile(resolvePath(dir, 'db.sqlite'), new Uint8Array()).then(() => {
+            const writer = createWriteStream(resolvePath(dir, 'db.sqlite'));
 
             return pipeline(
               Readable.fromWeb(contentsStream.stream as unknown as WebReadableStream),
               writer,
             );
           }),
-          writeFile(resolve(dir, 'metadata.json'), new Uint8Array()).then(() => {
-            const writer = createWriteStream(resolve(dir, 'metadata.json'));
+          writeFile(resolvePath(dir, 'metadata.json'), new Uint8Array()).then(() => {
+            const writer = createWriteStream(resolvePath(dir, 'metadata.json'));
 
             return pipeline(
               Readable.fromWeb(metadataStream.stream as unknown as WebReadableStream),
@@ -1341,7 +1416,7 @@ export class S3Storage extends Storage {
             ...metadata,
             synchronizedAt: null,
           },
-          connection: await this.driver.open(resolve(dir, 'db.sqlite'), { trace }),
+          connection: await this.driver.open(resolvePath(dir, 'db.sqlite'), { trace }),
         });
 
         break;
@@ -1361,8 +1436,8 @@ export class S3Storage extends Storage {
         await mkdir(dir, { recursive: true });
 
         // Create the Resource on the local file system.
-        await writeFile(resolve(dir, 'metadata.json'), new Uint8Array()).then(() => {
-          const writer = createWriteStream(resolve(dir, 'metadata.json'));
+        await writeFile(resolvePath(dir, 'metadata.json'), new Uint8Array()).then(() => {
+          const writer = createWriteStream(resolvePath(dir, 'metadata.json'));
 
           return pipeline(
             Readable.fromWeb(metadataStream.stream as unknown as WebReadableStream),
@@ -1701,11 +1776,11 @@ export class S3Storage extends Storage {
         await Promise.all([
           cached
             ? writeFile(
-                resolve(this.dir, selector.path, 'db.sqlite'),
+                resolvePath(this.dir, selector.path, 'db.sqlite'),
                 new Uint8Array(),
               ).then(() => {
                 const writer = createWriteStream(
-                  resolve(this.dir, selector.path, 'db.sqlite'),
+                  resolvePath(this.dir, selector.path, 'db.sqlite'),
                 );
 
                 return pipeline(
@@ -1734,11 +1809,11 @@ export class S3Storage extends Storage {
         await Promise.all([
           cached
             ? writeFile(
-                resolve(this.dir, selector.path, 'db.sqlite'),
+                resolvePath(this.dir, selector.path, 'db.sqlite'),
                 new Uint8Array(),
               ).then(() => {
                 const writer = createWriteStream(
-                  resolve(this.dir, selector.path, 'db.sqlite'),
+                  resolvePath(this.dir, selector.path, 'db.sqlite'),
                 );
 
                 return pipeline(
@@ -1771,11 +1846,11 @@ export class S3Storage extends Storage {
 
           await Promise.all([
             writeFile(
-              resolve(this.dir, selector.path, 'db.sqlite'),
+              resolvePath(this.dir, selector.path, 'db.sqlite'),
               new Uint8Array(),
             ).then(() => {
               const writer = createWriteStream(
-                resolve(this.dir, selector.path, 'db.sqlite'),
+                resolvePath(this.dir, selector.path, 'db.sqlite'),
               );
 
               return pipeline(
@@ -1839,7 +1914,7 @@ export class S3Storage extends Storage {
       await cached.connection?.close();
 
       cached.connection = await this.driver.open(
-        resolve(this.dir, selector.path, 'db.sqlite'),
+        resolvePath(this.dir, selector.path, 'db.sqlite'),
         {
           trace,
         },
@@ -1999,9 +2074,9 @@ export class S3Storage extends Storage {
       await Promise.all([
         selector.type === 'namespace'
           ? Promise.resolve()
-          : rm(resolve(this.dir, selector.path, 'db.sqlite')),
+          : rm(resolvePath(this.dir, selector.path, 'db.sqlite')),
 
-        rm(resolve(this.dir, selector.path, 'metadata.json')),
+        rm(resolvePath(this.dir, selector.path, 'metadata.json')),
       ]);
     }
 
@@ -2065,9 +2140,9 @@ export class S3Storage extends Storage {
 
     await this.index.get(selector);
 
-    const children = await this.index.list(
-      selector as Selector<'namespace' | 'database'>,
-    );
+    const children = await this.index.list({
+      parent: selector as Selector<'namespace' | 'database'>,
+    });
 
     // Recursively delete all children Resources.
     // We explicitly first delete the children befre deleting the target
@@ -2090,9 +2165,9 @@ export class S3Storage extends Storage {
       await Promise.all([
         selector.type === 'namespace'
           ? Promise.resolve()
-          : rm(resolve(this.dir, selector.path, 'db.sqlite')),
+          : rm(resolvePath(this.dir, selector.path, 'db.sqlite')),
 
-        rm(resolve(this.dir, selector.path, 'metadata.json')),
+        rm(resolvePath(this.dir, selector.path, 'metadata.json')),
       ]);
     }
 

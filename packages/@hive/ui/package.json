@@ -18,6 +18,7 @@
     "changelog.md"
   ],
   "dependencies": {
+    "@hive/api": "workspace:*",
     "@hive/sdk": "workspace:*",
     "@hive/server": "workspace:*",
     "@hive/streams": "workspace:*",

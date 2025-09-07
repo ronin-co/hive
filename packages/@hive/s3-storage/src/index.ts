@@ -276,6 +276,10 @@ export class S3Storage extends Storage {
     // biome-ignore lint/suspicious/noAsyncPromiseExecutor: Implementation.
     const promise = new Promise<void>(async (resolve, reject) => {
       try {
+        // Await any setContents operations for this Resource.
+        const setContentsPending = this.pending.setContents.get(selector.key);
+        if (setContentsPending) await Promise.allSettled(setContentsPending);
+
         // If the Resource is not open, return early.
         const open = this.open.get(selector.key);
         if (!open) return resolve();
@@ -1857,6 +1861,9 @@ export class S3Storage extends Storage {
 
     const emit = opts?.emit ?? true;
 
+    const queue = this.pending.getContents.get(selector.key) ?? new Set();
+    this.pending.getContents.set(selector.key, queue);
+
     const promise = new Promise<{
       contents: ByteStream;
       metadata: DatabaseMetadata;
@@ -1958,11 +1965,7 @@ export class S3Storage extends Storage {
       }
     });
 
-    const queue = this.pending.getContents.get(selector.key) ?? new Set();
-
     queue.add(promise);
-
-    this.pending.getContents.set(selector.key, queue);
 
     return promise;
   }
@@ -2034,6 +2037,9 @@ export class S3Storage extends Storage {
     });
 
     const emit = opts?.emit ?? true;
+
+    const queue = this.pending.setContents.get(selector.key) ?? new Set();
+    this.pending.setContents.set(selector.key, queue);
 
     // biome-ignore lint/suspicious/noAsyncPromiseExecutor: Implementation.
     const promise = new Promise<void>(async (resolve, reject) => {
@@ -2375,12 +2381,7 @@ export class S3Storage extends Storage {
       }
     });
 
-    // Add the Promise to the queue of ongoing setContents operations for this Resource.
-    const queue = this.pending.setContents.get(selector.key) ?? new Set();
-
     queue.add(promise);
-
-    this.pending.setContents.set(selector.key, queue);
 
     return promise;
   }
@@ -2456,6 +2457,12 @@ export class S3Storage extends Storage {
       trace: opts?.trace ?? crypto.randomUUID(),
     });
 
+    // Add the Promise to the queue of ongoing query operations for this Resource.
+    const queue = this.pending.query.get(selector.key) ?? new Set();
+    this.pending.query.set(selector.key, queue);
+
+    const writes = transaction.statements.some(isWrite);
+
     // biome-ignore lint/suspicious/noAsyncPromiseExecutor: Implementation.
     const promise = new Promise<TransactionResult<T>>(async (resolve, reject) => {
       try {
@@ -2473,7 +2480,7 @@ export class S3Storage extends Storage {
           trace: operation.trace,
         });
 
-        if (transaction.statements.some(isWrite)) {
+        if (writes) {
           // If the Transaction modified the Resource, update its metadata and schedule
           // it for synchronization.
           // Update the `modifiedAt` timestamp.
@@ -2481,10 +2488,6 @@ export class S3Storage extends Storage {
 
           // Update the `size` of the Resource.
           (open.metadata as DatabaseMetadata).size = await open.connection!.getSize();
-
-          // If not already scheduled, schedule the Resource for synchronization.
-          if (!this.scheduled.has(selector.key))
-            this.scheduleResource(selector, { trace: operation.trace });
         }
 
         this.logger?.info('applied transaction', {
@@ -2512,12 +2515,15 @@ export class S3Storage extends Storage {
       }
     });
 
-    // Add the Promise to the queue of ongoing query operations for this Resource.
-    const queue = this.pending.query.get(selector.key) ?? new Set();
+    // If the Transaction is a write, queue the Transaction and schedule
+    // the Resource for synchronization.
+    if (writes) {
+      // Add the Promise to the queue of ongoing query operations for this Resource.
+      queue.add(promise);
 
-    queue.add(promise);
-
-    this.pending.query.set(selector.key, queue);
+      // Schedule the Resource for synchronization.
+      this.scheduleResource(selector, { trace: operation.trace });
+    }
 
     return promise;
   }

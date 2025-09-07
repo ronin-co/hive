@@ -7,9 +7,10 @@
   "type": "module",
   "scripts": {
     "dev": "unbuild --watch",
-    "build": "unbuild && attw --pack . --profile esm-only",
+    "build": "unbuild",
     "typecheck": "tsc --noEmit",
-    "test": "bun test"
+    "test": "bun test",
+    "exports": "attw --pack . --profile esm-only"
   },
   "files": [
     "dist",

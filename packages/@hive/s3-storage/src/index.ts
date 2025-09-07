@@ -1248,8 +1248,17 @@ export class S3Storage extends Storage {
 
     const parent = opts?.parent ?? null;
 
-    if (parent && !(await this.has(parent, { trace: operation.trace, emit: false })))
-      // Check if the parent Resource exists.
+    // Check if the parent Resource exists.
+    if (
+      parent &&
+      !(await this.has(parent, {
+        trace: operation.trace,
+        emit: false,
+        // Also skip the index when checking the existence of the parent.
+        // Required to prevent a deadlock during initial indexing.
+        index,
+      }))
+    )
       throw new ResourceNotFoundError(parent);
 
     let res: Array<DatabaseMetadata | NamespaceMetadata> = new Array<
@@ -1383,11 +1392,15 @@ export class S3Storage extends Storage {
        * @default `true`
        */
       emit?: boolean | null | undefined;
+
+      /**
+       * Whether to use the Index to check if the Resource exists.
+       *
+       * @default `true`
+       */
+      index?: boolean | null | undefined;
     },
   ): Promise<boolean> {
-    // If the instance is currently starting, await startup.
-    if (this.starting) await this.starting;
-
     // If the instance is currently stopping, throw an error.
     if (this.stopping)
       throw new Error('Unable to check if Resource exists while instance is stopping.');
@@ -1402,6 +1415,7 @@ export class S3Storage extends Storage {
     });
 
     const emit = opts?.emit ?? true;
+    const index = opts?.index ?? true;
 
     // biome-ignore lint/suspicious/noAsyncPromiseExecutor: Implementation.
     const promise = new Promise<boolean>(async (resolve, reject) => {
@@ -1413,14 +1427,26 @@ export class S3Storage extends Storage {
 
         const exists =
           this.open.has(selector.key) ||
-          (await this.index
-            .get(selector)
+          (index &&
+            (await this.index
+              .get(selector)
+              .then(() => true)
+              .catch((err) => {
+                if (err instanceof ResourceNotFoundError) return false;
+
+                throw err;
+              }))) ||
+          this.client
+            .getObject(
+              { key: `${selector.path}/metadata.json` },
+              { trace: operation.trace },
+            )
             .then(() => true)
             .catch((err) => {
-              if (err instanceof ResourceNotFoundError) return false;
+              if (err instanceof ObjectNotFoundError) return false;
 
               throw err;
-            }));
+            });
 
         this.logger?.info('checked resource', {
           module: S3Storage.name,

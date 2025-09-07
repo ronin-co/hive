@@ -139,15 +139,13 @@ export class Index {
             });
           });
 
-          resolve(this);
-
-          return;
+          return resolve(this);
         }
 
         // Perform an initial index.
         await this.refresh({ trace });
 
-        resolve(this);
+        return resolve(this);
       } catch (err) {
         reject(err);
       }

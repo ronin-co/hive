@@ -5,6 +5,7 @@
     "@biomejs/biome": "2.2.2",
     "@changesets/cli": "2.29.6",
     "@types/bun": "latest",
+    "@types/node": "24.3.1",
     "dts-bundle-generator": "9.5.1",
     "get-port": "7.1.0",
     "turbo": "2.5.6",

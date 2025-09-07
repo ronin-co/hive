@@ -554,7 +554,7 @@ describe('S3Storage', () => {
       ).toBeUndefined();
 
       // Assert that the binary contents were uploaded.
-      const req = [mock.callHistory.calls()[6], mock.callHistory.calls()[9]]?.find(
+      const req = [mock.callHistory.calls()[6], mock.callHistory.calls()[7]]?.find(
         (req) =>
           req?.request?.method === 'PUT' && req?.request?.url.includes('db.sqlite'),
       )!;

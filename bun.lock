@@ -3,9 +3,6 @@
   "workspaces": {
     "": {
       "name": "hive",
-      "dependencies": {
-        "aws4fetch": "1.0.20",
-      },
       "devDependencies": {
         "@arethetypeswrong/cli": "0.18.2",
         "@biomejs/biome": "2.2.2",

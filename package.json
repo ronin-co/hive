@@ -32,8 +32,5 @@
     "packages/**/examples/*",
     "packages/@hive/*",
     "packages/@hive/**/examples/*"
-  ],
-  "dependencies": {
-    "aws4fetch": "1.0.20"
-  }
+  ]
 }

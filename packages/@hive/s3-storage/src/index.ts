@@ -52,10 +52,6 @@ import {
 } from '@hive/streams';
 import { ObjectNotFoundError, S3Client, type S3ClientConfig } from '@/s3-client';
 
-// TODO: Add internal `pending` state for various operations.
-// TODO: Properly implement `modifiedAt` tracking of Resources.
-// TODO: Properly test synchronization of Resources.
-
 export type S3StorageConfig = {
   /**
    * S3 configuration.
@@ -162,18 +158,52 @@ export class S3Storage extends Storage {
   >();
 
   /**
-   * Map containing references to pending operations.
+   * Reference to the Promise of a running start operation.
+   */
+  private starting: ReturnType<typeof S3Storage.prototype.start> | null = null;
+
+  /**
+   * Reference to the Promise of a running stop operation.
+   */
+  private stopping: ReturnType<typeof S3Storage.prototype.stop> | null = null;
+
+  /**
+   * Reference to the Promise of a running index synchronization operation.
+   */
+  private indexSynchronize: ReturnType<
+    typeof S3Storage.prototype.synchronizeIndex
+  > | null = null;
+
+  /**
+   * Map containing a set of pending operations for each Resource.
    */
   public pending: {
-    start: Promise<S3Storage> | null;
-    stop: Promise<S3Storage> | null;
+    synchronize: Map<
+      Selector['key'],
+      ReturnType<typeof S3Storage.prototype.synchronizeResource>
+    >;
+    has: Map<Selector['key'], ReturnType<typeof S3Storage.prototype.has>>;
+    create: Map<Selector['key'], ReturnType<typeof S3Storage.prototype.create>>;
+    get: Map<Selector['key'], ReturnType<typeof S3Storage.prototype.get>>;
+    getMetadata: Map<Selector['key'], ReturnType<typeof S3Storage.prototype.getMetadata>>;
+    getContents: Map<
+      Selector['key'],
+      Set<ReturnType<typeof S3Storage.prototype.getContents>>
+    >;
+    setContents: Map<
+      Selector['key'],
+      Set<ReturnType<typeof S3Storage.prototype.setContents>>
+    >;
+    query: Map<Selector['key'], Set<ReturnType<typeof S3Storage.prototype.query>>>;
+    free: Map<Selector['key'], ReturnType<typeof S3Storage.prototype.free>>;
+    delete: Map<Selector['key'], ReturnType<typeof S3Storage.prototype.delete>>;
   };
 
   /**
    * Map keeping track of all Resource which currently have synchronizations
    * scheduled for them.
    */
-  private readonly scheduled = new Map<string, Timer>();
+  private readonly scheduled = new Map<string, ReturnType<typeof setTimeout>>();
 
   constructor(config: S3StorageConfig) {
     super();
@@ -185,9 +215,20 @@ export class S3Storage extends Storage {
     this.syncInterval = config.syncInterval ?? 15 * 60 * 1000;
     this.onError = config.onError ?? null;
 
+    this.starting = null;
+    this.stopping = null;
+
     this.pending = {
-      start: null,
-      stop: null,
+      synchronize: new Map(),
+      has: new Map(),
+      create: new Map(),
+      get: new Map(),
+      getMetadata: new Map(),
+      getContents: new Map(),
+      setContents: new Map(),
+      query: new Map(),
+      free: new Map(),
+      delete: new Map(),
     };
 
     this.client = new S3Client({
@@ -213,6 +254,10 @@ export class S3Storage extends Storage {
      * Selector of the Resource to synchronize.
      */
     selector: Selector,
+
+    /**
+     * Options for synchronizing the Resource.
+     */
     opts?: {
       /**
        * Trace to associate the operation with.
@@ -220,148 +265,104 @@ export class S3Storage extends Storage {
        * @default `null`
        */
       trace?: Trace | null | undefined;
-
-      /**
-       * Whether to force the synchronization of the Resource.
-       *
-       * @default `false`
-       */
-      force?: boolean | null | undefined;
     },
   ): Promise<void> {
-    const trace = opts?.trace ?? crypto.randomUUID();
-    const force = opts?.force ?? false;
+    // If a synchronization is ongoing, return it.
+    const pending = this.pending.synchronize.get(selector.key);
+    if (pending) return pending;
 
-    const operation = new Operation({ trace });
+    const operation = new Operation({ trace: opts?.trace ?? crypto.randomUUID() });
 
-    const cached = this.open.get(selector.key);
+    // biome-ignore lint/suspicious/noAsyncPromiseExecutor: Implementation.
+    const promise = new Promise<void>(async (resolve, reject) => {
+      try {
+        // If the Resource is not open, return early.
+        const open = this.open.get(selector.key);
+        if (!open) return resolve();
 
-    // If the Resource is not cached, skip.
-    if (!cached) return;
+        // If the Resource is not scheduled for synchronization, return early.
+        const scheduled = this.scheduled.get(selector.key);
+        if (!scheduled) return resolve();
 
-    // If the Resource has no synchronization scheduled, skip.
-    const scheduled = this.scheduled.get(selector.key);
-    if (!force && !scheduled) return;
+        switch (selector.type) {
+          case 'database':
+          case 'snapshot':
+          case 'branch': {
+            const contents = await open.connection!.getContents();
 
-    switch (selector.type) {
-      case 'database':
-      case 'snapshot':
-      case 'branch': {
-        const contents = await cached.connection!.getContents();
-        const metadata = cached.metadata as DatabaseMetadata;
+            (open.metadata as DatabaseMetadata).size = contents.length;
+            open.metadata.synchronizedAt = new Date();
 
-        // Update the size of the Resource.
-        metadata.size = contents.length;
-
-        // Upload the latest contents and metadata to S3.
-        await Promise.all([
-          this.client.putObject({ key: `${selector.path}/db.sqlite` }, contents, {
-            trace,
-          }),
-
-          this.client.putObject(
-            { key: `${selector.path}/metadata.json` },
-            binaryToByteStream(new TextEncoder().encode(JSON.stringify(metadata))),
-            {
-              trace,
-            },
-          ),
-        ]);
-
-        // Write the latest metadata to disk.
-        await writeFile(
-          resolvePath(this.dir, selector.path, 'metadata.json'),
-          JSON.stringify(metadata),
-        );
-
-        // Update the latest metadata in the index.
-        this.index?.update(selector, metadata);
-
-        break;
-      }
-
-      case 'namespace': {
-        // Upload the latest metadata to S3.
-        await this.client.putObject(
-          { key: `${selector.path}/metadata.json` },
-          binaryToByteStream(new TextEncoder().encode(JSON.stringify(cached.metadata))),
-          {
-            trace,
-          },
-        );
-
-        break;
-      }
-    }
-
-    // Update the `synchronizedAt` timestamp.
-    cached.metadata.synchronizedAt = new Date();
-
-    // Remove the synchronization schedule.
-    if (scheduled) clearTimeout(scheduled);
-    this.scheduled.delete(selector.key);
-
-    this.logger?.info('synchronized resource', {
-      module: S3Storage.name,
-      resource: selector.key,
-      trace,
-      dur: formatDuration(operation.duration),
-    });
-  }
-
-  /**
-   * Synchronize all Resources that have been modified since their last
-   * synchronization with S3.
-   *
-   * @param opts Options for synchronizing the Resources.
-   *
-   * @return Promise resolving when all Resources have been synchronized.
-   */
-  public async synchronizeResources(opts?: {
-    /**
-     * Trace to associate the operation with.
-     *
-     * @default `null`
-     */
-    trace?: Trace | null | undefined;
-
-    /**
-     * Whether to force the synchronization of all Resources.
-     *
-     * @default `false`
-     */
-    force?: boolean | null | undefined;
-  }): Promise<void> {
-    const trace = opts?.trace ?? crypto.randomUUID();
-    const force = opts?.force ?? false;
-
-    const operation = new Operation({ trace });
-
-    await Promise.all(
-      this.scheduled
-        .keys()
-        .map((key) => new Selector(key))
-        .map((selector) =>
-          this.synchronizeResource(selector, { force, trace }).catch((err) => {
-            const error = err instanceof Error ? err : new Error(String(err));
-
-            this.logger?.error(`error synchronizing resource (${error.message})`, {
-              module: S3Storage.name,
-              resource: selector.key,
-              trace,
-              dur: formatDuration(operation.duration),
-              err: JSON.stringify(serializeError(error)),
-            });
-
-            this.onError?.(
-              new UnexpectedErrorEvent({
-                trace,
-                error,
+            // Upload the latest contents and metadata to S3.
+            await Promise.all([
+              this.client.putObject({ key: `${selector.path}/db.sqlite` }, contents, {
+                trace: operation.trace,
               }),
+
+              this.client.putObject(
+                { key: `${selector.path}/metadata.json` },
+                binaryToByteStream(
+                  new TextEncoder().encode(JSON.stringify(open.metadata)),
+                ),
+                {
+                  trace: operation.trace,
+                },
+              ),
+            ]);
+
+            // Write the latest metadata to disk.
+            await writeFile(
+              resolvePath(this.dir, selector.path, 'metadata.json'),
+              JSON.stringify(open.metadata),
             );
-          }),
-        ),
-    );
+
+            // Update the latest metadata in the index.
+            await this.index?.update(selector, open.metadata);
+
+            break;
+          }
+
+          case 'namespace': {
+            open.metadata.synchronizedAt = new Date();
+
+            // Upload the latest metadata to S3.
+            await this.client.putObject(
+              { key: `${selector.path}/metadata.json` },
+              binaryToByteStream(new TextEncoder().encode(JSON.stringify(open.metadata))),
+              {
+                trace: operation.trace,
+              },
+            );
+
+            // Update the latest metadata in the index.
+            await this.index?.update(selector, open.metadata);
+
+            break;
+          }
+        }
+
+        // Mark the synchronization as completed.
+        clearTimeout(scheduled);
+        this.scheduled.delete(selector.key);
+
+        this.logger?.info('synchronized resource', {
+          module: S3Storage.name,
+          resource: selector.key,
+          trace: operation.trace,
+          dur: formatDuration(operation.duration),
+        });
+
+        resolve();
+      } catch (error) {
+        reject(error);
+      } finally {
+        this.pending.synchronize.delete(selector.key);
+      }
+    });
+
+    this.pending.synchronize.set(selector.key, promise);
+
+    return promise;
   }
 
   /**
@@ -374,49 +375,57 @@ export class S3Storage extends Storage {
    *
    * @returns Promise resolving when the Resource has been scheduled for synchronization.
    */
-  public async scheduleResource(
+  public scheduleResource(
+    /**
+     * Selector of the Resource to schedule the synchronization of.
+     */
     selector: Selector,
+
+    /**
+     * Options for scheduling the synchronization of the Resource.
+     */
     opts?: {
+      /**
+       * Trace to associate the operation with.
+       *
+       * @default `null`
+       */
       trace?: Trace | null | undefined;
     },
-  ): Promise<void> {
-    const trace = opts?.trace ?? crypto.randomUUID();
-    const operation = new Operation({ trace });
-
-    // If already scheduled, skip.
+  ) {
+    // If synchronization is already scheduled, return early.
     if (this.scheduled.has(selector.key)) return;
 
+    const operation = new Operation({ trace: opts?.trace ?? crypto.randomUUID() });
+
+    // Schedule the synchronization.
     this.scheduled.set(
       selector.key,
       setTimeout(
         () =>
-          this.synchronizeResource(selector, { trace })
-            .then(() => {
-              this.scheduled.delete(selector.key);
-            })
-            .catch((err) => {
-              const error = err instanceof Error ? err : new Error(String(err));
+          this.synchronizeResource(selector, { trace: operation.trace }).catch((err) => {
+            const error = err instanceof Error ? err : new Error(String(err));
 
-              this.logger?.error(`error synchronizing resource (${error.message})`, {
-                module: S3Storage.name,
-                resource: selector.key,
-                trace,
-                dur: formatDuration(operation.duration),
-                err: JSON.stringify(serializeError(error)),
-              });
+            this.logger?.error(`error synchronizing resource (${error.message})`, {
+              module: S3Storage.name,
+              resource: selector.key,
+              trace: operation.trace,
+              dur: formatDuration(operation.duration),
+              err: JSON.stringify(serializeError(error)),
+            });
 
-              this.onError?.(
-                new UnexpectedErrorEvent({
-                  trace,
-                  error,
-                }),
-              );
+            this.onError?.(
+              new UnexpectedErrorEvent({
+                trace: operation.trace,
+                error,
+              }),
+            );
 
-              this.scheduled.delete(selector.key);
+            this.scheduled.delete(selector.key);
 
-              // Schedule a new synchronization for the Resource.
-              this.scheduleResource(selector, { trace });
-            }),
+            // Schedule a new synchronization for the Resource.
+            this.scheduleResource(selector, { trace: operation.trace });
+          }),
         this.syncInterval,
       ),
     );
@@ -424,7 +433,7 @@ export class S3Storage extends Storage {
     this.logger?.info('scheduled resource for synchronization', {
       module: S3Storage.name,
       resource: selector.key,
-      trace,
+      trace: operation.trace,
       dur: formatDuration(operation.duration),
     });
   }
@@ -451,26 +460,39 @@ export class S3Storage extends Storage {
      */
     emit?: boolean | null | undefined;
   }): Promise<void> {
-    const trace = opts?.trace ?? crypto.randomUUID();
-    const _emit = opts?.emit ?? true;
+    // If an index synchronization is ongoing, return the existing promise.
+    if (this.indexSynchronize) return this.indexSynchronize;
 
     const operation = new Operation({
-      trace,
+      trace: opts?.trace ?? crypto.randomUUID(),
     });
 
-    if (!this.index) return;
+    // biome-ignore lint/suspicious/noAsyncPromiseExecutor: Implementation.
+    this.indexSynchronize = new Promise<void>(async (resolve, reject) => {
+      try {
+        if (!this.index) return resolve();
 
-    const contents = await this.index.connection.getContents();
+        const contents = await this.index.connection.getContents();
 
-    await this.client.putObject({ key: 'index.sqlite' }, contents, {
-      trace,
+        await this.client.putObject({ key: 'index.sqlite' }, contents, {
+          trace: operation.trace,
+        });
+
+        this.logger?.info('synchronized index with s3', {
+          module: S3Storage.name,
+          trace: operation.trace,
+          dur: formatDuration(operation.duration),
+        });
+
+        resolve();
+      } catch (err) {
+        reject(err);
+      } finally {
+        this.indexSynchronize = null;
+      }
     });
 
-    this.logger?.info('synchronized index with s3', {
-      module: S3Storage.name,
-      trace: trace,
-      dur: formatDuration(operation.duration),
-    });
+    return this.indexSynchronize;
   }
 
   /**
@@ -501,19 +523,18 @@ export class S3Storage extends Storage {
      */
     emit?: boolean | null | undefined;
   }): Promise<this> {
-    // If a start operation is already pending, return the existing promise.
-    if (this.pending.start) return this.pending.start as ReturnType<typeof this.start>;
-
-    const trace = opts?.trace ?? crypto.randomUUID();
-    const emit = opts?.emit ?? true;
+    // If the instance is already starting, return the existing promise.
+    if (this.starting) return this.starting as ReturnType<typeof this.start>;
 
     const operation = new Operation({
       type: StorageStartEvent.type,
-      trace,
+      trace: opts?.trace ?? crypto.randomUUID(),
     });
 
+    const emit = opts?.emit ?? true;
+
     // biome-ignore lint/suspicious/noAsyncPromiseExecutor: Implementation.
-    this.pending.start = new Promise<S3Storage>(async (resolve, reject) => {
+    this.starting = new Promise<this>(async (resolve, reject) => {
       try {
         // Create the local directory.
         await mkdir(this.dir, { recursive: true });
@@ -526,7 +547,7 @@ export class S3Storage extends Storage {
 
           // Fetch the latest Index state from S3.
           await this.client
-            .getObject({ key: 'index.sqlite' }, { trace })
+            .getObject({ key: 'index.sqlite' }, { trace: operation.trace })
             .then((res) =>
               writeFile(path, new Uint8Array()).then(() => {
                 const writer = createWriteStream(path);
@@ -541,7 +562,7 @@ export class S3Storage extends Storage {
               if (err instanceof ObjectNotFoundError) {
                 this.logger?.info('no previous index state found', {
                   module: S3Storage.name,
-                  trace: trace,
+                  trace: operation.trace,
                   dur: formatDuration(operation.duration),
                 });
 
@@ -557,34 +578,39 @@ export class S3Storage extends Storage {
           this.index = new Index({
             storage: this,
             connection: await this.driver.open(path, {
-              trace: crypto.randomUUID(),
+              trace: operation.trace,
             }),
           });
 
           // Start the Index. Resolves if the index was provided with existing
           // state, performs an initial index if not.
-          await this.index.start({ trace, emit: false });
+          await this.index.start({ trace: operation.trace, emit: false });
 
           // Synchronize the Index with S3.
-          await this.synchronizeIndex({ trace, emit: false });
+          await this.synchronizeIndex({ trace: operation.trace, emit: false });
         }
 
         this.logger?.info('initialized storage instance', {
           module: S3Storage.name,
-          trace: trace,
+          trace: operation.trace,
           dur: formatDuration(operation.duration),
         });
 
         if (emit)
-          this.events?.emit(StorageStartEvent.type, new StorageStartEvent({ trace }));
+          this.events?.emit(
+            StorageStartEvent.type,
+            new StorageStartEvent({ trace: operation.trace }),
+          );
 
         resolve(this);
       } catch (err) {
         reject(err);
+      } finally {
+        this.starting = null;
       }
     });
 
-    return this.pending.start as ReturnType<typeof this.start>;
+    return this.starting as ReturnType<typeof this.start>;
   }
 
   /**
@@ -615,46 +641,56 @@ export class S3Storage extends Storage {
      */
     emit?: boolean | null | undefined;
   }): Promise<this> {
-    // If a stop operation is already pending, return the existing promise.
-    if (this.pending.stop) return this.pending.stop as ReturnType<typeof this.stop>;
+    // If the instance is already stopping, return the existing promise.
+    if (this.stopping) return this.stopping as ReturnType<typeof this.stop>;
 
-    const trace = opts?.trace ?? crypto.randomUUID();
     const emit = opts?.emit ?? true;
 
     const operation = new Operation({
       type: StorageStopEvent.type,
-      trace,
+      trace: opts?.trace ?? crypto.randomUUID(),
     });
 
     // biome-ignore lint/suspicious/noAsyncPromiseExecutor: Implementation.
-    this.pending.stop = new Promise<S3Storage>(async (resolve, reject) => {
+    this.stopping = new Promise<S3Storage>(async (resolve, reject) => {
       try {
+        // Synchronize all Resources with currently pending modifications.
+        await Promise.all(
+          Array.from(this.scheduled.keys())
+            .map((key) => new Selector(key))
+            .map((selector) =>
+              this.synchronizeResource(selector, { trace: operation.trace }),
+            ),
+        );
+
         // Persist the Index to S3.
-        await this.synchronizeIndex({ trace, emit: false });
+        await this.synchronizeIndex({ trace: operation.trace, emit: false });
 
         // Close the index.
         await this.index?.stop();
         this.index = null;
 
-        // Synchronize all pending modifications.
-        await this.synchronizeResources({ trace, force: true });
-
         this.logger?.info('closed storage instance', {
           module: S3Storage.name,
-          trace: trace,
+          trace: operation.trace,
           dur: formatDuration(operation.duration),
         });
 
         if (emit)
-          this.events?.emit(StorageStopEvent.type, new StorageStopEvent({ trace }));
+          this.events?.emit(
+            StorageStopEvent.type,
+            new StorageStopEvent({ trace: operation.trace }),
+          );
 
         resolve(this);
       } catch (err) {
         reject(err);
+      } finally {
+        this.stopping = null;
       }
     });
 
-    return this.pending.stop as ReturnType<typeof this.stop>;
+    return this.stopping as ReturnType<typeof this.stop>;
   }
 
   /**
@@ -680,435 +716,471 @@ export class S3Storage extends Storage {
     resource: InstanceFor<S>;
     metadata: MetadataFor<S>;
   }> {
-    const trace = opts?.trace ?? crypto.randomUUID();
-    const emit = opts?.emit ?? true;
-    const checkParent = opts?.checkParent ?? true;
+    // If the instance is currently starting, await startup.
+    if (this.starting) await this.starting;
+
+    // If the instance is currently stopping, throw an error.
+    if (this.stopping)
+      throw new Error('Unable to create Resource while instance is stopping.');
+
+    // If a create operation is currently pending for this Resource, return it.
+    const pending = this.pending.create.get(selector.key);
+    if (pending) return pending;
 
     const operation = new Operation({
       type: StorageCreateEvent.type,
-      trace,
+      trace: opts?.trace ?? crypto.randomUUID(),
     });
 
+    const emit = opts?.emit ?? true;
     const parent = selector.parent;
 
-    if (!this.index)
-      throw new Error(
-        `Index has not been initialized. Please initialize the ${S3Storage.name} instance first by invoking the '.start' method.`,
-      );
+    const promise = new Promise<{
+      resource: InstanceFor<S>;
+      metadata: MetadataFor<S>;
+      // biome-ignore lint/suspicious/noAsyncPromiseExecutor: Implementation.
+    }>(async (resolve, reject) => {
+      try {
+        if (!this.index)
+          throw new Error(
+            `Index has not been initialized. Please initialize the ${S3Storage.name} instance first by invoking the '.start' method.`,
+          );
 
-    // Check if the parent Resource exists.
-    if (checkParent && parent && !(await this.has(parent, { trace, emit: false })))
-      throw new ResourceNotFoundError(parent);
+        // Check if the parent Resource exists.
+        if (parent && !(await this.has(parent, { trace: operation.trace, emit: false })))
+          throw new ResourceNotFoundError(parent);
 
-    // Check if the Resource exists.
-    if (await this.has(selector, { trace, emit: false }))
-      throw new ResourceExistsError(selector);
+        // Check if the Resource exists.
+        if (await this.has(selector, { trace: operation.trace, emit: false }))
+          throw new ResourceExistsError(selector);
 
-    let resource: InstanceFor<S>;
-    let metadata: DatabaseMetadata | NamespaceMetadata;
+        let resource: InstanceFor<S>;
+        let metadata: DatabaseMetadata | NamespaceMetadata;
 
-    switch (selector.type) {
-      case 'database':
-      case 'snapshot':
-      case 'branch': {
-        const contents =
-          (opts as CreateResourceOptions<Selector<'database' | 'snapshot' | 'branch'>>)
-            ?.contents ?? SQLITE_FIXTURE;
+        switch (selector.type) {
+          case 'database':
+          case 'snapshot':
+          case 'branch': {
+            const contents =
+              (
+                opts as CreateResourceOptions<
+                  Selector<'database' | 'snapshot' | 'branch'>
+                >
+              )?.contents ?? SQLITE_FIXTURE;
 
-        switch (true) {
-          case contents instanceof ByteStream: {
-            metadata = {
-              key: selector.key,
-              type: selector.type,
-              parent: selector.parent?.key ?? null,
-              size: contents.length,
-              indexedAt: new Date(),
-              createdAt: new Date(),
-              modifiedAt: null,
-            } satisfies DatabaseMetadata;
+            switch (true) {
+              case contents instanceof ByteStream: {
+                metadata = {
+                  key: selector.key,
+                  type: selector.type,
+                  parent: selector.parent?.key ?? null,
+                  size: contents.length,
+                  indexedAt: new Date(),
+                  createdAt: new Date(),
+                  modifiedAt: null,
+                } satisfies DatabaseMetadata;
 
-            const [contentsCacheStream, contentsS3Stream] = splitStream(contents);
+                const [contentsCacheStream, contentsS3Stream] = splitStream(contents);
 
-            const [metadataCacheStream, metadataS3Stream] = splitStream(
-              binaryToByteStream(new TextEncoder().encode(JSON.stringify(metadata))),
-            );
-
-            const dir = resolvePath(this.dir, selector.path);
-
-            // Create the directory for the Resource.
-            await mkdir(dir, { recursive: true });
-
-            // Create the Resource in the local cache and in S3.
-            await Promise.all([
-              writeFile(resolvePath(dir, 'db.sqlite'), new Uint8Array()).then(() => {
-                const writer = createWriteStream(resolvePath(dir, 'db.sqlite'));
-
-                return pipeline(
-                  Readable.fromWeb(
-                    contentsCacheStream.stream as unknown as WebReadableStream,
-                  ),
-                  writer,
-                );
-              }),
-
-              writeFile(resolvePath(dir, 'metadata.json'), new Uint8Array()).then(() => {
-                const writer = createWriteStream(resolvePath(dir, 'metadata.json'));
-
-                return pipeline(
-                  Readable.fromWeb(
-                    metadataCacheStream.stream as unknown as WebReadableStream,
-                  ),
-                  writer,
-                );
-              }),
-
-              this.client.putObject(
-                { key: `${selector.path}/db.sqlite` },
-                contentsS3Stream,
-                {
-                  trace,
-                },
-              ),
-
-              this.client.putObject(
-                { key: `${selector.path}/metadata.json` },
-                metadataS3Stream,
-                {
-                  trace,
-                },
-              ),
-            ]);
-
-            resource =
-              selector instanceof Database
-                ? (selector as unknown as InstanceFor<S>)
-                : (new Database({
-                    type: selector.type,
-                    id: selector.id,
-                    parent: selector.parent as Selector<'namespace' | 'database'>,
-                    storage: this,
-                  }) as InstanceFor<S>);
-
-            // Assign the `Storage` instance to the Resource.
-            resource.storage = this;
-
-            // Add the Resource to the Index.
-            this.index.add(selector, metadata);
-
-            // Store the open Resource.
-            this.open.set(selector.key, {
-              resource: resource as Database,
-              metadata: {
-                ...metadata,
-                synchronizedAt: new Date(),
-              },
-              connection: await this.driver.open(resolvePath(dir, 'db.sqlite'), {
-                trace,
-              }),
-            });
-
-            break;
-          }
-
-          case contents instanceof Uint8Array: {
-            const stream = binaryToByteStream(contents);
-
-            metadata = {
-              key: selector.key,
-              type: selector.type,
-              parent: selector.parent?.key ?? null,
-              size: contents.length,
-              indexedAt: new Date(),
-              createdAt: new Date(),
-              modifiedAt: null,
-            } satisfies DatabaseMetadata;
-
-            const [contentsCacheStream, contentsS3Stream] = splitStream(stream);
-
-            const [metadataCacheStream, metadataS3Stream] = splitStream(
-              binaryToByteStream(new TextEncoder().encode(JSON.stringify(metadata))),
-            );
-
-            const dir = resolvePath(this.dir, selector.path);
-
-            // Create the directory for the Resource.
-            await mkdir(dir, { recursive: true });
-
-            // Create the Resource in the local cache and in S3.
-            await Promise.all([
-              writeFile(resolvePath(dir, 'db.sqlite'), new Uint8Array()).then(() => {
-                const writer = createWriteStream(resolvePath(dir, 'db.sqlite'));
-
-                return pipeline(
-                  Readable.fromWeb(
-                    contentsCacheStream.stream as unknown as WebReadableStream,
-                  ),
-                  writer,
-                );
-              }),
-
-              writeFile(resolvePath(dir, 'metadata.json'), new Uint8Array()).then(() => {
-                const writer = createWriteStream(resolvePath(dir, 'metadata.json'));
-
-                return pipeline(
-                  Readable.fromWeb(
-                    metadataCacheStream.stream as unknown as WebReadableStream,
-                  ),
-                  writer,
-                );
-              }),
-
-              this.client.putObject(
-                { key: `${selector.path}/db.sqlite` },
-                contentsS3Stream,
-                { trace },
-              ),
-
-              this.client.putObject(
-                { key: `${selector.path}/metadata.json` },
-                metadataS3Stream,
-                { trace },
-              ),
-            ]);
-
-            resource =
-              selector instanceof Database
-                ? (selector as unknown as InstanceFor<S>)
-                : (new Database({
-                    type: selector.type,
-                    id: selector.id,
-                    parent: selector.parent as Selector<'namespace' | 'database'>,
-                    storage: this,
-                  }) as InstanceFor<S>);
-
-            // Assign the `Storage` instance to the Resource.
-            resource.storage = this;
-
-            // Add the Resource to the Index.
-            this.index.add(selector, metadata);
-
-            // Store the open Resource.
-            this.open.set(selector.key, {
-              resource: resource as Database,
-              metadata: {
-                ...metadata,
-                synchronizedAt: new Date(),
-              },
-              connection: await this.driver.open(resolvePath(dir, 'db.sqlite'), {
-                trace,
-              }),
-            });
-
-            break;
-          }
-
-          case contents instanceof Selector: {
-            // If the Resource to source the contents from is open, read its
-            // latest contents from disk.
-            if (this.open.has(contents.key)) {
-              const binary = await readFile(
-                resolvePath(this.dir, contents.path, 'db.sqlite'),
-              );
-
-              const dir = resolvePath(this.dir, selector.path);
-
-              // Create the directory for the Resource.
-              await mkdir(dir, { recursive: true });
-
-              metadata = {
-                key: selector.key,
-                type: selector.type,
-                parent: selector.parent?.key ?? null,
-                size: binary.length,
-                indexedAt: new Date(),
-                createdAt: new Date(),
-                modifiedAt: null,
-              } satisfies DatabaseMetadata;
-
-              await Promise.all([
-                writeFile(resolvePath(dir, 'db.sqlite'), binary),
-
-                writeFile(resolvePath(dir, 'metadata.json'), JSON.stringify(metadata)),
-
-                this.client.putObject(
-                  { key: `${selector.path}/db.sqlite` },
-                  binaryToByteStream(binary),
-                  { trace },
-                ),
-
-                this.client.putObject(
-                  { key: `${selector.path}/metadata.json` },
+                const [metadataCacheStream, metadataS3Stream] = splitStream(
                   binaryToByteStream(new TextEncoder().encode(JSON.stringify(metadata))),
-                  { trace },
-                ),
-              ]);
+                );
 
-              resource =
-                selector instanceof Database
-                  ? (selector as unknown as InstanceFor<S>)
-                  : (new Database({
-                      type: selector.type,
-                      id: selector.id,
-                      parent: selector.parent as Selector<'namespace' | 'database'>,
-                      storage: this,
-                    }) as InstanceFor<S>);
+                const dir = resolvePath(this.dir, selector.path);
 
-              // Assign the `Storage` instance to the Resource.
-              resource.storage = this;
+                // Create the directory for the Resource.
+                await mkdir(dir, { recursive: true });
 
-              // Add the Resource to the Index.
-              this.index.add(selector, metadata);
+                // Create the Resource in the local cache and in S3.
+                await Promise.all([
+                  writeFile(resolvePath(dir, 'db.sqlite'), new Uint8Array()).then(() => {
+                    const writer = createWriteStream(resolvePath(dir, 'db.sqlite'));
 
-              // Store the open Resource.
-              this.open.set(selector.key, {
-                resource: resource as Database,
-                metadata: {
-                  ...metadata,
-                  synchronizedAt: new Date(),
-                },
-                connection: await this.driver.open(resolvePath(dir, 'db.sqlite'), {
-                  trace,
-                }),
-              });
-            } else {
-              // If not replicated locally, clone the source Resource onto the
-              // target Resource directly in S3.
+                    return pipeline(
+                      Readable.fromWeb(
+                        contentsCacheStream.stream as unknown as WebReadableStream,
+                      ),
+                      writer,
+                    );
+                  }),
 
-              const found = await this.index.get(contents);
+                  writeFile(resolvePath(dir, 'metadata.json'), new Uint8Array()).then(
+                    () => {
+                      const writer = createWriteStream(resolvePath(dir, 'metadata.json'));
 
-              metadata = {
-                key: selector.key,
-                type: selector.type,
-                parent: selector.parent?.key ?? null,
-                size: found.size,
-                indexedAt: new Date(),
-                createdAt: new Date(),
-                modifiedAt: null,
-              } satisfies DatabaseMetadata;
+                      return pipeline(
+                        Readable.fromWeb(
+                          metadataCacheStream.stream as unknown as WebReadableStream,
+                        ),
+                        writer,
+                      );
+                    },
+                  ),
 
-              await Promise.all([
-                this.client.copyObject(
-                  { bucket: this.client.bucket, key: `${contents.path}/db.sqlite` },
-                  { bucket: this.client.bucket, key: `${selector.path}/db.sqlite` },
-                  { trace },
-                ),
+                  this.client.putObject(
+                    { key: `${selector.path}/db.sqlite` },
+                    contentsS3Stream,
+                    {
+                      trace: operation.trace,
+                    },
+                  ),
 
-                this.client.copyObject(
-                  {
-                    bucket: this.client.bucket,
-                    key: `${contents.path}/metadata.json`,
+                  this.client.putObject(
+                    { key: `${selector.path}/metadata.json` },
+                    metadataS3Stream,
+                    {
+                      trace: operation.trace,
+                    },
+                  ),
+                ]);
+
+                resource =
+                  selector instanceof Database
+                    ? (selector as unknown as InstanceFor<S>)
+                    : (new Database({
+                        type: selector.type,
+                        id: selector.id,
+                        parent: selector.parent as Selector<'namespace' | 'database'>,
+                        storage: this,
+                      }) as InstanceFor<S>);
+
+                // Assign the `Storage` instance to the Resource.
+                resource.storage = this;
+
+                // Add the Resource to the Index.
+                this.index.add(selector, metadata);
+
+                // Store the open Resource.
+                this.open.set(selector.key, {
+                  resource: resource as Database,
+                  metadata: {
+                    ...metadata,
+                    synchronizedAt: new Date(),
                   },
-                  {
-                    bucket: this.client.bucket,
-                    key: `${selector.path}/metadata.json`,
+                  connection: await this.driver.open(resolvePath(dir, 'db.sqlite'), {
+                    trace: operation.trace,
+                  }),
+                });
+
+                break;
+              }
+
+              case contents instanceof Uint8Array: {
+                const stream = binaryToByteStream(contents);
+
+                metadata = {
+                  key: selector.key,
+                  type: selector.type,
+                  parent: selector.parent?.key ?? null,
+                  size: contents.length,
+                  indexedAt: new Date(),
+                  createdAt: new Date(),
+                  modifiedAt: null,
+                } satisfies DatabaseMetadata;
+
+                const [contentsCacheStream, contentsS3Stream] = splitStream(stream);
+
+                const [metadataCacheStream, metadataS3Stream] = splitStream(
+                  binaryToByteStream(new TextEncoder().encode(JSON.stringify(metadata))),
+                );
+
+                const dir = resolvePath(this.dir, selector.path);
+
+                // Create the directory for the Resource.
+                await mkdir(dir, { recursive: true });
+
+                // Create the Resource in the local cache and in S3.
+                await Promise.all([
+                  writeFile(resolvePath(dir, 'db.sqlite'), new Uint8Array()).then(() => {
+                    const writer = createWriteStream(resolvePath(dir, 'db.sqlite'));
+
+                    return pipeline(
+                      Readable.fromWeb(
+                        contentsCacheStream.stream as unknown as WebReadableStream,
+                      ),
+                      writer,
+                    );
+                  }),
+
+                  writeFile(resolvePath(dir, 'metadata.json'), new Uint8Array()).then(
+                    () => {
+                      const writer = createWriteStream(resolvePath(dir, 'metadata.json'));
+
+                      return pipeline(
+                        Readable.fromWeb(
+                          metadataCacheStream.stream as unknown as WebReadableStream,
+                        ),
+                        writer,
+                      );
+                    },
+                  ),
+
+                  this.client.putObject(
+                    { key: `${selector.path}/db.sqlite` },
+                    contentsS3Stream,
+                    { trace: operation.trace },
+                  ),
+
+                  this.client.putObject(
+                    { key: `${selector.path}/metadata.json` },
+                    metadataS3Stream,
+                    { trace: operation.trace },
+                  ),
+                ]);
+
+                resource =
+                  selector instanceof Database
+                    ? (selector as unknown as InstanceFor<S>)
+                    : (new Database({
+                        type: selector.type,
+                        id: selector.id,
+                        parent: selector.parent as Selector<'namespace' | 'database'>,
+                        storage: this,
+                      }) as InstanceFor<S>);
+
+                // Assign the `Storage` instance to the Resource.
+                resource.storage = this;
+
+                // Add the Resource to the Index.
+                this.index.add(selector, metadata);
+
+                // Store the open Resource.
+                this.open.set(selector.key, {
+                  resource: resource as Database,
+                  metadata: {
+                    ...metadata,
+                    synchronizedAt: new Date(),
                   },
-                  { trace },
-                ),
-              ]);
+                  connection: await this.driver.open(resolvePath(dir, 'db.sqlite'), {
+                    trace: operation.trace,
+                  }),
+                });
 
-              resource =
-                selector instanceof Database
-                  ? (selector as unknown as InstanceFor<S>)
-                  : (new Database({
-                      type: selector.type,
-                      id: selector.id,
-                      parent: selector.parent as Selector<'namespace' | 'database'>,
-                      storage: this,
-                    }) as InstanceFor<S>);
+                break;
+              }
 
-              // Assign the `Storage` instance to the Resource.
-              resource.storage = this;
+              case contents instanceof Selector: {
+                // If the Resource to source the contents from is open, read its
+                // latest contents from disk.
+                if (this.open.has(contents.key)) {
+                  const binary = await readFile(
+                    resolvePath(this.dir, contents.path, 'db.sqlite'),
+                  );
 
-              // Add the Resource to the Index.
-              this.index.add(selector, metadata);
+                  const dir = resolvePath(this.dir, selector.path);
+
+                  // Create the directory for the Resource.
+                  await mkdir(dir, { recursive: true });
+
+                  metadata = {
+                    key: selector.key,
+                    type: selector.type,
+                    parent: selector.parent?.key ?? null,
+                    size: binary.length,
+                    indexedAt: new Date(),
+                    createdAt: new Date(),
+                    modifiedAt: null,
+                  } satisfies DatabaseMetadata;
+
+                  await Promise.all([
+                    writeFile(resolvePath(dir, 'db.sqlite'), binary),
+
+                    writeFile(
+                      resolvePath(dir, 'metadata.json'),
+                      JSON.stringify(metadata),
+                    ),
+
+                    this.client.putObject(
+                      { key: `${selector.path}/db.sqlite` },
+                      binaryToByteStream(binary),
+                      { trace: operation.trace },
+                    ),
+
+                    this.client.putObject(
+                      { key: `${selector.path}/metadata.json` },
+                      binaryToByteStream(
+                        new TextEncoder().encode(JSON.stringify(metadata)),
+                      ),
+                      { trace: operation.trace },
+                    ),
+                  ]);
+
+                  resource =
+                    selector instanceof Database
+                      ? (selector as unknown as InstanceFor<S>)
+                      : (new Database({
+                          type: selector.type,
+                          id: selector.id,
+                          parent: selector.parent as Selector<'namespace' | 'database'>,
+                          storage: this,
+                        }) as InstanceFor<S>);
+
+                  // Assign the `Storage` instance to the Resource.
+                  resource.storage = this;
+
+                  // Add the Resource to the Index.
+                  this.index.add(selector, metadata);
+
+                  // Store the open Resource.
+                  this.open.set(selector.key, {
+                    resource: resource as Database,
+                    metadata: {
+                      ...metadata,
+                      synchronizedAt: new Date(),
+                    },
+                    connection: await this.driver.open(resolvePath(dir, 'db.sqlite'), {
+                      trace: operation.trace,
+                    }),
+                  });
+                } else {
+                  // If not replicated locally, clone the source Resource onto the
+                  // target Resource directly in S3.
+
+                  const found = await this.index.get(contents);
+
+                  metadata = {
+                    key: selector.key,
+                    type: selector.type,
+                    parent: selector.parent?.key ?? null,
+                    size: found.size,
+                    indexedAt: new Date(),
+                    createdAt: new Date(),
+                    modifiedAt: null,
+                  } satisfies DatabaseMetadata;
+
+                  await Promise.all([
+                    this.client.copyObject(
+                      { bucket: this.client.bucket, key: `${contents.path}/db.sqlite` },
+                      { bucket: this.client.bucket, key: `${selector.path}/db.sqlite` },
+                      { trace: operation.trace },
+                    ),
+
+                    this.client.copyObject(
+                      {
+                        bucket: this.client.bucket,
+                        key: `${contents.path}/metadata.json`,
+                      },
+                      {
+                        bucket: this.client.bucket,
+                        key: `${selector.path}/metadata.json`,
+                      },
+                      { trace: operation.trace },
+                    ),
+                  ]);
+
+                  resource =
+                    selector instanceof Database
+                      ? (selector as unknown as InstanceFor<S>)
+                      : (new Database({
+                          type: selector.type,
+                          id: selector.id,
+                          parent: selector.parent as Selector<'namespace' | 'database'>,
+                          storage: this,
+                        }) as InstanceFor<S>);
+
+                  // Assign the `Storage` instance to the Resource.
+                  resource.storage = this;
+
+                  // Add the Resource to the Index.
+                  this.index.add(selector, metadata);
+                }
+
+                break;
+              }
+
+              default:
+                throw new Error(
+                  'Contents must be provided either as `ByteStream`, `Uint8Array`, or `Selector`',
+                );
             }
 
             break;
           }
 
-          default:
-            throw new Error(
-              'Contents must be provided either as `ByteStream`, `Uint8Array`, or `Selector`',
-            );
+          case 'namespace': {
+            const dir = resolvePath(this.dir, selector.path);
+
+            metadata = {
+              key: selector.key,
+              type: selector.type,
+              parent: selector.parent?.key ?? null,
+              indexedAt: new Date(),
+              createdAt: new Date(),
+              modifiedAt: null,
+            } satisfies NamespaceMetadata;
+
+            // Create the directory for the Resource.
+            await mkdir(dir, { recursive: true });
+
+            await Promise.all([
+              writeFile(resolvePath(dir, 'metadata.json'), JSON.stringify(metadata)),
+
+              this.client.putObject(
+                { key: `${selector.path}/metadata.json` },
+                binaryToByteStream(new TextEncoder().encode(JSON.stringify(metadata))),
+                { trace: operation.trace },
+              ),
+            ]);
+
+            resource =
+              selector instanceof Namespace
+                ? (selector as unknown as InstanceFor<S>)
+                : (new Namespace({
+                    id: selector.id,
+                    parent: selector.parent as Selector<'namespace'>,
+                    storage: this,
+                  }) as InstanceFor<S>);
+
+            // Assign the `Storage` instance to the Resource.
+            resource.storage = this;
+
+            // Add the Resource to the Index.
+            this.index.add(selector, metadata);
+
+            // Store the open Resource.
+            this.open.set(selector.key, {
+              resource: resource as Namespace,
+              metadata: {
+                ...metadata,
+                synchronizedAt: new Date(),
+              },
+              connection: null,
+            });
+
+            break;
+          }
         }
 
-        break;
-      }
-
-      case 'namespace': {
-        const dir = resolvePath(this.dir, selector.path);
-
-        metadata = {
-          key: selector.key,
-          type: selector.type,
-          parent: selector.parent?.key ?? null,
-          indexedAt: new Date(),
-          createdAt: new Date(),
-          modifiedAt: null,
-        } satisfies NamespaceMetadata;
-
-        // Create the directory for the Resource.
-        await mkdir(dir, { recursive: true });
-
-        await Promise.all([
-          writeFile(resolvePath(dir, 'metadata.json'), JSON.stringify(metadata)),
-
-          this.client.putObject(
-            { key: `${selector.path}/metadata.json` },
-            binaryToByteStream(new TextEncoder().encode(JSON.stringify(metadata))),
-            { trace },
-          ),
-        ]);
-
-        resource =
-          selector instanceof Namespace
-            ? (selector as unknown as InstanceFor<S>)
-            : (new Namespace({
-                id: selector.id,
-                parent: selector.parent as Selector<'namespace'>,
-                storage: this,
-              }) as InstanceFor<S>);
-
-        // Assign the `Storage` instance to the Resource.
-        resource.storage = this;
-
-        // Add the Resource to the Index.
-        this.index.add(selector, metadata);
-
-        // Store the open Resource.
-        this.open.set(selector.key, {
-          resource: resource as Namespace,
-          metadata: {
-            ...metadata,
-            synchronizedAt: new Date(),
-          },
-          connection: null,
+        this.logger?.info('created resource', {
+          module: S3Storage.name,
+          resource: resource.key,
+          trace: operation.trace,
+          dur: formatDuration(operation.duration),
         });
 
-        break;
-      }
-    }
+        if (emit)
+          this.events?.emit(
+            StorageCreateEvent.type,
+            new StorageCreateEvent({
+              resource: resource,
+              trace: operation.trace,
+            }),
+          );
 
-    this.logger?.info('created resource', {
-      module: S3Storage.name,
-      resource: resource.key,
-      trace: trace,
-      dur: formatDuration(operation.duration),
+        return resolve({
+          resource: resource as InstanceFor<S>,
+          metadata: metadata as MetadataFor<S>,
+        });
+      } catch (error) {
+        reject(error);
+      } finally {
+        this.pending.create.delete(selector.key);
+      }
     });
 
-    if (emit)
-      this.events?.emit(
-        StorageCreateEvent.type,
-        new StorageCreateEvent({
-          resource: resource,
-          trace,
-        }),
-      );
+    this.pending.create.set(selector.key, promise);
 
-    return {
-      resource: resource as InstanceFor<S>,
-      metadata: metadata as MetadataFor<S>,
-    };
+    return promise;
   }
 
   /**
@@ -1153,13 +1225,16 @@ export class S3Storage extends Storage {
      */
     index?: boolean | null | undefined;
   }): Promise<Array<DatabaseMetadata | NamespaceMetadata>> {
-    const trace = opts?.trace ?? crypto.randomUUID();
+    // If the instance is currently stopping, throw an error.
+    if (this.stopping)
+      throw new Error('Unable to list Resources while instance is stopping.');
+
     const emit = opts?.emit ?? true;
     const index = opts?.index ?? true;
 
     const operation = new Operation({
       type: StorageListEvent.type,
-      trace,
+      trace: opts?.trace ?? crypto.randomUUID(),
     });
 
     if (!this.index)
@@ -1169,8 +1244,8 @@ export class S3Storage extends Storage {
 
     const parent = opts?.parent ?? null;
 
-    // Check if the parent Resource exists.
-    if (parent && !(await this.has(parent, { trace, emit: false })))
+    if (parent && !(await this.has(parent, { trace: operation.trace, emit: false })))
+      // Check if the parent Resource exists.
       throw new ResourceNotFoundError(parent);
 
     let res: Array<DatabaseMetadata | NamespaceMetadata> = new Array<
@@ -1178,7 +1253,7 @@ export class S3Storage extends Storage {
     >();
 
     if (index) {
-      res = await this.index.list({ parent });
+      res = await this.index.list({ parent, trace: operation.trace });
 
       // Replace index data with more up to date open metadata.
       res = res.map((m) => this.open.get(m.key)?.metadata ?? m);
@@ -1195,7 +1270,9 @@ export class S3Storage extends Storage {
             ]
         ).map(async ({ segment, type }) => {
           const prefix = parent ? `${parent.path}/${segment}/` : `${segment}/`;
-          const paths = await this.client.listObjects(prefix, '/', { trace });
+          const paths = await this.client.listObjects(prefix, '/', {
+            trace: operation.trace,
+          });
 
           await Promise.all(
             paths.map(async (path) => {
@@ -1222,7 +1299,7 @@ export class S3Storage extends Storage {
                   {
                     key: `${prefix}${id}/metadata.json`,
                   },
-                  { trace },
+                  { trace: operation.trace },
                 )
                 .then(byteStreamToBinary)
                 .then(
@@ -1248,7 +1325,7 @@ export class S3Storage extends Storage {
 
     this.logger?.info('listed resources', {
       module: S3Storage.name,
-      trace: trace,
+      trace: operation.trace,
       dur: formatDuration(operation.duration),
       parent: parent?.key ?? null,
       results: res.length.toString(),
@@ -1258,7 +1335,7 @@ export class S3Storage extends Storage {
       this.events?.emit(
         StorageListEvent.type,
         new StorageListEvent({
-          trace,
+          trace: operation.trace,
           parent: parent ?? null,
           results: res.length,
         }),
@@ -1304,47 +1381,70 @@ export class S3Storage extends Storage {
       emit?: boolean | null | undefined;
     },
   ): Promise<boolean> {
-    const trace = opts?.trace ?? crypto.randomUUID();
-    const emit = opts?.emit ?? true;
+    // If the instance is currently starting, await startup.
+    if (this.starting) await this.starting;
+
+    // If the instance is currently stopping, throw an error.
+    if (this.stopping)
+      throw new Error('Unable to check if Resource exists while instance is stopping.');
+
+    // If a has operation is currently pending for this Resource, return it.
+    const pending = this.pending.has.get(selector.key);
+    if (pending) return pending;
 
     const operation = new Operation({
       type: StorageHasEvent.type,
-      trace,
+      trace: opts?.trace ?? crypto.randomUUID(),
     });
 
-    if (!this.index)
-      throw new Error(
-        `Index has not been initialized. Please initialize the ${S3Storage.name} instance first by invoking the '.start' method.`,
-      );
+    const emit = opts?.emit ?? true;
 
-    const exists =
-      this.open.has(selector.key) ||
-      (await this.index
-        .get(selector)
-        .then(() => true)
-        .catch((err) => {
-          if (err instanceof ResourceNotFoundError) return false;
+    // biome-ignore lint/suspicious/noAsyncPromiseExecutor: Implementation.
+    const promise = new Promise<boolean>(async (resolve, reject) => {
+      try {
+        if (!this.index)
+          throw new Error(
+            `Index has not been initialized. Please initialize the ${S3Storage.name} instance first by invoking the '.start' method.`,
+          );
 
-          throw err;
-        }));
+        const exists =
+          this.open.has(selector.key) ||
+          (await this.index
+            .get(selector)
+            .then(() => true)
+            .catch((err) => {
+              if (err instanceof ResourceNotFoundError) return false;
 
-    this.logger?.info('checked resource', {
-      module: S3Storage.name,
-      resource: selector.key,
-      trace: trace,
-      dur: formatDuration(operation.duration),
+              throw err;
+            }));
+
+        this.logger?.info('checked resource', {
+          module: S3Storage.name,
+          resource: selector.key,
+          trace: operation.trace,
+          dur: formatDuration(operation.duration),
+        });
+
+        if (emit)
+          this.events?.emit(
+            StorageHasEvent.type,
+            new StorageHasEvent({
+              resource: selector,
+              trace: operation.trace,
+            }),
+          );
+
+        resolve(exists);
+      } catch (error) {
+        reject(error);
+      } finally {
+        this.pending.has.delete(selector.key);
+      }
     });
 
-    if (emit)
-      this.events?.emit(
-        StorageHasEvent.type,
-        new StorageHasEvent({
-          resource: selector,
-          trace,
-        }),
-      );
+    this.pending.has.set(selector.key, promise);
 
-    return exists;
+    return promise;
   }
 
   /**
@@ -1389,176 +1489,221 @@ export class S3Storage extends Storage {
     resource: InstanceFor<S>;
     metadata: MetadataFor<S>;
   }> {
-    const trace = opts?.trace ?? crypto.randomUUID();
-    const emit = opts?.emit ?? true;
+    // If the instance is currently starting, await startup.
+    if (this.starting) await this.starting;
+
+    // If the instance is currently stopping, throw an error.
+    if (this.stopping)
+      throw new Error('Unable to get Resource while instance is stopping.');
+
+    // If a get operation is currently pending for this Resource, return it.
+    const pending = this.pending.get.get(selector.key);
+    if (pending)
+      return pending as Promise<{
+        resource: InstanceFor<S>;
+        metadata: MetadataFor<S>;
+      }>;
 
     const operation = new Operation({
       type: StorageGetEvent.type,
-      trace,
+      trace: opts?.trace ?? crypto.randomUUID(),
     });
 
-    if (!this.index)
-      throw new Error(
-        `Index has not been initialized. Please initialize the ${S3Storage.name} instance first by invoking the '.start' method.`,
-      );
+    const emit = opts?.emit ?? true;
 
     // If the Resource is open, return it.
     const open = this.open.get(selector.key);
-    if (open) {
+    if (open)
       return {
         resource: open.resource as InstanceFor<S>,
         metadata: open.metadata as unknown as MetadataFor<S>,
       };
-    }
 
-    const metadata = await this.index.get(selector);
-
-    const dir = resolvePath(this.dir, selector.path);
-
-    let res: InstanceFor<S> | null = null;
-
-    switch (selector.type) {
-      case 'database':
-      case 'snapshot':
-      case 'branch': {
-        const [contentsStream, metadataStream] = await Promise.all([
-          this.client
-            .getObject({ key: `${selector.path}/db.sqlite` }, { trace })
-            .catch((err) => {
-              if (err instanceof ObjectNotFoundError)
-                throw new ResourceNotFoundError(selector);
-
-              throw err;
-            }),
-
-          this.client
-            .getObject({ key: `${selector.path}/metadata.json` }, { trace })
-            .catch((err) => {
-              if (err instanceof ObjectNotFoundError)
-                throw new ResourceNotFoundError(selector);
-
-              throw err;
-            }),
-        ]);
-
-        // Create the directory for the Resource.
-        await mkdir(dir, { recursive: true });
-
-        // Create the Resource on the local file system.
-        await Promise.all([
-          writeFile(resolvePath(dir, 'db.sqlite'), new Uint8Array()).then(() => {
-            const writer = createWriteStream(resolvePath(dir, 'db.sqlite'));
-
-            return pipeline(
-              Readable.fromWeb(contentsStream.stream as unknown as WebReadableStream),
-              writer,
-            );
-          }),
-          writeFile(resolvePath(dir, 'metadata.json'), new Uint8Array()).then(() => {
-            const writer = createWriteStream(resolvePath(dir, 'metadata.json'));
-
-            return pipeline(
-              Readable.fromWeb(metadataStream.stream as unknown as WebReadableStream),
-              writer,
-            );
-          }),
-        ]);
-
-        res =
-          selector instanceof Database
-            ? (selector as unknown as InstanceFor<S>)
-            : (new Database({
-                type: selector.type,
-                id: selector.id,
-                parent: selector.parent as Selector<'namespace' | 'database'>,
-                storage: this,
-              }) as InstanceFor<S>);
-
-        // Assign the `Storage` instance to the Resource.
-        res.storage = this;
-
-        // Store the open Resource.
-        this.open.set(selector.key, {
-          resource: res as Database,
-          metadata: {
-            ...metadata,
-            synchronizedAt: null,
-          },
-          connection: await this.driver.open(resolvePath(dir, 'db.sqlite'), { trace }),
-        });
-
-        break;
-      }
-
-      case 'namespace': {
-        const metadataStream = await this.client
-          .getObject({ key: `${selector.path}/metadata.json` }, { trace })
-          .catch((err) => {
-            if (err instanceof ObjectNotFoundError)
-              throw new ResourceNotFoundError(selector);
-
-            throw err;
-          });
-
-        // Create the directory for the Resource.
-        await mkdir(dir, { recursive: true });
-
-        // Create the Resource on the local file system.
-        await writeFile(resolvePath(dir, 'metadata.json'), new Uint8Array()).then(() => {
-          const writer = createWriteStream(resolvePath(dir, 'metadata.json'));
-
-          return pipeline(
-            Readable.fromWeb(metadataStream.stream as unknown as WebReadableStream),
-            writer,
+    const promise = new Promise<{
+      resource: InstanceFor<S>;
+      metadata: MetadataFor<S>;
+      // biome-ignore lint/suspicious/noAsyncPromiseExecutor: Implementation.
+    }>(async (resolve, reject) => {
+      try {
+        if (!this.index)
+          throw new Error(
+            `Index has not been initialized. Please initialize the ${S3Storage.name} instance first by invoking the '.start' method.`,
           );
+
+        const metadata = await this.index.get(selector, { trace: operation.trace });
+
+        const dir = resolvePath(this.dir, selector.path);
+
+        let res: InstanceFor<S> | null = null;
+
+        switch (selector.type) {
+          case 'database':
+          case 'snapshot':
+          case 'branch': {
+            const [contentsStream, metadataStream] = await Promise.all([
+              this.client
+                .getObject(
+                  { key: `${selector.path}/db.sqlite` },
+                  { trace: operation.trace },
+                )
+                .catch((err) => {
+                  if (err instanceof ObjectNotFoundError)
+                    throw new ResourceNotFoundError(selector);
+
+                  throw err;
+                }),
+
+              this.client
+                .getObject(
+                  { key: `${selector.path}/metadata.json` },
+                  { trace: operation.trace },
+                )
+                .catch((err) => {
+                  if (err instanceof ObjectNotFoundError)
+                    throw new ResourceNotFoundError(selector);
+
+                  throw err;
+                }),
+            ]);
+
+            // Create the directory for the Resource.
+            await mkdir(dir, { recursive: true });
+
+            // Create the Resource on the local file system.
+            await Promise.all([
+              writeFile(resolvePath(dir, 'db.sqlite'), new Uint8Array()).then(() => {
+                const writer = createWriteStream(resolvePath(dir, 'db.sqlite'));
+
+                return pipeline(
+                  Readable.fromWeb(contentsStream.stream as unknown as WebReadableStream),
+                  writer,
+                );
+              }),
+              writeFile(resolvePath(dir, 'metadata.json'), new Uint8Array()).then(() => {
+                const writer = createWriteStream(resolvePath(dir, 'metadata.json'));
+
+                return pipeline(
+                  Readable.fromWeb(metadataStream.stream as unknown as WebReadableStream),
+                  writer,
+                );
+              }),
+            ]);
+
+            res =
+              selector instanceof Database
+                ? (selector as unknown as InstanceFor<S>)
+                : (new Database({
+                    type: selector.type,
+                    id: selector.id,
+                    parent: selector.parent as Selector<'namespace' | 'database'>,
+                    storage: this,
+                  }) as InstanceFor<S>);
+
+            // Assign the `Storage` instance to the Resource.
+            res.storage = this;
+
+            // Store the open Resource.
+            this.open.set(selector.key, {
+              resource: res as Database,
+              metadata: {
+                ...metadata,
+                synchronizedAt: null,
+              },
+              connection: await this.driver.open(resolvePath(dir, 'db.sqlite'), {
+                trace: operation.trace,
+              }),
+            });
+
+            break;
+          }
+
+          case 'namespace': {
+            const metadataStream = await this.client
+              .getObject(
+                { key: `${selector.path}/metadata.json` },
+                { trace: operation.trace },
+              )
+              .catch((err) => {
+                if (err instanceof ObjectNotFoundError)
+                  throw new ResourceNotFoundError(selector);
+
+                throw err;
+              });
+
+            // Create the directory for the Resource.
+            await mkdir(dir, { recursive: true });
+
+            // Create the Resource on the local file system.
+            await writeFile(resolvePath(dir, 'metadata.json'), new Uint8Array()).then(
+              () => {
+                const writer = createWriteStream(resolvePath(dir, 'metadata.json'));
+
+                return pipeline(
+                  Readable.fromWeb(metadataStream.stream as unknown as WebReadableStream),
+                  writer,
+                );
+              },
+            );
+
+            res =
+              selector instanceof Namespace
+                ? (selector as unknown as InstanceFor<S>)
+                : (new Namespace({
+                    id: selector.id,
+                    parent: selector.parent as Selector<'namespace'>,
+                    storage: this,
+                  }) as InstanceFor<S>);
+
+            // Assign the `Storage` instance to the Resource.
+            res.storage = this;
+
+            // Store the open Resource.
+            this.open.set(selector.key, {
+              resource: res as Namespace,
+              metadata: {
+                ...metadata,
+                synchronizedAt: null,
+              },
+              connection: null,
+            });
+
+            break;
+          }
+        }
+
+        this.logger?.info('retrieved resource', {
+          module: S3Storage.name,
+          resource: res.key,
+          trace: operation.trace,
+          dur: formatDuration(operation.duration),
         });
 
-        res =
-          selector instanceof Namespace
-            ? (selector as unknown as InstanceFor<S>)
-            : (new Namespace({
-                id: selector.id,
-                parent: selector.parent as Selector<'namespace'>,
-                storage: this,
-              }) as InstanceFor<S>);
+        if (emit)
+          this.events?.emit(
+            StorageGetEvent.type,
+            new StorageGetEvent({
+              resource: res,
+              trace: operation.trace,
+            }),
+          );
 
-        // Assign the `Storage` instance to the Resource.
-        res.storage = this;
-
-        // Store the open Resource.
-        this.open.set(selector.key, {
-          resource: res as Namespace,
-          metadata: {
-            ...metadata,
-            synchronizedAt: null,
-          },
-          connection: null,
+        return resolve({
+          resource: res as InstanceFor<S>,
+          metadata: metadata as MetadataFor<S>,
         });
-
-        break;
+      } catch (error) {
+        reject(error);
+      } finally {
+        this.pending.get.delete(selector.key);
       }
-    }
-
-    this.logger?.info('retrieved resource', {
-      module: S3Storage.name,
-      resource: res.key,
-      trace: trace,
-      dur: formatDuration(operation.duration),
     });
 
-    if (emit)
-      this.events?.emit(
-        StorageGetEvent.type,
-        new StorageGetEvent({
-          resource: res,
-          trace,
-        }),
-      );
+    this.pending.get.set(
+      selector.key,
+      promise as ReturnType<typeof S3Storage.prototype.get>,
+    );
 
-    return {
-      resource: res as InstanceFor<S>,
-      metadata: metadata as MetadataFor<S>,
-    };
+    return promise;
   }
 
   /**
@@ -1600,38 +1745,61 @@ export class S3Storage extends Storage {
       emit?: boolean | null | undefined;
     },
   ): Promise<MetadataFor<S>> {
-    const trace = opts?.trace ?? crypto.randomUUID();
-    const emit = opts?.emit ?? true;
+    // If the instance is currently starting, await startup.
+    if (this.starting) await this.starting;
+
+    // If the instance is currently stopping, throw an error.
+    if (this.stopping)
+      throw new Error('Unable to get metadata of Resource while instance is stopping.');
+
+    // If a getMetadata operation is currently pending for this Resource, return it.
+    const pending = this.pending.getMetadata.get(selector.key);
+    if (pending) return pending;
 
     const operation = new Operation({
       type: ResourceGetMetadataEvent.type,
-      trace,
+      trace: opts?.trace ?? crypto.randomUUID(),
     });
 
-    if (!this.index)
-      throw new Error(
-        `Index has not been initialized. Please initialize the ${S3Storage.name} instance first by invoking the '.start' method.`,
-      );
+    const emit = opts?.emit ?? true;
 
-    const metadata = await this.index.get(selector);
+    // biome-ignore lint/suspicious/noAsyncPromiseExecutor: Implementation.
+    const promise = new Promise<MetadataFor<S>>(async (resolve, reject) => {
+      try {
+        if (!this.index)
+          throw new Error(
+            `Index has not been initialized. Please initialize the ${S3Storage.name} instance first by invoking the '.start' method.`,
+          );
 
-    this.logger?.info('retrieved resource metadata', {
-      module: S3Storage.name,
-      resource: selector.key,
-      trace: trace,
-      dur: formatDuration(operation.duration),
+        const metadata = await this.index.get(selector);
+
+        this.logger?.info('retrieved resource metadata', {
+          module: S3Storage.name,
+          resource: selector.key,
+          trace: operation.trace,
+          dur: formatDuration(operation.duration),
+        });
+
+        if (emit)
+          this.events?.emit(
+            ResourceGetMetadataEvent.type,
+            new ResourceGetMetadataEvent({
+              resource: selector,
+              trace: operation.trace,
+            }),
+          );
+
+        resolve(metadata as MetadataFor<S>);
+      } catch (error) {
+        reject(error);
+      } finally {
+        this.pending.getMetadata.delete(selector.key);
+      }
     });
 
-    if (emit)
-      this.events?.emit(
-        ResourceGetMetadataEvent.type,
-        new ResourceGetMetadataEvent({
-          resource: selector,
-          trace,
-        }),
-      );
+    this.pending.getMetadata.set(selector.key, promise);
 
-    return metadata as MetadataFor<S>;
+    return promise;
   }
 
   /**
@@ -1675,99 +1843,128 @@ export class S3Storage extends Storage {
     contents: ByteStream;
     metadata: DatabaseMetadata;
   }> {
-    const trace = opts?.trace ?? crypto.randomUUID();
-    const emit = opts?.emit ?? true;
+    // If the instance is currently starting, await startup.
+    if (this.starting) await this.starting;
+
+    // If the instance is currently stopping, throw an error.
+    if (this.stopping)
+      throw new Error('Unable to get contents of Resource while instance is stopping.');
 
     const operation = new Operation({
       type: ResourceGetContentsEvent.type,
-      trace,
+      trace: opts?.trace ?? crypto.randomUUID(),
     });
 
-    if (!this.index)
-      throw new Error(
-        `Index has not been initialized. Please initialize the ${S3Storage.name} instance first by invoking the '.start' method.`,
-      );
+    const emit = opts?.emit ?? true;
 
-    const metadata = await this.index.get(selector);
+    const promise = new Promise<{
+      contents: ByteStream;
+      metadata: DatabaseMetadata;
+      // biome-ignore lint/suspicious/noAsyncPromiseExecutor: Implementation.
+    }>(async (resolve, reject) => {
+      try {
+        if (!this.index)
+          throw new Error(
+            `Index has not been initialized. Please initialize the ${S3Storage.name} instance first by invoking the '.start' method.`,
+          );
 
-    const open = this.open.get(selector.key);
+        const metadata = await this.index.get(selector);
 
-    if (open) {
-      // TODO (@juriadams): Properly implement this together with
-      // SQLite's Backup API.
+        const open = this.open.get(selector.key);
 
-      // // Create a new temporary Connection for the Resource.
-      // const tmpDb = new DatabaseSync(
-      //   `${resolve(this.dir, selector.path, 'db.sqlite')}?mode=ro`,
-      // );
+        if (open) {
+          // TODO (@juriadams): Properly implement this together with
+          // SQLite's Backup API.
 
-      // const tmpFile = resolve(
-      //   this.dir,
-      //   selector.path,
-      //   `db-${crypto.randomUUID()}.sqlite.tmp`,
-      // );
+          // // Create a new temporary Connection for the Resource.
+          // const tmpDb = new DatabaseSync(
+          //   `${resolve(this.dir, selector.path, 'db.sqlite')}?mode=ro`,
+          // );
 
-      // tmpDb.exec('PRAGMA busy_timeout = 3000;');
-      // tmpDb.exec('BEGIN TRANSACTION;');
+          // const tmpFile = resolve(
+          //   this.dir,
+          //   selector.path,
+          //   `db-${crypto.randomUUID()}.sqlite.tmp`,
+          // );
 
-      // // Clone the Resource contents to a temporary file.
-      // await backup(tmpDb, tmpFile);
+          // tmpDb.exec('PRAGMA busy_timeout = 3000;');
+          // tmpDb.exec('BEGIN TRANSACTION;');
 
-      // tmpDb.exec('COMMIT;');
+          // // Clone the Resource contents to a temporary file.
+          // await backup(tmpDb, tmpFile);
 
-      // const stats = await stat(tmpFile);
+          // tmpDb.exec('COMMIT;');
 
-      // const contents = new ByteStream(
-      //   Readable.toWeb(
-      //     createReadStream(tmpFile),
-      //   ) as unknown as ReadableStream<Uint8Array>,
-      //   {
-      //     length: stats.size,
-      //   },
-      // );
+          // const stats = await stat(tmpFile);
 
-      const contents = await open.connection!.getContents();
+          // const contents = new ByteStream(
+          //   Readable.toWeb(
+          //     createReadStream(tmpFile),
+          //   ) as unknown as ReadableStream<Uint8Array>,
+          //   {
+          //     length: stats.size,
+          //   },
+          // );
 
-      this.logger?.info('retrieved resource contents', {
-        module: S3Storage.name,
-        resource: selector.key,
-        trace: trace,
-        dur: formatDuration(operation.duration),
-        size: contents.length.toString(),
-      });
+          const contents = await open.connection!.getContents();
 
-      if (emit)
-        this.events?.emit(
-          ResourceGetContentsEvent.type,
-          new ResourceGetContentsEvent({ resource: selector, trace }),
+          this.logger?.info('retrieved resource contents', {
+            module: S3Storage.name,
+            resource: selector.key,
+            trace: operation.trace,
+            dur: formatDuration(operation.duration),
+            size: contents.length.toString(),
+          });
+
+          if (emit)
+            this.events?.emit(
+              ResourceGetContentsEvent.type,
+              new ResourceGetContentsEvent({
+                resource: selector,
+                trace: operation.trace,
+              }),
+            );
+
+          return resolve({
+            contents,
+            metadata: open.metadata as DatabaseMetadata,
+          });
+        }
+
+        const contents = await this.client.getObject(
+          { key: `${selector.path}/db.sqlite` },
+          { trace: operation.trace },
         );
 
-      return {
-        contents,
-        metadata: open.metadata as DatabaseMetadata,
-      };
-    }
+        this.logger?.info('retrieved resource contents', {
+          module: S3Storage.name,
+          resource: selector.key,
+          trace: operation.trace,
+          dur: formatDuration(operation.duration),
+          size: contents.length.toString(),
+        });
 
-    const contents = await this.client.getObject(
-      { key: `${selector.path}/db.sqlite` },
-      { trace },
-    );
+        if (emit)
+          this.events?.emit(
+            ResourceGetContentsEvent.type,
+            new ResourceGetContentsEvent({ resource: selector, trace: operation.trace }),
+          );
 
-    this.logger?.info('retrieved resource contents', {
-      module: S3Storage.name,
-      resource: selector.key,
-      trace: trace,
-      dur: formatDuration(operation.duration),
-      size: contents.length.toString(),
+        return resolve({ contents, metadata });
+      } catch (error) {
+        reject(error);
+      } finally {
+        queue.delete(promise);
+      }
     });
 
-    if (emit)
-      this.events?.emit(
-        ResourceGetContentsEvent.type,
-        new ResourceGetContentsEvent({ resource: selector, trace }),
-      );
+    const queue = this.pending.getContents.get(selector.key) ?? new Set();
 
-    return { contents, metadata };
+    queue.add(promise);
+
+    this.pending.getContents.set(selector.key, queue);
+
+    return promise;
   }
 
   /**
@@ -1814,335 +2011,378 @@ export class S3Storage extends Storage {
       emit?: boolean | null | undefined;
     },
   ): Promise<void> {
-    const trace = opts?.trace ?? crypto.randomUUID();
-    const emit = opts?.emit ?? true;
+    // If the instance is currently starting, await startup.
+    if (this.starting) await this.starting;
+
+    // If the instance is currently stopping, throw an error.
+    if (this.stopping)
+      throw new Error('Unable to set contents of Resource while instance is stopping.');
+
+    // If one ore more setContents operations are currently pending for this
+    // Resource, await them.
+    const pending = this.pending.setContents.get(selector.key);
+    if (pending) await Promise.allSettled(pending);
+
+    // If one ore more getContents operations are currently pending for this
+    // Resource, await them.
+    const getContentsPending = this.pending.getContents.get(selector.key);
+    if (getContentsPending) await Promise.allSettled(getContentsPending);
 
     const operation = new Operation({
       type: ResourceSetContentsEvent.type,
-      trace,
+      trace: opts?.trace ?? crypto.randomUUID(),
     });
 
-    if (!this.index)
-      throw new Error(
-        `Index has not been initialized. Please initialize the ${S3Storage.name} instance first by invoking the '.start' method.`,
-      );
+    const emit = opts?.emit ?? true;
 
-    // Ensure the Resource exists.
-    await this.index.get(selector);
+    // biome-ignore lint/suspicious/noAsyncPromiseExecutor: Implementation.
+    const promise = new Promise<void>(async (resolve, reject) => {
+      try {
+        if (!this.index)
+          throw new Error(
+            `Index has not been initialized. Please initialize the ${S3Storage.name} instance first by invoking the '.start' method.`,
+          );
 
-    const open = this.open.get(selector.key);
+        // Ensure the Resource exists.
+        await this.index.get(selector);
 
-    // If the Resource is open, close the current connection.
-    if (open) {
-      await open.connection?.close();
-      open.connection = null;
-    }
-
-    switch (true) {
-      case source instanceof ByteStream:
-      case source instanceof Uint8Array: {
-        const stream = source instanceof ByteStream ? source : binaryToByteStream(source);
+        const open = this.open.get(selector.key);
 
         if (open) {
-          const [contentsCacheStream, contentsS3Stream] = splitStream(stream);
-          const metadata = open.metadata as DatabaseMetadata;
-
-          metadata.modifiedAt = new Date();
-          metadata.size = stream.length;
-
-          // Write thte contents and metadata to disk and to S3.
-          await Promise.all([
-            // Write contents to disk.
-            writeFile(
-              resolvePath(this.dir, selector.path, 'db.sqlite'),
-              new Uint8Array(),
-            ).then(() => {
-              const writer = createWriteStream(
-                resolvePath(this.dir, selector.path, 'db.sqlite'),
-              );
-
-              return pipeline(
-                Readable.fromWeb(
-                  contentsCacheStream.stream as unknown as WebReadableStream,
-                ),
-                writer,
-              );
-            }),
-
-            // Write metadata to disk.
-            writeFile(
-              resolvePath(this.dir, selector.path, 'metadata.json'),
-              JSON.stringify(metadata),
-            ),
-
-            // Write contents to S3.
-            this.client.putObject(
-              { key: `${selector.path}/db.sqlite` },
-              contentsS3Stream,
-              {
-                trace,
-              },
-            ),
-
-            // Write metadata to S3.
-            this.client.putObject(
-              { key: `${selector.path}/metadata.json` },
-              binaryToByteStream(new TextEncoder().encode(JSON.stringify(metadata))),
-              {
-                trace,
-              },
-            ),
-          ]);
-
-          // Update the metadata in the Index.
-          this.index?.update(selector, metadata);
-
-          // Schedule synchronization of the Resource.
-          this.scheduleResource(selector, { trace });
-        } else {
-          const metadata = await this.index.get(selector);
-
-          metadata.modifiedAt = new Date();
-          metadata.size = stream.length;
-
-          // Write contents and metadata to S3.
-          await Promise.all([
-            // Write contents to S3.
-            this.client.putObject({ key: `${selector.path}/db.sqlite` }, stream, {
-              trace,
-            }),
-
-            // Write metadata to S3.
-            this.client.putObject(
-              { key: `${selector.path}/metadata.json` },
-              binaryToByteStream(new TextEncoder().encode(JSON.stringify(metadata))),
-              {
-                trace,
-              },
-            ),
-          ]);
-
-          // Update the metadata in the Index.
-          this.index?.update(selector, metadata);
+          // If the Resource is open, close the current connection.
+          await open.connection?.close();
+          open.connection = null;
         }
 
-        break;
-      }
+        switch (true) {
+          case source instanceof ByteStream:
+          case source instanceof Uint8Array: {
+            const stream =
+              source instanceof ByteStream ? source : binaryToByteStream(source);
 
-      case source instanceof Selector: {
-        // Ensure the source Resource exists.
-        await this.index.get(source);
+            if (open) {
+              const [contentsCacheStream, contentsS3Stream] = splitStream(stream);
+              const metadata = open.metadata as DatabaseMetadata;
 
-        // If the Resource to source the contents from is open, read its latest
-        // contents from disk.
-        if (this.open.has(source.key)) {
-          const { contents } = await this.getContents(source, {
-            trace,
-            emit: false,
-          });
+              metadata.modifiedAt = new Date();
+              metadata.size = stream.length;
 
-          if (open) {
-            const [contentsCacheStream, contentsS3Stream] = splitStream(contents);
-            const metadata = open.metadata as DatabaseMetadata;
-
-            metadata.modifiedAt = new Date();
-            metadata.size = contents.length;
-
-            // Write the contents and metadata to S3.
-            await Promise.all([
-              // Write contents to disk.
-              writeFile(
-                resolvePath(this.dir, selector.path, 'db.sqlite'),
-                new Uint8Array(),
-              ).then(() => {
-                const writer = createWriteStream(
+              // Write thte contents and metadata to disk and to S3.
+              await Promise.all([
+                // Write contents to disk.
+                writeFile(
                   resolvePath(this.dir, selector.path, 'db.sqlite'),
-                );
+                  new Uint8Array(),
+                ).then(() => {
+                  const writer = createWriteStream(
+                    resolvePath(this.dir, selector.path, 'db.sqlite'),
+                  );
 
-                return pipeline(
-                  Readable.fromWeb(
-                    contentsCacheStream.stream as unknown as WebReadableStream,
+                  return pipeline(
+                    Readable.fromWeb(
+                      contentsCacheStream.stream as unknown as WebReadableStream,
+                    ),
+                    writer,
+                  );
+                }),
+
+                // Write metadata to disk.
+                writeFile(
+                  resolvePath(this.dir, selector.path, 'metadata.json'),
+                  JSON.stringify(metadata),
+                ),
+
+                // Write contents to S3.
+                this.client.putObject(
+                  { key: `${selector.path}/db.sqlite` },
+                  contentsS3Stream,
+                  {
+                    trace: operation.trace,
+                  },
+                ),
+
+                // Write metadata to S3.
+                this.client.putObject(
+                  { key: `${selector.path}/metadata.json` },
+                  binaryToByteStream(new TextEncoder().encode(JSON.stringify(metadata))),
+                  {
+                    trace: operation.trace,
+                  },
+                ),
+              ]);
+
+              // Update the metadata in the Index.
+              this.index?.update(selector, metadata);
+
+              // Schedule synchronization of the Resource.
+              this.scheduleResource(selector, { trace: operation.trace });
+            } else {
+              const metadata = await this.index.get(selector);
+
+              metadata.modifiedAt = new Date();
+              metadata.size = stream.length;
+
+              // Write contents and metadata to S3.
+              await Promise.all([
+                // Write contents to S3.
+                this.client.putObject({ key: `${selector.path}/db.sqlite` }, stream, {
+                  trace: operation.trace,
+                }),
+
+                // Write metadata to S3.
+                this.client.putObject(
+                  { key: `${selector.path}/metadata.json` },
+                  binaryToByteStream(new TextEncoder().encode(JSON.stringify(metadata))),
+                  {
+                    trace: operation.trace,
+                  },
+                ),
+              ]);
+
+              // Update the metadata in the Index.
+              this.index?.update(selector, metadata);
+            }
+
+            break;
+          }
+
+          case source instanceof Selector: {
+            // Ensure the source Resource exists.
+            await this.index.get(source);
+
+            // If the Resource to source the contents from is open, read its latest
+            // contents from disk.
+            if (this.open.has(source.key)) {
+              const { contents } = await this.getContents(source, {
+                trace: operation.trace,
+                emit: false,
+              });
+
+              if (open) {
+                const [contentsCacheStream, contentsS3Stream] = splitStream(contents);
+                const metadata = open.metadata as DatabaseMetadata;
+
+                metadata.modifiedAt = new Date();
+                metadata.size = contents.length;
+
+                // Write the contents and metadata to S3.
+                await Promise.all([
+                  // Write contents to disk.
+                  writeFile(
+                    resolvePath(this.dir, selector.path, 'db.sqlite'),
+                    new Uint8Array(),
+                  ).then(() => {
+                    const writer = createWriteStream(
+                      resolvePath(this.dir, selector.path, 'db.sqlite'),
+                    );
+
+                    return pipeline(
+                      Readable.fromWeb(
+                        contentsCacheStream.stream as unknown as WebReadableStream,
+                      ),
+                      writer,
+                    );
+                  }),
+
+                  // Write metadata to disk.
+                  writeFile(
+                    resolvePath(this.dir, selector.path, 'metadata.json'),
+                    JSON.stringify(metadata),
                   ),
-                  writer,
+
+                  // Write contents to S3.
+                  this.client.putObject(
+                    { key: `${selector.path}/db.sqlite` },
+                    contentsS3Stream,
+                    {
+                      trace: operation.trace,
+                    },
+                  ),
+
+                  // Write metadata to S3.
+                  this.client.putObject(
+                    { key: `${selector.path}/metadata.json` },
+                    binaryToByteStream(
+                      new TextEncoder().encode(JSON.stringify(metadata)),
+                    ),
+                    {
+                      trace: operation.trace,
+                    },
+                  ),
+                ]);
+
+                // Update the metadata in the Index.
+                this.index?.update(selector, metadata);
+
+                // Schedule synchronization of the Resource.
+                this.scheduleResource(selector, { trace: operation.trace });
+              } else {
+                const metadata = await this.index.get(selector);
+
+                metadata.modifiedAt = new Date();
+                metadata.size = contents.length;
+
+                // Write contents and metadata to S3.
+                await Promise.all([
+                  // Write contents to S3.
+                  this.client.putObject({ key: `${selector.path}/db.sqlite` }, contents, {
+                    trace: operation.trace,
+                  }),
+
+                  // Write metadata to S3.
+                  this.client.putObject(
+                    { key: `${selector.path}/metadata.json` },
+                    binaryToByteStream(
+                      new TextEncoder().encode(JSON.stringify(metadata)),
+                    ),
+                    {
+                      trace: operation.trace,
+                    },
+                  ),
+                ]);
+
+                // Update the metadata in the Index.
+                this.index?.update(selector, metadata);
+              }
+            } else {
+              if (open) {
+                // Remove replicated state from disk.
+                await rm(resolvePath(this.dir, selector.path, 'db.sqlite'));
+
+                // Copy the contents on S3.
+                await this.client.copyObject(
+                  { key: `${source.path}/db.sqlite` },
+                  { key: `${selector.path}/db.sqlite` },
+                  { trace: operation.trace },
                 );
-              }),
 
-              // Write metadata to disk.
-              writeFile(
-                resolvePath(this.dir, selector.path, 'metadata.json'),
-                JSON.stringify(metadata),
-              ),
+                // Clone the updated contents from S3.
+                const contents = await this.client.getObject(
+                  { key: `${selector.path}/db.sqlite` },
+                  { trace: operation.trace },
+                );
 
-              // Write contents to S3.
-              this.client.putObject(
-                { key: `${selector.path}/db.sqlite` },
-                contentsS3Stream,
-                {
-                  trace,
-                },
-              ),
+                // Write the contents to disk.
+                await writeFile(
+                  resolvePath(this.dir, selector.path, 'db.sqlite'),
+                  new Uint8Array(),
+                ).then(() => {
+                  const writer = createWriteStream(
+                    resolvePath(this.dir, selector.path, 'db.sqlite'),
+                  );
 
-              // Write metadata to S3.
-              this.client.putObject(
-                { key: `${selector.path}/metadata.json` },
-                binaryToByteStream(new TextEncoder().encode(JSON.stringify(metadata))),
-                {
-                  trace,
-                },
-              ),
-            ]);
+                  return pipeline(
+                    Readable.fromWeb(contents.stream as unknown as WebReadableStream),
+                    writer,
+                  );
+                });
 
-            // Update the metadata in the Index.
-            this.index?.update(selector, metadata);
+                const metadata = open.metadata as DatabaseMetadata;
 
-            // Schedule synchronization of the Resource.
-            this.scheduleResource(selector, { trace });
-          } else {
-            const metadata = await this.index.get(selector);
+                metadata.modifiedAt = new Date();
+                metadata.size = contents.length;
 
-            metadata.modifiedAt = new Date();
-            metadata.size = contents.length;
+                // Writ the updated metadata to disk and S3.
+                await Promise.all([
+                  // Write the updated metadata to disk.
+                  writeFile(
+                    resolvePath(this.dir, selector.path, 'metadata.json'),
+                    JSON.stringify(metadata),
+                  ),
 
-            // Write contents and metadata to S3.
-            await Promise.all([
-              // Write contents to S3.
-              this.client.putObject({ key: `${selector.path}/db.sqlite` }, contents, {
-                trace,
-              }),
+                  // Write the updated metadata to S3.
+                  this.client.putObject(
+                    { key: `${selector.path}/metadata.json` },
+                    binaryToByteStream(
+                      new TextEncoder().encode(JSON.stringify(metadata)),
+                    ),
+                    { trace: operation.trace },
+                  ),
+                ]);
 
-              // Write metadata to S3.
-              this.client.putObject(
-                { key: `${selector.path}/metadata.json` },
-                binaryToByteStream(new TextEncoder().encode(JSON.stringify(metadata))),
-                {
-                  trace,
-                },
-              ),
-            ]);
+                // Update the metadata in the Index.
+                this.index?.update(selector, metadata);
 
-            // Update the metadata in the Index.
-            this.index?.update(selector, metadata);
+                // Schedule synchronization of the Resource.
+                this.scheduleResource(selector, { trace: operation.trace });
+              } else {
+                // Copy the contents on S3.
+                await this.client.copyObject(
+                  { key: `${source.path}/db.sqlite` },
+                  { key: `${selector.path}/db.sqlite` },
+                  { trace: operation.trace },
+                );
+
+                const metadata = await this.index.get(selector);
+                const sourceMetadata = await this.index.get(source);
+
+                metadata.modifiedAt = new Date();
+                metadata.size = sourceMetadata.size;
+
+                // Write the updated metadata to S3.
+                await this.client.putObject(
+                  { key: `${selector.path}/metadata.json` },
+                  binaryToByteStream(new TextEncoder().encode(JSON.stringify(metadata))),
+                  {
+                    trace: operation.trace,
+                  },
+                );
+
+                // Update the metadata in the Index.
+                this.index?.update(selector, metadata);
+              }
+            }
+
+            break;
           }
-        } else {
-          if (open) {
-            // Remove replicated state from disk.
-            await rm(resolvePath(this.dir, selector.path, 'db.sqlite'));
 
-            // Copy the contents on S3.
-            await this.client.copyObject(
-              { key: `${source.path}/db.sqlite` },
-              { key: `${selector.path}/db.sqlite` },
-              { trace },
+          default:
+            throw new Error(
+              'Contents must be provided either as `ByteStream`, `Uint8Array` or `Selector`',
             );
-
-            // Clone the updated contents from S3.
-            const contents = await this.client.getObject(
-              { key: `${selector.path}/db.sqlite` },
-              { trace },
-            );
-
-            // Write the contents to disk.
-            await writeFile(
-              resolvePath(this.dir, selector.path, 'db.sqlite'),
-              new Uint8Array(),
-            ).then(() => {
-              const writer = createWriteStream(
-                resolvePath(this.dir, selector.path, 'db.sqlite'),
-              );
-
-              return pipeline(
-                Readable.fromWeb(contents.stream as unknown as WebReadableStream),
-                writer,
-              );
-            });
-
-            const metadata = open.metadata as DatabaseMetadata;
-
-            metadata.modifiedAt = new Date();
-            metadata.size = contents.length;
-
-            // Writ the updated metadata to disk and S3.
-            await Promise.all([
-              // Write the updated metadata to disk.
-              writeFile(
-                resolvePath(this.dir, selector.path, 'metadata.json'),
-                JSON.stringify(metadata),
-              ),
-
-              // Write the updated metadata to S3.
-              this.client.putObject(
-                { key: `${selector.path}/metadata.json` },
-                binaryToByteStream(new TextEncoder().encode(JSON.stringify(metadata))),
-                { trace },
-              ),
-            ]);
-
-            // Update the metadata in the Index.
-            this.index?.update(selector, metadata);
-
-            // Schedule synchronization of the Resource.
-            this.scheduleResource(selector, { trace });
-          } else {
-            // Copy the contents on S3.
-            await this.client.copyObject(
-              { key: `${source.path}/db.sqlite` },
-              { key: `${selector.path}/db.sqlite` },
-              { trace },
-            );
-
-            const metadata = await this.index.get(selector);
-            const sourceMetadata = await this.index.get(source);
-
-            metadata.modifiedAt = new Date();
-            metadata.size = sourceMetadata.size;
-
-            // Write the updated metadata to S3.
-            await this.client.putObject(
-              { key: `${selector.path}/metadata.json` },
-              binaryToByteStream(new TextEncoder().encode(JSON.stringify(metadata))),
-              {
-                trace,
-              },
-            );
-
-            // Update the metadata in the Index.
-            this.index?.update(selector, metadata);
-          }
         }
 
-        break;
+        if (open) {
+          // If the Resource is open, open a new Connection.
+          await open.connection?.close();
+
+          open.connection = await this.driver.open(
+            resolvePath(this.dir, selector.path, 'db.sqlite'),
+            {
+              trace: operation.trace,
+            },
+          );
+        }
+
+        this.logger?.info('updated resource contents', {
+          module: S3Storage.name,
+          resource: selector.key,
+          trace: operation.trace,
+          dur: formatDuration(operation.duration),
+        });
+
+        if (emit)
+          this.events?.emit(
+            ResourceSetContentsEvent.type,
+            new ResourceSetContentsEvent({ resource: selector, trace: operation.trace }),
+          );
+
+        resolve();
+      } catch (error) {
+        reject(error);
+      } finally {
+        queue.delete(promise);
       }
-
-      default:
-        throw new Error(
-          'Contents must be provided either as `ByteStream`, `Uint8Array` or `Selector`',
-        );
-    }
-
-    // If the Resource is open, open a new Connection.
-    if (open) {
-      await open.connection?.close();
-
-      open.connection = await this.driver.open(
-        resolvePath(this.dir, selector.path, 'db.sqlite'),
-        {
-          trace,
-        },
-      );
-    }
-
-    this.logger?.info('updated resource contents', {
-      module: S3Storage.name,
-      resource: selector.key,
-      trace: trace,
-      dur: formatDuration(operation.duration),
     });
 
-    if (emit)
-      this.events?.emit(
-        ResourceSetContentsEvent.type,
-        new ResourceSetContentsEvent({ resource: selector, trace }),
-      );
+    // Add the Promise to the queue of ongoing setContents operations for this Resource.
+    const queue = this.pending.setContents.get(selector.key) ?? new Set();
+
+    queue.add(promise);
+
+    this.pending.setContents.set(selector.key, queue);
+
+    return promise;
   }
 
   /**
@@ -2192,55 +2432,94 @@ export class S3Storage extends Storage {
       emit?: boolean | null | undefined;
     },
   ): Promise<TransactionResult<T>> {
-    const trace = opts?.trace ?? crypto.randomUUID();
+    // If the instance is currently starting, await startup.
+    if (this.starting) await this.starting;
+
+    // If the instance is currently stopping, throw an error.
+    if (this.stopping)
+      throw new Error(
+        'Unable to apply Transaction to Resource while instance is stopping.',
+      );
+
+    // Await any pending setContents operations for this Resource.
+    const setContentsPending = this.pending.setContents.get(selector.key);
+    if (setContentsPending) await Promise.allSettled(setContentsPending);
+
+    // Await any pending query operations for this Resource.
+    const queryPending = this.pending.query.get(selector.key);
+    if (queryPending) await Promise.allSettled(queryPending);
+
     const emit = opts?.emit ?? true;
 
     const operation = new Operation({
       type: ResourceTransactionEvent.type,
-      trace,
+      trace: opts?.trace ?? crypto.randomUUID(),
     });
 
-    if (!this.index)
-      throw new Error(
-        `Index has not been initialized. Please initialize the ${S3Storage.name} instance first by invoking the '.start' method.`,
-      );
+    // biome-ignore lint/suspicious/noAsyncPromiseExecutor: Implementation.
+    const promise = new Promise<TransactionResult<T>>(async (resolve, reject) => {
+      try {
+        if (!this.index)
+          throw new Error(
+            `Index has not been initialized. Please initialize the ${S3Storage.name} instance first by invoking the '.start' method.`,
+          );
 
-    // Ensure the Resource is available locally and ready to accept queries.
-    await this.get(selector, { trace, emit: false });
-    const open = this.open.get(selector.key)!;
+        // Ensure the Resource is available locally and ready to accept queries.
+        await this.get(selector, { trace: operation.trace, emit: false });
+        const open = this.open.get(selector.key)!;
 
-    // Apply the transaction to the open Resource.
-    const res = await open.connection!.query<T>(transaction, {
-      trace,
+        // Apply the transaction to the open Resource.
+        const res = await open.connection!.query<T>(transaction, {
+          trace: operation.trace,
+        });
+
+        if (transaction.statements.some(isWrite)) {
+          // If the Transaction modified the Resource, update its metadata and schedule
+          // it for synchronization.
+          // Update the `modifiedAt` timestamp.
+          open.metadata.modifiedAt = new Date();
+
+          // Update the `size` of the Resource.
+          (open.metadata as DatabaseMetadata).size = await open.connection!.getSize();
+
+          // If not already scheduled, schedule the Resource for synchronization.
+          if (!this.scheduled.has(selector.key))
+            this.scheduleResource(selector, { trace: operation.trace });
+        }
+
+        this.logger?.info('applied transaction', {
+          module: S3Storage.name,
+          resource: selector.key,
+          trace: operation.trace,
+          dur: formatDuration(operation.duration),
+        });
+
+        if (emit)
+          this.events?.emit(
+            ResourceTransactionEvent.type,
+            new ResourceTransactionEvent({
+              resource: selector,
+              transaction,
+              trace: operation.trace,
+            }),
+          );
+
+        resolve(res);
+      } catch (error) {
+        reject(error);
+      } finally {
+        queue.delete(promise);
+      }
     });
 
-    // If the Transaction modified the Resource, update its metadata and schedule
-    // it for synchronization.
-    if (transaction.statements.some(isWrite)) {
-      // Update the `modifiedAt` timestamp.
-      open.metadata.modifiedAt = new Date();
+    // Add the Promise to the queue of ongoing query operations for this Resource.
+    const queue = this.pending.query.get(selector.key) ?? new Set();
 
-      // Update the `size` of the Resource.
-      (open.metadata as DatabaseMetadata).size = await open.connection!.getSize();
+    queue.add(promise);
 
-      // If not already scheduled, schedule the Resource for synchronization.
-      if (!this.scheduled.has(selector.key)) this.scheduleResource(selector, { trace });
-    }
+    this.pending.query.set(selector.key, queue);
 
-    this.logger?.info('applied transaction', {
-      module: S3Storage.name,
-      resource: selector.key,
-      trace: trace,
-      dur: formatDuration(operation.duration),
-    });
-
-    if (emit)
-      this.events?.emit(
-        ResourceTransactionEvent.type,
-        new ResourceTransactionEvent({ resource: selector, transaction, trace }),
-      );
-
-    return res;
+    return promise;
   }
 
   /**
@@ -2262,60 +2541,96 @@ export class S3Storage extends Storage {
       emit?: boolean | null | undefined;
     },
   ): Promise<void> {
-    const trace = opts?.trace ?? crypto.randomUUID();
-    const emit = opts?.emit ?? true;
+    // If the instance is currently starting, await startup.
+    if (this.starting) await this.starting;
+
+    // If the instance is currently stopping, throw an error.
+    if (this.stopping)
+      throw new Error('Unable to free Resource while instance is stopping.');
+
+    // If a free operation is currently pending for this Resource, return it.
+    const pending = this.pending.free.get(selector.key);
+    if (pending) return pending;
+
+    // Await any query operations for this Resource.
+    const queryPending = this.pending.query.get(selector.key);
+    if (queryPending) await Promise.allSettled(queryPending);
+
+    // Await any setContents operations for this Resource.
+    const setContentsPending = this.pending.setContents.get(selector.key);
+    if (setContentsPending) await Promise.allSettled(setContentsPending);
+
+    // If one ore more getContents operations are currently pending for this
+    // Resource, await them.
+    const getContentsPending = this.pending.getContents.get(selector.key);
+    if (getContentsPending) await Promise.allSettled(getContentsPending);
 
     const operation = new Operation({
       type: StorageFreeEvent.type,
-      trace,
+      trace: opts?.trace ?? crypto.randomUUID(),
     });
 
-    if (!this.index)
-      throw new Error(
-        `Index has not been initialized. Please initialize the ${S3Storage.name} instance first by invoking the '.start' method.`,
-      );
+    const emit = opts?.emit ?? true;
 
-    // Ensure the Resource exists.
-    await this.index.get(selector);
+    // biome-ignore lint/suspicious/noAsyncPromiseExecutor: Implementation.
+    const promise = new Promise<void>(async (resolve, reject) => {
+      try {
+        if (!this.index)
+          throw new Error(
+            `Index has not been initialized. Please initialize the ${S3Storage.name} instance first by invoking the '.start' method.`,
+          );
 
-    // Check if the Resource is open.
-    const open = this.open.get(selector.key);
+        // Ensure the Resource exists.
+        await this.index.get(selector);
 
-    if (open) {
-      // Synchronize the Resource with S3.
-      await this.synchronizeResource(selector, { force: true, trace });
+        // Check if the Resource is open.
+        const open = this.open.get(selector.key);
 
-      // Close the open Connection and remove open state.
-      await open.connection?.close();
-      this.open.delete(selector.key);
+        if (open) {
+          // Synchronize the Resource with S3.
+          await this.synchronizeResource(selector, { trace: operation.trace });
 
-      // Delete locally replicated files.
-      await Promise.all([
-        selector.type === 'namespace'
-          ? Promise.resolve()
-          : rm(resolvePath(this.dir, selector.path, 'db.sqlite')),
+          // Close the open Connection and remove open state.
+          await open.connection?.close();
+          this.open.delete(selector.key);
 
-        rm(resolvePath(this.dir, selector.path, 'metadata.json')),
-      ]);
-    }
+          // Delete locally replicated files.
+          await Promise.all([
+            selector.type === 'namespace'
+              ? Promise.resolve()
+              : rm(resolvePath(this.dir, selector.path, 'db.sqlite')),
 
-    this.logger?.info('freed resource', {
-      module: S3Storage.name,
-      resource: selector.key,
-      trace: trace,
-      dur: formatDuration(operation.duration),
+            rm(resolvePath(this.dir, selector.path, 'metadata.json')),
+          ]);
+        }
+
+        this.logger?.info('freed resource', {
+          module: S3Storage.name,
+          resource: selector.key,
+          trace: operation.trace,
+          dur: formatDuration(operation.duration),
+        });
+
+        if (emit)
+          this.events?.emit(
+            StorageFreeEvent.type,
+            new StorageFreeEvent({
+              resource: selector,
+              trace: operation.trace,
+            }),
+          );
+
+        resolve();
+      } catch (error) {
+        reject(error);
+      } finally {
+        this.pending.free.delete(selector.key);
+      }
     });
 
-    if (emit)
-      this.events?.emit(
-        StorageFreeEvent.type,
-        new StorageFreeEvent({
-          resource: selector,
-          trace,
-        }),
-      );
+    this.pending.free.set(selector.key, promise);
 
-    return Promise.resolve();
+    return promise;
   }
 
   /**
@@ -2344,12 +2659,22 @@ export class S3Storage extends Storage {
       emit?: boolean | null | undefined;
     },
   ): Promise<void> {
-    const trace = opts?.trace ?? crypto.randomUUID();
+    // If the instance is currently starting, await startup.
+    if (this.starting) await this.starting;
+
+    // If the instance is currently stopping, throw an error.
+    if (this.stopping)
+      throw new Error('Unable to delete Resource while instance is stopping.');
+
+    // If a delete operation is currently pending for this Resource, return it.
+    const pending = this.pending.delete.get(selector.key);
+    if (pending) return pending;
+
     const emit = opts?.emit ?? true;
 
     const operation = new Operation({
       type: StorageDeleteEvent.type,
-      trace,
+      trace: opts?.trace ?? crypto.randomUUID(),
     });
 
     if (!this.index)
@@ -2359,6 +2684,10 @@ export class S3Storage extends Storage {
 
     // Ensure the Resource exists.
     await this.index.get(selector);
+
+    // Remove pending synchronizations for this Resource.
+    clearTimeout(this.scheduled.get(selector.key));
+    this.scheduled.delete(selector.key);
 
     // List all children Resources.
     const children = await this.index.list({
@@ -2373,7 +2702,9 @@ export class S3Storage extends Storage {
     await Promise.all(
       children
         .map(({ key }) => new Selector(key))
-        .map((selector) => this.delete(selector, { trace, emit: false })),
+        .map((selector) =>
+          this.delete(selector, { trace: operation.trace, emit: false }),
+        ),
     );
 
     const open = this.open.get(selector.key);
@@ -2396,9 +2727,15 @@ export class S3Storage extends Storage {
     await Promise.all([
       selector.type === 'namespace'
         ? Promise.resolve()
-        : this.client.deleteObject({ key: `${selector.path}/db.sqlite` }, { trace }),
+        : this.client.deleteObject(
+            { key: `${selector.path}/db.sqlite` },
+            { trace: operation.trace },
+          ),
 
-      this.client.deleteObject({ key: `${selector.path}/metadata.json` }, { trace }),
+      this.client.deleteObject(
+        { key: `${selector.path}/metadata.json` },
+        { trace: operation.trace },
+      ),
     ]);
 
     // Delete the Resource in the Index.
@@ -2407,14 +2744,14 @@ export class S3Storage extends Storage {
     this.logger?.info('deleted resource', {
       module: S3Storage.name,
       resource: selector.key,
-      trace: trace,
+      trace: operation.trace,
       dur: formatDuration(operation.duration),
     });
 
     if (emit)
       this.events?.emit(
         StorageDeleteEvent.type,
-        new StorageDeleteEvent({ resource: selector, trace }),
+        new StorageDeleteEvent({ resource: selector, trace: operation.trace }),
       );
   }
 }

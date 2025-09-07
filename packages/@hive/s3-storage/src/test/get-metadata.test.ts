@@ -164,10 +164,6 @@ describe('S3Storage', () => {
 
       await storage.create(selector);
 
-      mock.putOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/metadata.json`, 200);
-
-      mock.putOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/db.sqlite`, 200);
-
       await storage.free(selector);
 
       // Assert that `getMetadata` returns the expected metadata.
@@ -182,7 +178,7 @@ describe('S3Storage', () => {
       });
 
       // Assert that all expected requests were made.
-      expect(mock.callHistory.calls()).toHaveLength(8);
+      expect(mock.callHistory.calls()).toHaveLength(6);
     } finally {
       // Cleanup ---------------------------------------------------------------
 
@@ -406,8 +402,6 @@ describe('S3Storage', () => {
 
       await storage.create(selector);
 
-      mock.putOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/metadata.json`, 200);
-
       await storage.free(selector);
 
       // Assert that `getMetadata` returns the expected metadata.
@@ -421,7 +415,7 @@ describe('S3Storage', () => {
       });
 
       // Assert that all expected requests were made.
-      expect(mock.callHistory.calls()).toHaveLength(6);
+      expect(mock.callHistory.calls()).toHaveLength(5);
     } finally {
       // Cleanup ---------------------------------------------------------------
 

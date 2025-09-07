@@ -172,10 +172,6 @@ describe('S3Storage', () => {
 
       await storage.create(selector);
 
-      mock.putOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/db.sqlite`, 200);
-
-      mock.putOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/metadata.json`, 200);
-
       await storage.free(selector);
 
       // Test ------------------------------------------------------------------
@@ -201,7 +197,7 @@ describe('S3Storage', () => {
       });
 
       // Assert that all expected requests were made.
-      expect(mock.callHistory.calls()).toHaveLength(9);
+      expect(mock.callHistory.calls()).toHaveLength(7);
     } finally {
       // Cleanup ---------------------------------------------------------------
 

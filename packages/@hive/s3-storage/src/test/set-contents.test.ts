@@ -83,18 +83,22 @@ describe('S3Storage', () => {
 
       mock.putOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/db.sqlite`, 200);
 
+      mock.putOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/metadata.json`, 200);
+
       // Assert that `setContents` resolves.
       expect(
         await storage.setContents(selector, binaryToByteStream(SQLITE_FIXTURE)),
       ).toBeUndefined();
 
       // Assert that the binary contents were uploaded.
-      expect(
-        new Uint8Array((await mock.callHistory.calls()[6]?.request?.arrayBuffer())!),
-      ).toEqual(SQLITE_FIXTURE);
+      const req = [mock.callHistory.calls()[6], mock.callHistory.calls()[7]]?.find(
+        (req) => req?.request?.url.includes('db.sqlite'),
+      )!;
+
+      expect(new Uint8Array((await req.request?.arrayBuffer())!)).toEqual(SQLITE_FIXTURE);
 
       // Assert that the correct requests were made.
-      expect(mock.callHistory.calls()).toHaveLength(7);
+      expect(mock.callHistory.calls()).toHaveLength(8);
     } finally {
       // Cleanup ---------------------------------------------------------------
 
@@ -169,16 +173,20 @@ describe('S3Storage', () => {
 
       mock.putOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/db.sqlite`, 200);
 
+      mock.putOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/metadata.json`, 200);
+
       // Assert that `setContents` resolves.
       expect(await storage.setContents(selector, SQLITE_FIXTURE)).toBeUndefined();
 
       // Assert that the binary contents were uploaded.
-      expect(
-        new Uint8Array((await mock.callHistory.calls()[6]?.request?.arrayBuffer())!),
-      ).toEqual(SQLITE_FIXTURE);
+      const req = [mock.callHistory.calls()[6], mock.callHistory.calls()[7]]?.find(
+        (req) => req?.request?.url.includes('db.sqlite'),
+      )!;
+
+      expect(new Uint8Array((await req.request?.arrayBuffer())!)).toEqual(SQLITE_FIXTURE);
 
       // Assert that the correct requests were made.
-      expect(mock.callHistory.calls()).toHaveLength(7);
+      expect(mock.callHistory.calls()).toHaveLength(8);
     } finally {
       // Cleanup ---------------------------------------------------------------
 
@@ -370,6 +378,10 @@ describe('S3Storage', () => {
 
       mock.putOnce(`${MOCK_S3_STORAGE.host}/${resource.path}/metadata.json`, 200);
 
+      mock.getOnce(`${MOCK_S3_STORAGE.host}/${resource.path}/db.sqlite`, {
+        body: SQLITE_FIXTURE,
+      });
+
       // Assert that `setContents` resolves.
       expect(await storage.setContents(resource, source)).toBeUndefined();
 
@@ -379,7 +391,7 @@ describe('S3Storage', () => {
       ).toEqual(`/${MOCK_S3_STORAGE.bucket}/${source.path}/db.sqlite`);
 
       // Assert that the correct requests were made.
-      expect(mock.callHistory.calls()).toHaveLength(12);
+      expect(mock.callHistory.calls()).toHaveLength(13);
     } finally {
       // Cleanup ---------------------------------------------------------------
 
@@ -540,18 +552,22 @@ describe('S3Storage', () => {
 
       mock.putOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/db.sqlite`, 200);
 
+      mock.putOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/metadata.json`, 200);
+
       // Assert that `setContents` resolves.
       expect(
         await storage.setContents(selector, binaryToByteStream(SQLITE_FIXTURE)),
       ).toBeUndefined();
 
       // Assert that the binary contents were uploaded.
-      expect(
-        new Uint8Array((await mock.callHistory.calls()[8]?.request?.arrayBuffer())!),
-      ).toEqual(SQLITE_FIXTURE);
+      const req = [mock.callHistory.calls()[8], mock.callHistory.calls()[9]]?.find(
+        (req) => req?.request?.url.includes('db.sqlite'),
+      )!;
+
+      expect(new Uint8Array((await req.request?.arrayBuffer())!)).toEqual(SQLITE_FIXTURE);
 
       // Assert that the correct requests were made.
-      expect(mock.callHistory.calls()).toHaveLength(9);
+      expect(mock.callHistory.calls()).toHaveLength(10);
     } finally {
       // Cleanup ---------------------------------------------------------------
 
@@ -632,16 +648,20 @@ describe('S3Storage', () => {
 
       mock.putOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/db.sqlite`, 200);
 
+      mock.putOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/metadata.json`, 200);
+
       // Assert that `setContents` resolves.
       expect(await storage.setContents(selector, SQLITE_FIXTURE)).toBeUndefined();
 
       // Assert that the binary contents were uploaded.
-      expect(
-        new Uint8Array((await mock.callHistory.calls()[8]?.request?.arrayBuffer())!),
-      ).toEqual(SQLITE_FIXTURE);
+      const req = [mock.callHistory.calls()[8], mock.callHistory.calls()[9]]?.find(
+        (req) => req?.request?.url.includes('db.sqlite'),
+      )!;
+
+      expect(new Uint8Array((await req.request?.arrayBuffer())!)).toEqual(SQLITE_FIXTURE);
 
       // Assert that the correct requests were made.
-      expect(mock.callHistory.calls()).toHaveLength(9);
+      expect(mock.callHistory.calls()).toHaveLength(10);
     } finally {
       // Cleanup ---------------------------------------------------------------
 

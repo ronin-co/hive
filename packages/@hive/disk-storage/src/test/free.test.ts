@@ -36,7 +36,7 @@ describe('DiskStorage', () => {
 
       // Ensure that no Connection is open for the Resource.
       // @ts-expect-error - Explicitly accessing a private member.
-      expect(storage.cache.has(selector.key)).toBe(false);
+      expect(storage.open.has(selector.key)).toBe(false);
     } finally {
       await storage.stop();
 

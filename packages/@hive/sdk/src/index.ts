@@ -7,7 +7,7 @@ import type { NamespaceMetadata } from '@hive/sdk/namespace';
 import { Operation, type Trace } from '@hive/sdk/operation';
 import { type MetadataFor, Selector } from '@hive/sdk/selector';
 import type { Storage } from '@hive/sdk/storage';
-import type { ByteStream } from '@hive/streams';
+import type { StatementParamValue } from '@hive/sdk/transaction';
 
 export interface IndexOptions {
   /**
@@ -71,7 +71,7 @@ export class Index {
   /**
    * Database handle to use for the Index.
    */
-  private connection: Connection;
+  public readonly connection: Connection;
 
   /**
    * Map containing references to pending operations.
@@ -404,14 +404,13 @@ export class Index {
   }
 
   public async add(
+    selector: Selector,
     metadata: DatabaseMetadata | NamespaceMetadata,
     opts?: {
       trace?: Trace | null | undefined;
       emit?: boolean | null | undefined;
     },
   ): Promise<this> {
-    const selector = new Selector(metadata.key);
-
     const trace = opts?.trace ?? crypto.randomUUID();
     const _emit = opts?.emit ?? true;
 
@@ -440,6 +439,57 @@ export class Index {
     });
 
     this.logger?.debug('added resource to index', {
+      module: Index.name,
+      trace: trace,
+      dur: formatDuration(operation.duration),
+    });
+
+    return this;
+  }
+
+  public async update(
+    selector: Selector,
+    metadata:
+      | Pick<DatabaseMetadata, 'size' | 'modifiedAt'>
+      | Pick<NamespaceMetadata, 'modifiedAt'>,
+    opts?: {
+      trace?: Trace | null | undefined;
+      emit?: boolean | null | undefined;
+    },
+  ): Promise<this> {
+    const trace = opts?.trace ?? crypto.randomUUID();
+    const _emit = opts?.emit ?? true;
+
+    const operation = new Operation({
+      trace,
+    });
+
+    const updates: Partial<Record<'modified_at' | 'size', StatementParamValue>> = {};
+
+    if ('modifiedAt' in metadata)
+      updates.modified_at = metadata.modifiedAt?.getTime() ?? null;
+
+    if ('size' in metadata) updates.size = metadata.size;
+
+    await this.connection.query({
+      mode: 'DEFERRED',
+      statements: [
+        {
+          sql: `UPDATE resources SET ${Object.keys(updates)
+            .map((key) => `${key} = ?`)
+            .join(', ')} WHERE key = ?;`,
+          params: [
+            ...Object.values(updates).map((value) =>
+              value instanceof Date ? value.getTime() : value,
+            ),
+            selector.key,
+          ],
+          method: 'all',
+        },
+      ],
+    });
+
+    this.logger?.debug('updated resource in index', {
       module: Index.name,
       trace: trace,
       dur: formatDuration(operation.duration),
@@ -481,26 +531,4 @@ export class Index {
 
     return this;
   }
-
-  public readonly getContents = async (opts?: {
-    trace?: Trace | null | undefined;
-    emit?: boolean | null | undefined;
-  }): Promise<ByteStream> => {
-    const trace = opts?.trace ?? crypto.randomUUID();
-    const _emit = opts?.emit ?? true;
-
-    const operation = new Operation({
-      trace,
-    });
-
-    const contents = await this.connection.getContents();
-
-    this.logger?.debug('retrieved index contents', {
-      module: Index.name,
-      trace: trace,
-      dur: formatDuration(operation.duration),
-    });
-
-    return contents;
-  };
 }

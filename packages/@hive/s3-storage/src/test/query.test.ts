@@ -93,7 +93,7 @@ describe('S3Storage', () => {
       ]);
 
       // Assert that no modification was recorded.
-      expect(storage.cache.get(selector.key)!.metadata.modifiedAt).toBe(null);
+      expect(storage.open.get(selector.key)!.metadata.modifiedAt).toBe(null);
 
       // Assert that all expected requests were made.
       expect(mock.callHistory.calls()).toHaveLength(6);
@@ -193,7 +193,7 @@ describe('S3Storage', () => {
       ]);
 
       // Assert that no modification was recorded.
-      expect(storage.cache.get(selector.key)!.metadata.modifiedAt).toBeInstanceOf(Date);
+      expect(storage.open.get(selector.key)!.metadata.modifiedAt).toBeInstanceOf(Date);
 
       // Assert that all expected requests were made.
       expect(mock.callHistory.calls()).toHaveLength(6);
@@ -298,7 +298,7 @@ describe('S3Storage', () => {
       ]);
 
       // Assert that no modification was recorded.
-      expect(storage.cache.get(selector.key)!.metadata.modifiedAt).toBe(null);
+      expect(storage.open.get(selector.key)!.metadata.modifiedAt).toBe(null);
 
       // Assert that all expected requests were made.
       expect(mock.callHistory.calls()).toHaveLength(10);
@@ -416,7 +416,7 @@ describe('S3Storage', () => {
       ]);
 
       // Assert that no modification was recorded.
-      expect(storage.cache.get(selector.key)!.metadata.modifiedAt).toBeInstanceOf(Date);
+      expect(storage.open.get(selector.key)!.metadata.modifiedAt).toBeInstanceOf(Date);
 
       // Assert that all expected requests were made.
       expect(mock.callHistory.calls()).toHaveLength(10);

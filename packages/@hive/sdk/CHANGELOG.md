@@ -1,5 +1,11 @@
 # @hive/sdk
 
+## 1.2.3
+
+### Patch Changes
+
+- 0979e0d: Improved Auth Logic
+
 ## 1.2.0
 
 ### Minor Changes

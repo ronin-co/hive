@@ -1425,6 +1425,15 @@ export class S3Storage extends Storage {
             `Index has not been initialized. Please initialize the ${S3Storage.name} instance first by invoking the '.start' method.`,
           );
 
+        // TODO (@juriadams): Remove once the resurrecion issue is fully resolved.
+        console.log({
+          open: this.open.has(selector.key),
+          index: await this.index
+            .get(selector)
+            .then(() => true)
+            .catch(() => false),
+        });
+
         const exists =
           this.open.has(selector.key) || index
             ? await this.index
@@ -2701,6 +2710,24 @@ export class S3Storage extends Storage {
     const pending = this.pending.delete.get(selector.key);
     if (pending) return pending;
 
+    // Remove scheduled synchronizations for this Resource.
+    clearTimeout(this.scheduled.get(selector.key));
+    this.scheduled.delete(selector.key);
+
+    // If the Resource is currently being synchronized, await synchronization.
+    // This ensures that the Resource will not be 'resurrected'/recreated in the
+    // by a synchronization operation finishing after the Resource was deleted.
+    const synchronizePending = this.pending.synchronize.get(selector.key);
+    if (synchronizePending) await synchronizePending;
+
+    // Await any query operations for this Resource.
+    const queryPending = this.pending.query.get(selector.key);
+    if (queryPending) await Promise.allSettled(queryPending);
+
+    // Await any setContents operations for this Resource.
+    const setContentsPending = this.pending.setContents.get(selector.key);
+    if (setContentsPending) await Promise.allSettled(setContentsPending);
+
     const emit = opts?.emit ?? true;
 
     const operation = new Operation({
@@ -2715,10 +2742,6 @@ export class S3Storage extends Storage {
 
     // Ensure the Resource exists.
     await this.index.get(selector);
-
-    // Remove pending synchronizations for this Resource.
-    clearTimeout(this.scheduled.get(selector.key));
-    this.scheduled.delete(selector.key);
 
     // List all children Resources.
     const children = await this.index.list({

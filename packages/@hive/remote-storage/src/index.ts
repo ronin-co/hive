@@ -1034,8 +1034,6 @@ export class RemoteStorage extends Storage {
         // If replication is configured, either resolve the Resource from the
         // local cache or pull it from the remote instance.
         if (this.replication) {
-          const open = this.open.has(selector.key);
-
           let cached = await this.replication.storage
             .get(selector, { trace, emit: false })
             .catch((err) => {
@@ -1181,8 +1179,6 @@ export class RemoteStorage extends Storage {
         // If replication is configured, either resolve the Resource from the
         // local cache or pull it from the remote instance.
         if (this.replication) {
-          const open = this.open.has(selector.key);
-
           let cached = await this.replication.storage
             .get(selector, { trace, emit: false })
             .catch((err) => {

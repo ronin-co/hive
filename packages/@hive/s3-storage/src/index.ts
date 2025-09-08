@@ -1426,27 +1426,26 @@ export class S3Storage extends Storage {
           );
 
         const exists =
-          this.open.has(selector.key) ||
-          (index &&
-            (await this.index
-              .get(selector)
-              .then(() => true)
-              .catch((err) => {
-                if (err instanceof ResourceNotFoundError) return false;
+          this.open.has(selector.key) || index
+            ? await this.index
+                .get(selector)
+                .then(() => true)
+                .catch((err) => {
+                  if (err instanceof ResourceNotFoundError) return false;
 
-                throw err;
-              }))) ||
-          this.client
-            .getObject(
-              { key: `${selector.path}/metadata.json` },
-              { trace: operation.trace },
-            )
-            .then(() => true)
-            .catch((err) => {
-              if (err instanceof ObjectNotFoundError) return false;
+                  throw err;
+                })
+            : this.client
+                .getObject(
+                  { key: `${selector.path}/metadata.json` },
+                  { trace: operation.trace },
+                )
+                .then(() => true)
+                .catch((err) => {
+                  if (err instanceof ObjectNotFoundError) return false;
 
-              throw err;
-            });
+                  throw err;
+                });
 
         this.logger?.info('checked resource', {
           module: S3Storage.name,

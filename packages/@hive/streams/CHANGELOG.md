@@ -1,5 +1,11 @@
 # @hive/streams
 
+## 1.2.0
+
+### Minor Changes
+
+- 8509ce9: Solidified Storage APIs
+
 ## 1.1.0
 
 ### Minor Changes

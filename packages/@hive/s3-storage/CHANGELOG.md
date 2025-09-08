@@ -1,5 +1,11 @@
 # @hive/s3-storage
 
+## 1.2.2
+
+### Patch Changes
+
+- 63d251f: Prevent Resource Resurrection
+
 ## 1.2.0
 
 ### Minor Changes

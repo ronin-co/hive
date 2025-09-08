@@ -1,5 +1,11 @@
 # hive
 
+## 1.2.3
+
+### Patch Changes
+
+- 0979e0d: Improved Auth Logic
+
 ## 1.2.2
 
 ### Patch Changes

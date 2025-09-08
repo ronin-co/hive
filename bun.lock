@@ -20,7 +20,7 @@
     },
     "packages/@hive/api": {
       "name": "@hive/api",
-      "version": "1.2.0",
+      "version": "1.2.3",
       "dependencies": {
         "@hive/sdk": "workspace:*",
         "@hive/server": "workspace:*",
@@ -38,7 +38,7 @@
     },
     "packages/@hive/api-key-auth": {
       "name": "@hive/api-key-auth",
-      "version": "1.2.0",
+      "version": "1.2.3",
       "dependencies": {
         "@hive/sdk": "workspace:*",
         "uuidv7": "1.0.2",
@@ -64,7 +64,7 @@
     },
     "packages/@hive/bun-driver": {
       "name": "@hive/bun-driver",
-      "version": "1.2.0",
+      "version": "1.2.3",
       "dependencies": {
         "@hive/sdk": "workspace:*",
         "@hive/streams": "workspace:*",
@@ -78,7 +78,7 @@
     },
     "packages/@hive/disk-storage": {
       "name": "@hive/disk-storage",
-      "version": "1.2.0",
+      "version": "1.2.3",
       "dependencies": {
         "@hive/sdk": "workspace:*",
         "@hive/streams": "workspace:*",
@@ -92,7 +92,7 @@
     },
     "packages/@hive/drizzle": {
       "name": "@hive/drizzle",
-      "version": "1.2.0",
+      "version": "1.2.3",
       "dependencies": {
         "@hive/hive": "workspace:*",
         "@hive/sdk": "workspace:*",
@@ -121,7 +121,7 @@
     },
     "packages/@hive/hive": {
       "name": "@hive/hive",
-      "version": "1.2.0",
+      "version": "1.2.3",
       "dependencies": {
         "@hive/sdk": "workspace:*",
       },
@@ -134,7 +134,7 @@
     },
     "packages/@hive/memory-storage": {
       "name": "@hive/memory-storage",
-      "version": "1.2.0",
+      "version": "1.2.3",
       "dependencies": {
         "@hive/sdk": "workspace:*",
         "@hive/streams": "workspace:*",
@@ -148,7 +148,7 @@
     },
     "packages/@hive/remote-storage": {
       "name": "@hive/remote-storage",
-      "version": "1.2.2",
+      "version": "1.2.3",
       "dependencies": {
         "@hive/api": "workspace:*",
         "@hive/sdk": "workspace:*",
@@ -165,7 +165,7 @@
     },
     "packages/@hive/s3-storage": {
       "name": "@hive/s3-storage",
-      "version": "1.2.2",
+      "version": "1.2.3",
       "dependencies": {
         "@hive/disk-storage": "workspace:*",
         "@hive/sdk": "workspace:*",
@@ -183,7 +183,7 @@
     },
     "packages/@hive/sdk": {
       "name": "@hive/sdk",
-      "version": "1.2.0",
+      "version": "1.2.3",
       "dependencies": {
         "@hive/streams": "workspace:*",
         "bytes": "3.1.2",
@@ -202,7 +202,7 @@
     },
     "packages/@hive/server": {
       "name": "@hive/server",
-      "version": "1.2.0",
+      "version": "1.2.3",
       "dependencies": {
         "@hive/sdk": "workspace:*",
         "@hive/sockets": "workspace:*",
@@ -217,7 +217,7 @@
     },
     "packages/@hive/snapshots": {
       "name": "@hive/snapshots",
-      "version": "1.2.0",
+      "version": "1.2.3",
       "dependencies": {
         "@hive/sdk": "workspace:*",
         "cron-schedule": "5.0.4",
@@ -231,7 +231,7 @@
     },
     "packages/@hive/sockets": {
       "name": "@hive/sockets",
-      "version": "1.2.0",
+      "version": "1.2.3",
       "dependencies": {
         "@hive/sdk": "workspace:*",
       },
@@ -245,7 +245,7 @@
     },
     "packages/@hive/static-auth": {
       "name": "@hive/static-auth",
-      "version": "1.2.0",
+      "version": "1.2.3",
       "dependencies": {
         "@hive/sdk": "workspace:*",
       },
@@ -268,7 +268,7 @@
     },
     "packages/@hive/ui": {
       "name": "@hive/ui",
-      "version": "1.2.0",
+      "version": "1.2.3",
       "dependencies": {
         "@hive/api": "workspace:*",
         "@hive/sdk": "workspace:*",
@@ -336,7 +336,7 @@
     },
     "packages/hive": {
       "name": "hive",
-      "version": "1.2.2",
+      "version": "1.2.3",
       "dependencies": {
         "hono": "4.9.6",
         "zod": "4.1.5",
@@ -837,7 +837,7 @@
 
     "ansi-escapes": ["ansi-escapes@7.0.0", "", { "dependencies": { "environment": "^1.0.0" } }, "sha512-GdYO7a61mR0fOlAsvC9/rIHf7L96sBc6dEWzeOu+KAea5bZyQRPIpojrVoI4AXGJS/ycu/fBTdLrUkA4ODrvjw=="],
 
-    "ansi-regex": ["ansi-regex@6.2.0", "", {}, "sha512-TKY5pyBkHyADOPYlRT9Lx6F544mPl0vS5Ew7BJ45hA08Q+t3GjbueLliBWN3sMICk6+y7HdyxSzC4bWS8baBdg=="],
+    "ansi-regex": ["ansi-regex@6.2.2", "", {}, "sha512-Bq3SmSpyFHaWjPk8If9yc6svM8c56dB5BAtW4Qbw5jHTwwXXcTLoRMkpDJp6VL0XzlWaCHTXrkFURMYmD0sLqg=="],
 
     "ansi-styles": ["ansi-styles@4.3.0", "", { "dependencies": { "color-convert": "^2.0.1" } }, "sha512-zbB9rCJAT1rbjiVDb2hqKFHNYLxgtk8NURxZ3IZwD3F6NtxbXZQCnnSi1Lkx+IDohdPlFp222wVALIheZJQSEg=="],
 
@@ -1013,7 +1013,7 @@
 
     "ee-first": ["ee-first@1.1.1", "", {}, "sha512-WMwm9LhRUo+WUaRN+vRuETqG89IgZphVSNkdFgeb6sS/E4OrDIN7t48CAewSHXc6C8lefD8KKfr5vY61brQlow=="],
 
-    "electron-to-chromium": ["electron-to-chromium@1.5.214", "", {}, "sha512-TpvUNdha+X3ybfU78NoQatKvQEm1oq3lf2QbnmCEdw+Bd9RuIAY+hJTvq1avzHM0f7EJfnH3vbCnbzKzisc/9Q=="],
+    "electron-to-chromium": ["electron-to-chromium@1.5.215", "", {}, "sha512-TIvGp57UpeNetj/wV/xpFNpWGb0b/ROw372lHPx5Aafx02gjTBtWnEEcaSX3W2dLM3OSdGGyHX/cHl01JQsLaQ=="],
 
     "emoji-regex": ["emoji-regex@8.0.0", "", {}, "sha512-MSjYzcWNOA0ewAHpz0MxpYFvwg6yjy1NG3xteoqz644VCo/RPgnr1/GGt+ic3iJTzQ8Eu3TdM14SawnVUmGE6A=="],
 
@@ -1689,7 +1689,7 @@
 
     "@isaacs/cliui/string-width": ["string-width@5.1.2", "", { "dependencies": { "eastasianwidth": "^0.2.0", "emoji-regex": "^9.2.2", "strip-ansi": "^7.0.1" } }, "sha512-HnLOCR3vjcY8beoNLtcjZ5/nxn2afmME6lhrDrebokqMap+XbeW8n9TXpPDOqdGK5qcI3oT0GKTW6wC7EMiVqA=="],
 
-    "@isaacs/cliui/strip-ansi": ["strip-ansi@7.1.0", "", { "dependencies": { "ansi-regex": "^6.0.1" } }, "sha512-iq6eVVI64nQQTRYq2KtEg2d2uU7LElhTJwsH4YzIHZshxlgZms/wIc4VoDQTlG/IvVIrBKG06CrZnp0qv7hkcQ=="],
+    "@isaacs/cliui/strip-ansi": ["strip-ansi@7.1.2", "", { "dependencies": { "ansi-regex": "^6.0.1" } }, "sha512-gmBGslpoQJtgnMAvOVqGZpEz9dyoKTCzy2nfz/n8aIFhN/jCE/rCmcxabB6jOOHV+0WNnylOxaxBQPSvcWklhA=="],
 
     "@isaacs/cliui/wrap-ansi": ["wrap-ansi@8.1.0", "", { "dependencies": { "ansi-styles": "^6.1.0", "string-width": "^5.0.1", "strip-ansi": "^7.0.1" } }, "sha512-si7QWI6zUMq56bESFvagtmzMdGOtoxfR+Sez11Mobfc7tm+VkUckk9bW2UeffTGVUbOksxmSw0AA2gs8g71NCQ=="],
 
@@ -1749,7 +1749,7 @@
 
     "hosted-git-info/lru-cache": ["lru-cache@7.18.3", "", {}, "sha512-jumlc0BIUrS3qJGgIkWZsyfAM7NCWiBcCDhnd+3NNM5KbBmLTgHVfWBcg6W+rLUsIpzpERPsvwUP7CckAQSOoA=="],
 
-    "marked-terminal/chalk": ["chalk@5.6.0", "", {}, "sha512-46QrSQFyVSEyYAgQ22hQ+zDa60YHA4fBstHmtSApj1Y5vKtG27fWowW03jCk5KcbXEWPZUIR894aARCA/G1kfQ=="],
+    "marked-terminal/chalk": ["chalk@5.6.2", "", {}, "sha512-7NzBL0rN6fMUW+f7A6Io4h40qQlG+xGmtMxfbnH/K7TAtt8JQWVQK+6g0UXKMeVJoyV5EkkNsErQ8pVD3bLHbA=="],
 
     "micromatch/picomatch": ["picomatch@2.3.1", "", {}, "sha512-JU3teHTNjmE2VCGFzuY8EXzCDVwEqB2a8fsIvwaStHhAWJEeVd1o1QD80CU6+ZdEXXSLbSsuLwJjkCBWqRQUVA=="],
 
@@ -1829,7 +1829,7 @@
 
     "@isaacs/cliui/string-width/emoji-regex": ["emoji-regex@9.2.2", "", {}, "sha512-L18DaJsXSUk2+42pv8mLs5jJT2hqFkFE4j21wOmgbUqsZ2hL72NsUU785g9RXgo3s0ZNgVl42TiHp3ZtOv/Vyg=="],
 
-    "@isaacs/cliui/wrap-ansi/ansi-styles": ["ansi-styles@6.2.1", "", {}, "sha512-bN798gFfQX+viw3R7yrGWRqnrN2oRkEkUjjl4JNn4E8GxxbjtG3FbrEIIY3l8/hrwUwIeCZvi4QuOTP4MErVug=="],
+    "@isaacs/cliui/wrap-ansi/ansi-styles": ["ansi-styles@6.2.3", "", {}, "sha512-4Dj6M28JB+oAH8kFkTLUo+a2jwOFkuqb3yucU0CANcRRUbxS0cP0nZYCGjcc3BNXwRIsUVmDGgzawme7zvJHvg=="],
 
     "body-parser/debug/ms": ["ms@2.0.0", "", {}, "sha512-Tpp60P6IUJDTuOq/5Z8cdskzJujfwqfOTkrwIwj7IRISpnkJnT6SyJ4PCPnGMoFjC9ddhal5KVIYtAt97ix05A=="],
 

@@ -1,5 +1,18 @@
 # @hive/api
 
+## 1.2.0
+
+### Minor Changes
+
+- 8509ce9: Solidified Storage APIs
+
+### Patch Changes
+
+- Updated dependencies [8509ce9]
+  - @hive/server@1.2.0
+  - @hive/sdk@1.2.0
+  - @hive/streams@1.2.0
+
 ## 1.1.0
 
 ### Minor Changes

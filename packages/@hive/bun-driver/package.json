@@ -1,6 +1,6 @@
 {
   "name": "@hive/bun-driver",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "private": false,
   "module": "dist/index.mjs",
   "types": "dist/index.d.ts",

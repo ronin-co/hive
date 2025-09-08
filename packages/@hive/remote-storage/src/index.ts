@@ -534,10 +534,9 @@ export class RemoteStorage extends Storage {
 
     // biome-ignore lint/suspicious/noAsyncPromiseExecutor: Required.
     this.stopping = new Promise<this>(async (resolve, reject) => {
-      // If a WebSocket connection is open, close it.
       if (this.ws) {
+        // If a WebSocket connection is open, close it.
         await this.ws.close().catch(reject);
-
         this.ws = null;
 
         this.logger?.debug('closed websocket client', {
@@ -1035,13 +1034,21 @@ export class RemoteStorage extends Storage {
         // If replication is configured, either resolve the Resource from the
         // local cache or pull it from the remote instance.
         if (this.replication) {
-          const cached = await this.replication.storage
+          let cached = await this.replication.storage
             .get(selector, { trace, emit: false })
             .catch((err) => {
               if (err instanceof ResourceNotFoundError) return null;
 
               throw err;
             });
+
+          // If the Resource is not open but still has contents in the cache,
+          // purge the stale contents from the cache and replicate the
+          // Resource fresh.
+          if (!open && cached) {
+            await this.free(selector, { trace });
+            cached = null;
+          }
 
           // If the Resource is cached, return it.
           if (cached) {
@@ -1172,13 +1179,21 @@ export class RemoteStorage extends Storage {
         // If replication is configured, either resolve the Resource from the
         // local cache or pull it from the remote instance.
         if (this.replication) {
-          const cached = await this.replication.storage
+          let cached = await this.replication.storage
             .get(selector, { trace, emit: false })
             .catch((err) => {
               if (err instanceof ResourceNotFoundError) return null;
 
               throw err;
             });
+
+          // If the Resource is not open but still has contents in the cache,
+          // purge the stale contents from the cache and replicate the
+          // Resource fresh.
+          if (!open && cached) {
+            await this.free(selector, { trace });
+            cached = null;
+          }
 
           // If the Resource is cached, return it.
           if (cached) {
@@ -1506,14 +1521,14 @@ export class RemoteStorage extends Storage {
             throw err;
           });
 
-        const isOpen = this.open.has(selector.key);
+        const open = this.open.has(selector.key);
 
         // Invalidate any replicated contents again to ensure that the
         // Resource is fully removed.
         await this.free(selector, { trace });
 
         // If the Resource was previously open, replicate it fresh.
-        if (isOpen) await this.get(selector, { trace, emit: false });
+        if (open) await this.get(selector, { trace, emit: false });
 
         this.logger?.info('updated resource contents', {
           module: RemoteStorage.name,
@@ -1566,14 +1581,14 @@ export class RemoteStorage extends Storage {
             throw err;
           });
 
-        const isOpen = this.open.has(selector.key);
+        const open = this.open.has(selector.key);
 
         // Invalidate any replicated contents again to ensure that the
         // Resource is fully removed.
         await this.free(selector, { trace });
 
         // If the Resource was previously open, replicate it fresh.
-        if (isOpen) await this.get(selector, { trace, emit: false });
+        if (open) await this.get(selector, { trace, emit: false });
 
         this.logger?.info('updated resource contents', {
           module: RemoteStorage.name,
@@ -1623,7 +1638,7 @@ export class RemoteStorage extends Storage {
             throw err;
           });
 
-        const isOpen = this.open.has(selector.key);
+        const open = this.open.has(selector.key);
 
         // Invalidate any replicated contents again to ensure that the
         // Resource is fully removed.
@@ -1631,7 +1646,7 @@ export class RemoteStorage extends Storage {
         await this.free(selector, { trace });
 
         // If the Resource was previously open, replicate it fresh.
-        if (isOpen) await this.get(selector, { trace, emit: false });
+        if (open) await this.get(selector, { trace, emit: false });
 
         this.logger?.info('updated resource contents', {
           module: RemoteStorage.name,
@@ -1684,11 +1699,13 @@ export class RemoteStorage extends Storage {
     const form = new FormData();
     form.append('transaction', JSON.stringify(transaction));
 
+    const open = this.open.has(selector.key);
+
     if (this.replication) {
-      if (await this.replication.storage.has(selector, { trace, emit: false })) {
+      if (open) {
         const writes = transaction.statements.some(isWrite);
 
-        // If the Resource is cached and the query is read-only, apply it to the
+        // If the Resource is open and the query is read-only, apply it to the
         // locally replicated Resource.
         if (!writes) {
           res = await this.replication.storage

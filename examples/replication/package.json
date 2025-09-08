@@ -4,8 +4,10 @@
   "module": "src/index.ts",
   "type": "module",
   "scripts": {
-    "dev": "bun run src/index.ts",
-    "start": "bun run src/index.ts",
+    "dev:leader": "bun run src/leader.ts",
+    "dev:replica": "bun run src/replica.ts",
+    "start:leader": "bun run src/leader.ts",
+    "start:replica": "bun run src/replica.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

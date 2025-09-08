@@ -417,9 +417,16 @@ export class RemoteStorage extends Storage {
   /**
    * Handles the closing of the connection to the remote `Hive` instance.
    */
-  private handleClose() {
+  private async handleClose() {
     const trace = crypto.randomUUID();
     const operation = new Operation({ trace });
+
+    // Free all currently open Resources.
+    await Promise.all(
+      Array.from(this.open.values()).map(({ resource }) =>
+        this.free(resource, { trace, emit: false }),
+      ),
+    );
 
     this.logger?.warn('connection closed', {
       module: RemoteStorage.name,
@@ -442,10 +449,6 @@ export class RemoteStorage extends Storage {
       type: StorageStartEvent.type,
       trace,
     });
-
-    // TODO (@juriadams): If a cache is configured, invoke `clear` on it.\
-    // ^ when implementing, add a TODO comment explaining that this is temporary
-    //   until advanced replication is implemented.
 
     // biome-ignore lint/suspicious/noAsyncPromiseExecutor: Required.
     this.starting = new Promise<this>(async (resolve, reject) => {
@@ -545,6 +548,13 @@ export class RemoteStorage extends Storage {
           dur: formatDuration(operation.duration),
         });
       }
+
+      // Free all currently open Resources.
+      await Promise.all(
+        Array.from(this.open.values()).map(({ resource }) =>
+          this.free(resource, { trace, emit: false }),
+        ),
+      );
 
       // If replication was configured, stop the cache instance.
       if (this.replication) await this.replication.storage.stop({ trace }).catch(reject);

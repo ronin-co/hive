@@ -1,5 +1,11 @@
 # @hive/remote-storage
 
+## 1.2.2
+
+### Patch Changes
+
+- ec83f06: Properly Free Stale Resoources
+
 ## 1.2.1
 
 ### Patch Changes

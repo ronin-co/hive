@@ -1,5 +1,12 @@
 # hive
 
+## 1.2.2
+
+### Patch Changes
+
+- 63d251f: Prevent Resource Resurrection
+- ec83f06: Properly Free Stale Resoources
+
 ## 1.2.1
 
 ### Patch Changes

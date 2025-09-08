@@ -50,10 +50,7 @@ export const action = async ({ request, context }: Route.ActionArgs) => {
 
   // Validate the provided token.
   return ctx.auth
-    .validate({
-      token,
-      resource: undefined,
-    })
+    .hasAccess(token, undefined)
     .then(async () => {
       return redirect('/', {
         headers: {

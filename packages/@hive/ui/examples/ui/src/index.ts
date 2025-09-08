@@ -34,7 +34,7 @@ console.info(
   `api key: ${await (server.auth as ApiKeyAuth).create({
     name: 'test',
     scope: null,
-    expires: null,
+    expiresAt: null,
   })}`,
 );
 

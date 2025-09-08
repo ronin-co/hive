@@ -35,10 +35,7 @@ export const loader = async ({ request, params, context }: Route.LoaderArgs) => 
   if (!token) return redirect('/auth/sign-in');
 
   const res = await ctx.auth
-    .validate({
-      token,
-      resource: target ? new Selector(target) : undefined,
-    })
+    .hasAccess(token, target ? new Selector(target) : undefined)
     .catch(async (err) => {
       // If a `MissingCredentialsError` or `ExpiredCredentialsError` is thrown,
       // clear the token cookie and redirect to the sign-in page.

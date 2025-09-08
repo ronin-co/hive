@@ -29,7 +29,7 @@ describe('MemoryStorage', () => {
     expect(await storage.has(selector)).toBe(true);
   });
 
-  test('free(Database (non-existing))', async () => {
+  test('free(Database (missing))', async () => {
     // Setup -------------------------------------------------------------------
 
     const storage = new MemoryStorage({
@@ -74,7 +74,7 @@ describe('MemoryStorage', () => {
     expect(await storage.has(selector)).toBe(true);
   });
 
-  test('free(Namespace (non-existing))', async () => {
+  test('free(Namespace (missing))', async () => {
     // Setup -------------------------------------------------------------------
 
     const storage = new MemoryStorage({

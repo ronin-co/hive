@@ -156,3 +156,35 @@ jobs:
 
       - name: Test Packages
         run: bun run test
+    
+  exports:
+    name: Exports
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repo
+        uses: actions/checkout@v4
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v1
+        with:
+          bun-version: ${{ env.BUN_VERSION }}
+
+      - name: Install Dependencies
+        run: bun install
+
+      - name: Restore build cache
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            .turbo
+            packages/**/.turbo
+            packages/**/dist
+            packages/**/build
+            packages/**/.react-router
+            examples/**/.turbo
+            examples/**/dist
+          key: turbo-${{ runner.os }}-${{ github.sha }}
+
+      - name: Validate Exports
+        run: bun run exports

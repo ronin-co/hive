@@ -3,14 +3,15 @@ import { rm } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { BunDriver } from '@hive/bun-driver';
 import { Selector } from '@hive/sdk/selector';
-import { SQLITE_FIXTURE } from '@hive/sdk/sqlite';
 import { DiskStorage } from '@/index';
 
 describe('DiskStorage', () => {
   test('has(Database)', async () => {
+    const dir = resolve('.test', crypto.randomUUID());
+
     const storage = new DiskStorage({
       driver: new BunDriver(),
-      dir: resolve('.test', crypto.randomUUID()),
+      dir,
     });
 
     try {
@@ -23,26 +24,25 @@ describe('DiskStorage', () => {
         id: crypto.randomUUID(),
       });
 
-      await storage.create(selector, {
-        contents: SQLITE_FIXTURE,
-        metadata: null,
-      });
+      await storage.create(selector);
 
       // Test --------------------------------------------------------------------
 
-      // Assert that `has` resolves.
+      // Assert that `has` resolves `true`.
       expect(await storage.has(selector)).toBe(true);
     } finally {
       await storage.stop();
 
-      await rm(storage.dir, { recursive: true });
+      await rm(dir, { recursive: true });
     }
   });
 
-  test('has(Database (non-existing))', async () => {
+  test('has(Database (missing))', async () => {
+    const dir = resolve('.test', crypto.randomUUID());
+
     const storage = new DiskStorage({
       driver: new BunDriver(),
-      dir: resolve('.test', crypto.randomUUID()),
+      dir,
     });
 
     try {
@@ -57,19 +57,21 @@ describe('DiskStorage', () => {
 
       // Test --------------------------------------------------------------------
 
-      // Assert that `has` resolves.
+      // Assert that `has` resolves `false`.
       expect(await storage.has(selector)).toBe(false);
     } finally {
       await storage.stop();
 
-      await rm(storage.dir, { recursive: true });
+      await rm(dir, { recursive: true });
     }
   });
 
   test('has(Namespace)', async () => {
+    const dir = resolve('.test', crypto.randomUUID());
+
     const storage = new DiskStorage({
       driver: new BunDriver(),
-      dir: resolve('.test', crypto.randomUUID()),
+      dir,
     });
 
     try {
@@ -82,25 +84,25 @@ describe('DiskStorage', () => {
         id: crypto.randomUUID(),
       });
 
-      await storage.create(selector, {
-        metadata: null,
-      });
+      await storage.create(selector);
 
       // Test --------------------------------------------------------------------
 
-      // Assert that `has` resolves.
+      // Assert that `has` resolves `true`.
       expect(await storage.has(selector)).toBe(true);
     } finally {
       await storage.stop();
 
-      await rm(storage.dir, { recursive: true });
+      await rm(dir, { recursive: true });
     }
   });
 
-  test('has(Namespace (non-existing))', async () => {
+  test('has(Namespace (missing))', async () => {
+    const dir = resolve('.test', crypto.randomUUID());
+
     const storage = new DiskStorage({
       driver: new BunDriver(),
-      dir: resolve('.test', crypto.randomUUID()),
+      dir,
     });
 
     try {
@@ -115,12 +117,12 @@ describe('DiskStorage', () => {
 
       // Test --------------------------------------------------------------------
 
-      // Assert that `has` resolves.
+      // Assert that `has` resolves `false`.
       expect(await storage.has(selector)).toBe(false);
     } finally {
       await storage.stop();
 
-      await rm(storage.dir, { recursive: true });
+      await rm(dir, { recursive: true });
     }
   });
 });

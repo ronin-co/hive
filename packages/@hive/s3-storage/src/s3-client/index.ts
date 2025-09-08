@@ -1,19 +1,23 @@
-import { serializeError } from '@hive/sdk/errors';
 import { formatBytes, formatDuration } from '@hive/sdk/format';
 import type { Logger } from '@hive/sdk/logger';
 import { Operation, type Trace } from '@hive/sdk/operation';
-import { ByteStream, trackProgress } from '@hive/streams';
+import {
+  ByteStream,
+  byteStreamToBinary,
+  trackProgress,
+  uint8ArrayToArrayBuffer,
+} from '@hive/streams';
 import { AwsClient } from 'aws4fetch';
 import { XMLParser } from 'fast-xml-parser';
-import { BucketNotAccessibleError, BucketNotFoundError } from '@/s3-client/lib/bucket';
 import {
+  BucketNotAccessibleError,
+  BucketNotFoundError,
   ObjectNotAccessibleError,
   ObjectNotFoundError,
-  type ObjectSelector,
-} from '@/s3-client/lib/object';
+  S3Error,
+} from '@/s3-client/error';
 
-export * from '@/s3-client/lib/bucket';
-export * from '@/s3-client/lib/object';
+export * from '@/s3-client/error';
 
 interface S3Object {
   Key: string;
@@ -156,50 +160,52 @@ export class S3Client {
   }): Promise<void> => {
     const trace = opts?.trace ?? crypto.randomUUID();
     const operation = new Operation({ trace });
+    await this.aws
+      .fetch(this.host, {
+        method: 'HEAD',
+      })
+      .then(async (res) => {
+        if (res.status === 401 || res.status === 403)
+          throw new BucketNotAccessibleError(this.host, {
+            raw: await res.text(),
+            status: res.status,
+            statusText: res.statusText,
+            host: this.host,
+            bucket: this.bucket,
+          });
 
-    try {
-      await this.aws
-        .fetch(this.host, {
-          method: 'HEAD',
-        })
-        .then(async (res) => {
-          if (res.status === 401 || res.status === 403)
-            throw new BucketNotAccessibleError(this.host);
+        if (res.status === 404)
+          throw new BucketNotFoundError(this.host, {
+            raw: await res.text(),
+            status: res.status,
+            statusText: res.statusText,
+            host: this.host,
+            bucket: this.bucket,
+          });
 
-          if (res.status === 404) throw new BucketNotFoundError(this.host);
+        if (res.status !== 200) {
+          this.logger?.warn(await res.text());
 
-          if (res.status !== 200) {
-            this.logger?.warn(await res.text());
+          throw new S3Error(
+            `Error validating bucket access (${res.status} ${res.statusText})`,
+            {
+              raw: await res.text(),
+              status: res.status,
+              statusText: res.statusText,
+            },
+          );
+        }
 
-            throw new Error(
-              `Error validating bucket access (${res.status} ${res.statusText})`,
-            );
-          }
-
-          return res;
-        });
-
-      this.logger?.debug('validated bucket access', {
-        module: S3Client.name,
-        trace: trace,
-        dur: formatDuration(operation.duration),
-        host: this.host,
-        bucket: this.bucket,
-      });
-    } catch (err) {
-      const error = err instanceof Error ? err : new Error(String(err));
-
-      this.logger?.error(`error validating bucket access (${error.message})`, {
-        module: S3Client.name,
-        trace: trace,
-        dur: formatDuration(operation.duration),
-        host: this.host,
-        bucket: this.bucket,
-        err: JSON.stringify(serializeError(error)),
+        return res;
       });
 
-      throw err;
-    }
+    this.logger?.debug('validated bucket access', {
+      module: S3Client.name,
+      trace: trace,
+      dur: formatDuration(operation.duration),
+      host: this.host,
+      bucket: this.bucket,
+    });
   };
 
   /**
@@ -225,103 +231,109 @@ export class S3Client {
   ): Promise<Array<string>> => {
     const trace = opts?.trace ?? crypto.randomUUID();
     const operation = new Operation({ trace });
+    const paths = new Set<string>();
 
-    try {
-      const paths = new Set<string>();
+    const params = new URLSearchParams();
+    params.set('list-type', '2');
+    if (prefix) params.set('prefix', prefix);
+    if (delimiter) params.set('delimiter', delimiter);
 
-      const params = new URLSearchParams();
-      params.set('list-type', '2');
-      if (prefix) params.set('prefix', prefix);
-      if (delimiter) params.set('delimiter', delimiter);
+    let continuationToken: string | null = null;
 
-      let continuationToken: string | null = null;
+    let page = 0;
 
-      do {
-        if (continuationToken) {
-          params.set('continuation-token', continuationToken);
-        } else {
-          params.delete('continuation-token');
-        }
+    do {
+      page++;
 
-        const res = await this.aws
-          .fetch(`${this.host}?${params.toString()}`)
-          .then(async (res) => {
-            if (res.status === 401 || res.status === 403)
-              throw new BucketNotAccessibleError(this.host);
+      if (continuationToken) {
+        params.set('continuation-token', continuationToken);
+      } else {
+        params.delete('continuation-token');
+      }
 
-            if (res.status === 404) throw new BucketNotFoundError(this.host);
+      const res = await this.aws
+        .fetch(`${this.host}?${params.toString()}`)
+        .then(async (res) => {
+          if (res.status === 401 || res.status === 403)
+            throw new BucketNotAccessibleError(this.host, {
+              raw: await res.text(),
+              status: res.status,
+              statusText: res.statusText,
+              host: this.host,
+              bucket: this.bucket,
+            });
 
-            if (res.status >= 400) {
-              this.logger?.warn(await res.text());
+          if (res.status === 404)
+            throw new BucketNotFoundError(this.host, {
+              raw: await res.text(),
+              status: res.status,
+              statusText: res.statusText,
+              host: this.host,
+              bucket: this.bucket,
+            });
 
-              throw new Error(`Error listing objects. (${res.status} ${res.statusText})`);
-            }
+          if (res.status >= 400) {
+            this.logger?.warn(await res.text());
 
-            return res;
-          })
-          .then((res) => res.text())
-          .then((text) => new XMLParser().parse(text) as S3ListObjectsResponse);
-
-        // If there is a continuation token, store it. If the end is reached,
-        // set the continuation token to `null` to break the pagination loop.
-        continuationToken = res.ListBucketResult.NextContinuationToken?.[0] ?? null;
-
-        if (res.ListBucketResult.Contents) {
-          for (const content of Array.isArray(res.ListBucketResult.Contents)
-            ? res.ListBucketResult.Contents
-            : [res.ListBucketResult.Contents]) {
-            paths.add(content.Key);
+            throw new S3Error(
+              `Error listing objects. (${res.status} ${res.statusText})`,
+              {
+                raw: await res.text(),
+                status: res.status,
+                statusText: res.statusText,
+              },
+            );
           }
+
+          return res;
+        })
+        .then((res) => res.text())
+        .then((text) => new XMLParser().parse(text) as S3ListObjectsResponse);
+
+      // If there is a continuation token, store it. If the end is reached,
+      // set the continuation token to `null` to break the pagination loop.
+      continuationToken = res.ListBucketResult.NextContinuationToken?.[0] ?? null;
+
+      if (res.ListBucketResult.Contents) {
+        for (const content of Array.isArray(res.ListBucketResult.Contents)
+          ? res.ListBucketResult.Contents
+          : [res.ListBucketResult.Contents]) {
+          paths.add(content.Key);
         }
+      }
 
-        if (res.ListBucketResult.CommonPrefixes) {
-          for (const prefix of Array.isArray(res.ListBucketResult.CommonPrefixes)
-            ? res.ListBucketResult.CommonPrefixes
-            : [res.ListBucketResult.CommonPrefixes]) {
-            paths.add(prefix.Prefix);
-          }
+      if (res.ListBucketResult.CommonPrefixes) {
+        for (const prefix of Array.isArray(res.ListBucketResult.CommonPrefixes)
+          ? res.ListBucketResult.CommonPrefixes
+          : [res.ListBucketResult.CommonPrefixes]) {
+          paths.add(prefix.Prefix);
         }
+      }
 
-        this.logger?.debug('listed objects (page)', {
-          module: S3Client.name,
-          trace: trace,
-          dur: formatDuration(operation.duration),
-          host: this.host,
-          bucket: this.bucket,
-          prefix: prefix,
-          delimiter: delimiter,
-          count: paths.size.toString(),
-        });
-      } while (continuationToken);
-
-      this.logger?.debug('listed objects', {
+      this.logger?.debug(`listed objects (page ${page})`, {
         module: S3Client.name,
         trace: trace,
         dur: formatDuration(operation.duration),
         host: this.host,
         bucket: this.bucket,
-        prefix: prefix,
+        prefix,
         delimiter: delimiter,
         count: paths.size.toString(),
       });
+    } while (continuationToken);
 
-      return Array.from(paths);
-    } catch (err) {
-      const error = err instanceof Error ? err : new Error(String(err));
+    this.logger?.debug('listed objects', {
+      module: S3Client.name,
+      trace: trace,
+      dur: formatDuration(operation.duration),
+      host: this.host,
+      bucket: this.bucket,
+      prefix: prefix,
+      delimiter: delimiter,
+      count: paths.size.toString(),
+    });
 
-      this.logger?.error(`error listing objects (${error.message})`, {
-        module: S3Client.name,
-        trace: trace,
-        dur: formatDuration(operation.duration),
-        host: this.host,
-        bucket: this.bucket,
-        prefix: prefix,
-        delimiter: delimiter,
-        err: JSON.stringify(serializeError(error)),
-      });
-
-      throw err;
-    }
+    return Array.from(paths);
   };
 
   /**
@@ -340,62 +352,66 @@ export class S3Client {
    * @throws `Error` if an unknown error occurs.
    */
   public readonly headObject = async (
-    selector: Omit<ObjectSelector, 'bucket'> & { bucket?: string | null | undefined },
+    selector: { key: string; bucket?: string | null | undefined },
     opts?: { trace?: Trace | null | undefined },
   ): Promise<S3ObjectHeaders> => {
     const trace = opts?.trace ?? crypto.randomUUID();
     const operation = new Operation({ trace });
 
-    selector.bucket = selector.bucket ?? this.bucket;
+    const bucket = selector.bucket ?? this.bucket;
 
-    try {
-      const res = await this.aws
-        .fetch(`${this.host}/${selector.key}`, {
-          method: 'HEAD',
-        })
-        .then(async (res) => {
-          if (res.status === 401 || res.status === 403)
-            throw new ObjectNotAccessibleError(this.host, selector.key);
+    const res = await this.aws
+      .fetch(`${this.host}/${selector.key}`, {
+        method: 'HEAD',
+      })
+      .then(async (res) => {
+        if (res.status === 401 || res.status === 403)
+          throw new ObjectNotAccessibleError(this.host, selector.key, {
+            raw: await res.text(),
+            status: res.status,
+            statusText: res.statusText,
+            host: this.host,
+            bucket: bucket,
+            path: selector.key,
+          });
 
-          if (res.status === 404) throw new ObjectNotFoundError(this.host, selector.key);
+        if (res.status === 404)
+          throw new ObjectNotFoundError(this.host, selector.key, {
+            raw: await res.text(),
+            status: res.status,
+            statusText: res.statusText,
+            host: this.host,
+            bucket: bucket,
+            path: selector.key,
+          });
 
-          if (res.status >= 400) {
-            this.logger?.warn(await res.text());
+        if (res.status >= 400) {
+          this.logger?.warn(await res.text());
 
-            throw new Error(
-              `Error checking metadata of object \`${selector.key}\`. (${res.status} ${res.statusText})`,
-            );
-          }
+          throw new S3Error(
+            `Error fetching metadata of object \`${selector.key}\`. (${res.status} ${res.statusText})`,
+            {
+              raw: await res.text(),
+              status: res.status,
+              statusText: res.statusText,
+            },
+          );
+        }
 
-          return res;
-        })
-        .then((res) => res.headers.toJSON() as unknown as S3ObjectHeaders);
+        return res;
+      })
+      .then((res) => res.headers.toJSON() as unknown as S3ObjectHeaders);
 
-      this.logger?.debug('retrieved object metadata', {
-        module: S3Client.name,
-        trace: trace,
-        dur: formatDuration(operation.duration),
-        host: this.host,
-        bucket: selector.bucket,
-        object: selector.key,
-      });
+    this.logger?.debug('retrieved object metadata', {
+      module: S3Client.name,
+      trace: trace,
+      dur: formatDuration(operation.duration),
+      host: this.host,
+      bucket: bucket,
+      object: selector.key,
+    });
 
-      return res;
-    } catch (err) {
-      const error = err instanceof Error ? err : new Error(String(err));
-
-      this.logger?.error(`error retrieving object metadata (${error.message})`, {
-        module: S3Client.name,
-        trace: trace,
-        dur: formatDuration(operation.duration),
-        host: this.host,
-        bucket: selector.bucket,
-        object: selector.key,
-        err: JSON.stringify(serializeError(error)),
-      });
-
-      throw err;
-    }
+    return res;
   };
 
   /**
@@ -411,70 +427,74 @@ export class S3Client {
    * @throws `Error` if an unknown error occurs.
    */
   public readonly getObject = async (
-    selector: Omit<ObjectSelector, 'bucket'> & { bucket?: string | null | undefined },
+    selector: { key: string; bucket?: string | null | undefined },
     opts?: { trace?: Trace | null | undefined },
   ): Promise<ByteStream> => {
     const trace = opts?.trace ?? crypto.randomUUID();
     const operation = new Operation({ trace });
 
-    selector.bucket = selector.bucket ?? this.bucket;
+    const bucket = selector.bucket ?? this.bucket;
 
-    try {
-      const res = await this.aws
-        .fetch(`${this.host}/${selector.key}`, {
-          method: 'GET',
-        })
-        .then(async (res) => {
-          if (res.status === 401 || res.status === 403)
-            throw new ObjectNotAccessibleError(this.host, selector.key);
+    const res = await this.aws
+      .fetch(`${this.host}/${selector.key}`, {
+        method: 'GET',
+      })
+      .then(async (res) => {
+        if (res.status === 401 || res.status === 403)
+          throw new ObjectNotAccessibleError(this.host, selector.key, {
+            raw: await res.text(),
+            status: res.status,
+            statusText: res.statusText,
+            host: this.host,
+            bucket: bucket,
+            path: selector.key,
+          });
 
-          if (res.status === 404) throw new ObjectNotFoundError(this.host, selector.key);
+        if (res.status === 404)
+          throw new ObjectNotFoundError(this.host, selector.key, {
+            raw: await res.text(),
+            status: res.status,
+            statusText: res.statusText,
+            host: this.host,
+            bucket: bucket,
+            path: selector.key,
+          });
 
-          if (res.status >= 400) {
-            this.logger?.warn(await res.text());
+        if (res.status >= 400) {
+          this.logger?.warn(await res.text());
 
-            throw new Error(
-              `Error getting object \`${selector.key}\` from bucket \`${selector.bucket}\`. (${res.status} ${res.statusText})`,
-            );
-          }
+          throw new S3Error(
+            `Error getting object \`${selector.key}\` from bucket \`${bucket}\`. (${res.status} ${res.statusText})`,
+            {
+              raw: await res.text(),
+              status: res.status,
+              statusText: res.statusText,
+            },
+          );
+        }
 
-          return res;
-        })
-        .then((res) => {
-          const length = Number(res.headers.get('content-length') ?? Number.NaN);
+        return res;
+      })
+      .then((res) => {
+        const length = Number(res.headers.get('content-length') ?? Number.NaN);
 
-          if (Number.isNaN(length))
-            throw new Error('Unable to read `Content-Length` header');
+        if (Number.isNaN(length))
+          throw new Error('Unable to read `Content-Length` header');
 
-          return new ByteStream(res.body!, { length });
-        });
-
-      this.logger?.debug('retrieved object contents', {
-        module: S3Client.name,
-        trace: trace,
-        dur: formatDuration(operation.duration),
-        host: this.host,
-        bucket: selector.bucket,
-        object: selector.key,
-        size: res.length.toString(),
+        return new ByteStream(res.body!, { length });
       });
 
-      return res;
-    } catch (err) {
-      const error = err instanceof Error ? err : new Error(String(err));
+    this.logger?.debug('retrieved object contents', {
+      module: S3Client.name,
+      trace: trace,
+      dur: formatDuration(operation.duration),
+      host: this.host,
+      bucket: bucket,
+      object: selector.key,
+      size: res.length.toString(),
+    });
 
-      this.logger?.error(`error retrieving object contents (${error.message})`, {
-        module: S3Client.name,
-        trace: trace,
-        dur: formatDuration(operation.duration),
-        host: this.host,
-        bucket: selector.bucket,
-        object: selector.key,
-        err: JSON.stringify(serializeError(error)),
-      });
-
-      throw err;
-    }
+    return res;
   };
 
   /**
@@ -490,14 +510,14 @@ export class S3Client {
    * @throws `Error` if an unknown error occurs.
    */
   public readonly putObject = async (
-    selector: Omit<ObjectSelector, 'bucket'> & { bucket?: string | null | undefined },
+    selector: { key: string; bucket?: string | null | undefined },
     contents: ByteStream,
     opts?: { trace?: Trace | null | undefined },
   ): Promise<void> => {
     const trace = opts?.trace ?? crypto.randomUUID();
     const operation = new Operation({ trace });
 
-    selector.bucket = selector.bucket ?? this.bucket;
+    const bucket = selector.bucket ?? this.bucket;
 
     const stream = trackProgress(contents, {
       progress: ({ processed, total, percent, duration, eta }) => {
@@ -508,7 +528,8 @@ export class S3Client {
             trace: trace,
             dur: formatDuration(duration),
             host: this.host,
-            bucket: selector.bucket!,
+            bucket: bucket,
+            path: selector.key,
             object: selector.key,
             processed: processed.toString(),
             total: total.toString(),
@@ -518,55 +539,57 @@ export class S3Client {
       },
     });
 
-    try {
-      await this.aws
-        .fetch(`${this.host}/${selector.key}`, {
-          method: 'PUT',
-          body: stream.stream,
-          headers: {
-            'Content-Type': 'application/octet-stream',
-            'Content-Length': contents.length.toString(),
-          },
-        })
-        .then(async (res) => {
-          if (res.status === 401 || res.status === 403)
-            throw new ObjectNotAccessibleError(this.host, selector.key);
+    // TODO (@juriadams): This is a temporary bandaid to fix the
+    // 411 Length Required error. To properly fix this, we'd need to implement
+    // Multipart Uploads.
+    const binary = await byteStreamToBinary(stream);
+    const buffer = uint8ArrayToArrayBuffer(binary);
 
-          if (res.status >= 400) {
-            this.logger?.warn(await res.text());
+    await this.aws
+      .fetch(`${this.host}/${selector.key}`, {
+        method: 'PUT',
+        body: buffer,
+        headers: {
+          'Content-Type': 'application/octet-stream',
+          'Content-Length': buffer.byteLength.toString(),
+        },
+      })
+      .then(async (res) => {
+        if (res.status === 401 || res.status === 403)
+          throw new ObjectNotAccessibleError(this.host, selector.key, {
+            raw: await res.text(),
+            status: res.status,
+            statusText: res.statusText,
+            host: this.host,
+            bucket: bucket,
+            path: selector.key,
+          });
 
-            throw new Error(
-              `Error uploading object \`${selector.key}\` to bucket \`${selector.bucket}\`. (${res.status} ${res.statusText})`,
-            );
-          }
+        if (res.status >= 400) {
+          this.logger?.warn(await res.text());
 
-          return res;
-        });
+          throw new S3Error(
+            `Error uploading object \`${selector.key}\` to bucket \`${bucket}\`. (${res.status} ${res.statusText})`,
+            {
+              raw: await res.text(),
+              status: res.status,
+              statusText: res.statusText,
+            },
+          );
+        }
 
-      this.logger?.debug('uploaded object contents', {
-        module: S3Client.name,
-        trace: trace,
-        dur: formatDuration(operation.duration),
-        host: this.host,
-        bucket: selector.bucket,
-        object: selector.key,
-        size: contents.length.toString(),
-      });
-    } catch (err) {
-      const error = err instanceof Error ? err : new Error(String(err));
-
-      this.logger?.error(`error uploading object contents (${error.message})`, {
-        module: S3Client.name,
-        trace: trace,
-        dur: formatDuration(operation.duration),
-        host: this.host,
-        bucket: selector.bucket,
-        object: selector.key,
-        err: JSON.stringify(serializeError(error)),
+        return res;
       });
 
-      throw err;
-    }
+    this.logger?.debug('uploaded object contents', {
+      module: S3Client.name,
+      trace: trace,
+      dur: formatDuration(operation.duration),
+      host: this.host,
+      bucket: bucket,
+      object: selector.key,
+      size: contents.length.toString(),
+    });
   };
 
   /**
@@ -582,68 +605,70 @@ export class S3Client {
    * @throws `Error` if an unknown error occurs.
    */
   public readonly copyObject = async (
-    source: Omit<ObjectSelector, 'bucket'> & { bucket?: string | null | undefined },
-    target: Omit<ObjectSelector, 'bucket'> & { bucket?: string | null | undefined },
+    source: { key: string; bucket?: string | null | undefined },
+    target: { key: string; bucket?: string | null | undefined },
     opts?: { trace?: Trace | null | undefined },
   ): Promise<void> => {
     const trace = opts?.trace ?? crypto.randomUUID();
     const operation = new Operation({ trace });
 
-    source.bucket = source.bucket ?? this.bucket;
-    target.bucket = target.bucket ?? this.bucket;
+    const sourceBucket = source.bucket ?? this.bucket;
+    const targetBucket = target.bucket ?? this.bucket;
 
-    try {
-      await this.aws
-        .fetch(`${this.host}/${target.key}`, {
-          method: 'PUT',
-          headers: {
-            'x-amz-copy-source': `/${source.bucket}/${source.key}`,
-          },
-        })
-        .then(async (res) => {
-          if (res.status === 401 || res.status === 403)
-            throw new ObjectNotAccessibleError(this.host, source.key);
+    await this.aws
+      .fetch(`${this.host}/${target.key}`, {
+        method: 'PUT',
+        headers: {
+          'x-amz-copy-source': `/${sourceBucket}/${source.key}`,
+        },
+      })
+      .then(async (res) => {
+        if (res.status === 401 || res.status === 403)
+          throw new ObjectNotAccessibleError(this.host, source.key, {
+            raw: await res.text(),
+            status: res.status,
+            statusText: res.statusText,
+            host: this.host,
+            bucket: sourceBucket,
+            path: source.key,
+          });
 
-          if (res.status === 404) throw new ObjectNotFoundError(this.host, source.key);
+        if (res.status === 404)
+          throw new ObjectNotFoundError(this.host, source.key, {
+            raw: await res.text(),
+            status: res.status,
+            statusText: res.statusText,
+            host: this.host,
+            bucket: sourceBucket,
+            path: source.key,
+          });
 
-          if (res.status >= 400) {
-            this.logger?.warn(await res.text());
+        if (res.status >= 400) {
+          this.logger?.warn(await res.text());
 
-            throw new Error(
-              `Error copying object \`${source.bucket}/${source.key}\` to \`${target.bucket}/${target.key}\`. (${res.status} ${res.statusText})`,
-            );
-          }
+          throw new S3Error(
+            `Error copying object \`${sourceBucket}/${source.key}\` to \`${targetBucket}/${target.key}\`. (${res.status} ${res.statusText})`,
+            {
+              raw: await res.text(),
+              status: res.status,
+              statusText: res.statusText,
+            },
+          );
+        }
 
-          return res;
-        });
-
-      this.logger?.debug('copied object', {
-        module: S3Client.name,
-        trace: trace,
-        dur: formatDuration(operation.duration),
-        host: this.host,
-        source_bucket: source.bucket,
-        source_object: source.key,
-        target_bucket: target.bucket,
-        target_object: target.key,
-      });
-    } catch (err) {
-      const error = err instanceof Error ? err : new Error(String(err));
-
-      this.logger?.error(`error copying object (${error.message})`, {
-        module: S3Client.name,
-        trace: trace,
-        dur: formatDuration(operation.duration),
-        host: this.host,
-        source_bucket: source.bucket,
-        source_object: source.key,
-        target_bucket: target.bucket,
-        target_object: target.key,
-        err: JSON.stringify(serializeError(error)),
+        return res;
       });
 
-      throw err;
-    }
+    this.logger?.debug('copied object', {
+      module: S3Client.name,
+      trace: trace,
+      dur: formatDuration(operation.duration),
+      host: this.host,
+      source_bucket: sourceBucket,
+      source_object: source.key,
+      target_bucket: targetBucket,
+      target_object: target.key,
+    });
   };
 
   /**
@@ -658,56 +683,52 @@ export class S3Client {
    * @throws `Error` if an unknown error occurs.
    */
   public readonly deleteObject = async (
-    selector: Omit<ObjectSelector, 'bucket'> & { bucket?: string | null | undefined },
+    selector: { key: string; bucket?: string | null | undefined },
     opts?: { trace?: Trace | null | undefined },
   ): Promise<void> => {
     const trace = opts?.trace ?? crypto.randomUUID();
     const operation = new Operation({ trace });
 
-    selector.bucket = selector.bucket ?? this.bucket;
+    const bucket = selector.bucket ?? this.bucket;
 
-    try {
-      await this.aws
-        .fetch(`${this.host}/${selector.key}`, {
-          method: 'DELETE',
-        })
-        .then(async (res) => {
-          if (res.status === 401 || res.status === 403)
-            throw new ObjectNotAccessibleError(this.host, selector.key);
+    await this.aws
+      .fetch(`${this.host}/${selector.key}`, {
+        method: 'DELETE',
+      })
+      .then(async (res) => {
+        if (res.status === 401 || res.status === 403)
+          throw new ObjectNotAccessibleError(this.host, selector.key, {
+            raw: await res.text(),
+            status: res.status,
+            statusText: res.statusText,
+            host: this.host,
+            bucket: bucket,
+            path: selector.key,
+          });
 
-          if (res.status >= 400) {
-            this.logger?.warn(await res.text());
+        if (res.status >= 400) {
+          this.logger?.warn(await res.text());
 
-            throw new Error(
-              `Error deleting object \`${selector.bucket}/${selector.key}\`. (${res.status} ${res.statusText})`,
-            );
-          }
+          throw new S3Error(
+            `Error deleting object \`${bucket}/${selector.key}\`. (${res.status} ${res.statusText})`,
+            {
+              raw: await res.text(),
+              status: res.status,
+              statusText: res.statusText,
+            },
+          );
+        }
 
-          return res;
-        });
-
-      this.logger?.debug('deleted object', {
-        module: S3Client.name,
-        trace: trace,
-        dur: formatDuration(operation.duration),
-        host: this.host,
-        bucket: selector.bucket,
-        object: selector.key,
-      });
-    } catch (err) {
-      const error = err instanceof Error ? err : new Error(String(err));
-
-      this.logger?.error(`error deleting object (${error.message})`, {
-        module: S3Client.name,
-        trace: trace,
-        dur: formatDuration(operation.duration),
-        host: this.host,
-        bucket: selector.bucket,
-        object: selector.key,
-        err: JSON.stringify(serializeError(error)),
+        return res;
       });
 
-      throw err;
-    }
+    this.logger?.debug('deleted object', {
+      module: S3Client.name,
+      trace: trace,
+      dur: formatDuration(operation.duration),
+      host: this.host,
+      bucket: bucket,
+      object: selector.key,
+    });
   };
 }

@@ -1,1 +1,1 @@
-export * from '@hive/sdk';
+export * from '@hive/sdk/index';

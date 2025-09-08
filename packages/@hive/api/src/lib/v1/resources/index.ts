@@ -17,16 +17,14 @@ export const GetResources = factory.createHandlers(
 
     startTime(c, 'processing');
 
-    const resources = await c.env.storage
-      .list({
-        parent: null,
-        trace,
-      })
-      .then((res) => res.map(({ key }) => key));
+    const resources = await c.env.storage.list({
+      parent: null,
+      trace,
+    });
 
     endTime(c, 'processing');
 
-    const res: ApiResponse<{ resources: Array<Selector['key']> }> = {
+    const res: ApiResponse<{ resources: Array<DatabaseMetadata | NamespaceMetadata> }> = {
       data: {
         resources,
       },
@@ -58,11 +56,6 @@ export const PostResources = factory.createHandlers(async (c) => {
           .string()
           .transform((val) => new Selector(val))
           .optional(),
-        metadata: z
-          .string()
-          .nullable()
-          .default(null)
-          .transform((val) => (val ? JSON.parse(val) : null)),
       })
       .parse(await c.req.json());
   } else if (contentType.includes('multipart/form-data')) {
@@ -75,11 +68,6 @@ export const PostResources = factory.createHandlers(async (c) => {
         contents: z
           .union([z.instanceof(File), z.string().transform((val) => new Selector(val))])
           .optional(),
-        metadata: z
-          .string()
-          .nullable()
-          .default(null)
-          .transform((val) => (val ? JSON.parse(val) : null)),
       })
       .parse(parsed);
   } else {
@@ -111,9 +99,8 @@ export const PostResources = factory.createHandlers(async (c) => {
       : (new Selector(body.contents) as Selector<'database' | 'snapshot' | 'branch'>)
     : SQLITE_FIXTURE;
 
-  await c.env.storage.create(resource, {
+  const { metadata } = await c.env.storage.create(resource, {
     contents,
-    metadata: body.metadata,
     trace,
   });
 
@@ -128,5 +115,9 @@ export const PostResources = factory.createHandlers(async (c) => {
     error: null,
   };
 
-  return c.json<typeof res>(res);
+  return c.json<typeof res>(res, {
+    headers: {
+      'X-Metadata': JSON.stringify(metadata),
+    },
+  });
 });

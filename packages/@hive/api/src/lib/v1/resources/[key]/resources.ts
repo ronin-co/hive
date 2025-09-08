@@ -1,4 +1,6 @@
+import type { DatabaseMetadata } from '@hive/sdk/database';
 import { InvalidSelectorError } from '@hive/sdk/errors';
+import type { NamespaceMetadata } from '@hive/sdk/namespace';
 import type { Selector } from '@hive/sdk/selector';
 import { factory } from '@hive/server/factory';
 import { auth, resource } from '@hive/server/middleware';
@@ -18,11 +20,9 @@ export const GetResourceResources = factory.createHandlers(
     if (!['namespace', 'database'].includes(selector.type))
       throw new InvalidSelectorError(selector);
 
-    const resources = await c.env.storage
-      .list({
-        parent: selector as Selector<'namespace' | 'database'>,
-      })
-      .then((res) => res.map(({ key }) => key));
+    const resources = await c.env.storage.list({
+      parent: selector as Selector<'namespace' | 'database'>,
+    });
 
     endTime(c, 'processing');
 
@@ -30,7 +30,7 @@ export const GetResourceResources = factory.createHandlers(
       resource: {
         key: string;
       };
-      resources: Array<Selector['key']>;
+      resources: Array<DatabaseMetadata | NamespaceMetadata>;
     }> = {
       data: {
         resource: {

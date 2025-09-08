@@ -1,7 +1,6 @@
 import { Hive } from 'hive';
 import { api } from 'hive/api';
 import { BunDriver } from 'hive/bun-driver';
-import { DiskStorage } from 'hive/disk-storage';
 import { S3Storage } from 'hive/s3-storage';
 import { Server } from 'hive/server';
 
@@ -33,18 +32,13 @@ const hive = await new Hive({
   storage: new S3Storage({
     logger: console,
     driver: new BunDriver(),
+    dir: '.state',
     s3: {
       host: process.env.S3_HOST!,
       bucket: process.env.S3_BUCKET!,
       accessKeyId: process.env.S3_ACCESS_KEY_ID!,
       secretAccessKey: process.env.S3_SECRET_ACCESS_KEY!,
     },
-    cache: ({ logger, driver }) =>
-      new DiskStorage({
-        logger,
-        driver,
-        dir: '.state',
-      }),
   }),
 }).start();
 

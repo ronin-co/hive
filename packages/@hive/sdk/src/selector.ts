@@ -138,11 +138,40 @@ export type InstanceFor<S extends Selector> = S['type'] extends 'namespace'
 
 export type MetadataFor<S extends Selector> = S['type'] extends 'namespace'
   ? NamespaceMetadata
-  : Omit<DatabaseMetadata, 'size'>;
-
-export type ReturnedMetadataFor<S extends Selector> = S['type'] extends 'namespace'
-  ? NamespaceMetadata
   : DatabaseMetadata;
+
+export type SerializedMetadataFor<S extends Selector> = Omit<
+  S['type'] extends 'namespace' ? NamespaceMetadata : DatabaseMetadata,
+  'indexedAt' | 'createdAt' | 'modifiedAt'
+> & {
+  indexedAt: string;
+  createdAt: string | null;
+  modifiedAt: string | null;
+};
+
+export const serializeMetadata = <S extends Selector>(
+  metadata: MetadataFor<S>,
+): SerializedMetadataFor<S> =>
+  ({
+    ...metadata,
+    indexedAt: metadata.indexedAt.toISOString(),
+    createdAt: metadata.createdAt?.toISOString() ?? null,
+    modifiedAt: metadata.modifiedAt?.toISOString() ?? null,
+  }) satisfies SerializedMetadataFor<S>;
+
+export const deserializeMetadata = <S extends Selector>(
+  metadata: SerializedMetadataFor<S>,
+): MetadataFor<S> => {
+  return {
+    ...(metadata as unknown as Omit<
+      MetadataFor<S>,
+      'indexedAt' | 'createdAt' | 'modifiedAt'
+    >),
+    indexedAt: new Date(metadata.indexedAt),
+    createdAt: metadata.createdAt ? new Date(metadata.createdAt) : null,
+    modifiedAt: metadata.modifiedAt ? new Date(metadata.modifiedAt) : null,
+  } as MetadataFor<S>;
+};
 
 export type SelectorInput<T extends ResourceType = ResourceType> =
   | Selector['key']

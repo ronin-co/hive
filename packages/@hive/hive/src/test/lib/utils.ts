@@ -1,13 +1,8 @@
 import type { DatabaseMetadata } from '@hive/sdk/database';
 import type { NamespaceMetadata } from '@hive/sdk/namespace';
 import type { Trace } from '@hive/sdk/operation';
-import type {
-  InstanceFor,
-  MetadataFor,
-  ReturnedMetadataFor,
-  Selector,
-} from '@hive/sdk/selector';
-import { Storage } from '@hive/sdk/storage';
+import type { InstanceFor, MetadataFor, Selector } from '@hive/sdk/selector';
+import { type CreateResourceOptions, Storage } from '@hive/sdk/storage';
 import type {
   RowObject,
   RowValues,
@@ -40,8 +35,6 @@ export class MockStorage extends Storage {
     has: [] as Array<Parameters<Storage['has']>>,
     get: [] as Array<Parameters<Storage['get']>>,
     getMetadata: [] as Array<Parameters<Storage['getMetadata']>>,
-    setMetadata: [] as Array<Parameters<Storage['setMetadata']>>,
-    getSize: [] as Array<Parameters<Storage['getSize']>>,
     getContents: [] as Array<Parameters<Storage['getContents']>>,
     setContents: [] as Array<Parameters<Storage['setContents']>>,
     query: [] as Array<Parameters<Storage['query']>>,
@@ -76,22 +69,8 @@ export class MockStorage extends Storage {
 
   public override create<const S extends Selector>(
     resource: S,
-    opts?: {
-      trace?: Trace | null | undefined;
-    } & (S['type'] extends 'namespace'
-      ? {
-          metadata?: NamespaceMetadata | null | undefined;
-        }
-      : {
-          metadata?: Omit<DatabaseMetadata, 'size'> | null | undefined;
-          contents?:
-            | ByteStream
-            | Uint8Array
-            | Selector<'database' | 'snapshot' | 'branch'>
-            | null
-            | undefined;
-        }),
-  ): Promise<InstanceFor<S>> {
+    opts?: CreateResourceOptions<S>,
+  ): Promise<{ resource: InstanceFor<S>; metadata: MetadataFor<S> }> {
     this.invocations.create.push([resource, opts]);
 
     return this.storage.create(resource, opts);
@@ -100,7 +79,7 @@ export class MockStorage extends Storage {
   public override list(opts?: {
     parent?: Selector<'namespace' | 'database'> | null | undefined;
     trace?: Trace | null | undefined;
-  }): Promise<Array<Selector>> {
+  }): Promise<Array<DatabaseMetadata | NamespaceMetadata>> {
     this.invocations.list.push([opts]);
 
     return this.storage.list(opts);
@@ -118,7 +97,7 @@ export class MockStorage extends Storage {
   public override get<const S extends Selector>(
     resource: S,
     opts?: { trace?: Trace | null | undefined },
-  ): Promise<InstanceFor<S>> {
+  ): Promise<{ resource: InstanceFor<S>; metadata: MetadataFor<S> }> {
     this.invocations.get.push([resource, opts]);
 
     return this.storage.get(resource, opts);
@@ -127,35 +106,16 @@ export class MockStorage extends Storage {
   public override getMetadata<const S extends Selector>(
     resource: S,
     opts?: { trace?: Trace | null | undefined },
-  ): Promise<ReturnedMetadataFor<S>> {
+  ): Promise<MetadataFor<S>> {
     this.invocations.getMetadata.push([resource, opts]);
 
     return this.storage.getMetadata(resource, opts);
   }
 
-  public override setMetadata<const S extends Selector>(
-    resource: S,
-    metadata: MetadataFor<S>,
-    opts?: { trace?: Trace | null | undefined },
-  ): Promise<ReturnedMetadataFor<S>> {
-    this.invocations.setMetadata.push([resource, metadata, opts]);
-
-    return this.storage.setMetadata(resource, metadata, opts);
-  }
-
-  public override getSize(
-    resource: Selector<'database' | 'snapshot' | 'branch'>,
-    opts?: { trace?: Trace | null | undefined },
-  ): Promise<number> {
-    this.invocations.getSize.push([resource, opts]);
-
-    return this.storage.getSize(resource, opts);
-  }
-
   public override getContents(
     resource: Selector<'database' | 'snapshot' | 'branch'>,
     opts?: { trace?: Trace | null | undefined },
-  ): Promise<ByteStream> {
+  ): Promise<{ contents: ByteStream; metadata: DatabaseMetadata }> {
     this.invocations.getContents.push([resource, opts]);
 
     return this.storage.getContents(resource, opts);

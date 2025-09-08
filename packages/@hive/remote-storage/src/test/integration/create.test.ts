@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
-import { Selector } from 'hive/sdk/selector';
-import { SQLITE_FIXTURE } from 'hive/sdk/sqlite';
+import { Selector } from '@hive/sdk/selector';
+import { SQLITE_FIXTURE } from '@hive/sdk/sqlite';
 import { clear, setup } from './lib/util.ts';
 
 describe('RemoteStorage', () => {

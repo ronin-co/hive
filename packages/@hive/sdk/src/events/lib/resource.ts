@@ -3,7 +3,7 @@ import {
   type BaseEventConfig,
   type SerializedBaseEvent,
 } from '@/events/lib/base';
-import type { MetadataFor, Selector } from '@/selector';
+import type { Selector } from '@/selector';
 import type { Transaction } from '@/transaction';
 
 export class ResourceGetSizeEvent extends BaseEvent {
@@ -58,40 +58,6 @@ export class ResourceGetMetadataEvent extends BaseEvent {
 export type SerializedResourceGetMetadataEvent = SerializedBaseEvent & {
   type: typeof ResourceGetMetadataEvent.type;
   resource: Selector['key'];
-};
-
-export class ResourceSetMetadataEvent extends BaseEvent {
-  public static readonly type = 'resource:set-metadata' as const;
-  public readonly type = ResourceSetMetadataEvent.type;
-
-  public readonly resource: Selector;
-  public readonly metadata: MetadataFor<Selector>;
-
-  constructor(
-    config: BaseEventConfig & {
-      resource: Selector;
-      metadata: MetadataFor<Selector>;
-    },
-  ) {
-    super(config);
-
-    this.resource = config.resource;
-    this.metadata = config.metadata;
-  }
-
-  public readonly serialize = (): SerializedResourceSetMetadataEvent => ({
-    id: this.id,
-    type: this.type,
-    trace: this.trace,
-    resource: this.resource.key,
-    metadata: this.metadata,
-  });
-}
-
-export type SerializedResourceSetMetadataEvent = SerializedBaseEvent & {
-  type: typeof ResourceSetMetadataEvent.type;
-  resource: Selector['key'];
-  metadata: MetadataFor<Selector>;
 };
 
 export class ResourceGetContentsEvent extends BaseEvent {
@@ -203,7 +169,6 @@ export type SerializedResourceCloseEvent = SerializedBaseEvent & {
 export type SerializedResourceEvent =
   | SerializedResourceGetSizeEvent
   | SerializedResourceGetMetadataEvent
-  | SerializedResourceSetMetadataEvent
   | SerializedResourceGetContentsEvent
   | SerializedResourceSetContentsEvent
   | SerializedResourceTransactionEvent
@@ -212,7 +177,6 @@ export type SerializedResourceEvent =
 export type ResourceEventType =
   | typeof ResourceGetSizeEvent.type
   | typeof ResourceGetMetadataEvent.type
-  | typeof ResourceSetMetadataEvent.type
   | typeof ResourceGetContentsEvent.type
   | typeof ResourceSetContentsEvent.type
   | typeof ResourceTransactionEvent.type
@@ -221,7 +185,6 @@ export type ResourceEventType =
 export interface ResourceEventMap {
   [ResourceGetSizeEvent.type]: ResourceGetSizeEvent;
   [ResourceGetMetadataEvent.type]: ResourceGetMetadataEvent;
-  [ResourceSetMetadataEvent.type]: ResourceSetMetadataEvent;
   [ResourceGetContentsEvent.type]: ResourceGetContentsEvent;
   [ResourceSetContentsEvent.type]: ResourceSetContentsEvent;
   [ResourceTransactionEvent.type]: ResourceTransactionEvent;

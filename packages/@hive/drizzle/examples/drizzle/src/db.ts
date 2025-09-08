@@ -19,7 +19,7 @@ export const hive = new Hive({
 /**
  * Database to use. Will be created if it doesn't exist.
  */
-export const db = await hive
+export const { resource: db } = await hive
   .get(new Database({ id: 'example-database' }))
   .catch((err) => {
     if (err instanceof ResourceNotFoundError)

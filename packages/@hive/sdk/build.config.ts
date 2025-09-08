@@ -3,7 +3,6 @@ import { defineBuildConfig } from 'unbuild';
 
 export default defineBuildConfig({
   entries: [
-    'src/index.ts',
     'src/errors/index.ts',
     'src/events/index.ts',
     'src/auth.ts',
@@ -11,6 +10,7 @@ export default defineBuildConfig({
     'src/database.ts',
     'src/driver.ts',
     'src/format.ts',
+    'src/index.ts',
     'src/logger.ts',
     'src/namespace.ts',
     'src/operation.ts',

@@ -3,7 +3,14 @@ import type { Trace } from '@/operation';
 import { Selector, type SelectorInput } from '@/selector';
 import type { Storage } from '@/storage';
 
-export type NamespaceMetadata = Record<string, string | number | boolean | null>;
+export type NamespaceMetadata = {
+  key: string;
+  type: 'namespace';
+  parent: Selector['key'] | null;
+  indexedAt: Date;
+  createdAt: Date | null;
+  modifiedAt: Date | null;
+};
 
 export type NamespaceConfig = Omit<SelectorInput, 'type' | 'id'> & {
   /**
@@ -71,36 +78,7 @@ export class Namespace extends Selector<'namespace'> {
   }): Promise<NamespaceMetadata> => {
     if (!this.storage) throw new ResourceNotInitializedError(this);
 
-    return this.storage.getMetadata(this, { trace: opts?.trace });
-  };
-
-  /**
-   * Update the metadata stored for the Namespace.
-   *
-   * @param metadata Metadata to store.
-   * @param opts Options for storing the metadata of the Namespace.
-   *
-   * @returns Promise resolving when the metadata of the Namespace has
-   * been stored.
-   *
-   * @throws `ResourceNotFoundError` if the Namespace was not found.
-   * @throws `ResourceNotInitializedError` if the Namespace is not initialized.
-   * To initialize the Namespace, pass it to either `hive.create()` or `hive.get()`.
-   */
-  public readonly setMetadata = (
-    metadata: NamespaceMetadata,
-    opts?: {
-      /**
-       * Trace to associate the operation with.
-       *
-       * @default `null`
-       */
-      trace?: Trace | null | undefined;
-    },
-  ): Promise<NamespaceMetadata> => {
-    if (!this.storage) throw new ResourceNotInitializedError(this);
-
-    return this.storage.setMetadata(this as Selector<'namespace'>, metadata, {
+    return this.storage.getMetadata(this, {
       trace: opts?.trace,
     }) as Promise<NamespaceMetadata>;
   };

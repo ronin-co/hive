@@ -5,10 +5,8 @@ import {
   type EventMap,
   type Listener,
   ResourceSetContentsEvent,
-  ResourceSetMetadataEvent,
   ResourceTransactionEvent,
   type SerializedResourceSetContentsEvent,
-  type SerializedResourceSetMetadataEvent,
   type SerializedResourceTransactionEvent,
   type SerializedStorageDeleteEvent,
   StorageDeleteEvent,
@@ -148,8 +146,7 @@ export class Server {
   private wsServer: WebSocketServer<
     | SerializedStorageDeleteEvent
     | SerializedResourceTransactionEvent
-    | SerializedResourceSetContentsEvent
-    | SerializedResourceSetMetadataEvent,
+    | SerializedResourceSetContentsEvent,
     never
   > | null = null;
 
@@ -173,19 +170,9 @@ export class Server {
   }
 
   private readonly forwardEvent: Listener<
-    Pick<
-      EventMap,
-      | 'resource:transaction'
-      | 'resource:set-contents'
-      | 'resource:set-metadata'
-      | 'storage:delete'
-    >
+    Pick<EventMap, 'resource:transaction' | 'resource:set-contents' | 'storage:delete'>
   > = (
-    payload:
-      | StorageDeleteEvent
-      | ResourceTransactionEvent
-      | ResourceSetContentsEvent
-      | ResourceSetMetadataEvent,
+    payload: StorageDeleteEvent | ResourceTransactionEvent | ResourceSetContentsEvent,
   ) => {
     if (!this.wsServer) return;
 
@@ -217,8 +204,7 @@ export class Server {
     this.wsServer = new WebSocketServer<
       | SerializedStorageDeleteEvent
       | SerializedResourceTransactionEvent
-      | SerializedResourceSetContentsEvent
-      | SerializedResourceSetMetadataEvent,
+      | SerializedResourceSetContentsEvent,
       never
     >({
       logger: this.logger,
@@ -231,7 +217,6 @@ export class Server {
     this.config.events.on(StorageDeleteEvent.type, this.forwardEvent);
     this.config.events.on(ResourceTransactionEvent.type, this.forwardEvent);
     this.config.events.on(ResourceSetContentsEvent.type, this.forwardEvent);
-    this.config.events.on(ResourceSetMetadataEvent.type, this.forwardEvent);
 
     this.server = serve<WebSocketClientConnectionMetadata, Record<string, never>>({
       port: this.port,
@@ -311,7 +296,6 @@ export class Server {
     this.config.events.off(StorageDeleteEvent.type, this.forwardEvent);
     this.config.events.off(ResourceTransactionEvent.type, this.forwardEvent);
     this.config.events.off(ResourceSetContentsEvent.type, this.forwardEvent);
-    this.config.events.off(ResourceSetMetadataEvent.type, this.forwardEvent);
 
     this.logger?.info('stopped listening', {
       module: Server.name,

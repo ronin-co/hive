@@ -51,7 +51,7 @@ export class BunDatabaseConnection extends Connection {
   };
 
   public readonly getContents = async (): Promise<ByteStream> => {
-    if (this.path) {
+    if (this.path && this.path !== ':memory:') {
       const size = await this.getSize();
 
       return new ByteStream(

@@ -8,9 +8,11 @@ import { DiskStorage } from '@/index';
 
 describe('DiskStorage', () => {
   test('list({ parent: null })', async () => {
+    const dir = resolve('.test', crypto.randomUUID());
+
     const storage = new DiskStorage({
       driver: new BunDriver(),
-      dir: resolve('.test', crypto.randomUUID()),
+      dir,
     });
 
     try {
@@ -39,10 +41,25 @@ describe('DiskStorage', () => {
         }),
       );
 
-      // Assert that `list` resolves with the expected Selectors.
+      // Assert that `list` resolves with the expected Metadata.
       expect(await storage.list({ parent: null })).toEqual([
-        expect.any(Selector),
-        expect.any(Selector),
+        {
+          key: expect.any(String),
+          type: 'namespace',
+          parent: null,
+          indexedAt: expect.any(Date),
+          createdAt: expect.any(Date),
+          modifiedAt: null,
+        },
+        {
+          key: expect.any(String),
+          type: 'database',
+          parent: null,
+          size: expect.any(Number),
+          indexedAt: expect.any(Date),
+          createdAt: expect.any(Date),
+          modifiedAt: null,
+        },
       ]);
     } finally {
       await storage.stop();
@@ -52,9 +69,11 @@ describe('DiskStorage', () => {
   });
 
   test('list({ parent: Database })', async () => {
+    const dir = resolve('.test', crypto.randomUUID());
+
     const storage = new DiskStorage({
       driver: new BunDriver(),
-      dir: resolve('.test', crypto.randomUUID()),
+      dir,
     });
 
     try {
@@ -63,7 +82,7 @@ describe('DiskStorage', () => {
       await storage.start();
 
       // Create a new Database.
-      const parent = await storage.create(
+      const { resource: parent } = await storage.create(
         new Selector({
           type: 'database',
           id: crypto.randomUUID(),
@@ -93,22 +112,40 @@ describe('DiskStorage', () => {
         }),
       );
 
-      // Assert that `list` resolves with the expected Selectors.
+      // Assert that `list` resolves with the expected Metadata.
       expect(await storage.list({ parent })).toEqual([
-        expect.any(Selector),
-        expect.any(Selector),
+        {
+          key: expect.any(String),
+          type: 'snapshot',
+          parent: parent.key,
+          size: expect.any(Number),
+          indexedAt: expect.any(Date),
+          createdAt: expect.any(Date),
+          modifiedAt: null,
+        },
+        {
+          key: expect.any(String),
+          type: 'branch',
+          parent: parent.key,
+          size: expect.any(Number),
+          indexedAt: expect.any(Date),
+          createdAt: expect.any(Date),
+          modifiedAt: null,
+        },
       ]);
     } finally {
       await storage.stop();
 
-      await rm(storage.dir, { recursive: true });
+      await rm(dir, { recursive: true });
     }
   });
 
-  test('list({ parent: Database (non-existing) })', async () => {
+  test('list({ parent: Database (missing) })', async () => {
+    const dir = resolve('.test', crypto.randomUUID());
+
     const storage = new DiskStorage({
       driver: new BunDriver(),
-      dir: resolve('.test', crypto.randomUUID()),
+      dir,
     });
 
     try {
@@ -124,20 +161,18 @@ describe('DiskStorage', () => {
       // Test --------------------------------------------------------------------
 
       // Assert that `list` rejects with a `ResourceNotFoundError`.
-      expect(
-        storage.list({
-          parent,
-        }),
-      ).rejects.toThrow(ResourceNotFoundError);
+      expect(storage.list({ parent })).rejects.toThrow(ResourceNotFoundError);
     } finally {
-      await rm(storage.dir, { recursive: true });
+      await rm(dir, { recursive: true });
     }
   });
 
   test('list({ parent: Namespace })', async () => {
+    const dir = resolve('.test', crypto.randomUUID());
+
     const storage = new DiskStorage({
       driver: new BunDriver(),
-      dir: resolve('.test', crypto.randomUUID()),
+      dir,
     });
 
     try {
@@ -146,7 +181,7 @@ describe('DiskStorage', () => {
       await storage.start();
 
       // Create a new Database.
-      const parent = await storage.create(
+      const { resource: parent } = await storage.create(
         new Selector({
           type: 'namespace',
           id: crypto.randomUUID(),
@@ -176,22 +211,39 @@ describe('DiskStorage', () => {
         }),
       );
 
-      // Assert that `list` resolves with the expected Selectors.
+      // Assert that `list` resolves with the expected Metadata.
       expect(await storage.list({ parent })).toEqual([
-        expect.any(Selector),
-        expect.any(Selector),
+        {
+          key: expect.any(String),
+          type: 'namespace',
+          parent: parent.key,
+          indexedAt: expect.any(Date),
+          createdAt: expect.any(Date),
+          modifiedAt: null,
+        },
+        {
+          key: expect.any(String),
+          type: 'database',
+          parent: parent.key,
+          size: expect.any(Number),
+          indexedAt: expect.any(Date),
+          createdAt: expect.any(Date),
+          modifiedAt: null,
+        },
       ]);
     } finally {
       await storage.stop();
 
-      await rm(storage.dir, { recursive: true });
+      await rm(dir, { recursive: true });
     }
   });
 
-  test('list({ parent: Namespace (non-existing) })', async () => {
+  test('list({ parent: Namespace (missing) })', async () => {
+    const dir = resolve('.test', crypto.randomUUID());
+
     const storage = new DiskStorage({
       driver: new BunDriver(),
-      dir: resolve('.test', crypto.randomUUID()),
+      dir,
     });
 
     try {
@@ -207,13 +259,9 @@ describe('DiskStorage', () => {
       // Test --------------------------------------------------------------------
 
       // Assert that `list` rejects with a `ResourceNotFoundError`.
-      expect(
-        storage.list({
-          parent,
-        }),
-      ).rejects.toThrow(ResourceNotFoundError);
+      expect(storage.list({ parent })).rejects.toThrow(ResourceNotFoundError);
     } finally {
-      await rm(storage.dir, { recursive: true });
+      await rm(dir, { recursive: true });
     }
   });
 });

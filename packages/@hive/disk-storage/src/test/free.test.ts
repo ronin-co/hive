@@ -3,14 +3,15 @@ import { rm } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { BunDriver } from '@hive/bun-driver';
 import { Selector } from '@hive/sdk/selector';
-import { SQLITE_FIXTURE } from '@hive/sdk/sqlite';
 import { DiskStorage } from '@/index';
 
 describe('DiskStorage', () => {
   test('free(Database)', async () => {
+    const dir = resolve('.test', crypto.randomUUID());
+
     const storage = new DiskStorage({
       driver: new BunDriver(),
-      dir: resolve('.test', crypto.randomUUID()),
+      dir,
     });
 
     try {
@@ -23,10 +24,7 @@ describe('DiskStorage', () => {
         id: crypto.randomUUID(),
       });
 
-      await storage.create(selector, {
-        contents: SQLITE_FIXTURE,
-        metadata: null,
-      });
+      await storage.create(selector);
 
       // Test --------------------------------------------------------------------
 
@@ -35,17 +33,23 @@ describe('DiskStorage', () => {
 
       // Ensure that the Resource still exists.
       expect(await storage.has(selector)).toBe(true);
+
+      // Ensure that no Connection is open for the Resource.
+      // @ts-expect-error - Explicitly accessing a private member.
+      expect(storage.cache.has(selector.key)).toBe(false);
     } finally {
       await storage.stop();
 
-      await rm(storage.dir, { recursive: true });
+      await rm(dir, { recursive: true });
     }
   });
 
-  test('free(Database (non-existing))', async () => {
+  test('free(Database (missing))', async () => {
+    const dir = resolve('.test', crypto.randomUUID());
+
     const storage = new DiskStorage({
       driver: new BunDriver(),
-      dir: resolve('.test', crypto.randomUUID()),
+      dir,
     });
 
     try {
@@ -65,14 +69,16 @@ describe('DiskStorage', () => {
     } finally {
       await storage.stop();
 
-      await rm(storage.dir, { recursive: true });
+      await rm(dir, { recursive: true });
     }
   });
 
   test('free(Namespace)', async () => {
+    const dir = resolve('.test', crypto.randomUUID());
+
     const storage = new DiskStorage({
       driver: new BunDriver(),
-      dir: resolve('.test', crypto.randomUUID()),
+      dir,
     });
 
     try {
@@ -85,9 +91,7 @@ describe('DiskStorage', () => {
         id: crypto.randomUUID(),
       });
 
-      await storage.create(selector, {
-        metadata: null,
-      });
+      await storage.create(selector);
 
       // Test --------------------------------------------------------------------
 
@@ -99,14 +103,16 @@ describe('DiskStorage', () => {
     } finally {
       await storage.stop();
 
-      await rm(storage.dir, { recursive: true });
+      await rm(dir, { recursive: true });
     }
   });
 
-  test('free(Namespace (non-existing))', async () => {
+  test('free(Namespace (missing))', async () => {
+    const dir = resolve('.test', crypto.randomUUID());
+
     const storage = new DiskStorage({
       driver: new BunDriver(),
-      dir: resolve('.test', crypto.randomUUID()),
+      dir,
     });
 
     try {
@@ -126,7 +132,7 @@ describe('DiskStorage', () => {
     } finally {
       await storage.stop();
 
-      await rm(storage.dir, { recursive: true });
+      await rm(dir, { recursive: true });
     }
   });
 });

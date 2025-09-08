@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'bun:test';
+import { ResourceTransactionEvent } from '@hive/sdk/events';
+import { Selector } from '@hive/sdk/selector';
+import { SQLITE_FIXTURE } from '@hive/sdk/sqlite';
 import { sleep } from 'bun';
-import { ResourceTransactionEvent } from 'hive/sdk/events';
-import { Selector } from 'hive/sdk/selector';
-import { SQLITE_FIXTURE } from 'hive/sdk/sqlite';
 import { ARTIFICIAL_DELAY, clear, contents, setup } from './lib/util.ts';
 
 /**

@@ -33,16 +33,27 @@ describe('MemoryStorage', () => {
     // Test --------------------------------------------------------------------
 
     // Assert that `getContents` resolves.
-    const contents = await storage.getContents(selector);
+    const { contents, metadata } = await storage.getContents(selector);
 
-    // Assert that `storage.getContents(selector)` resolves a `ByteStream`.
+    // Assert that `contents` is a `ByteStream`.
     expect(contents).toBeInstanceOf(ByteStream);
 
-    // Assert that the current contents of the Database are returned.
+    // Assert that `contents` returned the expected contents.
     expect(await byteStreamToBinary(contents)).not.toEqual(SQLITE_FIXTURE);
+
+    // Assert that the expected metadata is returned.
+    expect(metadata).toEqual({
+      key: selector.key,
+      type: 'database',
+      parent: null,
+      size: expect.any(Number),
+      indexedAt: expect.any(Date),
+      createdAt: expect.any(Date),
+      modifiedAt: expect.any(Date),
+    });
   });
 
-  test('getContents(Database (non-existing))', async () => {
+  test('getContents(Database (missing))', async () => {
     // Setup -------------------------------------------------------------------
 
     const storage = new MemoryStorage({

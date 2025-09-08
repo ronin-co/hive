@@ -8,74 +8,60 @@ import { Selector } from '@hive/sdk/selector';
 import { Hive } from '@/index';
 import { MockStorage } from './lib/utils.ts';
 
-describe('hive.get()', () => {
-  test('get a resource', async () => {
+describe('Hive', () => {
+  test('get(Selector)', async () => {
     const driver = new BunDriver();
 
-    const hive = new Hive({
+    const hive = new Hive<MockStorage>({
       storage: ({ events }) => new MockStorage(new MemoryStorage({ driver, events })),
     });
-
-    const storage = hive.storage as MockStorage;
 
     const events: Array<StorageGetEvent> = [];
     hive.events.on(StorageGetEvent.type, (event) => events.push(event));
 
-    expect(storage.invocations.start.shift()).toEqual([{ trace: expect.any(String) }]);
-
-    const resource = await hive.create(
-      new Selector({
-        type: 'database',
-        id: crypto.randomUUID(),
-      }),
-    );
-
-    expect(storage.invocations.create.shift()).toEqual([
-      expect.any(Selector),
-      {
-        trace: expect.any(String),
-        contents: expect.any(Uint8Array),
-      },
+    expect(hive.storage.invocations.start.shift()).toEqual([
+      { trace: expect.any(String) },
     ]);
+
+    const selector = new Selector({
+      type: 'database',
+      id: crypto.randomUUID(),
+    });
 
     // Test --------------------------------------------------------------------
 
     const trace = crypto.randomUUID();
 
-    // 1. Assert that getting a Resource that does not exist throws a
+    // Assert that getting a Resource that does not exist throws a
     // `ResourceNotFoundError`.
-    expect(
-      hive.get(
-        new Selector({
-          type: 'database',
-          id: crypto.randomUUID(),
-        }),
-        { trace },
-      ),
-    ).rejects.toThrow(ResourceNotFoundError);
+    expect(hive.get(selector, { trace })).rejects.toThrow(ResourceNotFoundError);
 
     // Assert that `storage.get` was invoked.
-    expect(storage.invocations.get.shift()).toEqual([expect.any(Selector), { trace }]);
+    expect(hive.storage.invocations.get.shift()).toEqual([
+      expect.any(Selector),
+      { trace },
+    ]);
 
-    // 2. Assert that getting a Resource returns a `Database` instance.
+    await hive.create(selector);
+
+    expect(hive.storage.invocations.create.shift()).toBeDefined();
+
+    // Assert that getting a Resource returns a `Database` instance.
     expect(
-      hive.get(
-        new Selector({
-          type: 'database',
-          id: resource.id,
-        }),
-        { trace },
-      ),
+      hive.get(selector, { trace }).then(({ resource }) => resource),
     ).resolves.toBeInstanceOf(Database);
 
     // Assert that `storage.get` was invoked.
-    expect(storage.invocations.get.shift()).toEqual([expect.any(Selector), { trace }]);
+    expect(hive.storage.invocations.get.shift()).toEqual([
+      expect.any(Selector),
+      { trace },
+    ]);
 
     // Assert that a `StorageGetEvent` event was emitted.
     expect(events.shift()).toBeInstanceOf(StorageGetEvent);
 
     // Assert that no other Storage methods were invoked or events were emitted.
-    expect(storage.totalInvocations).toBe(0);
+    expect(hive.storage.totalInvocations).toBe(0);
     expect(events.length).toBe(0);
   });
 });

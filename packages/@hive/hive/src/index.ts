@@ -1,4 +1,4 @@
-import type { Database } from '@hive/sdk/database';
+import type { Database, DatabaseMetadata } from '@hive/sdk/database';
 import { serializeError } from '@hive/sdk/errors';
 import {
   EventEmitter,
@@ -9,10 +9,16 @@ import {
 } from '@hive/sdk/events';
 import { formatDuration } from '@hive/sdk/format';
 import type { Logger } from '@hive/sdk/logger';
+import type { NamespaceMetadata } from '@hive/sdk/namespace';
 import { Operation, type Trace } from '@hive/sdk/operation';
-import { Selector, type SelectorInput } from '@hive/sdk/selector';
+import {
+  type InstanceFor,
+  type MetadataFor,
+  Selector,
+  type SelectorInput,
+} from '@hive/sdk/selector';
 import { SQLITE_FIXTURE } from '@hive/sdk/sqlite';
-import type { Storage } from '@hive/sdk/storage';
+import type { CreateResourceOptions, Storage } from '@hive/sdk/storage';
 import type {
   RowObject,
   RowValues,
@@ -22,7 +28,7 @@ import type {
   TransactionResult,
 } from '@hive/sdk/transaction';
 
-export type HiveDependencies = {
+export type HiveDependencies<S extends Storage = Storage> = {
   /**
    * Reference to the `Hive` instance.
    */
@@ -41,7 +47,7 @@ export type HiveDependencies = {
   /**
    * Reference to the `Storage` instance configured on the `Hive` instance.
    */
-  storage: Hive['storage'];
+  storage: S;
 
   /**
    * Reference to the `onError` handler configured on the `Hive` instance.
@@ -49,7 +55,7 @@ export type HiveDependencies = {
   onError: Hive['onError'];
 };
 
-export type HiveConfig = {
+export type HiveConfig<S extends Storage = Storage> = {
   /**
    * `Storage` instance to use for persisting binary contents and other state.
    *
@@ -65,7 +71,7 @@ export type HiveConfig = {
    * });
    * ```
    */
-  storage: Storage | ((params: HiveDependencies) => Storage);
+  storage: S | ((params: HiveDependencies<S>) => S);
 
   /**
    * Identifier for the `Hive` instance. Primarily used for logging.
@@ -97,7 +103,7 @@ export type HiveConfig = {
   onError?: ((event: UnexpectedErrorEvent) => void) | null | undefined;
 };
 
-export class Hive {
+export class Hive<S extends Storage = Storage> {
   public static readonly name = 'hive';
 
   /**
@@ -117,7 +123,7 @@ export class Hive {
   /**
    * `Storage` implementation the `Hive` instance manages.
    */
-  public readonly storage: Storage;
+  public readonly storage: S;
 
   /**
    * `EventEmitter` instance internal events are emitted through.
@@ -133,15 +139,15 @@ export class Hive {
    * If currently starting, the Promise resolving when the `Hive` instance
    * has started.
    */
-  public starting: Promise<Hive> | null;
+  public starting: Promise<this> | null;
 
   /**
    * If currently stopping, the Promise resolving when the `Hive` instance
    * has stopped.
    */
-  public stopping: Promise<Hive> | null;
+  public stopping: Promise<this> | null;
 
-  constructor(config: HiveConfig) {
+  constructor(config: HiveConfig<S>) {
     this.id = config.id ?? crypto.randomUUID();
     this.logger = config.logger ?? null;
     this.events = config.events ?? new EventEmitter<EventMap>();
@@ -313,12 +319,13 @@ export class Hive {
    * });
    * ```
    *
-   * @returns Promise resolving an Array of Selectors.
+   * @returns Promise resolving an Array containing the Metadata for the
+   * listed Resources.
    */
   public list(opts?: {
     parent?: Selector<'namespace' | 'database'> | null | undefined;
     trace?: Trace | null | undefined;
-  }): Promise<Array<Selector>> {
+  }): Promise<Array<DatabaseMetadata | NamespaceMetadata>> {
     const trace = opts?.trace ?? crypto.randomUUID();
 
     return this.storage.list({ parent: opts?.parent, trace });
@@ -341,31 +348,42 @@ export class Hive {
    *
    * @returns Promise resolving to the created Resource.
    */
-  public create(
+  public create<const S extends Selector>(
     resource: Selector | SelectorInput,
-    opts?: {
-      contents?:
-        | Selector<'database' | 'snapshot' | 'branch'>
-        | SelectorInput
-        | Uint8Array
-        | null
-        | undefined;
-      trace?: Trace | null | undefined;
-    },
-  ): Promise<Database> {
+    opts?: CreateResourceOptions<S>,
+  ): Promise<{
+    resource: InstanceFor<S>;
+    metadata: MetadataFor<S>;
+  }> {
     const trace = opts?.trace ?? crypto.randomUUID();
-    const contents = opts?.contents
-      ? opts.contents instanceof Selector || opts.contents instanceof Uint8Array
-        ? opts.contents
-        : (new Selector(opts.contents) as Selector<'database' | 'snapshot' | 'branch'>)
-      : SQLITE_FIXTURE;
 
     const selector = resource instanceof Selector ? resource : new Selector(resource);
 
-    return this.storage.create(selector, {
-      contents,
-      trace,
-    });
+    switch (selector.type) {
+      case 'database':
+      case 'snapshot':
+      case 'branch': {
+        const contents =
+          (opts as CreateResourceOptions<Selector<'database' | 'snapshot' | 'branch'>>)
+            ?.contents ?? SQLITE_FIXTURE;
+
+        return this.storage.create(
+          selector as S,
+          {
+            trace,
+            contents,
+          } as CreateResourceOptions<S>,
+        );
+      }
+
+      case 'namespace':
+        return this.storage.create(
+          selector as S,
+          {
+            trace,
+          } as CreateResourceOptions<S>,
+        );
+    }
   }
 
   /**
@@ -409,12 +427,16 @@ export class Hive {
    * });
    * ```
    *
-   * @returns Promise resolving to the requested Resource.
+   * @returns Promise resolving the requested Resource and its metadata.
    */
-  public get(
+  public get<const _S extends Selector>(
     resource: Selector | SelectorInput,
     opts?: { trace?: Trace | null | undefined },
-  ): Promise<Database> {
+  ): Promise<{
+    // TODO (@juriadams): Make this work with Namespaces.
+    resource: Database;
+    metadata: DatabaseMetadata;
+  }> {
     const trace = opts?.trace ?? crypto.randomUUID();
 
     const selector = resource instanceof Selector ? resource : new Selector(resource);

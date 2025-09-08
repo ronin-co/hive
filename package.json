@@ -5,6 +5,7 @@
     "@biomejs/biome": "2.2.2",
     "@changesets/cli": "2.29.6",
     "@types/bun": "latest",
+    "@types/node": "24.3.1",
     "dts-bundle-generator": "9.5.1",
     "get-port": "7.1.0",
     "turbo": "2.5.6",
@@ -22,6 +23,7 @@
     "format": "biome lint --write . && biome format --write . && biome check --write .",
     "typecheck": "turbo typecheck",
     "test": "turbo test",
+    "exports": "turbo exports",
     "changeset": "changeset",
     "version": "changeset version && biome lint --write . && biome format --write . && rm -f bun.lock && bun install --force",
     "publish": "bun run scripts/publish.ts"

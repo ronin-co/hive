@@ -549,6 +549,13 @@ export class RemoteStorage extends Storage {
         });
       }
 
+      // Free all currently open Resources.
+      await Promise.all(
+        Array.from(this.open.values()).map(({ resource }) =>
+          this.free(resource, { trace, emit: false }),
+        ),
+      );
+
       // If replication was configured, stop the cache instance.
       if (this.replication) await this.replication.storage.stop({ trace }).catch(reject);
 

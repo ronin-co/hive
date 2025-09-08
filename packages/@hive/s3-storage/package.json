@@ -30,7 +30,7 @@
   },
   "devDependencies": {
     "@types/bun": "latest",
-    "fetch-mock": "12.5.3"
+    "fetch-mock": "12.5.4"
   },
   "exports": {
     "./package.json": "./package.json",

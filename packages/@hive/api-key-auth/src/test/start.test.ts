@@ -1,57 +1,60 @@
 import { describe, expect, test } from 'bun:test';
 import { BunDriver } from '@hive/bun-driver';
 import { MemoryStorage } from '@hive/memory-storage';
+import type { CredentialRow } from '@hive/sdk/auth';
 import { Selector } from '@hive/sdk/selector';
 import { uuidv7 } from 'uuidv7';
-import { ApiKeyAuth, KEYS_TABLE_SCHEMA, type Key } from '@/index';
+import { ApiKeyAuth } from '@/index';
 
 describe('ApiKeyAuth', () => {
-  test('start()', async () => {
-    // Setup -------------------------------------------------------------------
-
-    const keys = new ApiKeyAuth({
-      storage: new MemoryStorage({
-        driver: new BunDriver(),
-      }),
-    });
-
-    // Test --------------------------------------------------------------------
-
-    // Assert that `start` resolves the created Database.
-    const database = await keys.start();
-
-    // Assert that the Database has been correctly initialized.
-    expect(
-      await database
-        .query<[{ name: string; sql: string }]>([
-          {
-            sql: "SELECT * FROM sqlite_master WHERE type = 'table';",
-            params: [],
-          },
-        ])
-        .then(([{ rows }]) => rows.find((row) => row.name === 'keys')),
-    ).toBeDefined();
-  });
-
-  test('start() (existing database)', async () => {
+  test('start() (no previous state)', async () => {
     // Setup -------------------------------------------------------------------
 
     const storage = new MemoryStorage({
       driver: new BunDriver(),
     });
 
-    const keys = new ApiKeyAuth({
+    await storage.start();
+
+    const auth = new ApiKeyAuth({
       storage,
     });
 
-    const selector = new Selector({ type: 'database', id: '.api-keys' });
+    // Test --------------------------------------------------------------------
+
+    // Assert that `start` resolves the created Database.
+    const db = await auth.start();
+
+    // Assert that the Database has been correctly initialized.
+    expect(
+      await db
+        .query<[{ name: string; sql: string }]>([
+          {
+            sql: "SELECT * FROM sqlite_master WHERE type = 'table';",
+            params: [],
+          },
+        ])
+        .then(([{ rows }]) => rows.find((row) => row.name === 'api_keys')),
+    ).toBeDefined();
+  });
+
+  test('start() (previous state)', async () => {
+    // Setup -------------------------------------------------------------------
+
+    const storage = new MemoryStorage({
+      driver: new BunDriver(),
+    });
+
+    await storage.start();
+
+    const selector = new Selector({ type: 'database', id: '.auth' });
 
     await storage.create(selector);
 
     await storage.query(selector, {
       statements: [
         {
-          sql: KEYS_TABLE_SCHEMA,
+          sql: 'CREATE TABLE IF NOT EXISTS api_keys (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, scope TEXT, token TEXT NOT NULL UNIQUE, expires_at INTEGER, created_at INTEGER NOT NULL, updated_at INTEGER, deleted_at INTEGER);',
           params: [],
           method: 'all',
         },
@@ -59,57 +62,118 @@ describe('ApiKeyAuth', () => {
       mode: 'DEFERRED',
     });
 
-    const [
-      {
-        rows: [key],
-      },
-    ] = await storage.query<[Key]>(selector, {
-      statements: [
-        {
-          sql: 'INSERT INTO keys (name, key, scope, created_at, expires_at) VALUES (?, ?, ?, ?, ?) RETURNING *;',
-          params: ['sample api key', uuidv7(), null, Date.now(), null],
-          method: 'all',
-        },
-      ],
-      mode: 'DEFERRED',
+    const key = await storage
+      .query<[CredentialRow]>(selector, {
+        statements: [
+          {
+            sql: 'INSERT INTO api_keys (name, scope, token, expires_at, created_at, updated_at, deleted_at) VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING *;',
+            params: [
+              'sample-key',
+              `db:${crypto.randomUUID()}`,
+              uuidv7(),
+              null,
+              Date.now(),
+              null,
+              null,
+            ],
+            method: 'all',
+          },
+        ],
+        mode: 'DEFERRED',
+      })
+      .then(([{ rows }]) => rows[0]!);
+
+    const auth = new ApiKeyAuth({
+      storage,
     });
 
     // Test --------------------------------------------------------------------
 
     // Assert that `start` resolves the created Database.
-    const database = await keys.start();
+    const db = await auth.start();
 
     // Assert that the Database has been correctly initialized.
     expect(
-      await database
+      await db
         .query<[{ name: string; sql: string }]>([
           {
             sql: "SELECT * FROM sqlite_master WHERE type = 'table';",
             params: [],
           },
         ])
-        .then(([{ rows }]) => rows.find((row) => row.name === 'keys')),
+        .then(([{ rows }]) => rows.find((row) => row.name === 'api_keys')),
     ).toBeDefined();
 
     // Assert that the existing API Key has not been overridden.
     expect(
-      await database
-        .query<[Key]>([
+      await db
+        .query<[CredentialRow]>([
           {
-            sql: 'SELECT * FROM keys WHERE key = ?',
-            params: [key!.key],
+            sql: 'SELECT * FROM api_keys WHERE token = ?',
+            params: [key.token],
           },
         ])
         .then(([{ rows }]) => rows),
     ).toEqual([
       {
         id: expect.any(Number),
-        name: 'sample api key',
-        key: expect.any(String),
-        scope: null,
-        created_at: expect.any(Number),
+        name: 'sample-key',
+        scope: expect.any(String),
+        token: key.token,
         expires_at: null,
+        created_at: expect.any(Number),
+        updated_at: null,
+        deleted_at: null,
       },
     ]);
+  });
+
+  test('start() (incomplete previous state)', async () => {
+    // Setup -------------------------------------------------------------------
+
+    const storage = new MemoryStorage({
+      driver: new BunDriver(),
+    });
+
+    await storage.start();
+
+    const selector = new Selector({ type: 'database', id: '.auth' });
+
+    await storage.create(selector);
+
+    const auth = new ApiKeyAuth({
+      storage,
+    });
+
+    // Test --------------------------------------------------------------------
+
+    // Assert that `start` resolves the created Database.
+    const db = await auth.start();
+
+    // Assert that the Database has been correctly initialized.
+    expect(
+      await db
+        .query<[{ name: string; sql: string }]>([
+          {
+            sql: "SELECT * FROM sqlite_master WHERE type = 'table';",
+            params: [],
+          },
+        ])
+        .then(([{ rows }]) => rows.find((row) => row.name === 'api_keys')),
+    ).toBeDefined();
+
+    // Assert that a temporary API Key has been created.
+    expect(
+      await db
+        .query<[{ count: number }]>([
+          {
+            sql: 'SELECT COUNT(*) as count FROM api_keys;',
+            params: [],
+          },
+        ])
+        .then(([{ rows }]) => rows[0]),
+    ).toEqual({
+      count: 1,
+    });
   });
 });

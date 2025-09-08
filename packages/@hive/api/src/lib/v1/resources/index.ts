@@ -88,10 +88,7 @@ export const PostResources = factory.createHandlers(async (c) => {
     parseTokenCookie(c.req.header('Cookie') ?? '') ??
     null;
 
-  await c.env.auth?.validate({
-    token,
-    resource: resource.parent,
-  });
+  await c.env.auth?.hasAccess(token, resource.parent);
 
   const contents = body.contents
     ? body.contents instanceof File

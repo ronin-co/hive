@@ -1,5 +1,11 @@
 # hive
 
+## 1.2.1
+
+### Patch Changes
+
+- 50c8d60: Improved Replication Strategy
+
 ## 1.2.0
 
 ### Minor Changes

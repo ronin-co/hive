@@ -3,11 +3,10 @@
   "version": "1.2.3",
   "private": false,
   "module": "./dist/index.mjs",
-  "types": "./dist/index.d.ts",
+  "types": "./dist/index.d.mts",
   "type": "module",
   "scripts": {
-    "dev": "unbuild --watch",
-    "build": "NODE_OPTIONS=--max-old-space-size=8192 unbuild && attw --pack . --profile esm-only && cp -r ../@hive/ui/dist/assets dist/ui/",
+    "build": "obuild && cp -r ../@hive/ui/dist/assets dist/ui/",
     "typecheck": "tsc --noEmit",
     "test": "bun test",
     "check-exports": "attw --pack . --profile esm-only"
@@ -24,10 +23,10 @@
   },
   "peerDependencies": {
     "typescript": "5.9.2",
+    "@types/bun": "latest",
     "drizzle-orm": "0.44.5"
   },
   "devDependencies": {
-    "@types/bun": "latest",
     "@hive/api": "workspace:*",
     "@hive/api-key-auth": "workspace:*",
     "@hive/bun-driver": "workspace:*",
@@ -49,223 +48,223 @@
     "./package.json": "./package.json",
     ".": {
       "import": {
-        "types": "./dist/index.d.ts",
+        "types": "./dist/index.d.mts",
         "default": "./dist/index.mjs"
       }
     },
     "./api": {
       "import": {
-        "types": "./dist/api/index.d.ts",
+        "types": "./dist/api/index.d.mts",
         "default": "./dist/api/index.mjs"
       }
     },
     "./api/middleware": {
       "import": {
-        "types": "./dist/api/middleware.d.ts",
+        "types": "./dist/api/middleware.d.mts",
         "default": "./dist/api/middleware.mjs"
       }
     },
     "./api/response": {
       "import": {
-        "types": "./dist/api/response.d.ts",
+        "types": "./dist/api/response.d.mts",
         "default": "./dist/api/response.mjs"
       }
     },
     "./api-key-auth": {
       "import": {
-        "types": "./dist/api-key-auth/index.d.ts",
+        "types": "./dist/api-key-auth/index.d.mts",
         "default": "./dist/api-key-auth/index.mjs"
       }
     },
     "./bun-driver": {
       "import": {
-        "types": "./dist/bun-driver/index.d.ts",
+        "types": "./dist/bun-driver/index.d.mts",
         "default": "./dist/bun-driver/index.mjs"
       }
     },
     "./disk-storage": {
       "import": {
-        "types": "./dist/disk-storage/index.d.ts",
+        "types": "./dist/disk-storage/index.d.mts",
         "default": "./dist/disk-storage/index.mjs"
       }
     },
     "./drizzle": {
       "import": {
-        "types": "./dist/drizzle/index.d.ts",
+        "types": "./dist/drizzle/index.d.mts",
         "default": "./dist/drizzle/index.mjs"
       }
     },
     "./memory-storage": {
       "import": {
-        "types": "./dist/memory-storage/index.d.ts",
+        "types": "./dist/memory-storage/index.d.mts",
         "default": "./dist/memory-storage/index.mjs"
       }
     },
     "./remote-storage": {
       "import": {
-        "types": "./dist/remote-storage/index.d.ts",
+        "types": "./dist/remote-storage/index.d.mts",
         "default": "./dist/remote-storage/index.mjs"
       }
     },
     "./s3-storage": {
       "import": {
-        "types": "./dist/s3-storage/index.d.ts",
+        "types": "./dist/s3-storage/index.d.mts",
         "default": "./dist/s3-storage/index.mjs"
       }
     },
     "./s3-storage/s3-client": {
       "import": {
-        "types": "./dist/s3-storage/s3-client.d.ts",
+        "types": "./dist/s3-storage/s3-client.d.mts",
         "default": "./dist/s3-storage/s3-client.mjs"
       }
     },
     "./sdk": {
       "import": {
-        "types": "./dist/sdk/index.d.ts",
+        "types": "./dist/sdk/index.d.mts",
         "default": "./dist/sdk/index.mjs"
       }
     },
     "./sdk/auth": {
       "import": {
-        "types": "./dist/sdk/auth.d.ts",
+        "types": "./dist/sdk/auth.d.mts",
         "default": "./dist/sdk/auth.mjs"
       }
     },
     "./sdk/connection": {
       "import": {
-        "types": "./dist/sdk/connection.d.ts",
+        "types": "./dist/sdk/connection.d.mts",
         "default": "./dist/sdk/connection.mjs"
       }
     },
     "./sdk/database": {
       "import": {
-        "types": "./dist/sdk/database.d.ts",
+        "types": "./dist/sdk/database.d.mts",
         "default": "./dist/sdk/database.mjs"
       }
     },
     "./sdk/driver": {
       "import": {
-        "types": "./dist/sdk/driver.d.ts",
+        "types": "./dist/sdk/driver.d.mts",
         "default": "./dist/sdk/driver.mjs"
       }
     },
     "./sdk/errors": {
       "import": {
-        "types": "./dist/sdk/errors.d.ts",
+        "types": "./dist/sdk/errors.d.mts",
         "default": "./dist/sdk/errors.mjs"
       }
     },
     "./sdk/events": {
       "import": {
-        "types": "./dist/sdk/events.d.ts",
+        "types": "./dist/sdk/events.d.mts",
         "default": "./dist/sdk/events.mjs"
       }
     },
     "./sdk/format": {
       "import": {
-        "types": "./dist/sdk/format.d.ts",
+        "types": "./dist/sdk/format.d.mts",
         "default": "./dist/sdk/format.mjs"
       }
     },
     "./sdk/logger": {
       "import": {
-        "types": "./dist/sdk/logger.d.ts",
+        "types": "./dist/sdk/logger.d.mts",
         "default": "./dist/sdk/logger.mjs"
       }
     },
     "./sdk/namespace": {
       "import": {
-        "types": "./dist/sdk/namespace.d.ts",
+        "types": "./dist/sdk/namespace.d.mts",
         "default": "./dist/sdk/namespace.mjs"
       }
     },
     "./sdk/operation": {
       "import": {
-        "types": "./dist/sdk/operation.d.ts",
+        "types": "./dist/sdk/operation.d.mts",
         "default": "./dist/sdk/operation.mjs"
       }
     },
     "./sdk/selector": {
       "import": {
-        "types": "./dist/sdk/selector.d.ts",
+        "types": "./dist/sdk/selector.d.mts",
         "default": "./dist/sdk/selector.mjs"
       }
     },
     "./sdk/sqlite": {
       "import": {
-        "types": "./dist/sdk/sqlite.d.ts",
+        "types": "./dist/sdk/sqlite.d.mts",
         "default": "./dist/sdk/sqlite.mjs"
       }
     },
     "./sdk/storage": {
       "import": {
-        "types": "./dist/sdk/storage.d.ts",
+        "types": "./dist/sdk/storage.d.mts",
         "default": "./dist/sdk/storage.mjs"
       }
     },
     "./sdk/transaction": {
       "import": {
-        "types": "./dist/sdk/transaction.d.ts",
+        "types": "./dist/sdk/transaction.d.mts",
         "default": "./dist/sdk/transaction.mjs"
       }
     },
     "./server": {
       "import": {
-        "types": "./dist/server/index.d.ts",
+        "types": "./dist/server/index.d.mts",
         "default": "./dist/server/index.mjs"
       }
     },
     "./server/factory": {
       "import": {
-        "types": "./dist/server/factory.d.ts",
+        "types": "./dist/server/factory.d.mts",
         "default": "./dist/server/factory.mjs"
       }
     },
     "./server/middleware": {
       "import": {
-        "types": "./dist/server/middleware.d.ts",
+        "types": "./dist/server/middleware.d.mts",
         "default": "./dist/server/middleware.mjs"
       }
     },
     "./snapshots": {
       "import": {
-        "types": "./dist/snapshots/index.d.ts",
+        "types": "./dist/snapshots/index.d.mts",
         "default": "./dist/snapshots/index.mjs"
       }
     },
     "./sockets": {
       "import": {
-        "types": "./dist/sockets/index.d.ts",
+        "types": "./dist/sockets/index.d.mts",
         "default": "./dist/sockets/index.mjs"
       }
     },
     "./sockets/client": {
       "import": {
-        "types": "./dist/sockets/client.d.ts",
+        "types": "./dist/sockets/client.d.mts",
         "default": "./dist/sockets/client.mjs"
       }
     },
     "./sockets/server": {
       "import": {
-        "types": "./dist/sockets/server.d.ts",
+        "types": "./dist/sockets/server.d.mts",
         "default": "./dist/sockets/server.mjs"
       }
     },
     "./static-auth": {
       "import": {
-        "types": "./dist/static-auth/index.d.ts",
+        "types": "./dist/static-auth/index.d.mts",
         "default": "./dist/static-auth/index.mjs"
       }
     },
     "./streams": {
       "import": {
-        "types": "./dist/streams/index.d.ts",
+        "types": "./dist/streams/index.d.mts",
         "default": "./dist/streams/index.mjs"
       }
     },
     "./ui": {
       "import": {
-        "types": "./dist/ui/index.d.ts",
+        "types": "./dist/ui/index.d.mts",
         "default": "./dist/ui/index.mjs"
       }
     }

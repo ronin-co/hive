@@ -3,11 +3,10 @@
   "version": "1.2.3",
   "private": false,
   "module": "dist/index.mjs",
-  "types": "dist/index.d.ts",
+  "types": "dist/index.d.mts",
   "type": "module",
   "scripts": {
-    "dev": "unbuild --watch",
-    "build": "unbuild",
+    "build": "obuild",
     "typecheck": "tsc --noEmit",
     "test": "bun test",
     "check-exports": "attw --pack . --profile esm-only"
@@ -19,32 +18,30 @@
     "changelog.md"
   ],
   "dependencies": {
-    "@hive/sdk": "workspace:*"
+    "@hive/sdk": "workspace:*",
+    "mitt": "3.0.1"
   },
   "peerDependencies": {
-    "typescript": "5.9.2"
-  },
-  "devDependencies": {
-    "@types/bun": "latest",
-    "mitt": "3.0.1"
+    "typescript": "5.9.2",
+    "@types/bun": "latest"
   },
   "exports": {
     "./package.json": "./package.json",
     ".": {
       "import": {
-        "types": "./dist/index.d.ts",
+        "types": "./dist/index.d.mts",
         "default": "./dist/index.mjs"
       }
     },
     "./client": {
       "import": {
-        "types": "./dist/client/index.d.ts",
+        "types": "./dist/client/index.d.mts",
         "default": "./dist/client/index.mjs"
       }
     },
     "./server": {
       "import": {
-        "types": "./dist/server/index.d.ts",
+        "types": "./dist/server/index.d.mts",
         "default": "./dist/server/index.mjs"
       }
     }

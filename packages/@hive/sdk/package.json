@@ -3,11 +3,10 @@
   "version": "1.2.3",
   "private": false,
   "module": "dist/index.mjs",
-  "types": "dist/index.d.ts",
+  "types": "dist/index.d.mts",
   "type": "module",
   "scripts": {
-    "dev": "unbuild --watch",
-    "build": "unbuild",
+    "build": "obuild",
     "typecheck": "tsc --noEmit",
     "test": "bun test",
     "check-exports": "attw --pack . --profile esm-only"
@@ -19,109 +18,107 @@
     "changelog.md"
   ],
   "dependencies": {
+    "@hive/streams": "workspace:*",
     "bytes": "3.1.2",
     "ms": "2.1.3",
     "zod": "4.1.5",
-    "@hive/streams": "workspace:*"
+    "mitt": "3.0.1"
   },
   "peerDependencies": {
-    "typescript": "5.9.2"
-  },
-  "devDependencies": {
+    "typescript": "5.9.2",
     "@types/bun": "latest",
     "@types/bytes": "3.1.5",
-    "@types/ms": "2.1.0",
-    "mitt": "3.0.1"
+    "@types/ms": "2.1.0"
   },
   "exports": {
     "./package.json": "./package.json",
     "./errors": {
       "import": {
-        "types": "./dist/errors/index.d.ts",
+        "types": "./dist/errors/index.d.mts",
         "default": "./dist/errors/index.mjs"
       }
     },
     "./events": {
       "import": {
-        "types": "./dist/events/index.d.ts",
+        "types": "./dist/events/index.d.mts",
         "default": "./dist/events/index.mjs"
       }
     },
     "./auth": {
       "import": {
-        "types": "./dist/auth.d.ts",
+        "types": "./dist/auth.d.mts",
         "default": "./dist/auth.mjs"
       }
     },
     "./connection": {
       "import": {
-        "types": "./dist/connection.d.ts",
+        "types": "./dist/connection.d.mts",
         "default": "./dist/connection.mjs"
       }
     },
     "./database": {
       "import": {
-        "types": "./dist/database.d.ts",
+        "types": "./dist/database.d.mts",
         "default": "./dist/database.mjs"
       }
     },
     "./driver": {
       "import": {
-        "types": "./dist/driver.d.ts",
+        "types": "./dist/driver.d.mts",
         "default": "./dist/driver.mjs"
       }
     },
     "./format": {
       "import": {
-        "types": "./dist/format.d.ts",
+        "types": "./dist/format.d.mts",
         "default": "./dist/format.mjs"
       }
     },
     "./index": {
       "import": {
-        "types": "./dist/index.d.ts",
+        "types": "./dist/index.d.mts",
         "default": "./dist/index.mjs"
       }
     },
     "./logger": {
       "import": {
-        "types": "./dist/logger.d.ts",
+        "types": "./dist/logger.d.mts",
         "default": "./dist/logger.mjs"
       }
     },
     "./namespace": {
       "import": {
-        "types": "./dist/namespace.d.ts",
+        "types": "./dist/namespace.d.mts",
         "default": "./dist/namespace.mjs"
       }
     },
     "./operation": {
       "import": {
-        "types": "./dist/operation.d.ts",
+        "types": "./dist/operation.d.mts",
         "default": "./dist/operation.mjs"
       }
     },
     "./selector": {
       "import": {
-        "types": "./dist/selector.d.ts",
+        "types": "./dist/selector.d.mts",
         "default": "./dist/selector.mjs"
       }
     },
     "./sqlite": {
       "import": {
-        "types": "./dist/sqlite.d.ts",
+        "types": "./dist/sqlite.d.mts",
         "default": "./dist/sqlite.mjs"
       }
     },
     "./storage": {
       "import": {
-        "types": "./dist/storage.d.ts",
+        "types": "./dist/storage.d.mts",
         "default": "./dist/storage.mjs"
       }
     },
     "./transaction": {
       "import": {
-        "types": "./dist/transaction.d.ts",
+        "types": "./dist/transaction.d.mts",
         "default": "./dist/transaction.mjs"
       }
     }

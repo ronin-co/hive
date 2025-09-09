@@ -1,13 +1,13 @@
-import type { Connection } from '@hive/sdk/connection';
-import type { DatabaseMetadata } from '@hive/sdk/database';
-import { ResourceNotFoundError, serializeError } from '@hive/sdk/errors';
-import { formatDuration } from '@hive/sdk/format';
-import type { Logger } from '@hive/sdk/logger';
-import type { NamespaceMetadata } from '@hive/sdk/namespace';
-import { Operation, type Trace } from '@hive/sdk/operation';
-import { type MetadataFor, Selector } from '@hive/sdk/selector';
-import type { Storage } from '@hive/sdk/storage';
-import type { StatementParamValue } from '@hive/sdk/transaction';
+import type { Connection } from '@/connection';
+import type { DatabaseMetadata } from '@/database';
+import { ResourceNotFoundError, serializeError } from '@/errors';
+import { formatDuration } from '@/format';
+import type { Logger } from '@/logger';
+import type { NamespaceMetadata } from '@/namespace';
+import { Operation, type Trace } from '@/operation';
+import { type MetadataFor, Selector } from '@/selector';
+import type { Storage } from '@/storage';
+import type { StatementParamValue } from '@/transaction';
 
 export interface IndexOptions {
   /**

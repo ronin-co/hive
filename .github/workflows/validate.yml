@@ -157,8 +157,8 @@ jobs:
       - name: Test Packages
         run: bun run test
     
-  exports:
-    name: Exports
+  check-exports:
+    name: Check Exports
     needs: build
     runs-on: ubuntu-latest
     steps:
@@ -186,5 +186,5 @@ jobs:
             examples/**/dist
           key: turbo-${{ runner.os }}-${{ github.sha }}
 
-      - name: Validate Exports
-        run: bun run exports
+      - name: Check Exports
+        run: bun run check-exports

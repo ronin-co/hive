@@ -23,7 +23,7 @@
     "format": "biome lint --write . && biome format --write . && biome check --write .",
     "typecheck": "turbo typecheck",
     "test": "turbo test",
-    "exports": "turbo exports",
+    "check-exports": "turbo check-exports",
     "changeset": "changeset",
     "version": "changeset version && biome lint --write . && biome format --write . && rm -f bun.lock && bun install --force",
     "publish": "bun run scripts/publish.ts"

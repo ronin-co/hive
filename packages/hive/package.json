@@ -9,7 +9,8 @@
     "dev": "unbuild --watch",
     "build": "NODE_OPTIONS=--max-old-space-size=8192 unbuild && attw --pack . --profile esm-only && cp -r ../@hive/ui/dist/assets dist/ui/",
     "typecheck": "tsc --noEmit",
-    "test": "bun test"
+    "test": "bun test",
+    "check-exports": "attw --pack . --profile esm-only"
   },
   "files": [
     "dist",

@@ -3,7 +3,7 @@ import type { Statement } from '@/transaction';
 export class StatementPreparationError extends Error {
   static override readonly name = 'StatementPreparationError';
 
-  public readonly statement: Statement;
+  public readonly statement?: Statement;
 
   constructor(msg: string, statement: Statement) {
     super(msg);
@@ -16,7 +16,7 @@ export class StatementPreparationError extends Error {
 export class StatementExecutionError extends Error {
   static override readonly name = 'StatementExecutionError';
 
-  public readonly statement: Statement;
+  public readonly statement?: Statement;
 
   constructor(msg: string, statement: Statement) {
     super(msg);

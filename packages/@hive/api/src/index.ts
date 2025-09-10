@@ -1,18 +1,18 @@
 import { factory } from '@hive/server/factory';
 import { hc } from 'hono/client';
-import { GetIndex } from '@/lib/v1';
-import { GetHealth } from '@/lib/v1/health';
-import { GetResources, PostResources } from '@/lib/v1/resources';
-import { DeleteResource, GetResource } from '@/lib/v1/resources/[key]';
+import { notFound, onError } from '@/middleware';
+import { GetIndex } from '@/routes/v1';
+import { GetHealth } from '@/routes/v1/health';
+import { GetResources, PostResources } from '@/routes/v1/resources';
+import { DeleteResource, GetResource } from '@/routes/v1/resources/[key]';
 import {
   GetResourceContents,
   PutResourceContents,
-} from '@/lib/v1/resources/[key]/contents';
-import { PostResourceFree } from '@/lib/v1/resources/[key]/free';
-import { GetResourceMetadata } from '@/lib/v1/resources/[key]/metadata';
-import { GetResourceResources } from '@/lib/v1/resources/[key]/resources';
-import { PostTransactions } from '@/lib/v1/resources/[key]/transactions';
-import { ErrorHandler, NotFoundHandler } from '@/middleware';
+} from '@/routes/v1/resources/[key]/contents';
+import { PostResourceFree } from '@/routes/v1/resources/[key]/free';
+import { GetResourceMetadata } from '@/routes/v1/resources/[key]/metadata';
+import { GetResourceResources } from '@/routes/v1/resources/[key]/resources';
+import { PostTransactions } from '@/routes/v1/resources/[key]/transactions';
 
 export const api = () =>
   factory
@@ -31,8 +31,8 @@ export const api = () =>
     .get('/v1/resources/:key{.*?}', ...GetResource)
     .delete('/v1/resources/:key{.*?}', ...DeleteResource)
 
-    .notFound(NotFoundHandler)
-    .onError(ErrorHandler);
+    .notFound(notFound)
+    .onError(onError);
 
 export type Api = typeof api;
 

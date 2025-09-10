@@ -18,6 +18,7 @@ export type Bindings = {
 export type Variables = {
   trace: Trace;
   resource: Selector | null;
+  'api-version': string;
 };
 
 export const factory = createFactory<{ Bindings: Bindings; Variables: Variables }>();

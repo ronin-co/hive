@@ -10,7 +10,3 @@ updates:
       all-bun-deps:
         patterns:
           - "*"
-
-    # Automatically add reviewers.
-    reviewers:
-      - "juriadams"

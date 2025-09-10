@@ -2,7 +2,6 @@ import { factory } from '@hive/server/factory';
 import { auth } from '@hive/server/middleware';
 import { endTime, startTime } from 'hono/timing';
 import type { ApiResponse } from '@/response';
-import { version } from '~/package.json';
 
 export const GetIndex = factory.createHandlers(
   auth({ resource: null }),
@@ -10,11 +9,11 @@ export const GetIndex = factory.createHandlers(
   (c) => {
     startTime(c, 'processing');
 
-    const res: ApiResponse<{ versions: { api: string } }> = {
+    const version = c.get('api-version');
+
+    const res: ApiResponse<{ version: string }> = {
       data: {
-        versions: {
-          api: version,
-        },
+        version,
       },
       error: null,
     };

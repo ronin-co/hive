@@ -3,11 +3,10 @@
   "version": "1.2.3",
   "private": false,
   "module": "dist/index.mjs",
-  "types": "dist/index.d.ts",
+  "types": "dist/index.d.mts",
   "type": "module",
   "scripts": {
-    "dev": "unbuild --watch",
-    "build": "unbuild",
+    "build": "obuild",
     "typecheck": "tsc --noEmit",
     "test": "bun test",
     "exports": "attw --pack . --profile esm-only"
@@ -19,36 +18,34 @@
     "changelog.md"
   ],
   "dependencies": {
-    "hono": "4.9.6",
-    "zod": "4.1.5",
-    "@hono/zod-validator": "0.7.2",
     "@hive/sdk": "workspace:*",
     "@hive/streams": "workspace:*",
-    "@hive/server": "workspace:*"
+    "@hive/server": "workspace:*",
+    "hono": "4.9.6",
+    "zod": "4.1.5",
+    "@hono/zod-validator": "0.7.2"
   },
   "peerDependencies": {
-    "typescript": "5.9.2"
-  },
-  "devDependencies": {
+    "typescript": "5.9.2",
     "@types/bun": "latest"
   },
   "exports": {
     "./package.json": "./package.json",
     ".": {
       "import": {
-        "types": "./dist/index.d.ts",
+        "types": "./dist/index.d.mts",
         "default": "./dist/index.mjs"
       }
     },
     "./middleware": {
       "import": {
-        "types": "./dist/middleware.d.ts",
+        "types": "./dist/middleware.d.mts",
         "default": "./dist/middleware.mjs"
       }
     },
     "./response": {
       "import": {
-        "types": "./dist/response.d.ts",
+        "types": "./dist/response.d.mts",
         "default": "./dist/response.mjs"
       }
     }

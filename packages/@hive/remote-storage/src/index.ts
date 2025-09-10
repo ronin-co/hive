@@ -1741,7 +1741,9 @@ export class RemoteStorage extends Storage {
             );
         }
 
-        if (!res)
+        if (!res) {
+          let timeout: ReturnType<typeof setTimeout> | null = null;
+
           res = await Promise.all([
             // Process the query on the remote instance.
             this.api.v1.resources[':key{.*?}'].transactions
@@ -1761,6 +1763,11 @@ export class RemoteStorage extends Storage {
               .then((res) => parseApiResponse<{ results: TransactionResult<T> }>(res))
               .then(({ results }) => results)
               .catch(async (err) => {
+                // Cancel the pending timeout for the operation.
+                // This is important to prevent Resources from being deemed
+                // as stale when a query fails to apply.
+                if (timeout) clearTimeout(timeout);
+
                 if (err instanceof ResourceNotFoundError)
                   await this.free(selector, { trace });
 
@@ -1771,7 +1778,7 @@ export class RemoteStorage extends Storage {
             // locally replicated Resource.
             writes
               ? new Promise<void>((resolve, reject) => {
-                  const timeout = setTimeout(() => {
+                  timeout = setTimeout(() => {
                     this.pending.delete(trace);
 
                     const error = new NetworkError(
@@ -1804,17 +1811,18 @@ export class RemoteStorage extends Storage {
                   // Add the operation to the Map of operations awaiting confirmation.
                   this.pending.set(trace, {
                     resolve: () => {
-                      clearTimeout(timeout);
+                      if (timeout) clearTimeout(timeout);
                       resolve();
                     },
                     reject: (error: Error) => {
-                      clearTimeout(timeout);
+                      if (timeout) clearTimeout(timeout);
                       reject(error);
                     },
                   });
                 })
               : Promise.resolve(),
           ]).then(([res]) => res);
+        }
       } else {
         res = await this.api.v1.resources[':key{.*?}'].transactions
           .$post(

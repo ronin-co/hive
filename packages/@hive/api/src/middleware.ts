@@ -5,7 +5,7 @@ import type { Context } from 'hono';
 import type { HTTPResponseError } from 'hono/types';
 import type { ApiResponse } from '@/response';
 
-export const ErrorHandler = (
+export const onError = (
   err: Error | HTTPResponseError,
   c: Context<{ Bindings: Bindings; Variables: Variables }>,
 ) => {
@@ -42,9 +42,9 @@ export const ErrorHandler = (
   const res: ApiResponse = {
     data: null,
     error: {
-      name: 'UnexpectedException',
+      name: 'Error',
       message: 'An unexpected exception occurred.',
-      properties: {},
+      props: {},
     },
   };
 
@@ -54,15 +54,14 @@ export const ErrorHandler = (
   });
 };
 
-export const NotFoundHandler = (
-  c: Context<{ Bindings: Bindings; Variables: Variables }>,
-) =>
+export const notFound = (c: Context<{ Bindings: Bindings; Variables: Variables }>) =>
   c.json(
     {
       data: null,
       error: {
-        type: 'NotFoundError',
+        name: 'NotFoundError',
         message: 'The requested endpoint was not found.',
+        props: {},
       },
     },
     {

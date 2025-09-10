@@ -31,11 +31,13 @@ const server = await new Server({
 }).start();
 
 console.info(
-  `api key: ${await (server.auth as ApiKeyAuth).create({
-    name: 'test',
-    scope: null,
-    expiresAt: null,
-  })}`,
+  `api token: ${await server
+    .auth!.create({
+      name: 'test',
+      scope: null,
+      expiresAt: null,
+    })
+    .then((key) => key.token)}`,
 );
 
 // 4. Shut down gracefully.

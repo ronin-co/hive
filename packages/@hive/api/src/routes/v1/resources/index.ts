@@ -1,5 +1,5 @@
 import type { DatabaseMetadata } from '@hive/sdk/database';
-import { RequestError } from '@hive/sdk/errors';
+import { BadRequestError } from '@hive/sdk/errors';
 import type { NamespaceMetadata } from '@hive/sdk/namespace';
 import { Selector } from '@hive/sdk/selector';
 import { SQLITE_FIXTURE } from '@hive/sdk/sqlite';
@@ -71,12 +71,8 @@ export const PostResources = factory.createHandlers(async (c) => {
       })
       .parse(parsed);
   } else {
-    throw new RequestError(
+    throw new BadRequestError(
       'Content-Type must be one of `application/json` or `multipart/form-data`.',
-      {
-        status: 415,
-        statusText: 'Unsupported Media Type',
-      },
     );
   }
 

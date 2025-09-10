@@ -1,4 +1,4 @@
-import { InvalidSelectorError, RequestError } from '@hive/sdk/errors';
+import { BadRequestError, InvalidSelectorError } from '@hive/sdk/errors';
 import { Selector } from '@hive/sdk/selector';
 import { factory } from '@hive/server/factory';
 import { auth, resource } from '@hive/server/middleware';
@@ -96,12 +96,8 @@ export const PutResourceContents = factory.createHandlers(
         })
         .parse(parsed);
     } else {
-      throw new RequestError(
+      throw new BadRequestError(
         'Content-Type must be one of `application/json` or `multipart/form-data`.',
-        {
-          status: 415,
-          statusText: 'Unsupported Media Type',
-        },
       );
     }
 

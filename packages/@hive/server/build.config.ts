@@ -1,15 +1,17 @@
-import { resolve } from 'node:path';
-import { defineBuildConfig } from 'unbuild';
+import { defineBuildConfig } from 'obuild/config';
 
 export default defineBuildConfig({
-  entries: ['src/index.ts', 'src/factory.ts', 'src/middleware.ts'],
-  declaration: true,
-  sourcemap: true,
-  clean: true,
-  failOnWarn: false,
-  externals: ['bun', 'bun:sqlite'],
-  alias: {
-    '~': resolve(__dirname),
-    '@': resolve(__dirname, 'src'),
-  },
+  entries: [
+    {
+      type: 'bundle',
+      input: ['src/index.ts', 'src/factory.ts', 'src/middleware.ts'],
+      rolldown: {
+        platform: 'browser',
+        external: ['bun'],
+        resolve: {
+          tsconfigFilename: 'tsconfig.json',
+        },
+      },
+    },
+  ],
 });

@@ -5,7 +5,7 @@ import type { Context } from 'hono';
 import type { HTTPResponseError } from 'hono/types';
 import type { ApiResponse } from '@/response';
 
-export const ErrorHandler = (
+export const onError = (
   err: Error | HTTPResponseError,
   c: Context<{ Bindings: Bindings; Variables: Variables }>,
 ) => {
@@ -54,9 +54,7 @@ export const ErrorHandler = (
   });
 };
 
-export const NotFoundHandler = (
-  c: Context<{ Bindings: Bindings; Variables: Variables }>,
-) =>
+export const notFound = (c: Context<{ Bindings: Bindings; Variables: Variables }>) =>
   c.json(
     {
       data: null,

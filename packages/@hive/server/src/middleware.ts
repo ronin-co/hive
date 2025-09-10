@@ -3,6 +3,21 @@ import { Operation } from '@hive/sdk/operation';
 import { Selector } from '@hive/sdk/selector';
 import { factory } from '@/factory';
 
+// Here, we explicitly import the version from the umbrella package.
+// This must be removed once packages are deployed individually.
+import { version as apiVersion } from '../../../hive/package.json';
+
+/**
+ * Middleware to set the API version both on the request context as well as the
+ * response headers.
+ */
+export const version = factory.createMiddleware((c, next) => {
+  c.set('api-version', apiVersion);
+  c.res.headers.set('X-API-Version', apiVersion);
+
+  return next();
+});
+
 interface AuthMiddlewareConfig {
   /**
    * `Selector` object for the Resource that is being accessed or `null` if

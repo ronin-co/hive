@@ -3,21 +3,17 @@ import { auth } from '@hive/server/middleware';
 import { endTime, startTime } from 'hono/timing';
 import type { ApiResponse } from '@/response';
 
-// Here, we explicitly import the version from the umbrella package.
-// This must be removed once packages are deployed individually.
-import { version } from '../../../../../hive/package.json';
-
 export const GetIndex = factory.createHandlers(
   auth({ resource: null }),
 
   (c) => {
     startTime(c, 'processing');
 
-    const res: ApiResponse<{ versions: { api: string } }> = {
+    const version = c.get('api-version');
+
+    const res: ApiResponse<{ version: string }> = {
       data: {
-        versions: {
-          api: version,
-        },
+        version,
       },
       error: null,
     };

@@ -1,5 +1,11 @@
 # hive
 
+## 1.2.4
+
+### Patch Changes
+
+- ce6c4dd: Improved build pipeline, minor cleanup
+
 ## 1.2.3
 
 ### Patch Changes

@@ -1,5 +1,13 @@
 # @hive/static-auth
 
+## 1.2.4
+
+### Patch Changes
+
+- ce6c4dd: Improved build pipeline, minor cleanup
+- Updated dependencies [ce6c4dd]
+  - @hive/sdk@1.2.4
+
 ## 1.2.3
 
 ### Patch Changes

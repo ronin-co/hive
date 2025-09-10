@@ -1,5 +1,15 @@
 # @hive/s3-storage
 
+## 1.2.4
+
+### Patch Changes
+
+- ce6c4dd: Improved build pipeline, minor cleanup
+- Updated dependencies [ce6c4dd]
+  - @hive/disk-storage@1.2.4
+  - @hive/streams@1.2.1
+  - @hive/sdk@1.2.4
+
 ## 1.2.3
 
 ### Patch Changes

@@ -1,4 +1,4 @@
-# `@examples/replication`
+# `@examples/leader`
 
 ## Lifecycle
 

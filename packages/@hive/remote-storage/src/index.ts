@@ -1153,15 +1153,16 @@ export class RemoteStorage extends Storage {
 
         // If replication is not configured, fetch the metadata of the Resource.
         const metadata = await this.api.v1.resources[':key{.*?}'].metadata
-          .$get({
-            param: {
-              key: selector.key,
+          .$get(
+            {
+              param: {
+                key: selector.key,
+              },
             },
-          },
-          {
-            headers,
-          },
-        )
+            {
+              headers,
+            },
+          )
           .then((res) => parseApiResponse<{ metadata: SerializedMetadataFor<S> }>(res))
           .then(({ metadata }) => deserializeMetadata(metadata));
 
@@ -1241,15 +1242,16 @@ export class RemoteStorage extends Storage {
           };
 
           const metadata = await this.api.v1.resources[':key{.*?}'].metadata
-            .$get({
-              param: {
-                key: selector.key,
+            .$get(
+              {
+                param: {
+                  key: selector.key,
+                },
               },
-            },
-            {
-              headers,
-            },
-          )
+              {
+                headers,
+              },
+            )
             .then((res) => parseApiResponse<{ metadata: SerializedMetadataFor<S> }>(res))
             .then(({ metadata }) => deserializeMetadata(metadata));
 
@@ -1305,15 +1307,16 @@ export class RemoteStorage extends Storage {
 
         // If replication is not configured, fetch the metadata of the Resource.
         const metadata = await this.api.v1.resources[':key{.*?}'].metadata
-          .$get({
-            param: {
-              key: selector.key,
+          .$get(
+            {
+              param: {
+                key: selector.key,
+              },
             },
-          },
-          {
-            headers,
-          },
-        )
+            {
+              headers,
+            },
+          )
           .then((res) => parseApiResponse<{ metadata: SerializedMetadataFor<S> }>(res))
           .then(({ metadata }) => deserializeMetadata(metadata));
 

@@ -6,7 +6,7 @@
   "types": "./dist/index.d.mts",
   "type": "module",
   "scripts": {
-    "build": "unbuild && cp -r ../@hive/ui/dist/assets dist/ui/",
+    "build": "NODE_OPTIONS=--max-old-space-size=8192 unbuild && cp -r ../@hive/ui/dist/assets dist/ui/",
     "typecheck": "tsc --noEmit",
     "test": "bun test",
     "exports": "attw --pack . --profile esm-only"

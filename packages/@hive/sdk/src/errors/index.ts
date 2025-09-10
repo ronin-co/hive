@@ -5,7 +5,8 @@ import {
   MissingCredentialsError,
 } from '@/errors/lib/auth';
 import { FeatureNotImplementedError } from '@/errors/lib/feature';
-import { NetworkError, RequestError } from '@/errors/lib/network';
+import { NetworkError } from '@/errors/lib/network';
+import { BadRequestError } from '@/errors/lib/request';
 import {
   ResourceExistsError,
   ResourceNotAccessibleError,
@@ -17,10 +18,12 @@ import {
   StatementExecutionError,
   StatementPreparationError,
 } from '@/errors/lib/transaction';
+import { Selector } from '@/selector';
 
 export * from '@/errors/lib/auth';
 export * from '@/errors/lib/feature';
 export * from '@/errors/lib/network';
+export * from '@/errors/lib/request';
 export * from '@/errors/lib/resource';
 export * from '@/errors/lib/selector';
 export * from '@/errors/lib/sqlite';
@@ -29,7 +32,7 @@ export * from '@/errors/lib/transaction';
 export const SerializedErrorSchema = z.object({
   name: z.string(),
   message: z.string(),
-  properties: z.any(),
+  props: z.record(z.string(), z.any()),
 });
 
 export type SerializedError = z.infer<typeof SerializedErrorSchema>;
@@ -46,7 +49,9 @@ export const KNOWN_ERRORS = new Map<string, new (...args: Array<any>) => Error>(
 
   // @/errors/lib/network
   [NetworkError.name, NetworkError],
-  [RequestError.name, RequestError],
+
+  // @/errors/lib/request
+  [BadRequestError.name, BadRequestError],
 
   // @/errors/lib/transaction
   [StatementPreparationError.name, StatementPreparationError],
@@ -76,10 +81,8 @@ export const KNOWN_ERRORS = new Map<string, new (...args: Array<any>) => Error>(
  *
  * @returns JSON-compatible `SerializedError` object.
  */
-export const serializeError = (error: Error): SerializedError => ({
-  name: error.name,
-  message: error.message,
-  properties: Object.fromEntries(
+export const serializeError = (error: Error): SerializedError => {
+  const props = Object.fromEntries(
     Object.entries(error).filter(
       ([key]) =>
         key !== 'name' &&
@@ -88,8 +91,19 @@ export const serializeError = (error: Error): SerializedError => ({
         key !== 'originalColumn' &&
         key !== 'originalLine',
     ),
-  ),
-});
+  );
+
+  // If the error contains a `Selector` instance as the `resource` property,
+  // serialize it as well.
+  if ('resource' in error && error.resource instanceof Selector)
+    props.resource = error.resource.key;
+
+  return {
+    name: error.name,
+    message: error.message,
+    props,
+  };
+};
 
 /**
  * Utility for deserializing a `SerializedError` object into an actual
@@ -113,8 +127,18 @@ export const deserializeError = <T extends Error>(
   // override the property after initializing it.
   error.message = serialized.message;
 
+  // If the error props contain a `resource` property, deserialize it to a
+  // `Selector` instance.
+  if ('resource' in serialized.props) {
+    try {
+      serialized.props.resource = new Selector(serialized.props.resource);
+    } catch (_err) {
+      serialized.props.resource = null;
+    }
+  }
+
   // Set the properties of the error.
-  Object.assign(error, serialized.properties);
+  Object.assign(error, serialized.props);
 
   return error as T;
 };

@@ -42,9 +42,9 @@ export const onError = (
   const res: ApiResponse = {
     data: null,
     error: {
-      name: 'UnexpectedException',
+      name: 'Error',
       message: 'An unexpected exception occurred.',
-      properties: {},
+      props: {},
     },
   };
 
@@ -59,8 +59,9 @@ export const notFound = (c: Context<{ Bindings: Bindings; Variables: Variables }
     {
       data: null,
       error: {
-        type: 'NotFoundError',
+        name: 'NotFoundError',
         message: 'The requested endpoint was not found.',
+        props: {},
       },
     },
     {

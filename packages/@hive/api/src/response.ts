@@ -1,6 +1,6 @@
 import {
+  deserializeError,
   KNOWN_ERRORS,
-  RequestError,
   type SerializedError,
   SerializedErrorSchema,
 } from '@hive/sdk/errors';
@@ -42,64 +42,81 @@ export const ApiResponseSchema = z.union([
 export const parseApiResponse = async <T>(res: Response): Promise<T> => {
   // Handle errors.
   if (res.status >= 400) {
-    // If the Response does not contain JSON data, throw a generic `RequestError`.
+    // If the Response does not contain JSON data, throw.
     if (!res.headers.get('content-type')?.includes('application/json')) {
-      throw new RequestError(
-        `An unexpected error occurred. (${res.status} ${res.statusText})`,
-        {
-          status: res.status,
-          statusText: res.statusText,
-        },
+      console.warn(
+        `Unable to parse API response, contents must be JSON. (${res.status} ${res.statusText})`,
+      );
+      console.warn(await res.text());
+
+      throw new Error(
+        `Unable to parse API response, contents must be JSON. (${res.status} ${res.statusText})`,
       );
     }
+
+    const json = await res.json();
 
     const parsed = await z
       .object({
         data: z.null(),
         error: SerializedErrorSchema,
       })
-      .parseAsync(await res.json())
-      .catch((err) => {
+      .parseAsync(json)
+      .catch(async (err) => {
+        console.warn(
+          `Unable to parse API response, contents must follow \`SerializedErrorSchema\`. (${res.status} ${res.statusText})`,
+        );
+        console.warn(json);
+
         throw err instanceof ZodError
-          ? new RequestError('An unexpected error occurred. (Invalid Error Format)', {
-              status: 500,
-              statusText: 'Internal Server Error',
-            })
+          ? new Error(
+              `Unable to parse API response, contents must follow \`SerializedErrorSchema\`. (${res.status} ${res.statusText})`,
+            )
           : err;
       });
 
-    const Constructor = KNOWN_ERRORS.get(parsed.error.name);
-    const err = Constructor ? new Constructor() : new Error(parsed.error.message);
-
-    // Since not all custom `Error` implementations take their `message` as a
-    // parameter, we override the property after initializing it.
-    err.message = parsed.error.message;
-
-    throw err;
+    throw deserializeError(parsed.error, KNOWN_ERRORS);
   }
 
   // If the response body is not JSON, throw a `RequestError`.
   if (!res.headers.get('content-type')?.includes('application/json')) {
-    throw new RequestError('An unexpected error occurred. (Expected JSON)', {
-      status: 500,
-      statusText: 'Internal Server Error',
-    });
+    console.warn(
+      `Unable to parse API response, contents must be JSON. (${res.status} ${res.statusText})`,
+    );
+    console.warn(await res.text());
+
+    throw new Error(
+      `Unable to parse API response, contents must be JSON. (${res.status} ${res.statusText})`,
+    );
   }
 
+  const json = await res.json();
+
   // Parse the response body.
-  const parsed = await ApiResponseSchema.parseAsync(await res.json()).catch(() => {
-    throw new RequestError('An unexpected error occurred. (Invalid Response Format)', {
-      status: 500,
-      statusText: 'Internal Server Error',
-    });
+  const parsed = await ApiResponseSchema.parseAsync(json).catch(async (err) => {
+    console.warn(
+      `Unable to parse API response, contents must follow \`ApiResponseSchema\`. (${res.status} ${res.statusText})`,
+    );
+    console.warn(json);
+
+    throw err instanceof ZodError
+      ? new Error(
+          `Unable to parse API response, contents must follow \`ApiResponseSchema\`. (${res.status} ${res.statusText})`,
+        )
+      : err;
   });
 
   // If the response body contains an error, throw it.
-  if (parsed.error)
-    throw new RequestError('An unexpected error occurred. (Invalid Status Code)', {
-      status: 500,
-      statusText: 'Internal Server Error',
-    });
+  if (parsed.error) {
+    console.warn(
+      `API returned an invalid response. Response with status code ${res.status} (${res.statusText}) should not contain an error.`,
+    );
+    console.warn(json);
+
+    throw new Error(
+      `API returned an invalid response. Response with status code ${res.status} (${res.statusText}) should not contain an error.`,
+    );
+  }
 
   return parsed.data as T;
 };
@@ -118,55 +135,56 @@ export const parseApiResponse = async <T>(res: Response): Promise<T> => {
 export const parseApiBinaryResponse = async (res: Response): Promise<ByteStream> => {
   // Handle errors.
   if (res.status >= 400) {
-    // If the Response does not contain JSON data, throw a generic `RequestError`.
+    // If the Response does not contain JSON data, throw.
     if (!res.headers.get('content-type')?.includes('application/json')) {
-      throw new RequestError(
-        `An unexpected error occurred. (${res.status} ${res.statusText})`,
-        {
-          status: res.status,
-          statusText: res.statusText,
-        },
+      console.warn(
+        `Unable to parse API response, contents must be JSON. (${res.status} ${res.statusText})`,
+      );
+      console.warn(await res.text());
+
+      throw new Error(
+        `Unable to parse API response, contents must be JSON. (${res.status} ${res.statusText})`,
       );
     }
+
+    const json = await res.json();
 
     const parsed = await z
       .object({
         data: z.null(),
         error: SerializedErrorSchema,
       })
-      .parseAsync(await res.json())
+      .parseAsync(json)
       .catch((err) => {
+        console.warn(
+          `Unable to parse API response, contents must follow \`SerializedErrorSchema\`. (${res.status} ${res.statusText})`,
+        );
+        console.warn(json);
+
         throw err instanceof ZodError
-          ? new RequestError('An unexpected error occurred. (Invalid Error Format)', {
-              status: 500,
-              statusText: 'Internal Server Error',
-            })
+          ? new Error(
+              `Unable to parse API response, contents must follow \`SerializedErrorSchema\`. (${res.status} ${res.statusText})`,
+            )
           : err;
       });
 
-    const Constructor = KNOWN_ERRORS.get(parsed.error.name);
-    const err = Constructor ? new Constructor() : new Error(parsed.error.message);
-
-    // Since not all custom `Error` implementations take their `message` as a
-    // parameter, we override the property after initializing it.
-    err.message = parsed.error.message;
-
-    throw err;
+    throw deserializeError(parsed.error, KNOWN_ERRORS);
   }
 
   // If the response body does not contain a `Content-Length` (or `Binary-Size`)
-  // header, throw a `RequestError`.
+  // header, throw.
   const length = Number(
     res.headers.get('content-length') ?? res.headers.get('binary-size') ?? Number.NaN,
   );
 
   if (!length || Number.isNaN(length)) {
-    throw new RequestError(
-      'An unexpected error occurred. (Invalid `Content-Length` or `Binary-Size`)',
-      {
-        status: 500,
-        statusText: 'Internal Server Error',
-      },
+    console.warn(
+      `Unable to parse API response, contents must contain a \`Content-Length\` or \`Binary-Size\` header. (${res.status} ${res.statusText})`,
+    );
+    console.warn(res.headers);
+
+    throw new Error(
+      `Unable to parse API response, contents must contain a \`Content-Length\` or \`Binary-Size\` header. (${res.status} ${res.statusText})`,
     );
   }
 

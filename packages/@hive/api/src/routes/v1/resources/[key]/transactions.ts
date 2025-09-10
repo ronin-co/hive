@@ -1,4 +1,4 @@
-import { InvalidSelectorError, RequestError } from '@hive/sdk/errors';
+import { BadRequestError, InvalidSelectorError } from '@hive/sdk/errors';
 import type { Selector } from '@hive/sdk/selector';
 import {
   type Statement,
@@ -49,12 +49,8 @@ export const PostTransactions = factory.createHandlers(
         })
         .parse(parsed);
     } else {
-      throw new RequestError(
+      throw new BadRequestError(
         'Content-Type must be one of `application/json` or `multipart/form-data`.',
-        {
-          status: 415,
-          statusText: 'Unsupported Media Type',
-        },
       );
     }
 

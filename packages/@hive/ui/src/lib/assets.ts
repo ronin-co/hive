@@ -20,9 +20,7 @@ export const resolveAssetsDirectory = (): string => {
         .resolve('@hive/ui/package.json')
         .replace('file://', '')
         .replace('package.json', 'dist/assets');
-  } catch (err) {
-    console.warn(err);
-  }
+  } catch (_err) {}
 
   try {
     if (!dir)
@@ -30,13 +28,11 @@ export const resolveAssetsDirectory = (): string => {
         .resolve('hive/package.json')
         .replace('file://', '')
         .replace('package.json', 'dist/ui/assets');
-  } catch (err) {
-    console.warn(err);
-  }
+  } catch (_err) {}
 
   if (!dir) {
     throw new Error(
-      'Could not resolve directory containing client-side assets. Please provide the path when configuring the `ui` handler.',
+      'Could not resolve directory containing client-side assets. Please provide them via the the `assets` config option.',
     );
   }
 

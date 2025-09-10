@@ -158,7 +158,7 @@ jobs:
         run: bun run test
     
   exports:
-    name: Check Exports
+    name: Exports
     needs: build
     runs-on: ubuntu-latest
     steps:

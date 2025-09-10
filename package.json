@@ -9,7 +9,8 @@
     "dts-bundle-generator": "9.5.1",
     "get-port": "7.1.0",
     "obuild": "0.2.1",
-    "turbo": "2.5.6"
+    "turbo": "2.5.6",
+    "unbuild": "3.6.1"
   },
   "peerDependencies": {
     "typescript": "5.9.2"
@@ -23,7 +24,7 @@
     "format": "biome lint --write . && biome format --write . && biome check --write .",
     "typecheck": "turbo typecheck",
     "test": "turbo test",
-    "check-exports": "turbo check-exports",
+    "exports": "turbo exports",
     "changeset": "changeset",
     "version": "changeset version && biome lint --write . && biome format --write . && rm -f bun.lock && bun install --force",
     "publish": "bun run scripts/publish.ts"

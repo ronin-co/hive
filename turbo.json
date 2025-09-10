@@ -7,16 +7,27 @@
     },
     "build": {
       "dependsOn": ["^build"],
-      "outputs": ["dist/**"]
+      "cache": true,
+      "outputs": ["dist/**"],
+      "inputs": ["src/**", "tsconfig.json", "package.json", "build.config.ts"]
     },
     "typecheck": {
-      "dependsOn": ["^build"]
+      "dependsOn": ["^build"],
+      "cache": true,
+      "outputs": [],
+      "inputs": ["src/**", "tsconfig.json", "package.json"]
     },
     "test": {
-      "dependsOn": ["^build"]
+      "dependsOn": ["^build"],
+      "cache": true,
+      "outputs": [],
+      "inputs": ["src/**", "test/**", "tsconfig.json", "package.json"]
     },
     "exports": {
-      "dependsOn": ["^build"]
+      "dependsOn": ["build"],
+      "cache": true,
+      "outputs": [],
+      "inputs": ["dist/**", "package.json"]
     }
   }
 }

@@ -11,7 +11,8 @@ const hive = new Hive({
     new RemoteStorage({
       logger,
       events,
-      remote: 'http://localhost:3000/api',
+      remote: import.meta.env.LEADER_API_HOST ?? 'http://localhost:3000',
+      token: import.meta.env.LEADER_API_KEY,
       replication: {
         storage: new MemoryStorage({
           logger,

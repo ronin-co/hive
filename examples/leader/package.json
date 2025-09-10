@@ -1,13 +1,11 @@
 {
-  "name": "@examples/replication",
+  "name": "@examples/leader",
   "private": true,
   "module": "src/index.ts",
   "type": "module",
   "scripts": {
-    "dev:leader": "bun run src/leader.ts",
-    "dev:replica": "bun run src/replica.ts",
-    "start:leader": "bun run src/leader.ts",
-    "start:replica": "bun run src/replica.ts",
+    "dev": "bun run src/index.ts",
+    "start": "bun run src/index.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

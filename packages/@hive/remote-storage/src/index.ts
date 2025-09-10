@@ -1071,12 +1071,22 @@ export class RemoteStorage extends Storage {
           // Create a new Subscription for the Resource.
           await this.ws?.join(selector.key);
 
+          const headers = {
+            'X-Trace-Id': trace,
+            ...(this.token ? { Authorization: `Bearer ${this.token}` } : {}),
+          };
+
           const { contents, metadata } = await this.api.v1.resources[':key{.*?}'].contents
-            .$get({
-              param: {
-                key: selector.key,
+            .$get(
+              {
+                param: {
+                  key: selector.key,
+                },
               },
-            })
+              {
+                headers,
+              },
+            )
             .then(async (res) => ({
               contents: await parseApiBinaryResponse(res),
               metadata: deserializeMetadata(
@@ -1136,13 +1146,23 @@ export class RemoteStorage extends Storage {
           };
         }
 
+        const headers = {
+          'X-Trace-Id': trace,
+          ...(this.token ? { Authorization: `Bearer ${this.token}` } : {}),
+        };
+
         // If replication is not configured, fetch the metadata of the Resource.
         const metadata = await this.api.v1.resources[':key{.*?}'].metadata
-          .$get({
-            param: {
-              key: selector.key,
+          .$get(
+            {
+              param: {
+                key: selector.key,
+              },
             },
-          })
+            {
+              headers,
+            },
+          )
           .then((res) => parseApiResponse<{ metadata: SerializedMetadataFor<S> }>(res))
           .then(({ metadata }) => deserializeMetadata(metadata));
 
@@ -1216,12 +1236,22 @@ export class RemoteStorage extends Storage {
           // Create a new Subscription for the Resource.
           await this.ws?.join(selector.key);
 
+          const headers = {
+            'X-Trace-Id': trace,
+            ...(this.token ? { Authorization: `Bearer ${this.token}` } : {}),
+          };
+
           const metadata = await this.api.v1.resources[':key{.*?}'].metadata
-            .$get({
-              param: {
-                key: selector.key,
+            .$get(
+              {
+                param: {
+                  key: selector.key,
+                },
               },
-            })
+              {
+                headers,
+              },
+            )
             .then((res) => parseApiResponse<{ metadata: SerializedMetadataFor<S> }>(res))
             .then(({ metadata }) => deserializeMetadata(metadata));
 
@@ -1270,13 +1300,23 @@ export class RemoteStorage extends Storage {
           };
         }
 
+        const headers = {
+          'X-Trace-Id': trace,
+          ...(this.token ? { Authorization: `Bearer ${this.token}` } : {}),
+        };
+
         // If replication is not configured, fetch the metadata of the Resource.
         const metadata = await this.api.v1.resources[':key{.*?}'].metadata
-          .$get({
-            param: {
-              key: selector.key,
+          .$get(
+            {
+              param: {
+                key: selector.key,
+              },
             },
-          })
+            {
+              headers,
+            },
+          )
           .then((res) => parseApiResponse<{ metadata: SerializedMetadataFor<S> }>(res))
           .then(({ metadata }) => deserializeMetadata(metadata));
 

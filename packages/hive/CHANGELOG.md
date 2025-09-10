@@ -1,5 +1,11 @@
 # hive
 
+## 2.0.0
+
+### Major Changes
+
+- ea915ef: Added missing headers
+
 ## 1.2.4
 
 ### Patch Changes

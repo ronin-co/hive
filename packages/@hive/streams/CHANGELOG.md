@@ -1,5 +1,11 @@
 # @hive/streams
 
+## 1.2.1
+
+### Patch Changes
+
+- ce6c4dd: Improved build pipeline, minor cleanup
+
 ## 1.2.0
 
 ### Minor Changes

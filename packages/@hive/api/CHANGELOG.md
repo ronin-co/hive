@@ -1,5 +1,15 @@
 # @hive/api
 
+## 1.2.4
+
+### Patch Changes
+
+- ce6c4dd: Improved build pipeline, minor cleanup
+- Updated dependencies [ce6c4dd]
+  - @hive/streams@1.2.1
+  - @hive/server@1.2.4
+  - @hive/sdk@1.2.4
+
 ## 1.2.3
 
 ### Patch Changes

@@ -1,4 +1,4 @@
-import type { Database } from '@hive/sdk/database';
+import type { Database, DatabaseMetadata } from '@hive/sdk/database';
 import { InvalidSelectorError, serializeError } from '@hive/sdk/errors';
 import {
   type EventEmitter,
@@ -14,6 +14,7 @@ import { Selector } from '@hive/sdk/selector';
 import { isWrite } from '@hive/sdk/transaction';
 import { type Cron, parseCronExpression } from 'cron-schedule';
 import { TimerBasedCronScheduler as Scheduler } from 'cron-schedule/schedulers/timer-based.js';
+import type { Storage } from '@hive/sdk/storage';
 
 export type SnapshotCreationReason = 'MANUAL' | 'SCHEDULED' | null;
 
@@ -412,7 +413,10 @@ export class SnapshotManager {
       reason?: SnapshotCreationReason | null | undefined;
       trace?: Trace | null | undefined;
     },
-  ): Promise<Database<'snapshot'>> => {
+  ): Promise<{
+    resource: Database<'snapshot'>;
+    metadata: DatabaseMetadata;
+  }> => {
     const trace = opts?.trace ?? crypto.randomUUID();
     const operation = new Operation({
       trace,

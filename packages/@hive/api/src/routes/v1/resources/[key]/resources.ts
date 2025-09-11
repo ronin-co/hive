@@ -13,9 +13,9 @@ export const GetResourceResources = factory.createHandlers(
   (c, next) => auth({ resource: c.get('resource')! })(c, next),
 
   async (c) => {
-    const selector = c.get('resource')!;
-
     startTime(c, 'processing');
+
+    const selector = c.get('resource')!;
 
     if (!['namespace', 'database'].includes(selector.type))
       throw new InvalidSelectorError(selector);
@@ -23,8 +23,6 @@ export const GetResourceResources = factory.createHandlers(
     const resources = await c.env.storage.list({
       parent: selector as Selector<'namespace' | 'database'>,
     });
-
-    endTime(c, 'processing');
 
     const res: ApiResponse<{
       resource: {
@@ -40,6 +38,8 @@ export const GetResourceResources = factory.createHandlers(
       },
       error: null,
     };
+
+    endTime(c, 'processing');
 
     return c.json<typeof res>(res);
   },

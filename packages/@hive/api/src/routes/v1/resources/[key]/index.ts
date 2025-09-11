@@ -9,14 +9,12 @@ export const GetResource = factory.createHandlers(
   (c, next) => auth({ resource: c.get('resource')! })(c, next),
 
   async (c) => {
+    startTime(c, 'processing');
+
     const trace = c.get('trace');
     const selector = c.get('resource')!;
 
-    startTime(c, 'processing');
-
     await c.env.storage.get(selector, { trace });
-
-    endTime(c, 'processing');
 
     const res: ApiResponse<{
       resource: {
@@ -31,6 +29,8 @@ export const GetResource = factory.createHandlers(
       error: null,
     };
 
+    endTime(c, 'processing');
+
     return c.json<typeof res>(res);
   },
 );
@@ -41,14 +41,12 @@ export const DeleteResource = factory.createHandlers(
   (c, next) => auth({ resource: c.get('resource')! })(c, next),
 
   async (c) => {
+    startTime(c, 'processing');
+
     const trace = c.get('trace');
     const selector = c.get('resource')!;
 
-    startTime(c, 'processing');
-
     await c.env.storage.delete(selector, { trace });
-
-    endTime(c, 'processing');
 
     const res: ApiResponse<{ resource: { key: string } }> = {
       data: {
@@ -58,6 +56,8 @@ export const DeleteResource = factory.createHandlers(
       },
       error: null,
     };
+
+    endTime(c, 'processing');
 
     return c.json<typeof res>(res);
   },

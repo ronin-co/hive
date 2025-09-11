@@ -13,16 +13,14 @@ export const GetResources = factory.createHandlers(
   auth({ resource: null }),
 
   async (c) => {
-    const trace = c.get('trace');
-
     startTime(c, 'processing');
+
+    const trace = c.get('trace');
 
     const resources = await c.env.storage.list({
       parent: null,
       trace,
     });
-
-    endTime(c, 'processing');
 
     const res: ApiResponse<{ resources: Array<DatabaseMetadata | NamespaceMetadata> }> = {
       data: {
@@ -31,14 +29,16 @@ export const GetResources = factory.createHandlers(
       error: null,
     };
 
+    endTime(c, 'processing');
+
     return c.json<typeof res>(res);
   },
 );
 
 export const PostResources = factory.createHandlers(async (c) => {
-  const trace = c.get('trace');
-
   startTime(c, 'processing');
+
+  const trace = c.get('trace');
 
   const contentType = (c.req.header('content-type') ?? '').toLowerCase();
 
@@ -97,8 +97,6 @@ export const PostResources = factory.createHandlers(async (c) => {
     trace,
   });
 
-  endTime(c, 'processing');
-
   const res: ApiResponse<{ resource: { key: string } }> = {
     data: {
       resource: {
@@ -107,6 +105,8 @@ export const PostResources = factory.createHandlers(async (c) => {
     },
     error: null,
   };
+
+  endTime(c, 'processing');
 
   return c.json<typeof res>(res, {
     headers: {

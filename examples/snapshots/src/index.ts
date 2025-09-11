@@ -1,4 +1,4 @@
-import { Hive, Database } from 'hive';
+import { Database, Hive } from 'hive';
 import { BunDriver } from 'hive/bun-driver';
 import { MemoryStorage } from 'hive/memory-storage';
 import { SnapshotManager } from 'hive/snapshots';

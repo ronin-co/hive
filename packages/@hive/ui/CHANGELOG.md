@@ -1,5 +1,13 @@
 # @hive/ui
 
+## 1.2.5
+
+### Patch Changes
+
+- Updated dependencies [be9339a]
+  - @hive/server@1.2.5
+  - @hive/api@1.2.5
+
 ## 1.2.4
 
 ### Patch Changes

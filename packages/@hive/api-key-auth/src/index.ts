@@ -115,7 +115,7 @@ export class ApiKeyAuth extends Auth {
           });
 
           console.info(
-            `\n\n\nNo API Keys found the configured Database. Use the following Token to configure the instance (expires in 5 minutes): ${key.token}\n\n\n`,
+            `\n\n\nNo API Keys found the configured Database. Use the following Token to configure your instance (expires in 5 minutes): ${key.token}\n\n\n`,
           );
         }
 

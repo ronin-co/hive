@@ -87,7 +87,7 @@ export const logging = () =>
     await next();
 
     // Ignore requests to lifecycle endpoints like `/health`.
-    if (!['/health'].includes(c.req.path))
+    if (!c.req.path.endsWith('/health'))
       c.env.logger?.info('request processed', {
         module: 'server',
         trace: trace,

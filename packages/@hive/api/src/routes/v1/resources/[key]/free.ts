@@ -9,14 +9,12 @@ export const PostResourceFree = factory.createHandlers(
   (c, next) => auth({ resource: c.get('resource')! })(c, next),
 
   async (c) => {
+    startTime(c, 'processing');
+
     const trace = c.get('trace');
     const selector = c.get('resource')!;
 
-    startTime(c, 'processing');
-
     await c.env.storage.free(selector, { trace });
-
-    endTime(c, 'processing');
 
     const res: ApiResponse<{
       resource: {
@@ -30,6 +28,8 @@ export const PostResourceFree = factory.createHandlers(
       },
       error: null,
     };
+
+    endTime(c, 'processing');
 
     return c.json<typeof res>(res);
   },

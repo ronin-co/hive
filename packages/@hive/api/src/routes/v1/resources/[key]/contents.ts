@@ -17,10 +17,10 @@ export const GetResourceContents = factory.createHandlers(
   (c, next) => auth({ resource: c.get('resource')! })(c, next),
 
   async (c) => {
+    startTime(c, 'processing');
+
     const trace = c.get('trace');
     const selector = c.get('resource')!;
-
-    startTime(c, 'processing');
 
     // Throw an `InvalidSelectorError` if an invalid Selector was provided.
     if (!['database', 'snapshot', 'branch'].includes(selector.type))
@@ -64,10 +64,10 @@ export const PutResourceContents = factory.createHandlers(
   (c, next) => auth({ resource: c.get('resource')! })(c, next),
 
   async (c) => {
+    startTime(c, 'processing');
+
     const trace = c.get('trace');
     const selector = c.get('resource')!;
-
-    startTime(c, 'processing');
 
     // Throw an `InvalidSelectorError` if an invalid Selector was provided.
     if (!['database', 'snapshot', 'branch'].includes(selector.type))
@@ -117,8 +117,6 @@ export const PutResourceContents = factory.createHandlers(
       { trace },
     );
 
-    endTime(c, 'processing');
-
     const res: ApiResponse<{
       resource: {
         key: string;
@@ -131,6 +129,8 @@ export const PutResourceContents = factory.createHandlers(
       },
       error: null,
     };
+
+    endTime(c, 'processing');
 
     return c.json<typeof res>(res);
   },

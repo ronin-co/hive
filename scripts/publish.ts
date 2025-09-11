@@ -1,5 +1,7 @@
 import { $, file } from 'bun';
 
+await $`bun run build`;
+
 // Resolve the manifest.
 const manifest = await file('packages/hive/package.json')
   .text()

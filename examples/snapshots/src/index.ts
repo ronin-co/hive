@@ -1,7 +1,6 @@
-import { Hive } from 'hive';
+import { Database, Hive } from 'hive';
 import { BunDriver } from 'hive/bun-driver';
 import { MemoryStorage } from 'hive/memory-storage';
-import { Selector } from 'hive/sdk';
 import { SnapshotManager } from 'hive/snapshots';
 
 const hive = new Hive({
@@ -24,15 +23,14 @@ const snapshots = new SnapshotManager({
 });
 
 // 1. Create a new Database.
-const db = new Selector({
-  type: 'database',
+const db = new Database({
   id: 'my-database',
 });
 
 await hive.create(db);
 
 // 2. Manually create a Snapshot of the Database.
-const snapshot = await snapshots.create(db);
+const { resource: snapshot } = await snapshots.create(db);
 
 // 3. List the Snapshot.
 await hive.list({

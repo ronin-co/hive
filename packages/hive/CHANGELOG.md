@@ -1,5 +1,11 @@
 # hive
 
+## 2.0.1
+
+### Patch Changes
+
+- be9339a: Improved Logging and Tracing
+
 ## 2.0.0
 
 ### Major Changes

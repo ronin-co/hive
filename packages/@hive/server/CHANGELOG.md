@@ -1,5 +1,11 @@
 # @hive/server
 
+## 1.2.5
+
+### Patch Changes
+
+- be9339a: Improved Logging and Tracing
+
 ## 1.2.4
 
 ### Patch Changes

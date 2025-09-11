@@ -1,5 +1,12 @@
 # @hive/remote-storage
 
+## 2.0.1
+
+### Patch Changes
+
+- Updated dependencies [be9339a]
+  - @hive/api@1.2.5
+
 ## 2.0.0
 
 ### Major Changes

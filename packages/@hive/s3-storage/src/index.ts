@@ -73,6 +73,23 @@ export type S3StorageConfig = {
   driver: Driver;
 
   /**
+   * Whether to enable seamless handover of existing state to the next instance.
+   *
+   * Must be explicitly enabled since if configured incorrectly, this can lead
+   * to data loss.
+   *
+   * If enabled, the `S3Storage` instance will keep accepting Transactions and
+   * other operations while it is being stopped.
+   *
+   * This serves the purpose of seamlessly rotating services without causing
+   * downtime. It must be ensured that both processes have the read and write
+   * permission to the configured directory.
+   *
+   * @default `false`
+   */
+  handover?: boolean | null | undefined;
+
+  /**
    * `Logger` instance to use for logging.
    */
   logger?: Logger | null | undefined;
@@ -115,6 +132,11 @@ export class S3Storage extends Storage {
    * managed Resources.
    */
   private readonly driver: Driver;
+
+  /**
+   * Whether to enable seamless handover of existing state to the next instance.
+   */
+  private readonly handover: boolean | null = false;
 
   /**
    * `EventEmitter` instance to emit events through.
@@ -207,6 +229,7 @@ export class S3Storage extends Storage {
 
     this.dir = config.dir;
     this.driver = config.driver;
+    this.handover = config.handover ?? false;
     this.logger = config.logger ?? null;
     this.events = config.events ?? null;
     this.syncInterval = config.syncInterval ?? 15 * 60 * 1000;
@@ -762,8 +785,9 @@ export class S3Storage extends Storage {
     // If the instance is currently starting, await startup.
     if (this.starting) await this.starting;
 
-    // If the instance is currently stopping, throw an error.
-    if (this.stopping)
+    // If the instance is currently stopping, throw an error unless handover
+    // is configured.
+    if (this.stopping && !this.handover)
       throw new Error('Unable to create Resource while instance is stopping.');
 
     // If a create operation is currently pending for this Resource, return it.
@@ -1233,8 +1257,9 @@ export class S3Storage extends Storage {
      */
     index?: boolean | null | undefined;
   }): Promise<Array<S3StorageIndexDatabaseMetadata | S3StorageIndexNamespaceMetadata>> {
-    // If the instance is currently stopping, throw an error.
-    if (this.stopping)
+    // If the instance is currently stopping, throw an error unless handover
+    // is configured.
+    if (this.stopping && !this.handover)
       throw new Error('Unable to list Resources while instance is stopping.');
 
     const emit = opts?.emit ?? true;
@@ -1389,8 +1414,9 @@ export class S3Storage extends Storage {
       index?: boolean | null | undefined;
     },
   ): Promise<boolean> {
-    // If the instance is currently stopping, throw an error.
-    if (this.stopping)
+    // If the instance is currently stopping, throw an error unless handover
+    // is configured.
+    if (this.stopping && !this.handover)
       throw new Error('Unable to check if Resource exists while instance is stopping.');
 
     // If a has operation is currently pending for this Resource, return it.
@@ -1412,15 +1438,6 @@ export class S3Storage extends Storage {
           throw new Error(
             `Index has not been initialized. Please initialize the ${S3Storage.name} instance first by invoking the '.start' method.`,
           );
-
-        // TODO (@juriadams): Remove once the resurrecion issue is fully resolved.
-        console.log({
-          open: this.open.has(selector.key),
-          index: await this.index
-            .get(selector)
-            .then(() => true)
-            .catch(() => false),
-        });
 
         const exists =
           this.open.has(selector.key) || index
@@ -1518,8 +1535,9 @@ export class S3Storage extends Storage {
     // If the instance is currently starting, await startup.
     if (this.starting) await this.starting;
 
-    // If the instance is currently stopping, throw an error.
-    if (this.stopping)
+    // If the instance is currently stopping, throw an error unless handover
+    // is configured.
+    if (this.stopping && !this.handover)
       throw new Error('Unable to get Resource while instance is stopping.');
 
     if (!this.index)
@@ -1781,8 +1799,9 @@ export class S3Storage extends Storage {
     // If the instance is currently starting, await startup.
     if (this.starting) await this.starting;
 
-    // If the instance is currently stopping, throw an error.
-    if (this.stopping)
+    // If the instance is currently stopping, throw an error unless handover
+    // is configured.
+    if (this.stopping && !this.handover)
       throw new Error('Unable to get metadata of Resource while instance is stopping.');
 
     // If a getMetadata operation is currently pending for this Resource, return it.
@@ -1886,8 +1905,9 @@ export class S3Storage extends Storage {
     // If the instance is currently starting, await startup.
     if (this.starting) await this.starting;
 
-    // If the instance is currently stopping, throw an error.
-    if (this.stopping)
+    // If the instance is currently stopping, throw an error unless handover
+    // is configured.
+    if (this.stopping && !this.handover)
       throw new Error('Unable to get contents of Resource while instance is stopping.');
 
     const operation = new Operation({
@@ -2053,8 +2073,9 @@ export class S3Storage extends Storage {
     // If the instance is currently starting, await startup.
     if (this.starting) await this.starting;
 
-    // If the instance is currently stopping, throw an error.
-    if (this.stopping)
+    // If the instance is currently stopping, throw an error unless handover
+    // is configured.
+    if (this.stopping && !this.handover)
       throw new Error('Unable to set contents of Resource while instance is stopping.');
 
     // If one ore more setContents operations are currently pending for this
@@ -2391,8 +2412,9 @@ export class S3Storage extends Storage {
     // If the instance is currently starting, await startup.
     if (this.starting) await this.starting;
 
-    // If the instance is currently stopping, throw an error.
-    if (this.stopping)
+    // If the instance is currently stopping, throw an error unless handover
+    // is configured.
+    if (this.stopping && !this.handover)
       throw new Error(
         'Unable to apply Transaction to Resource while instance is stopping.',
       );
@@ -2526,8 +2548,9 @@ export class S3Storage extends Storage {
     // If the instance is currently starting, await startup.
     if (this.starting) await this.starting;
 
-    // If the instance is currently stopping, throw an error.
-    if (this.stopping)
+    // If the instance is currently stopping, throw an error unless handover
+    // is configured.
+    if (this.stopping && !this.handover)
       throw new Error('Unable to free Resource while instance is stopping.');
 
     // If a free operation is currently pending for this Resource, return it.
@@ -2644,13 +2667,15 @@ export class S3Storage extends Storage {
     // If the instance is currently starting, await startup.
     if (this.starting) await this.starting;
 
-    // If the instance is currently stopping, throw an error.
-    if (this.stopping)
+    // If the instance is currently stopping, throw an error unless handover
+    // is configured.
+    if (this.stopping && !this.handover)
       throw new Error('Unable to delete Resource while instance is stopping.');
 
     // If a delete operation is currently pending for this Resource, return it.
     const pending = this.pending.delete.get(selector.key);
     if (pending) return pending;
+
     // If the Resource is currently being synchronized, await synchronization.
     // This ensures that the Resource will not be 'resurrected'/recreated in the
     // by a synchronization operation finishing after the Resource was deleted.

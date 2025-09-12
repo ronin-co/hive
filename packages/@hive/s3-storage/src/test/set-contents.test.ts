@@ -73,33 +73,28 @@ describe('S3Storage', () => {
         id: crypto.randomUUID(),
       });
 
-      mock.putOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/metadata.json`, 200);
-
-      mock.putOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/db.sqlite`, 200);
-
       await storage.create(selector);
 
-      // Test ------------------------------------------------------------------
-
       mock.putOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/db.sqlite`, 200);
 
       mock.putOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/metadata.json`, 200);
+
+      // Forcefully synchronize the Resource to reset its `scheduledAt` timestamp.
+      await storage.synchronizeResource(selector);
+
+      // Test ------------------------------------------------------------------
 
       // Assert that `setContents` resolves.
       expect(
         await storage.setContents(selector, binaryToByteStream(SQLITE_FIXTURE)),
       ).toBeUndefined();
 
-      // Assert that the binary contents were uploaded.
-      const req = [mock.callHistory.calls()[6], mock.callHistory.calls()[7]]?.find(
-        (req) =>
-          req?.request?.method === 'PUT' && req?.request?.url.includes('db.sqlite'),
-      )!;
-
-      expect(new Uint8Array((await req.request?.arrayBuffer())!)).toEqual(SQLITE_FIXTURE);
+      // Assert that the Resource has been scheduled for synchronization.
+      // @ts-expect-error - Explicitly accessing private property.
+      expect(storage.scheduled.has(selector.key)).toBe(true);
 
       // Assert that the correct requests were made.
-      expect(mock.callHistory.calls()).toHaveLength(8);
+      expect(mock.callHistory.calls()).toHaveLength(6);
     } finally {
       // Cleanup ---------------------------------------------------------------
 
@@ -164,31 +159,26 @@ describe('S3Storage', () => {
         id: crypto.randomUUID(),
       });
 
-      mock.putOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/metadata.json`, 200);
-
-      mock.putOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/db.sqlite`, 200);
-
       await storage.create(selector);
 
-      // Test ------------------------------------------------------------------
+      mock.putOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/metadata.json`, 200);
 
       mock.putOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/db.sqlite`, 200);
 
-      mock.putOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/metadata.json`, 200);
+      // Forcefully synchronize the Resource to reset its `scheduledAt` timestamp.
+      await storage.synchronizeResource(selector);
+
+      // Test ------------------------------------------------------------------
 
       // Assert that `setContents` resolves.
       expect(await storage.setContents(selector, SQLITE_FIXTURE)).toBeUndefined();
 
-      // Assert that the binary contents were uploaded.
-      const req = [mock.callHistory.calls()[6], mock.callHistory.calls()[7]]?.find(
-        (req) =>
-          req?.request?.method === 'PUT' && req?.request?.url.includes('db.sqlite'),
-      )!;
-
-      expect(new Uint8Array((await req.request?.arrayBuffer())!)).toEqual(SQLITE_FIXTURE);
+      // Assert that the Resource has been scheduled for synchronization.
+      // @ts-expect-error - Explicitly accessing private property.
+      expect(storage.scheduled.has(selector.key)).toBe(true);
 
       // Assert that the correct requests were made.
-      expect(mock.callHistory.calls()).toHaveLength(8);
+      expect(mock.callHistory.calls()).toHaveLength(6);
     } finally {
       // Cleanup ---------------------------------------------------------------
 
@@ -253,10 +243,6 @@ describe('S3Storage', () => {
         id: crypto.randomUUID(),
       });
 
-      mock.putOnce(`${MOCK_S3_STORAGE.host}/${source.path}/metadata.json`, 200);
-
-      mock.putOnce(`${MOCK_S3_STORAGE.host}/${source.path}/db.sqlite`, 200);
-
       await storage.create(source);
 
       const resource = new Selector({
@@ -264,31 +250,26 @@ describe('S3Storage', () => {
         id: crypto.randomUUID(),
       });
 
-      mock.putOnce(`${MOCK_S3_STORAGE.host}/${resource.path}/metadata.json`, 200);
-
-      mock.putOnce(`${MOCK_S3_STORAGE.host}/${resource.path}/db.sqlite`, 200);
-
       await storage.create(resource);
 
-      // Test ------------------------------------------------------------------
+      mock.putOnce(`${MOCK_S3_STORAGE.host}/${resource.path}/metadata.json`, 200);
 
       mock.putOnce(`${MOCK_S3_STORAGE.host}/${resource.path}/db.sqlite`, 200);
 
-      mock.putOnce(`${MOCK_S3_STORAGE.host}/${resource.path}/metadata.json`, 200);
+      // Forcefully synchronize the Resource to reset its `scheduledAt` timestamp.
+      await storage.synchronizeResource(resource);
+
+      // Test ------------------------------------------------------------------
 
       // Assert that `setContents` resolves.
       expect(await storage.setContents(resource, source)).toBeUndefined();
 
-      // Assert that the correct content was uploaded.
-      const req = [
-        mock.callHistory.calls()[8]?.request,
-        mock.callHistory.calls()[9]?.request,
-      ].find((req) => req?.method === 'PUT' && req?.url.includes('db.sqlite'))!;
-
-      expect(new Uint8Array((await req.arrayBuffer())!)).toEqual(SQLITE_FIXTURE);
+      // Assert that the Resource has been scheduled for synchronization.
+      // @ts-expect-error - Explicitly accessing private property.
+      expect(storage.scheduled.has(resource.key)).toBe(true);
 
       // Assert that the correct requests were made.
-      expect(mock.callHistory.calls()).toHaveLength(10);
+      expect(mock.callHistory.calls()).toHaveLength(6);
     } finally {
       // Cleanup ---------------------------------------------------------------
 
@@ -351,11 +332,11 @@ describe('S3Storage', () => {
         id: crypto.randomUUID(),
       });
 
+      await storage.create(source);
+
       mock.putOnce(`${MOCK_S3_STORAGE.host}/${source.path}/metadata.json`, 200);
 
       mock.putOnce(`${MOCK_S3_STORAGE.host}/${source.path}/db.sqlite`, 200);
-
-      await storage.create(source);
 
       await storage.free(source);
 
@@ -374,8 +355,6 @@ describe('S3Storage', () => {
 
       mock.putOnce(`${MOCK_S3_STORAGE.host}/${resource.path}/db.sqlite`, 200);
 
-      mock.putOnce(`${MOCK_S3_STORAGE.host}/${resource.path}/metadata.json`, 200);
-
       mock.getOnce(`${MOCK_S3_STORAGE.host}/${resource.path}/db.sqlite`, {
         body: SQLITE_FIXTURE,
       });
@@ -385,11 +364,15 @@ describe('S3Storage', () => {
 
       // Assert that a copy request was made.
       expect(
-        mock.callHistory.calls()[8]?.request?.headers.get('x-amz-copy-source'),
+        mock.callHistory.calls()[6]?.request?.headers.get('x-amz-copy-source'),
       ).toEqual(`/${MOCK_S3_STORAGE.bucket}/${source.path}/db.sqlite`);
 
+      // Assert that the Resource has been scheduled for synchronization.
+      // @ts-expect-error - Explicitly accessing private property.
+      expect(storage.scheduled.has(resource.key)).toBe(true);
+
       // Assert that the correct requests were made.
-      expect(mock.callHistory.calls()).toHaveLength(11);
+      expect(mock.callHistory.calls()).toHaveLength(8);
     } finally {
       // Cleanup ---------------------------------------------------------------
 
@@ -457,10 +440,6 @@ describe('S3Storage', () => {
         id: crypto.randomUUID(),
       });
 
-      mock.putOnce(`${MOCK_S3_STORAGE.host}/${resource.path}/metadata.json`, 200);
-
-      mock.putOnce(`${MOCK_S3_STORAGE.host}/${resource.path}/db.sqlite`, 200);
-
       await storage.create(resource);
 
       // Test ------------------------------------------------------------------
@@ -471,7 +450,7 @@ describe('S3Storage', () => {
       );
 
       // Assert that the correct requests were made.
-      expect(mock.callHistory.calls()).toHaveLength(6);
+      expect(mock.callHistory.calls()).toHaveLength(4);
     } finally {
       // Cleanup ---------------------------------------------------------------
 
@@ -534,11 +513,11 @@ describe('S3Storage', () => {
         id: crypto.randomUUID(),
       });
 
+      await storage.create(selector);
+
       mock.putOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/metadata.json`, 200);
 
       mock.putOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/db.sqlite`, 200);
-
-      await storage.create(selector);
 
       await storage.free(selector);
 
@@ -718,10 +697,6 @@ describe('S3Storage', () => {
         id: crypto.randomUUID(),
       });
 
-      mock.putOnce(`${MOCK_S3_STORAGE.host}/${source.path}/metadata.json`, 200);
-
-      mock.putOnce(`${MOCK_S3_STORAGE.host}/${source.path}/db.sqlite`, 200);
-
       await storage.create(source);
 
       const resource = new Selector({
@@ -729,11 +704,11 @@ describe('S3Storage', () => {
         id: crypto.randomUUID(),
       });
 
+      await storage.create(resource);
+
       mock.putOnce(`${MOCK_S3_STORAGE.host}/${resource.path}/metadata.json`, 200);
 
       mock.putOnce(`${MOCK_S3_STORAGE.host}/${resource.path}/db.sqlite`, 200);
-
-      await storage.create(resource);
 
       await storage.free(resource);
 
@@ -747,7 +722,7 @@ describe('S3Storage', () => {
       expect(await storage.setContents(resource, source)).toBeUndefined();
 
       // Assert that the correct content was uploaded.
-      const req = [mock.callHistory.calls()[8], mock.callHistory.calls()[9]]?.find(
+      const req = [mock.callHistory.calls()[6], mock.callHistory.calls()[7]]?.find(
         (req) =>
           req?.request?.method === 'PUT' && req?.request?.url.includes('db.sqlite'),
       )!;
@@ -755,7 +730,7 @@ describe('S3Storage', () => {
       expect(new Uint8Array((await req.request?.arrayBuffer())!)).toEqual(SQLITE_FIXTURE);
 
       // Assert that the correct requests were made.
-      expect(mock.callHistory.calls()).toHaveLength(10);
+      expect(mock.callHistory.calls()).toHaveLength(8);
     } finally {
       // Cleanup ---------------------------------------------------------------
 
@@ -818,11 +793,11 @@ describe('S3Storage', () => {
         id: crypto.randomUUID(),
       });
 
+      await storage.create(source);
+
       mock.putOnce(`${MOCK_S3_STORAGE.host}/${source.path}/metadata.json`, 200);
 
       mock.putOnce(`${MOCK_S3_STORAGE.host}/${source.path}/db.sqlite`, 200);
-
-      await storage.create(source);
 
       await storage.free(source);
 
@@ -831,11 +806,11 @@ describe('S3Storage', () => {
         id: crypto.randomUUID(),
       });
 
+      await storage.create(resource);
+
       mock.putOnce(`${MOCK_S3_STORAGE.host}/${resource.path}/metadata.json`, 200);
 
       mock.putOnce(`${MOCK_S3_STORAGE.host}/${resource.path}/db.sqlite`, 200);
-
-      await storage.create(resource);
 
       await storage.free(resource);
 
@@ -843,24 +818,15 @@ describe('S3Storage', () => {
 
       mock.putOnce(`${MOCK_S3_STORAGE.host}/${resource.path}/db.sqlite`, 200);
 
-      mock.putOnce(`${MOCK_S3_STORAGE.host}/${resource.path}/metadata.json`, 200);
-
       // Assert that `setContents` resolves.
       expect(await storage.setContents(resource, source)).toBeUndefined();
 
-      // Assert that a copy request was made.
-
-      const req = [mock.callHistory.calls()[8], mock.callHistory.calls()[9]].find(
-        (req) =>
-          req?.request?.method === 'PUT' && req?.request?.url.includes('db.sqlite'),
-      )!;
-
-      expect(req?.request?.headers.get('x-amz-copy-source')).toEqual(
-        `/${MOCK_S3_STORAGE.bucket}/${source.path}/db.sqlite`,
-      );
+      expect(
+        mock.callHistory.calls()[8]?.request?.headers.get('x-amz-copy-source'),
+      ).toEqual(`/${MOCK_S3_STORAGE.bucket}/${source.path}/db.sqlite`);
 
       // Assert that the correct requests were made.
-      expect(mock.callHistory.calls()).toHaveLength(10);
+      expect(mock.callHistory.calls()).toHaveLength(9);
     } finally {
       // Cleanup ---------------------------------------------------------------
 
@@ -928,11 +894,11 @@ describe('S3Storage', () => {
         id: crypto.randomUUID(),
       });
 
+      await storage.create(resource);
+
       mock.putOnce(`${MOCK_S3_STORAGE.host}/${resource.path}/metadata.json`, 200);
 
       mock.putOnce(`${MOCK_S3_STORAGE.host}/${resource.path}/db.sqlite`, 200);
-
-      await storage.create(resource);
 
       await storage.free(resource);
 
@@ -1153,10 +1119,6 @@ describe('S3Storage', () => {
         id: crypto.randomUUID(),
       });
 
-      mock.putOnce(`${MOCK_S3_STORAGE.host}/${source.path}/metadata.json`, 200);
-
-      mock.putOnce(`${MOCK_S3_STORAGE.host}/${source.path}/db.sqlite`, 200);
-
       await storage.create(source);
 
       const resource = new Selector({
@@ -1172,7 +1134,7 @@ describe('S3Storage', () => {
       );
 
       // Assert that the correct requests were made.
-      expect(mock.callHistory.calls()).toHaveLength(6);
+      expect(mock.callHistory.calls()).toHaveLength(4);
     } finally {
       // Cleanup ---------------------------------------------------------------
 

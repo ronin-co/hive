@@ -4,7 +4,7 @@ import { resolve } from 'node:path';
 import { BunDriver } from '@hive/bun-driver';
 import { Database } from '@hive/sdk/database';
 import { ResourceNotFoundError } from '@hive/sdk/errors';
-import { Namespace, type NamespaceMetadata } from '@hive/sdk/namespace';
+import { Namespace } from '@hive/sdk/namespace';
 import { Selector } from '@hive/sdk/selector';
 import { SQLITE_FIXTURE } from '@hive/sdk/sqlite';
 import { sleep } from 'bun';
@@ -12,6 +12,7 @@ import { XMLBuilder } from 'fast-xml-parser';
 import mock from 'fetch-mock';
 import { S3Storage } from '@/index';
 import type { S3ClientConfig } from '@/s3-client';
+import type { S3StorageIndexNamespaceMetadata } from '../lib';
 
 const MOCK_S3_STORAGE = {
   host: 'https://s3.acme.co/state',
@@ -76,10 +77,6 @@ describe('S3Storage', () => {
         id: crypto.randomUUID(),
       });
 
-      mock.putOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/metadata.json`, 200);
-
-      mock.putOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/db.sqlite`, 200);
-
       await storage.create(selector);
 
       const { resource, metadata } = await storage.get(selector);
@@ -96,13 +93,12 @@ describe('S3Storage', () => {
         indexedAt: expect.any(Date),
         createdAt: expect.any(Date),
         modifiedAt: null,
-
-        // @ts-expect-error - TODO (@juriadams): Remove attribute.
-        synchronizedAt: expect.any(Date),
+        scheduledAt: expect.any(Date),
+        synchronizedAt: null,
       });
 
       // Assert that all expected requests were made.
-      expect(mock.callHistory.calls()).toHaveLength(6);
+      expect(mock.callHistory.calls()).toHaveLength(4);
     } finally {
       // Cleanup ---------------------------------------------------------------
 
@@ -169,11 +165,11 @@ describe('S3Storage', () => {
         id: crypto.randomUUID(),
       });
 
+      await storage.create(selector);
+
       mock.putOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/metadata.json`, 200);
 
       mock.putOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/db.sqlite`, 200);
-
-      await storage.create(selector);
 
       await storage.free(selector);
 
@@ -203,6 +199,8 @@ describe('S3Storage', () => {
         indexedAt: expect.any(Date),
         createdAt: expect.any(Date),
         modifiedAt: null,
+        scheduledAt: null,
+        synchronizedAt: expect.any(Date),
       });
 
       // Assert that all expected requests were made.
@@ -344,8 +342,6 @@ describe('S3Storage', () => {
         id: crypto.randomUUID(),
       });
 
-      mock.putOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/metadata.json`, 200);
-
       await storage.create(selector);
 
       const { resource, metadata } = await storage.get(selector);
@@ -354,20 +350,19 @@ describe('S3Storage', () => {
       expect(resource).toBeInstanceOf(Namespace);
 
       // Assert that the expected metadata is returned.
-      expect(metadata as unknown as NamespaceMetadata).toEqual({
+      expect(metadata as unknown as S3StorageIndexNamespaceMetadata).toEqual({
         key: selector.key,
         type: selector.type,
         parent: null,
         indexedAt: expect.any(Date),
         createdAt: expect.any(Date),
         modifiedAt: null,
-
-        // @ts-expect-error - TODO (@juriadams): Remove attribute.
-        synchronizedAt: expect.any(Date),
+        scheduledAt: expect.any(Date),
+        synchronizedAt: null,
       });
 
       // Assert that all expected requests were made.
-      expect(mock.callHistory.calls()).toHaveLength(5);
+      expect(mock.callHistory.calls()).toHaveLength(4);
     } finally {
       // Cleanup ---------------------------------------------------------------
 
@@ -434,9 +429,9 @@ describe('S3Storage', () => {
         id: crypto.randomUUID(),
       });
 
-      mock.putOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/metadata.json`, 200);
-
       await storage.create(selector);
+
+      mock.putOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/metadata.json`, 200);
 
       await storage.free(selector);
 
@@ -454,13 +449,15 @@ describe('S3Storage', () => {
       expect(resource).toBeInstanceOf(Namespace);
 
       // Assert that the expected metadata is returned.
-      expect(metadata as unknown as NamespaceMetadata).toEqual({
+      expect(metadata as unknown as S3StorageIndexNamespaceMetadata).toEqual({
         key: selector.key,
         type: selector.type,
         parent: null,
         indexedAt: expect.any(Date),
         createdAt: expect.any(Date),
         modifiedAt: null,
+        scheduledAt: null,
+        synchronizedAt: expect.any(Date),
       });
 
       // Assert that all expected requests were made.

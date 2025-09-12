@@ -76,11 +76,14 @@ describe('S3Storage', () => {
 
       // Test ------------------------------------------------------------------
 
-      mock.putOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/metadata.json`, 200);
+      await storage.create(selector);
 
       mock.putOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/db.sqlite`, 200);
 
-      await storage.create(selector);
+      mock.putOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/metadata.json`, 200);
+
+      // Forcefully synchronize the Resource to reset its `scheduledAt` timestamp.
+      await storage.synchronizeResource(selector);
 
       // Assert `query` resolves with the expected results.
       expect(
@@ -92,8 +95,9 @@ describe('S3Storage', () => {
         { statement: { sql: 'SELECT 1', params: null, method: 'all' }, rows: [{ 1: 1 }] },
       ]);
 
-      // Assert that no modification was recorded.
-      expect(storage.open.get(selector.key)!.metadata.modifiedAt).toBe(null);
+      // Assert that the Resource has not been scheduled for synchronization.
+      // @ts-expect-error - Explicitly accessing private property.
+      expect(storage.scheduled.has(selector.key)).toBe(false);
 
       // Assert that all expected requests were made.
       expect(mock.callHistory.calls()).toHaveLength(6);
@@ -163,11 +167,14 @@ describe('S3Storage', () => {
 
       // Test ------------------------------------------------------------------
 
+      await storage.create(selector);
+
       mock.putOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/metadata.json`, 200);
 
       mock.putOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/db.sqlite`, 200);
 
-      await storage.create(selector);
+      // Forcefully synchronize the Resource to reset its `scheduledAt` timestamp.
+      await storage.synchronizeResource(selector);
 
       // Assert `query` resolves with the expected results.
       expect(
@@ -192,8 +199,9 @@ describe('S3Storage', () => {
         },
       ]);
 
-      // Assert that no modification was recorded.
-      expect(storage.open.get(selector.key)!.metadata.modifiedAt).toBeInstanceOf(Date);
+      // Assert that the Resource has been scheduled for synchronization.
+      // @ts-expect-error - Explicitly accessing private property.
+      expect(storage.scheduled.has(selector.key)).toBe(true);
 
       // Assert that all expected requests were made.
       expect(mock.callHistory.calls()).toHaveLength(6);
@@ -263,11 +271,11 @@ describe('S3Storage', () => {
 
       // Test ------------------------------------------------------------------
 
+      await storage.create(selector);
+
       mock.putOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/metadata.json`, 200);
 
       mock.putOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/db.sqlite`, 200);
-
-      await storage.create(selector);
 
       await storage.free(selector);
 
@@ -293,8 +301,9 @@ describe('S3Storage', () => {
         { statement: { sql: 'SELECT 1', params: null, method: 'all' }, rows: [{ 1: 1 }] },
       ]);
 
-      // Assert that no modification was recorded.
-      expect(storage.open.get(selector.key)!.metadata.modifiedAt).toBe(null);
+      // Assert that the Resource has not been scheduled for synchronization.
+      // @ts-expect-error - Explicitly accessing private property.
+      expect(storage.scheduled.has(selector.key)).toBe(false);
 
       // Assert that all expected requests were made.
       expect(mock.callHistory.calls()).toHaveLength(8);
@@ -364,11 +373,11 @@ describe('S3Storage', () => {
 
       // Test ------------------------------------------------------------------
 
+      await storage.create(selector);
+
       mock.putOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/metadata.json`, 200);
 
       mock.putOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/db.sqlite`, 200);
-
-      await storage.create(selector);
 
       await storage.free(selector);
 
@@ -407,8 +416,9 @@ describe('S3Storage', () => {
         },
       ]);
 
-      // Assert that no modification was recorded.
-      expect(storage.open.get(selector.key)!.metadata.modifiedAt).toBeInstanceOf(Date);
+      // Assert that the Resource has been scheduled for synchronization.
+      // @ts-expect-error - Explicitly accessing private property.
+      expect(storage.scheduled.has(selector.key)).toBe(true);
 
       // Assert that all expected requests were made.
       expect(mock.callHistory.calls()).toHaveLength(8);

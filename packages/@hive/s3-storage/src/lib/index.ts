@@ -34,7 +34,7 @@ export type S3StorageIndexNamespaceMetadata = NamespaceMetadata & {
 
 const parseDatabaseMetadata = (
   metadata: S3StorageIndexRow,
-): DatabaseMetadata & { scheduledAt: Date | null; synchronizedAt: Date | null } => ({
+): S3StorageIndexDatabaseMetadata => ({
   key: metadata.key,
   type: metadata.type as 'database' | 'snapshot' | 'branch',
   parent: metadata.parent,
@@ -48,7 +48,7 @@ const parseDatabaseMetadata = (
 
 const parseNamespaceMetadata = (
   metadata: S3StorageIndexRow,
-): NamespaceMetadata & { scheduledAt: Date | null; synchronizedAt: Date | null } => ({
+): S3StorageIndexNamespaceMetadata => ({
   key: metadata.key,
   type: metadata.type as 'namespace',
   parent: metadata.parent,
@@ -89,7 +89,7 @@ export class S3StorageIndex extends Index {
         // If the `resources` table does not exist yet, perform an initial
         // refresh, which will provision the Database.
         if (!tables.some((table) => table.name === 'resources')) {
-          this.logger?.info('performing initial index refresh', {
+          this.logger?.info('index is empty, performing initial refresh', {
             module: Index.name,
             trace: operation.trace,
             dur: formatDuration(operation.duration),
@@ -99,21 +99,6 @@ export class S3StorageIndex extends Index {
 
           return resolve(this);
         }
-
-        // Identify all Resources that were previously scheduled
-        // for synchronization.
-        const [{ rows: scheduled }] = await this.connection.query<[S3StorageIndexRow]>({
-          mode: 'DEFERRED',
-          statements: [
-            {
-              sql: 'SELECT * FROM resources WHERE scheduled_at IS NOT NULL;',
-              params: [],
-              method: 'all',
-            },
-          ],
-        });
-
-        console.log({ scheduled });
 
         return resolve(this);
       } catch (err) {
@@ -323,7 +308,9 @@ export class S3StorageIndex extends Index {
     trace?: Trace | null | undefined;
     emit?: boolean | null | undefined;
     parent?: Selector<'namespace' | 'database'> | null | undefined;
-  }): Promise<Array<DatabaseMetadata | NamespaceMetadata>> => {
+  }): Promise<
+    Array<S3StorageIndexDatabaseMetadata | S3StorageIndexNamespaceMetadata>
+  > => {
     const operation = new Operation({
       trace: opts?.trace ?? crypto.randomUUID(),
     });
@@ -368,11 +355,8 @@ export class S3StorageIndex extends Index {
       results: res.length.toString(),
     });
 
-    // Cast to base types for compatibility with Index interface
     return res.map((row) =>
-      row.type === 'namespace'
-        ? (parseNamespaceMetadata(row) as NamespaceMetadata)
-        : (parseDatabaseMetadata(row) as DatabaseMetadata),
+      row.type === 'namespace' ? parseNamespaceMetadata(row) : parseDatabaseMetadata(row),
     );
   };
 
@@ -382,7 +366,9 @@ export class S3StorageIndex extends Index {
       trace?: Trace | null | undefined;
       emit?: boolean | null | undefined;
     },
-  ): Promise<MetadataFor<S>> => {
+  ): Promise<
+    MetadataFor<S> & { scheduledAt: Date | null; synchronizedAt: Date | null }
+  > => {
     const operation = new Operation({
       trace: opts?.trace ?? crypto.randomUUID(),
     });
@@ -409,10 +395,15 @@ export class S3StorageIndex extends Index {
       dur: formatDuration(operation.duration),
     });
 
-    // Cast to base type for compatibility with the `Index` interface.
     return selector.type === 'namespace'
-      ? (parseNamespaceMetadata(res) as unknown as MetadataFor<S>)
-      : (parseDatabaseMetadata(res) as unknown as MetadataFor<S>);
+      ? (parseNamespaceMetadata(res) as MetadataFor<S> & {
+          scheduledAt: Date | null;
+          synchronizedAt: Date | null;
+        })
+      : (parseDatabaseMetadata(res) as unknown as MetadataFor<S> & {
+          scheduledAt: Date | null;
+          synchronizedAt: Date | null;
+        });
   };
 
   public add = async (
@@ -463,15 +454,25 @@ export class S3StorageIndex extends Index {
     metadata:
       | Pick<DatabaseMetadata, 'size' | 'modifiedAt'>
       | Pick<NamespaceMetadata, 'modifiedAt'>
-      | (Pick<DatabaseMetadata, 'size' | 'modifiedAt'> &
-          Partial<{ scheduledAt: Date | null; synchronizedAt: Date | null }>)
-      | (Pick<NamespaceMetadata, 'modifiedAt'> &
-          Partial<{ scheduledAt: Date | null; synchronizedAt: Date | null }>),
+      | Partial<
+          Pick<DatabaseMetadata, 'size' | 'modifiedAt'> & {
+            scheduledAt: Date | null;
+            synchronizedAt: Date | null;
+          }
+        >
+      | Partial<
+          Pick<NamespaceMetadata, 'modifiedAt'> & {
+            scheduledAt: Date | null;
+            synchronizedAt: Date | null;
+          }
+        >,
     opts?: {
       trace?: Trace | null | undefined;
       emit?: boolean | null | undefined;
     },
-  ): Promise<MetadataFor<S>> => {
+  ): Promise<
+    MetadataFor<S> & { scheduledAt: Date | null; synchronizedAt: Date | null }
+  > => {
     const operation = new Operation({
       trace: opts?.trace ?? crypto.randomUUID(),
     });
@@ -501,7 +502,7 @@ export class S3StorageIndex extends Index {
           {
             sql: `UPDATE resources SET ${Object.keys(updates)
               .map((key) => `${key} = ?`)
-              .join(', ')} WHERE key = ?;`,
+              .join(', ')} WHERE key = ? RETURNING *;`,
             params: [
               ...Object.values(updates).map((value) =>
                 value instanceof Date ? value.getTime() : value,
@@ -523,10 +524,15 @@ export class S3StorageIndex extends Index {
       dur: formatDuration(operation.duration),
     });
 
-    // Cast to base type for compatibility with the `Index` interface.
     return selector.type === 'namespace'
-      ? (parseNamespaceMetadata(res) as unknown as MetadataFor<S>)
-      : (parseDatabaseMetadata(res) as unknown as MetadataFor<S>);
+      ? (parseNamespaceMetadata(res) as MetadataFor<S> & {
+          scheduledAt: Date | null;
+          synchronizedAt: Date | null;
+        })
+      : (parseDatabaseMetadata(res) as unknown as MetadataFor<S> & {
+          scheduledAt: Date | null;
+          synchronizedAt: Date | null;
+        });
   };
 
   public remove = async (

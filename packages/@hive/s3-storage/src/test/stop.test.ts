@@ -290,10 +290,6 @@ describe('S3Storage', () => {
         id: crypto.randomUUID(),
       });
 
-      mock.putOnce(`${MOCK_S3_STORAGE.host}/${resource.path}/db.sqlite`, 200);
-
-      mock.putOnce(`${MOCK_S3_STORAGE.host}/${resource.path}/metadata.json`, 200);
-
       await storage.create(resource, {
         contents: SQLITE_FIXTURE,
       });
@@ -307,17 +303,17 @@ describe('S3Storage', () => {
 
       // Test ------------------------------------------------------------------
 
-      mock.putOnce(`${MOCK_S3_STORAGE.host}/index.sqlite`, 200);
-
       mock.putOnce(`${MOCK_S3_STORAGE.host}/${resource.path}/db.sqlite`, 200);
 
       mock.putOnce(`${MOCK_S3_STORAGE.host}/${resource.path}/metadata.json`, 200);
+
+      mock.putOnce(`${MOCK_S3_STORAGE.host}/index.sqlite`, 200);
 
       // Assert `stop` resolves the `S3Storage` instance.
       expect(await storage.stop()).toBe(storage);
 
       // Assert that all expected requests were made.
-      expect(mock.callHistory.calls()).toHaveLength(9);
+      expect(mock.callHistory.calls()).toHaveLength(7);
     } finally {
       // Cleanup ---------------------------------------------------------------
 

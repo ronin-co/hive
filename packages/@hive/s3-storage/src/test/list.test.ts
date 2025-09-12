@@ -77,8 +77,6 @@ describe('S3Storage', () => {
         id: crypto.randomUUID(),
       });
 
-      mock.putOnce(`${MOCK_S3_STORAGE.host}/${namespace.path}/metadata.json`, 200);
-
       await storage.create(namespace);
 
       // Create a new Database.
@@ -86,10 +84,6 @@ describe('S3Storage', () => {
         type: 'database',
         id: crypto.randomUUID(),
       });
-
-      mock.putOnce(`${MOCK_S3_STORAGE.host}/${database.path}/db.sqlite`, 200);
-
-      mock.putOnce(`${MOCK_S3_STORAGE.host}/${database.path}/metadata.json`, 200);
 
       await storage.create(database);
 
@@ -102,9 +96,8 @@ describe('S3Storage', () => {
           indexedAt: expect.any(Date),
           createdAt: expect.any(Date),
           modifiedAt: null,
-
-          // @ts-expect-error - `synchronizedAt` is not expected to be present.
-          synchronizedAt: expect.any(Date),
+          scheduledAt: expect.any(Date),
+          synchronizedAt: null,
         },
         {
           key: database.key,
@@ -114,14 +107,13 @@ describe('S3Storage', () => {
           indexedAt: expect.any(Date),
           createdAt: expect.any(Date),
           modifiedAt: null,
-
-          // @ts-expect-error - `synchronizedAt` is not expected to be present.
-          synchronizedAt: expect.any(Date),
+          scheduledAt: expect.any(Date),
+          synchronizedAt: null,
         },
       ]);
 
       // Assert that all expected requests were made.
-      expect(mock.callHistory.calls()).toHaveLength(7);
+      expect(mock.callHistory.calls()).toHaveLength(4);
     } finally {
       // Cleanup ---------------------------------------------------------------
 
@@ -188,10 +180,6 @@ describe('S3Storage', () => {
         id: crypto.randomUUID(),
       });
 
-      mock.putOnce(`${MOCK_S3_STORAGE.host}/${parent.path}/db.sqlite`, 200);
-
-      mock.putOnce(`${MOCK_S3_STORAGE.host}/${parent.path}/metadata.json`, 200);
-
       await storage.create(parent);
 
       // Assert that `list` resolves no children.
@@ -204,10 +192,6 @@ describe('S3Storage', () => {
         parent,
       });
 
-      mock.putOnce(`${MOCK_S3_STORAGE.host}/${snapshot.path}/db.sqlite`, 200);
-
-      mock.putOnce(`${MOCK_S3_STORAGE.host}/${snapshot.path}/metadata.json`, 200);
-
       await storage.create(snapshot);
 
       // Create a new Branch.
@@ -216,10 +200,6 @@ describe('S3Storage', () => {
         id: crypto.randomUUID(),
         parent,
       });
-
-      mock.putOnce(`${MOCK_S3_STORAGE.host}/${branch.path}/db.sqlite`, 200);
-
-      mock.putOnce(`${MOCK_S3_STORAGE.host}/${branch.path}/metadata.json`, 200);
 
       await storage.create(branch);
 
@@ -233,9 +213,8 @@ describe('S3Storage', () => {
           indexedAt: expect.any(Date),
           createdAt: expect.any(Date),
           modifiedAt: null,
-
-          // @ts-expect-error - `synchronizedAt` is not expected to be present.
-          synchronizedAt: expect.any(Date),
+          scheduledAt: expect.any(Date),
+          synchronizedAt: null,
         },
         {
           key: branch.key,
@@ -245,14 +224,13 @@ describe('S3Storage', () => {
           indexedAt: expect.any(Date),
           createdAt: expect.any(Date),
           modifiedAt: null,
-
-          // @ts-expect-error - `synchronizedAt` is not expected to be present.
-          synchronizedAt: expect.any(Date),
+          scheduledAt: expect.any(Date),
+          synchronizedAt: null,
         },
       ]);
 
       // Assert that all expected requests were made.
-      expect(mock.callHistory.calls()).toHaveLength(10);
+      expect(mock.callHistory.calls()).toHaveLength(4);
     } finally {
       // Cleanup ---------------------------------------------------------------
 
@@ -390,8 +368,6 @@ describe('S3Storage', () => {
         id: crypto.randomUUID(),
       });
 
-      mock.putOnce(`${MOCK_S3_STORAGE.host}/${parent.path}/metadata.json`, 200);
-
       await storage.create(parent);
 
       // Assert that `list` resolves no children.
@@ -404,8 +380,6 @@ describe('S3Storage', () => {
         parent,
       });
 
-      mock.putOnce(`${MOCK_S3_STORAGE.host}/${namespace.path}/metadata.json`, 200);
-
       await storage.create(namespace);
 
       // Create a new Database.
@@ -414,10 +388,6 @@ describe('S3Storage', () => {
         id: crypto.randomUUID(),
         parent,
       });
-
-      mock.putOnce(`${MOCK_S3_STORAGE.host}/${database.path}/metadata.json`, 200);
-
-      mock.putOnce(`${MOCK_S3_STORAGE.host}/${database.path}/db.sqlite`, 200);
 
       await storage.create(database);
 
@@ -430,9 +400,8 @@ describe('S3Storage', () => {
           indexedAt: expect.any(Date),
           createdAt: expect.any(Date),
           modifiedAt: null,
-
-          // @ts-expect-error - `synchronizedAt` is not expected to be present.
-          synchronizedAt: expect.any(Date),
+          scheduledAt: expect.any(Date),
+          synchronizedAt: null,
         },
         {
           key: database.key,
@@ -442,14 +411,13 @@ describe('S3Storage', () => {
           indexedAt: expect.any(Date),
           createdAt: expect.any(Date),
           modifiedAt: null,
-
-          // @ts-expect-error - `synchronizedAt` is not expected to be present.
-          synchronizedAt: expect.any(Date),
+          scheduledAt: expect.any(Date),
+          synchronizedAt: null,
         },
       ]);
 
       // Assert that all expected requests were made.
-      expect(mock.callHistory.calls()).toHaveLength(8);
+      expect(mock.callHistory.calls()).toHaveLength(4);
     } finally {
       // Cleanup ---------------------------------------------------------------
 

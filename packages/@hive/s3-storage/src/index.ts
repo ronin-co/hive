@@ -30,7 +30,7 @@ import {
   UnexpectedErrorEvent,
 } from '@hive/sdk/events';
 import { formatDuration } from '@hive/sdk/format';
-import { Index } from '@hive/sdk/index';
+import type { Index } from '@hive/sdk/index';
 import type { Logger } from '@hive/sdk/logger';
 import { Namespace, type NamespaceMetadata } from '@hive/sdk/namespace';
 import { Operation, type Trace } from '@hive/sdk/operation';
@@ -50,6 +50,7 @@ import {
   byteStreamToBinary,
   splitStream,
 } from '@hive/streams';
+import { S3StorageIndex } from '@/lib';
 import { ObjectNotFoundError, S3Client, type S3ClientConfig } from '@/s3-client';
 
 export type S3StorageConfig = {
@@ -579,7 +580,7 @@ export class S3Storage extends Storage {
               throw err;
             });
 
-          this.index = new Index({
+          this.index = new S3StorageIndex({
             storage: this,
             connection: await this.driver.open(path, {
               trace: operation.trace,

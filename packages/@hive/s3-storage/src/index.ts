@@ -280,6 +280,14 @@ export class S3Storage extends Storage {
      */
     opts?: {
       /**
+       * Whether to force synchronization even if the Resource is not scheduled
+       * for synchronization.
+       *
+       * @default `false`
+       */
+      force?: boolean | null | undefined;
+
+      /**
        * Trace to associate the operation with.
        *
        * @default `null`
@@ -309,9 +317,10 @@ export class S3Storage extends Storage {
             `Index has not been initialized. Please initialize the ${S3Storage.name} instance first by invoking the '.start' method.`,
           );
 
-        // If the Resource is not scheduled for synchronization, return early.
+        // If the Resource is not scheduled for synchronization, return early,
+        // unless `force` is set to `true`.
         const scheduled = this.scheduled.get(selector.key);
-        if (!scheduled) return resolve();
+        if (!scheduled && !opts?.force) return resolve();
 
         switch (selector.type) {
           case 'database':
@@ -347,8 +356,6 @@ export class S3Storage extends Storage {
 
             // Update the metadata stored in the Index.
             await this.index.update(selector, {
-              ...metadata,
-              size: contents.length,
               scheduledAt: null,
               synchronizedAt,
             });
@@ -372,7 +379,6 @@ export class S3Storage extends Storage {
 
             // Update the metadata stored in the Index.
             await this.index.update(selector, {
-              ...metadata,
               scheduledAt: null,
               synchronizedAt,
             });
@@ -433,6 +439,11 @@ export class S3Storage extends Storage {
       trace?: Trace | null | undefined;
     },
   ): Promise<void> {
+    if (!this.index)
+      throw new Error(
+        `Index has not been initialized. Please initialize the ${S3Storage.name} instance first by invoking the '.start' method.`,
+      );
+
     // If synchronization is already scheduled, return early.
     if (this.scheduled.has(selector.key)) return;
 
@@ -473,7 +484,7 @@ export class S3Storage extends Storage {
     );
 
     // Insert the updated `scheduledAt` timestamp into the Index.
-    await this.index?.update(selector, { scheduledAt: new Date() });
+    await this.index.update(selector, { scheduledAt: new Date() });
 
     this.logger?.info('scheduled resource for synchronization', {
       module: S3Storage.name,
@@ -1441,9 +1452,11 @@ export class S3Storage extends Storage {
             `Index has not been initialized. Please initialize the ${S3Storage.name} instance first by invoking the '.start' method.`,
           );
 
-        const exists =
+        const resourceExists =
+          // Check if the Resource is open.
           this.open.has(selector.key) || index
-            ? await this.index
+            ? // Check if the Resource exists in the Index.
+              await this.index
                 .get(selector)
                 .then(() => true)
                 .catch((err) => {
@@ -1451,7 +1464,16 @@ export class S3Storage extends Storage {
 
                   throw err;
                 })
-            : this.client
+            : // Check if the Resource exists on the local file system.
+              (await exists(
+                resolvePath(
+                  this.dir,
+                  selector.path,
+                  selector.type === 'namespace' ? 'metadata.json' : 'db.sqlite',
+                ),
+              )) ||
+              // Check if the Resource exists in S3.
+              (await this.client
                 .getObject(
                   { key: `${selector.path}/metadata.json` },
                   { trace: operation.trace },
@@ -1461,7 +1483,7 @@ export class S3Storage extends Storage {
                   if (err instanceof ObjectNotFoundError) return false;
 
                   throw err;
-                });
+                }));
 
         this.logger?.info('checked resource', {
           module: S3Storage.name,
@@ -1479,7 +1501,7 @@ export class S3Storage extends Storage {
             }),
           );
 
-        resolve(exists);
+        resolve(resourceExists);
       } catch (error) {
         reject(error);
       } finally {
@@ -1598,6 +1620,33 @@ export class S3Storage extends Storage {
           case 'database':
           case 'snapshot':
           case 'branch': {
+            // If the Resource exists in the configured directory, indicating
+            // that it was retrieved by a previous instance, open it directly.
+            if (await exists(resolvePath(dir, 'db.sqlite'))) {
+              res =
+                selector instanceof Database
+                  ? (selector as unknown as InstanceFor<S>)
+                  : (new Database({
+                      type: selector.type,
+                      id: selector.id,
+                      parent: selector.parent as Selector<'namespace' | 'database'>,
+                      storage: this,
+                    }) as InstanceFor<S>);
+
+              // Assign the `Storage` instance to the Resource.
+              res.storage = this;
+
+              // Store the open Resource.
+              this.open.set(selector.key, {
+                resource: res as Database,
+                connection: await this.driver.open(resolvePath(dir, 'db.sqlite'), {
+                  trace: operation.trace,
+                }),
+              });
+
+              break;
+            }
+
             const [contentsStream, metadataStream] = await Promise.all([
               this.client
                 .getObject(
@@ -1672,6 +1721,30 @@ export class S3Storage extends Storage {
           }
 
           case 'namespace': {
+            // If the Resource exists in the configured directory, indicating
+            // that it was retrieved by a previous instance, open it directly.
+            if (await exists(resolvePath(dir, 'metadata.json'))) {
+              res =
+                selector instanceof Namespace
+                  ? (selector as unknown as InstanceFor<S>)
+                  : (new Namespace({
+                      id: selector.id,
+                      parent: selector.parent as Selector<'namespace'>,
+                      storage: this,
+                    }) as InstanceFor<S>);
+
+              // Assign the `Storage` instance to the Resource.
+              res.storage = this;
+
+              // Store the open Resource.
+              this.open.set(selector.key, {
+                resource: res as Namespace,
+                connection: null,
+              });
+
+              break;
+            }
+
             const metadataStream = await this.client
               .getObject(
                 { key: `${selector.path}/metadata.json` },
@@ -2125,6 +2198,9 @@ export class S3Storage extends Storage {
               source instanceof ByteStream ? source : binaryToByteStream(source);
 
             if (open) {
+              const modifiedAt = new Date();
+              const size = stream.length;
+
               // Write the contents and metadata to the local file system.
               await Promise.all([
                 writeFile(
@@ -2143,19 +2219,25 @@ export class S3Storage extends Storage {
 
                 writeFile(
                   resolvePath(this.dir, selector.path, 'metadata.json'),
-                  JSON.stringify(metadata),
+                  JSON.stringify({
+                    ...metadata,
+                    size,
+                    modifiedAt,
+                  }),
                 ),
               ]);
 
               // Update the metadata stored in the Index.
               await this.index.update(selector, {
-                modifiedAt: new Date(),
-                size: stream.length,
+                modifiedAt,
+                size,
               });
 
               // Schedule the Resource for synchronization.
               await this.scheduleResource(selector, { trace: operation.trace });
             } else {
+              const modifiedAt = new Date();
+              const size = stream.length;
               const synchronizedAt = new Date();
 
               // Upload the contents and metadata directly to S3.
@@ -2166,7 +2248,15 @@ export class S3Storage extends Storage {
 
                 this.client.putObject(
                   { key: `${selector.path}/metadata.json` },
-                  binaryToByteStream(new TextEncoder().encode(JSON.stringify(metadata))),
+                  binaryToByteStream(
+                    new TextEncoder().encode(
+                      JSON.stringify({
+                        ...metadata,
+                        modifiedAt,
+                        size,
+                      }),
+                    ),
+                  ),
                   {
                     trace: operation.trace,
                   },
@@ -2175,14 +2265,11 @@ export class S3Storage extends Storage {
 
               // Update the metadata stored in the Index.
               await this.index.update(selector, {
-                modifiedAt: new Date(),
-                size: stream.length,
+                modifiedAt,
+                size,
                 scheduledAt: null,
                 synchronizedAt,
               });
-
-              // Schedule the Resource for synchronization.
-              await this.scheduleResource(selector, { trace: operation.trace });
             }
 
             break;
@@ -2201,6 +2288,9 @@ export class S3Storage extends Storage {
               });
 
               if (open) {
+                const modifiedAt = new Date();
+                const size = contents.length;
+
                 // Write the contents and metadata to the local file system.
                 await Promise.all([
                   writeFile(
@@ -2219,19 +2309,27 @@ export class S3Storage extends Storage {
 
                   writeFile(
                     resolvePath(this.dir, selector.path, 'metadata.json'),
-                    JSON.stringify(metadata),
+                    JSON.stringify({
+                      ...metadata,
+                      modifiedAt,
+                      size,
+                    }),
                   ),
                 ]);
 
                 // Update the metadata stored in the Index.
                 await this.index.update(selector, {
-                  modifiedAt: new Date(),
-                  size: contents.length,
+                  modifiedAt,
+                  size,
                 });
 
                 // Schedule the Resource for synchronization.
                 await this.scheduleResource(selector, { trace: operation.trace });
               } else {
+                const modifiedAt = new Date();
+                const size = contents.length;
+                const synchronizedAt = new Date();
+
                 // Upload the contents and metadata directly to S3.
                 await Promise.all([
                   this.client.putObject({ key: `${selector.path}/db.sqlite` }, contents, {
@@ -2241,7 +2339,15 @@ export class S3Storage extends Storage {
                   this.client.putObject(
                     { key: `${selector.path}/metadata.json` },
                     binaryToByteStream(
-                      new TextEncoder().encode(JSON.stringify(metadata)),
+                      new TextEncoder().encode(
+                        JSON.stringify({
+                          ...metadata,
+                          modifiedAt,
+                          size,
+                          scheduledAt: null,
+                          synchronizedAt,
+                        }),
+                      ),
                     ),
                     {
                       trace: operation.trace,
@@ -2251,12 +2357,11 @@ export class S3Storage extends Storage {
 
                 // Update the metadata stored in the Index.
                 await this.index.update(selector, {
-                  modifiedAt: new Date(),
-                  size: contents.length,
+                  modifiedAt,
+                  size,
+                  scheduledAt: null,
+                  synchronizedAt,
                 });
-
-                // Schedule the Resource for synchronization.
-                await this.scheduleResource(selector, { trace: operation.trace });
               }
             } else {
               if (open) {
@@ -2314,9 +2419,6 @@ export class S3Storage extends Storage {
                   modifiedAt: new Date(),
                   size: sourceMetadata.size,
                 });
-
-                // Schedule the Resource for synchronization.
-                await this.scheduleResource(selector, { trace: operation.trace });
               }
             }
 
@@ -2466,13 +2568,16 @@ export class S3Storage extends Storage {
           // Schedule the Resource for synchronization.
           await this.scheduleResource(selector, { trace: operation.trace });
 
+          // Get the new logical size of the Resource.
+          const size = await stat(resolvePath(this.dir, selector.path, 'db.sqlite')).then(
+            ({ size }) => size,
+          );
+
           // Asynchronously update the metadata of the Resource.
           this.index
             .update(selector, {
               modifiedAt: new Date(),
-              size: await stat(resolvePath(this.dir, selector.path, 'db.sqlite')).then(
-                ({ size }) => size,
-              ),
+              size,
             })
             .catch((err) => {
               const error = err instanceof Error ? err : new Error(String(err));
@@ -2595,7 +2700,10 @@ export class S3Storage extends Storage {
 
         if (open) {
           // Synchronize the Resource with S3.
-          await this.synchronizeResource(selector, { trace: operation.trace });
+          await this.synchronizeResource(selector, {
+            force: true,
+            trace: operation.trace,
+          });
 
           // Close the open Connection and remove open state.
           await open.connection?.close();

@@ -732,9 +732,11 @@ export class S3Storage extends Storage {
         // Upload the latest Index state to S3.
         await this.synchronizeIndex({ trace: operation.trace, emit: false });
 
-        // Close the Index instance.
-        await this.index?.stop();
-        this.index = null;
+        // Unless handover is configured, close the Index instance.
+        if (!this.handover) {
+          await this.index?.stop();
+          this.index = null;
+        }
 
         this.logger?.info('closed storage instance', {
           module: S3Storage.name,

@@ -1,14 +1,14 @@
 import type { Connection } from '@/connection';
 import type { DatabaseMetadata } from '@/database';
-import { ResourceNotFoundError, serializeError } from '@/errors';
-import { formatDuration } from '@/format';
 import type { Logger } from '@/logger';
 import type { NamespaceMetadata } from '@/namespace';
-import { Operation, type Trace } from '@/operation';
-import { type MetadataFor, Selector } from '@/selector';
+import type { Trace } from '@/operation';
+import type { MetadataFor, Selector } from '@/selector';
 import type { Storage } from '@/storage';
-import type { StatementParamValue } from '@/transaction';
 
+/**
+ * Minimal required options for an `Index` implementation.
+ */
 export interface IndexOptions {
   /**
    * Storage instance the Index belongs to.
@@ -26,7 +26,10 @@ export interface IndexOptions {
   logger?: Logger | null | undefined;
 }
 
-interface IndexRow {
+/**
+ * Base row structure for a row stored in an `Index` implementation.
+ */
+export interface IndexRow {
   id: string;
   key: string;
   type: Selector['type'];
@@ -38,43 +41,24 @@ interface IndexRow {
   modified_at: number | null;
 }
 
-const parseDatabaseMetadata = (metadata: IndexRow): DatabaseMetadata => ({
-  key: metadata.key,
-  type: metadata.type as 'database' | 'snapshot' | 'branch',
-  parent: metadata.parent,
-  size: metadata.size as number,
-  indexedAt: new Date(metadata.indexed_at),
-  createdAt: metadata.created_at ? new Date(metadata.created_at) : null,
-  modifiedAt: metadata.modified_at ? new Date(metadata.modified_at) : null,
-});
-
-const parseNamespaceMetadata = (metadata: IndexRow): NamespaceMetadata => ({
-  key: metadata.key,
-  type: metadata.type as 'namespace',
-  parent: metadata.parent,
-  indexedAt: new Date(metadata.indexed_at),
-  createdAt: metadata.created_at ? new Date(metadata.created_at) : null,
-  modifiedAt: metadata.modified_at ? new Date(metadata.modified_at) : null,
-});
-
-export class Index {
+export abstract class Index {
   /**
-   * Logger instance to use for logging.
+   * Logger instance to collect logs from the `Index` instance.
    */
-  private readonly logger: Logger | null = null;
+  public readonly logger: Logger | null = null;
 
   /**
-   * Storage instance the Index belongs to.
+   * Storage instance the `Index` instance belongs to.
    */
-  private readonly storage: Storage;
+  public readonly storage: Storage;
 
   /**
-   * Database handle to use for the Index.
+   * SQLite `Connection` instance the `Index` uses to store state in.
    */
   public readonly connection: Connection;
 
   /**
-   * Map containing references to pending operations.
+   * Map containin references of pending operations on the `Index` instance.
    */
   public pending: {
     start: Promise<Index> | null;
@@ -94,439 +78,259 @@ export class Index {
     };
   }
 
-  public async start(opts?: {
+  /**
+   * Start the `Index` instance.
+   *
+   * To prevent race conditions, repeated calls to this method return the same
+   * Promise, ensuring the `Index` start is only performed once at a time.
+   *
+   * @param opts Options for starting the `Index` instance.
+   *
+   * @returns Promise resolving the `Index` instance once it has started.
+   */
+  public abstract start: (opts?: {
+    /**
+     * Trace to associate the operation with.
+     *
+     * @default `null`
+     */
     trace?: Trace | null | undefined;
-    emit?: boolean | null | undefined;
-  }): Promise<Index> {
-    // If a start operation is already pending, return the existing promise.
-    if (this.pending.start) return this.pending.start;
-
-    const trace = opts?.trace ?? crypto.randomUUID();
-
-    const operation = new Operation({
-      trace,
-    });
-
-    // biome-ignore lint/suspicious/noAsyncPromiseExecutor: Implementation.
-    this.pending.start = new Promise<Index>(async (resolve, reject) => {
-      try {
-        // Probe the provided connection and check if a `resources` table exists.
-        const [{ rows: tables }] = await this.connection.query<[{ name: string }]>({
-          mode: 'DEFERRED',
-          statements: [
-            {
-              sql: 'SELECT name FROM sqlite_master WHERE type = "table";',
-              params: [],
-              method: 'all',
-            },
-          ],
-        });
-
-        // If a `resources` table already exists, perform a background refresh.
-        if (tables.some((table) => table.name === 'resources')) {
-          this.logger?.info('performing background refresh', {
-            module: Index.name,
-            trace: trace,
-            dur: formatDuration(operation.duration),
-          });
-
-          this.refresh({ trace }).catch((err) => {
-            this.logger?.error('error performing background refresh', {
-              module: Index.name,
-              trace: trace,
-              dur: formatDuration(operation.duration),
-              err: JSON.stringify(serializeError(err)),
-            });
-          });
-
-          return resolve(this);
-        }
-
-        // Perform an initial index.
-        await this.refresh({ trace });
-
-        return resolve(this);
-      } catch (err) {
-        reject(err);
-      }
-    });
-
-    return this.pending.start;
-  }
-
-  public async stop(opts?: {
-    trace?: Trace | null | undefined;
-    emit?: boolean | null | undefined;
-  }): Promise<Index> {
-    // If a stop operation is already pending, return the existing promise.
-    if (this.pending.stop) return this.pending.stop;
-
-    const trace = opts?.trace ?? crypto.randomUUID();
-    const _emit = opts?.emit ?? true;
-
-    const operation = new Operation({
-      trace,
-    });
-
-    // biome-ignore lint/suspicious/noAsyncPromiseExecutor: Implementation.
-    this.pending.stop = new Promise<Index>(async (resolve, reject) => {
-      try {
-        await this.connection.close();
-
-        this.logger?.info('closed index', {
-          module: Index.name,
-          trace: trace,
-          dur: formatDuration(operation.duration),
-        });
-
-        resolve(this);
-      } catch (err) {
-        reject(err);
-      }
-    });
-
-    return this.pending.stop;
-  }
-
-  public async refresh(opts?: {
-    trace?: Trace | null | undefined;
-    emit?: boolean | null | undefined;
-    parent?: Selector<'namespace' | 'database'> | null | undefined;
-  }): Promise<Index> {
-    const trace = opts?.trace ?? crypto.randomUUID();
-    const _emit = opts?.emit ?? true;
-    const parent = opts?.parent ?? null;
-
-    const operation = new Operation({
-      trace,
-    });
-
-    const run = crypto.randomUUID().replace(/-/g, '');
-
-    // Create a new temporary table.
-    await this.connection.query({
-      mode: 'DEFERRED',
-      statements: [
-        {
-          sql: `
-            CREATE TABLE IF NOT EXISTS resources_${run} (
-              key TEXT PRIMARY KEY,
-              id TEXT,
-              type TEXT NOT NULL,
-              parent TEXT,
-              size INTEGER,
-              indexed_at INTEGER NOT NULL,
-              created_at INTEGER,
-              modified_at INTEGER
-            );`,
-          params: null,
-          method: 'all',
-        },
-      ],
-    });
 
     /**
-     * Helper function to recursively index the children of a Resource.
+     * Whether to emit a `IndexStartEvent` when the `Index` instance
+     * has started.
      *
-     * @param parent Parent Resource to index the children of. If `null`,
-     * indexing will begin at the root level.
+     * @default `true`
      */
-    const indexChildren = async (parent: Selector<'namespace' | 'database'> | null) => {
-      const children = await this.storage.list({
-        parent,
-        trace,
-        emit: false,
-        // Ensure Resources are listed directly from S3.
-        index: false,
-      });
-
-      // Insert the Resources into the index.
-      await this.connection.query({
-        mode: 'DEFERRED',
-        statements: children.map((child) => {
-          const selector = new Selector(child.key);
-
-          return {
-            sql: `INSERT INTO resources_${run} (id, type, key, parent, size, indexed_at, created_at, modified_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?);`,
-            params: [
-              selector.id,
-              selector.type,
-              selector.key,
-              selector.parent?.key ?? null,
-              selector.type === 'namespace' ? null : 0,
-              Date.now(),
-              null,
-              null,
-            ],
-            method: 'all',
-          };
-        }),
-      });
-
-      // For every Resource, index its children.
-      await Promise.all(
-        children.map((child) => {
-          const selector = new Selector(child.key);
-
-          return selector.type === 'namespace' || selector.type === 'database'
-            ? indexChildren(selector as Selector<'namespace' | 'database'>)
-            : Promise.resolve();
-        }),
-      );
-    };
-
-    // Begin recursively indexing the children of the parent Resource.
-    await indexChildren(parent);
-
-    // Replace the existing 'resources' table with the new one.
-    await this.connection.query({
-      mode: 'DEFERRED',
-      statements: [
-        {
-          sql: 'DROP TABLE IF EXISTS resources;',
-          params: [],
-          method: 'all',
-        },
-        {
-          sql: 'DROP INDEX IF EXISTS idx_resources_key;',
-          params: [],
-          method: 'all',
-        },
-        {
-          sql: 'DROP INDEX IF EXISTS idx_resources_parent;',
-          params: [],
-          method: 'all',
-        },
-        {
-          sql: `ALTER TABLE resources_${run} RENAME TO resources;`,
-          params: [],
-          method: 'all',
-        },
-        {
-          sql: 'CREATE INDEX IF NOT EXISTS idx_resources_key ON resources (key);',
-          params: [],
-          method: 'all',
-        },
-        {
-          sql: 'CREATE INDEX IF NOT EXISTS idx_resources_parent ON resources (parent);',
-          params: [],
-          method: 'all',
-        },
-      ],
-    });
-
-    this.logger?.info('refreshed index', {
-      module: Index.name,
-      trace: trace,
-      dur: formatDuration(operation.duration),
-    });
-
-    return this;
-  }
-
-  public async list(opts?: {
-    trace?: Trace | null | undefined;
     emit?: boolean | null | undefined;
+  }) => Promise<Index>;
+
+  /**
+   * Stop the `Index` instance.
+   *
+   * To prevent race conditions, repeated calls to this method return the same
+   * Promise, ensuring the `Index` stop is only performed once at a time.
+   *
+   * @param opts Options for stopping the `Index` instance.
+   *
+   * @returns Promise resolving the `Index` instance once it has stopped.
+   */
+  public abstract stop: (opts?: {
+    /**
+     * Trace to associate the operation with.
+     *
+     * @default `null`
+     */
+    trace?: Trace | null | undefined;
+
+    /**
+     * Whether to emit a `IndexStopEvent` when the `Index` instance
+     * has stopped.
+     *
+     * @default `true`
+     */
+    emit?: boolean | null | undefined;
+  }) => Promise<Index>;
+
+  /**
+   * Refresh the `Index` instance.
+   *
+   * To prevent race conditions, repeated calls to this method return the same
+   * Promise, ensuring the `Index` refresh is only performed once at a time.
+   *
+   * @param opts Options for refreshing the `Index` instance.
+   *
+   * @returns Promise resolving the `Index` instance once it has refreshed.
+   */
+  public abstract refresh: (opts?: {
+    /**
+     * Optional parent Resource to refresh the children of.
+     *
+     * @default `null`
+     */
     parent?: Selector<'namespace' | 'database'> | null | undefined;
-  }): Promise<Array<DatabaseMetadata | NamespaceMetadata>> {
-    const trace = opts?.trace ?? crypto.randomUUID();
-    const _emit = opts?.emit ?? true;
-    const parent = opts?.parent ?? null;
 
-    const operation = new Operation({
-      trace,
-    });
+    /**
+     * Trace to associate the operation with.
+     *
+     * @default `null`
+     */
+    trace?: Trace | null | undefined;
 
-    const [{ rows: res }] = await this.connection.query<[IndexRow]>({
-      mode: 'DEFERRED',
-      statements: [
-        {
-          sql: `SELECT * FROM resources WHERE parent ${parent ? '= ?' : 'IS NULL'};`,
-          params: parent ? [parent.key] : [],
-          method: 'all',
-        },
-      ],
-    });
+    /**
+     * Whether to emit a `IndexRefreshEvent` when the `Index` instance
+     * has refreshed.
+     *
+     * @default `true`
+     */
+    emit?: boolean | null | undefined;
+  }) => Promise<Index>;
 
-    this.logger?.debug('listed resources', {
-      module: Index.name,
-      trace: trace,
-      dur: formatDuration(operation.duration),
-      parent: parent?.key ?? null,
-      results: res.length.toString(),
-    });
+  /**
+   * List the Resources inside the `Index` instance.
+   *
+   * @param opts Options for listing the Resources inside the `Index` instance.
+   *
+   * @returns Promise resolving the Metadata objects of the stored Resources.
+   */
+  public abstract list: (opts?: {
+    /**
+     * Optional parent Resource to list the children of.
+     *
+     * @default `null`
+     */
+    parent?: Selector<'namespace' | 'database'> | null | undefined;
 
-    return res.map((row) =>
-      row.type === 'namespace' ? parseNamespaceMetadata(row) : parseDatabaseMetadata(row),
-    );
-  }
+    /**
+     * Trace to associate the operation with.
+     *
+     * @default `null`
+     */
+    trace?: Trace | null | undefined;
 
-  public async get<const S extends Selector>(
+    /**
+     * Whether to emit a `IndexListEvent` when the Resources have been
+     * listed.
+     *
+     * @default `true`
+     */
+    emit?: boolean | null | undefined;
+  }) => Promise<Array<DatabaseMetadata | NamespaceMetadata>>;
+
+  /**
+   * Get a specific Resource from the `Index` instance.
+   *
+   * @param selector Selector of the Resource to get.
+   * @param opts Options for getting the Resource.
+   *
+   * @throws `ResourceNotFoundError` if the Resource was not found.
+   *
+   * @returns Promise resolving the metadata of the requested Resource.
+   */
+  public abstract get: <const S extends Selector>(
     selector: Selector,
     opts?: {
+      /**
+       * Trace to associate the operation with.
+       *
+       * @default `null`
+       */
       trace?: Trace | null | undefined;
+
+      /**
+       * Whether to emit a `IndexGetEvent` when the Resource has been
+       * retrieved.
+       *
+       * @default `true`
+       */
       emit?: boolean | null | undefined;
     },
-  ): Promise<MetadataFor<S>> {
-    const trace = opts?.trace ?? crypto.randomUUID();
-    const _emit = opts?.emit ?? true;
+  ) => Promise<MetadataFor<S>>;
 
-    const operation = new Operation({
-      trace,
-    });
-
-    const res = await this.connection
-      .query<[IndexRow]>({
-        mode: 'DEFERRED',
-        statements: [
-          {
-            sql: 'SELECT * FROM resources WHERE key = ?;',
-            params: [selector.key],
-            method: 'all',
-          },
-        ],
-      })
-      .then(([{ rows }]) => rows[0] ?? null);
-
-    if (!res) throw new ResourceNotFoundError(selector);
-
-    this.logger?.debug('retrieved resource from index', {
-      module: Index.name,
-      trace: trace,
-      dur: formatDuration(operation.duration),
-    });
-
-    return selector.type === 'namespace'
-      ? (parseNamespaceMetadata(res) as MetadataFor<S>)
-      : (parseDatabaseMetadata(res) as MetadataFor<S>);
-  }
-
-  public async add(
+  /**
+   * Add a Resource to the `Index` instance.
+   *
+   * @param selector Selector of the Resource to add.
+   * @param metadata Metadata of the Resource to add.
+   * @param opts Options for adding the Resource.
+   *
+   * @throws `ResourceExistsError` if the Resource already exists.
+   *
+   * @returns Promise resolving the `Index` instance once the Resource has been added.
+   */
+  public abstract add: (
+    /**
+     * Selector of the Resource to add.
+     */
     selector: Selector,
+
+    /**
+     * Metadata of the Resource to add.
+     */
     metadata: DatabaseMetadata | NamespaceMetadata,
+
+    /**
+     * Options for adding the Resource.
+     */
     opts?: {
+      /**
+       * Trace to associate the operation with.
+       *
+       * @default `null`
+       */
       trace?: Trace | null | undefined;
+
+      /**
+       * Whether to emit a `IndexAddEvent` when the Resource has been
+       * added.
+       *
+       * @default `true`
+       */
       emit?: boolean | null | undefined;
     },
-  ): Promise<this> {
-    const trace = opts?.trace ?? crypto.randomUUID();
-    const _emit = opts?.emit ?? true;
+  ) => Promise<this>;
 
-    const operation = new Operation({
-      trace,
-    });
-
-    await this.connection.query({
-      mode: 'DEFERRED',
-      statements: [
-        {
-          sql: 'INSERT INTO resources (id, type, key, parent, size, indexed_at, created_at, modified_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?);',
-          params: [
-            selector.id,
-            selector.type,
-            selector.key,
-            selector.parent?.key ?? null,
-            selector.type === 'namespace' ? null : (metadata as DatabaseMetadata).size,
-            Date.now(),
-            metadata.createdAt?.getTime() ?? null,
-            metadata.modifiedAt?.getTime() ?? null,
-          ],
-          method: 'all',
-        },
-      ],
-    });
-
-    this.logger?.debug('added resource to index', {
-      module: Index.name,
-      trace: trace,
-      dur: formatDuration(operation.duration),
-    });
-
-    return this;
-  }
-
-  public async update(
+  /**
+   * Update a Resource in the `Index` instance.
+   *
+   * @param selector Selector of the Resource to update.
+   * @param metadata Metadata of the Resource to update.
+   * @param opts Options for updating the Resource.
+   *
+   * @throws `ResourceNotFoundError` if the Resource was not found.
+   * @throws `ResourceExistsError` if the Resource already exists.
+   *
+   * @returns Promise resolving the updated metadata of the updated Resource.
+   */
+  public abstract update: <const S extends Selector>(
+    /**
+     * Selector of the Resource to update.
+     */
     selector: Selector,
+
+    /**
+     * Metadata of the Resource to update.
+     */
     metadata:
       | Pick<DatabaseMetadata, 'size' | 'modifiedAt'>
       | Pick<NamespaceMetadata, 'modifiedAt'>,
+
+    /**
+     * Options for updating the Resource.
+     */
     opts?: {
+      /**
+       * Trace to associate the operation with.
+       *
+       * @default `null`
+       */
       trace?: Trace | null | undefined;
+
+      /**
+       * Whether to emit a `IndexUpdateEvent` when the Resource has been
+       * updated.
+       *
+       * @default `true`
+       */
       emit?: boolean | null | undefined;
     },
-  ): Promise<this> {
-    const trace = opts?.trace ?? crypto.randomUUID();
-    const _emit = opts?.emit ?? true;
+  ) => Promise<MetadataFor<S>>;
 
-    const operation = new Operation({
-      trace,
-    });
-
-    const updates: Partial<Record<'modified_at' | 'size', StatementParamValue>> = {};
-
-    if ('modifiedAt' in metadata)
-      updates.modified_at = metadata.modifiedAt?.getTime() ?? null;
-
-    if ('size' in metadata) updates.size = metadata.size;
-
-    await this.connection.query({
-      mode: 'DEFERRED',
-      statements: [
-        {
-          sql: `UPDATE resources SET ${Object.keys(updates)
-            .map((key) => `${key} = ?`)
-            .join(', ')} WHERE key = ?;`,
-          params: [
-            ...Object.values(updates).map((value) =>
-              value instanceof Date ? value.getTime() : value,
-            ),
-            selector.key,
-          ],
-          method: 'all',
-        },
-      ],
-    });
-
-    this.logger?.debug('updated resource in index', {
-      module: Index.name,
-      trace: trace,
-      dur: formatDuration(operation.duration),
-    });
-
-    return this;
-  }
-
-  public async remove(
+  /**
+   * Remove a Resource from the `Index` instance.
+   *
+   * @param selector Selector of the Resource to remove.
+   * @param opts Options for removing the Resource.
+   *
+   * @throws `ResourceNotFoundError` if the Resource was not found.
+   *
+   * @returns Promise resolving when the Resource has been removed.
+   */
+  public abstract remove: (
     selector: Selector,
     opts?: {
       trace?: Trace | null | undefined;
       emit?: boolean | null | undefined;
     },
-  ): Promise<this> {
-    const trace = opts?.trace ?? crypto.randomUUID();
-    const _emit = opts?.emit ?? true;
-
-    const operation = new Operation({
-      trace,
-    });
-
-    await this.connection.query({
-      mode: 'DEFERRED',
-      statements: [
-        {
-          sql: 'DELETE FROM resources WHERE key = ?;',
-          params: [selector.key],
-          method: 'all',
-        },
-      ],
-    });
-
-    this.logger?.debug('removed resource from index', {
-      module: Index.name,
-      trace: trace,
-      dur: formatDuration(operation.duration),
-    });
-
-    return this;
-  }
+  ) => Promise<void>;
 }

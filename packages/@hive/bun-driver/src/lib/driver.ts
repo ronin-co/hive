@@ -16,6 +16,8 @@ type BunDriverConfig = {
   /**
    * List of Statements to provision a `Binding` instance with. Allows for
    * configuring SQLite with custom settings.
+   *
+   * @default `SENSIBLE_DEFAULTS`
    */
   provision?: Array<Statement> | null | undefined;
 };
@@ -40,7 +42,7 @@ export class BunDriver extends Driver {
     super();
 
     this.logger = config?.logger ?? null;
-    this.provision = config?.provision ?? ([] as Array<Statement>);
+    this.provision = config?.provision ?? [];
   }
 
   public readonly start = (opts?: {

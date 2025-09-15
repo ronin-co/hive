@@ -73,10 +73,6 @@ describe('S3Storage', () => {
         id: crypto.randomUUID(),
       });
 
-      mock.putOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/metadata.json`, 200);
-
-      mock.putOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/db.sqlite`, 200);
-
       await storage.create(selector);
 
       // Assert that `getMetadata` returns the expected metadata.
@@ -88,10 +84,12 @@ describe('S3Storage', () => {
         indexedAt: expect.any(Date),
         createdAt: expect.any(Date),
         modifiedAt: null,
+        scheduledAt: expect.any(Date),
+        synchronizedAt: null,
       });
 
       // Assert that all expected requests were made.
-      expect(mock.callHistory.calls()).toHaveLength(6);
+      expect(mock.callHistory.calls()).toHaveLength(4);
     } finally {
       // Cleanup ---------------------------------------------------------------
 
@@ -158,11 +156,11 @@ describe('S3Storage', () => {
         id: crypto.randomUUID(),
       });
 
+      await storage.create(selector);
+
       mock.putOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/metadata.json`, 200);
 
       mock.putOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/db.sqlite`, 200);
-
-      await storage.create(selector);
 
       await storage.free(selector);
 
@@ -175,6 +173,8 @@ describe('S3Storage', () => {
         indexedAt: expect.any(Date),
         createdAt: expect.any(Date),
         modifiedAt: null,
+        scheduledAt: null,
+        synchronizedAt: expect.any(Date),
       });
 
       // Assert that all expected requests were made.
@@ -316,8 +316,6 @@ describe('S3Storage', () => {
         id: crypto.randomUUID(),
       });
 
-      mock.putOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/metadata.json`, 200);
-
       await storage.create(selector);
 
       // Assert that `getMetadata` returns the expected metadata.
@@ -328,10 +326,12 @@ describe('S3Storage', () => {
         indexedAt: expect.any(Date),
         createdAt: expect.any(Date),
         modifiedAt: null,
+        scheduledAt: expect.any(Date),
+        synchronizedAt: null,
       });
 
       // Assert that all expected requests were made.
-      expect(mock.callHistory.calls()).toHaveLength(5);
+      expect(mock.callHistory.calls()).toHaveLength(4);
     } finally {
       // Cleanup ---------------------------------------------------------------
 
@@ -398,9 +398,9 @@ describe('S3Storage', () => {
         id: crypto.randomUUID(),
       });
 
-      mock.putOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/metadata.json`, 200);
-
       await storage.create(selector);
+
+      mock.putOnce(`${MOCK_S3_STORAGE.host}/${selector.path}/metadata.json`, 200);
 
       await storage.free(selector);
 
@@ -412,6 +412,8 @@ describe('S3Storage', () => {
         indexedAt: expect.any(Date),
         createdAt: expect.any(Date),
         modifiedAt: null,
+        scheduledAt: null,
+        synchronizedAt: expect.any(Date),
       });
 
       // Assert that all expected requests were made.

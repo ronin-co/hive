@@ -34,11 +34,6 @@ import {
 } from '@hive/sdk/transaction';
 import { ByteStream, byteStreamToBinary } from '@hive/streams';
 
-/**
- * Symbol representing a Namespace in the internal in-memory storage.
- */
-const _NAMESPACE_SYMBOL = Symbol('namespace');
-
 export type MemoryStorageConfig = {
   /**dam
    * Driver to use for creating `Connection` instances for created Resources.

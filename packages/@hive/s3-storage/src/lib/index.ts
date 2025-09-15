@@ -7,7 +7,7 @@ import { Operation, type Trace } from '@hive/sdk/operation';
 import { type MetadataFor, Selector } from '@hive/sdk/selector';
 import type { StatementParamValue } from '@hive/sdk/transaction';
 
-const INDEX_ROW_SCHEMA: Record<keyof S3StorageIndexRow, string> = {
+export const S3_STORAGE_INDEX_ROW_SCHEMA: Record<keyof S3StorageIndexRow, string> = {
   key: 'TEXT',
   id: 'TEXT',
   type: 'TEXT',
@@ -114,8 +114,10 @@ export class S3StorageIndex extends Index {
         // expected schema, perform a refresh.
         if (
           !columns.length ||
-          columns.some((column) => !INDEX_ROW_SCHEMA[column.name]) ||
-          columns.some((column) => column.type !== INDEX_ROW_SCHEMA[column.name])
+          columns.some((column) => !S3_STORAGE_INDEX_ROW_SCHEMA[column.name]) ||
+          columns.some(
+            (column) => column.type !== S3_STORAGE_INDEX_ROW_SCHEMA[column.name],
+          )
         ) {
           this.logger?.info(
             'index is missing or does not match expected schema, performing refresh',

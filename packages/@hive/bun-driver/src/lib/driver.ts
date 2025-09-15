@@ -4,7 +4,6 @@ import { formatDuration } from '@hive/sdk/format';
 import type { Logger } from '@hive/sdk/logger';
 import type { Trace } from '@hive/sdk/operation';
 import { Operation } from '@hive/sdk/operation';
-import { SENSIBLE_DEFAULTS } from '@hive/sdk/sqlite';
 import type { Statement } from '@hive/sdk/transaction';
 import { BunDatabaseConnection } from '@/lib/connection';
 
@@ -43,7 +42,7 @@ export class BunDriver extends Driver {
     super();
 
     this.logger = config?.logger ?? null;
-    this.provision = config?.provision ?? SENSIBLE_DEFAULTS;
+    this.provision = config?.provision ?? [];
   }
 
   public readonly start = (opts?: {

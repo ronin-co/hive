@@ -1,5 +1,15 @@
 # @hive/remote-storage
 
+## 2.0.3
+
+### Patch Changes
+
+- Updated dependencies [2ed8ad5]
+  - @hive/sdk@1.2.6
+  - @hive/api@1.2.7
+  - @hive/sockets@1.2.6
+  - @hive/static-auth@1.2.6
+
 ## 2.0.2
 
 ### Patch Changes

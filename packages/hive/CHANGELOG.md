@@ -1,5 +1,11 @@
 # hive
 
+## 2.0.3
+
+### Patch Changes
+
+- 2ed8ad5: Ensure S3StorageIndex is provisioned with the correct schema
+
 ## 2.0.2
 
 ### Patch Changes

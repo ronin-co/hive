@@ -1,5 +1,12 @@
 # @hive/static-auth
 
+## 1.2.6
+
+### Patch Changes
+
+- Updated dependencies [2ed8ad5]
+  - @hive/sdk@1.2.6
+
 ## 1.2.5
 
 ### Patch Changes

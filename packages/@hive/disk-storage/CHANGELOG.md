@@ -1,5 +1,12 @@
 # @hive/disk-storage
 
+## 1.2.5
+
+### Patch Changes
+
+- Updated dependencies [8258296]
+  - @hive/sdk@1.2.5
+
 ## 1.2.4
 
 ### Patch Changes

@@ -1,5 +1,11 @@
 # hive
 
+## 2.0.2
+
+### Patch Changes
+
+- 8258296: Added `handover` flag to S3 Storage
+
 ## 2.0.1
 
 ### Patch Changes

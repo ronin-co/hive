@@ -1,6 +1,6 @@
 {
   "name": "@hive/sdk",
-  "version": "1.2.4",
+  "version": "1.2.5",
   "private": false,
   "module": "dist/index.mjs",
   "types": "dist/index.d.mts",

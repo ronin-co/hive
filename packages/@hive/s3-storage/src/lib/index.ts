@@ -7,6 +7,19 @@ import { Operation, type Trace } from '@hive/sdk/operation';
 import { type MetadataFor, Selector } from '@hive/sdk/selector';
 import type { StatementParamValue } from '@hive/sdk/transaction';
 
+const INDEX_ROW_SCHEMA: Record<keyof S3StorageIndexRow, string> = {
+  key: 'TEXT',
+  id: 'TEXT',
+  type: 'TEXT',
+  parent: 'TEXT',
+  size: 'INTEGER',
+  indexed_at: 'INTEGER',
+  created_at: 'INTEGER',
+  modified_at: 'INTEGER',
+  scheduled_at: 'INTEGER',
+  synchronized_at: 'INTEGER',
+};
+
 export interface S3StorageIndexOptions extends IndexOptions {}
 
 export interface S3StorageIndexRow extends IndexRow {
@@ -75,25 +88,43 @@ export class S3StorageIndex extends Index {
     this.pending.start = new Promise<S3StorageIndex>(async (resolve, reject) => {
       try {
         // Probe the provided connection and check if a `resources` table exists.
-        const [{ rows: tables }] = await this.connection.query<[{ name: string }]>({
+        const [{ rows: columns }] = await this.connection.query<
+          [
+            {
+              cid: number;
+              name: keyof S3StorageIndexRow;
+              type: string;
+              notnull: number;
+              dflt_value: string | null;
+              pk: number;
+            },
+          ]
+        >({
           mode: 'DEFERRED',
           statements: [
             {
-              sql: 'SELECT name FROM sqlite_master WHERE type = "table";',
+              sql: 'PRAGMA table_info(resources);',
               params: [],
               method: 'all',
             },
           ],
         });
 
-        // If the `resources` table does not exist yet, perform an initial
-        // refresh, which will provision the Database.
-        if (!tables.some((table) => table.name === 'resources')) {
-          this.logger?.info('index is empty, performing initial refresh', {
-            module: Index.name,
-            trace: operation.trace,
-            dur: formatDuration(operation.duration),
-          });
+        // If the `resources` table does not exist or does not match the
+        // expected schema, perform a refresh.
+        if (
+          !columns.length ||
+          columns.some((column) => !INDEX_ROW_SCHEMA[column.name]) ||
+          columns.some((column) => column.type !== INDEX_ROW_SCHEMA[column.name])
+        ) {
+          this.logger?.info(
+            'index is missing or does not match expected schema, performing refresh',
+            {
+              module: Index.name,
+              trace: operation.trace,
+              dur: formatDuration(operation.duration),
+            },
+          );
 
           await this.refresh({ trace: operation.trace });
 

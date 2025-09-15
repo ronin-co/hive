@@ -33,7 +33,6 @@ export interface IndexRow {
   id: string;
   key: string;
   type: Selector['type'];
-  path: string;
   parent: string | null;
   size: number | null;
   indexed_at: number;

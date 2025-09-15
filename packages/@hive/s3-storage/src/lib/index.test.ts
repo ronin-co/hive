@@ -2,14 +2,14 @@ import { describe, expect, test } from 'bun:test';
 import { rm } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { BunDriver } from '@hive/bun-driver';
+import { SQLITE_FIXTURE } from '@hive/sdk/sqlite';
+import { byteStreamToBinary } from '@hive/streams';
 import { sleep } from 'bun';
 import { XMLBuilder } from 'fast-xml-parser';
 import mock from 'fetch-mock';
 import { S3Storage } from '@/index';
 import type { S3ClientConfig } from '@/s3-client';
 import { S3_STORAGE_INDEX_ROW_SCHEMA, type S3StorageIndexRow } from '.';
-import { SQLITE_FIXTURE } from '@hive/sdk/sqlite';
-import { byteStreamToBinary } from '@hive/streams';
 
 const MOCK_S3_STORAGE = {
   host: 'https://s3.acme.co/state',
@@ -18,7 +18,7 @@ const MOCK_S3_STORAGE = {
   secretAccessKey: crypto.randomUUID(),
 } satisfies S3ClientConfig;
 
-describe.only('S3StorageIndex()', () => {
+describe('S3StorageIndex()', () => {
   test('start() (no previous index)', async () => {
     const dir = resolve('.test', crypto.randomUUID());
 

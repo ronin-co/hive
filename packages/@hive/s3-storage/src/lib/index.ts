@@ -114,9 +114,9 @@ export class S3StorageIndex extends Index {
         // expected schema, perform a refresh.
         if (
           !columns.length ||
-          columns.some((column) => !S3_STORAGE_INDEX_ROW_SCHEMA[column.name]) ||
-          columns.some(
-            (column) => column.type !== S3_STORAGE_INDEX_ROW_SCHEMA[column.name],
+          Object.entries(S3_STORAGE_INDEX_ROW_SCHEMA).some(
+            ([name, type]) =>
+              !columns.some((column) => column.name === name && column.type === type),
           )
         ) {
           this.logger?.info(

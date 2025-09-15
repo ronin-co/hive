@@ -1,5 +1,13 @@
 # @hive/api
 
+## 1.2.6
+
+### Patch Changes
+
+- Updated dependencies [8258296]
+  - @hive/sdk@1.2.5
+  - @hive/server@1.2.6
+
 ## 1.2.5
 
 ### Patch Changes

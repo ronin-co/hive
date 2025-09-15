@@ -1,5 +1,13 @@
 # @hive/bun-driver
 
+## 1.2.5
+
+### Patch Changes
+
+- 8258296: Added `handover` flag to S3 Storage
+- Updated dependencies [8258296]
+  - @hive/sdk@1.2.5
+
 ## 1.2.4
 
 ### Patch Changes

@@ -1,5 +1,11 @@
 # hive
 
+## 2.0.4
+
+### Patch Changes
+
+- 04cb570: Adjusted S3StorageIndex schema diffing
+
 ## 2.0.3
 
 ### Patch Changes

@@ -632,6 +632,7 @@ export class S3Storage extends Storage {
               });
 
           this.index = new S3StorageIndex({
+            logger: this.logger,
             storage: this,
             connection: await this.driver.open(indexPath, {
               trace: operation.trace,

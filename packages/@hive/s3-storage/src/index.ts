@@ -213,7 +213,7 @@ export class S3Storage extends Storage {
       Selector['key'],
       Set<ReturnType<typeof S3Storage.prototype.setContents>>
     >;
-    query: Map<Selector['key'], Set<ReturnType<typeof S3Storage.prototype.query>>>;
+    query: Map<Selector['key'], Promise<unknown>>;
     free: Map<Selector['key'], ReturnType<typeof S3Storage.prototype.free>>;
     delete: Map<Selector['key'], ReturnType<typeof S3Storage.prototype.delete>>;
   };
@@ -2535,12 +2535,8 @@ export class S3Storage extends Storage {
       );
 
     // Await any pending setContents operations for this Resource.
-    const setContentsPending = this.pending.setContents.get(selector.key);
-    if (setContentsPending) await Promise.allSettled(setContentsPending);
-
-    // Await any pending query operations for this Resource.
-    const queryPending = this.pending.query.get(selector.key);
-    if (queryPending) await Promise.allSettled(queryPending);
+    const setContentsQueue = this.pending.setContents.get(selector.key);
+    if (setContentsQueue) await Promise.allSettled(setContentsQueue);
 
     const emit = opts?.emit ?? true;
 
@@ -2549,15 +2545,15 @@ export class S3Storage extends Storage {
       trace: opts?.trace ?? crypto.randomUUID(),
     });
 
-    // Add the Promise to the queue of ongoing query operations for this Resource.
-    const queue = this.pending.query.get(selector.key) ?? new Set();
-    this.pending.query.set(selector.key, queue);
-
     const writes = transaction.statements.some(isWrite);
 
-    // biome-ignore lint/suspicious/noAsyncPromiseExecutor: Implementation.
-    const promise = new Promise<TransactionResult<T>>(async (resolve, reject) => {
-      try {
+    // Get the current tail promise for this Resource.
+    const tail = this.pending.query.get(selector.key) ?? Promise.resolve();
+
+    // Chain the query onto the tail, happens synchronously.
+    const promise = tail
+      .catch(() => {})
+      .then(async () => {
         if (!this.index)
           throw new Error(
             `Index has not been initialized. Please initialize the ${S3Storage.name} instance first by invoking the '.start' method.`,
@@ -2629,17 +2625,17 @@ export class S3Storage extends Storage {
             }),
           );
 
-        resolve(res);
-      } catch (error) {
-        reject(error);
-      } finally {
-        queue.delete(promise);
-      }
-    });
+        return res;
+      })
+      .finally(() => {
+        // Clean up the tail if this was the last query.
+        if (this.pending.query.get(selector.key) === promise)
+          this.pending.query.delete(selector.key);
+      });
 
-    // If the Transaction will modify the contents of the Database, add the
-    // Transaction to the write queue.
-    if (writes) queue.add(promise);
+    // Set this promise as the new tail, happens SYNCHRONOUSLY before any
+    // async work starts.
+    this.pending.query.set(selector.key, promise);
 
     return promise;
   }
@@ -2677,7 +2673,7 @@ export class S3Storage extends Storage {
 
     // Await any query operations for this Resource.
     const queryPending = this.pending.query.get(selector.key);
-    if (queryPending) await Promise.allSettled(queryPending);
+    if (queryPending) await queryPending.catch(() => {});
 
     // Await any setContents operations for this Resource.
     const setContentsPending = this.pending.setContents.get(selector.key);
@@ -2809,7 +2805,7 @@ export class S3Storage extends Storage {
 
     // Await any query operations for this Resource.
     const queryPending = this.pending.query.get(selector.key);
-    if (queryPending) await Promise.allSettled(queryPending);
+    if (queryPending) await queryPending.catch(() => {});
 
     // Await any setContents operations for this Resource.
     const setContentsPending = this.pending.setContents.get(selector.key);

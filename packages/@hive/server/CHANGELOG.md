@@ -1,5 +1,13 @@
 # @hive/server
 
+## 1.2.8
+
+### Patch Changes
+
+- Updated dependencies [e603d97]
+  - @hive/sdk@1.2.7
+  - @hive/sockets@1.2.7
+
 ## 1.2.7
 
 ### Patch Changes

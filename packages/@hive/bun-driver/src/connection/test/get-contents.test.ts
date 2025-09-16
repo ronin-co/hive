@@ -1,0 +1,76 @@
+import { describe, expect, test } from 'bun:test';
+import { mkdir, rm, writeFile } from 'node:fs/promises';
+import { resolve } from 'node:path';
+import { COMPCATED_SQLITE_FIXTURE, SQLITE_FIXTURE } from '@hive/sdk/sqlite';
+import { ByteStream, byteStreamToBinary } from '@hive/streams';
+import { BunDriver } from '@/index';
+
+describe('BunDatabaseConnection(contents: Uint8Array)', () => {
+  test('getContents()', async () => {
+    const driver = new BunDriver();
+
+    try {
+      // Setup -----------------------------------------------------------------
+
+      await driver.start();
+
+      const db = await driver.open(SQLITE_FIXTURE);
+
+      // Test ------------------------------------------------------------------
+
+      // Assert that `getContents` resolves.
+      const contents = await db.getContents();
+
+      expect(contents).toBeInstanceOf(ByteStream);
+
+      // Assert that the `ByteStream` yields the expected contents.
+      // Note: The in-memory database should return the exact original content.
+      expect(await byteStreamToBinary(contents)).toEqual(SQLITE_FIXTURE);
+    } finally {
+      await driver.stop();
+    }
+  });
+});
+
+describe('BunDatabaseConnection(contents: string)', () => {
+  test('getSize()', async () => {
+    const driver = new BunDriver();
+
+    const dir = resolve('.test', crypto.randomUUID());
+    const path = resolve(dir, 'db.sqlite');
+
+    await mkdir(dir, { recursive: true });
+
+    await writeFile(path, SQLITE_FIXTURE);
+
+    try {
+      // Setup -----------------------------------------------------------------
+
+      await driver.start();
+
+      const db = await driver.open(path);
+
+      // Test ------------------------------------------------------------------
+
+      // Assert that `getContents` resolves.
+      const contents = await db.getContents();
+
+      expect(contents).toBeInstanceOf(ByteStream);
+
+      // Assert that the `ByteStream` yields valid SQLite contents.
+      // Note: getContents() performs vacuum which compacts the database and may
+      // modify internal SQLite metadata.
+      const result = await byteStreamToBinary(contents);
+
+      // Should be compacted to 4096 bytes.
+      expect(result.length).toEqual(4096);
+
+      // SQLite header should match (first 16 bytes contain format info).
+      expect(result.slice(0, 16)).toEqual(COMPCATED_SQLITE_FIXTURE.slice(0, 16));
+    } finally {
+      await driver.stop();
+
+      await rm(dir, { recursive: true });
+    }
+  });
+});

@@ -869,6 +869,9 @@ export class DiskStorage extends Storage {
       cached.connection = null;
     }
 
+    const dir = resolve(this.dir, selector.path);
+    const path = resolve(dir, 'db.sqlite');
+
     // Update the contents of the Resource.
     switch (true) {
       case contents instanceof ByteStream: {
@@ -925,30 +928,28 @@ export class DiskStorage extends Storage {
 
     // TODO (@juriadams): Open a temporary connection to the new contents to validate them.
 
+    // Clean up previous state.
+    await Promise.all([
+      rm(path),
+      rm(`${path}-wal`).catch(() => {}),
+      rm(`${path}-shm`).catch(() => {}),
+    ]);
+
     // Replace the original file with the temporary file.
-    await rename(tmpFile, resolve(this.dir, selector.path, 'db.sqlite'));
+    await rename(tmpFile, path);
 
     // Update the metadata and reopen the connection if the Resource is cached.
     if (cached) {
-      const size = await stat(resolve(this.dir, selector.path, 'db.sqlite')).then(
-        ({ size }) => size,
-      );
+      const size = await stat(resolve(dir, 'db.sqlite')).then(({ size }) => size);
 
       (cached.metadata as DatabaseMetadata).size = size;
-
       (cached.metadata as DatabaseMetadata).modifiedAt = new Date();
 
       // Open a new Connection.
-      cached.connection = await this.driver.open(
-        resolve(this.dir, selector.path, 'db.sqlite'),
-        { trace },
-      );
+      cached.connection = await this.driver.open(resolve(dir, 'db.sqlite'), { trace });
 
       // Update the metadata stored on disk.
-      await writeFile(
-        resolve(this.dir, selector.path, 'metadata.json'),
-        JSON.stringify(cached.metadata),
-      );
+      await writeFile(resolve(dir, 'metadata.json'), JSON.stringify(cached.metadata));
     }
 
     this.logger?.info('updated resource contents', {
@@ -1102,11 +1103,19 @@ export class DiskStorage extends Storage {
     // Free the Resource.
     await this.free(selector, { trace, emit: false });
 
-    const files =
-      selector.type === 'namespace' ? ['metadata.json'] : ['metadata.json', 'db.sqlite'];
+    const dir = resolve(this.dir, selector.path);
 
     // Delete all Files associated with the Resource.
-    await Promise.all(files.map((file) => rm(resolve(this.dir, selector.path, file))));
+    if (selector.type === 'namespace') {
+      await rm(resolve(dir, 'metadata.json'));
+    } else {
+      await Promise.all([
+        rm(resolve(dir, 'metadata.json')),
+        rm(resolve(dir, 'db.sqlite')),
+        rm(resolve(dir, 'db.sqlite-wal')).catch(() => {}),
+        rm(resolve(dir, 'db.sqlite-shm')).catch(() => {}),
+      ]);
+    }
 
     this.logger?.info('deleted resource', {
       module: DiskStorage.name,

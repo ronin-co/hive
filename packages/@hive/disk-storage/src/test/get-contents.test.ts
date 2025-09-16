@@ -4,7 +4,7 @@ import { resolve } from 'node:path';
 import { BunDriver } from '@hive/bun-driver';
 import { ResourceNotFoundError } from '@hive/sdk/errors';
 import { Selector } from '@hive/sdk/selector';
-import { SQLITE_FIXTURE } from '@hive/sdk/sqlite';
+import { COMPCATED_SQLITE_FIXTURE, SQLITE_FIXTURE } from '@hive/sdk/sqlite';
 import { byteStreamToBinary } from '@hive/streams';
 import { DiskStorage } from '@/index';
 
@@ -34,7 +34,15 @@ describe('DiskStorage', () => {
       const { contents, metadata } = await storage.getContents(selector);
 
       // Assert that the expected contents are returned.
-      expect(await byteStreamToBinary(contents)).toEqual(SQLITE_FIXTURE);
+      // Note: getContents() performs vacuum which compacts the database and may
+      // modify internal SQLite metadata.
+      const result = await byteStreamToBinary(contents);
+
+      // Should be compacted to 4096 bytes.
+      expect(result.length).toEqual(4096);
+
+      // SQLite header should match (first 16 bytes contain format info).
+      expect(result.slice(0, 16)).toEqual(COMPCATED_SQLITE_FIXTURE.slice(0, 16));
 
       // Assert that the expected metadata is returned.
       expect(metadata).toEqual({

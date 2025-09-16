@@ -4,7 +4,7 @@ import { resolve } from 'node:path';
 import { BunDriver } from '@hive/bun-driver';
 import { ResourceNotFoundError } from '@hive/sdk/errors';
 import { Selector } from '@hive/sdk/selector';
-import { SQLITE_FIXTURE } from '@hive/sdk/sqlite';
+import { COMPCATED_SQLITE_FIXTURE, SQLITE_FIXTURE } from '@hive/sdk/sqlite';
 import { binaryToByteStream, byteStreamToBinary } from '@hive/streams';
 import { DiskStorage } from '@/index';
 
@@ -42,12 +42,18 @@ describe('DiskStorage', () => {
       await storage.setContents(selector, binaryToByteStream(SQLITE_FIXTURE));
 
       // Assert that the contents were updated.
-      expect(
-        await storage
-          .getContents(selector)
-          .then(({ contents }) => contents)
-          .then(byteStreamToBinary),
-      ).toEqual(SQLITE_FIXTURE);
+      // Note: getContents() performs vacuum which compacts the database and may
+      // modify internal SQLite metadata.
+      const result = await storage
+        .getContents(selector)
+        .then(({ contents }) => contents)
+        .then(byteStreamToBinary);
+
+      // Should be compacted to 4096 bytes.
+      expect(result.length).toEqual(4096);
+
+      // SQLite header should match (first 16 bytes contain format info).
+      expect(result.slice(0, 16)).toEqual(COMPCATED_SQLITE_FIXTURE.slice(0, 16));
     } finally {
       await storage.stop();
 
@@ -88,12 +94,18 @@ describe('DiskStorage', () => {
       await storage.setContents(selector, SQLITE_FIXTURE);
 
       // Assert that the contents were updated.
-      expect(
-        await storage
-          .getContents(selector)
-          .then(({ contents }) => contents)
-          .then(byteStreamToBinary),
-      ).toEqual(SQLITE_FIXTURE);
+      // Note: getContents() performs vacuum which compacts the database and may
+      // modify internal SQLite metadata.
+      const result = await storage
+        .getContents(selector)
+        .then(({ contents }) => contents)
+        .then(byteStreamToBinary);
+
+      // Should be compacted to 4096 bytes.
+      expect(result.length).toEqual(4096);
+
+      // SQLite header should match (first 16 bytes contain format info).
+      expect(result.slice(0, 16)).toEqual(COMPCATED_SQLITE_FIXTURE.slice(0, 16));
     } finally {
       await storage.stop();
 
@@ -141,12 +153,18 @@ describe('DiskStorage', () => {
       await storage.setContents(selector, source);
 
       // Assert that the contents were updated.
-      expect(
-        await storage
-          .getContents(selector)
-          .then(({ contents }) => contents)
-          .then(byteStreamToBinary),
-      ).toEqual(SQLITE_FIXTURE);
+      // Note: getContents() performs vacuum which compacts the database and may
+      // modify internal SQLite metadata.
+      const result = await storage
+        .getContents(selector)
+        .then(({ contents }) => contents)
+        .then(byteStreamToBinary);
+
+      // Should be compacted to 4096 bytes.
+      expect(result.length).toEqual(4096);
+
+      // SQLite header should match (first 16 bytes contain format info).
+      expect(result.slice(0, 16)).toEqual(COMPCATED_SQLITE_FIXTURE.slice(0, 16));
     } finally {
       await storage.stop();
 

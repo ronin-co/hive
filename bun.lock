@@ -150,7 +150,7 @@
     },
     "packages/@hive/s3-storage": {
       "name": "@hive/s3-storage",
-      "version": "1.2.8",
+      "version": "1.2.9",
       "dependencies": {
         "@hive/disk-storage": "workspace:*",
         "@hive/sdk": "workspace:*",
@@ -312,7 +312,7 @@
     },
     "packages/hive": {
       "name": "hive",
-      "version": "2.0.5",
+      "version": "2.0.6",
       "dependencies": {
         "hono": "4.9.7",
         "zod": "4.1.8",

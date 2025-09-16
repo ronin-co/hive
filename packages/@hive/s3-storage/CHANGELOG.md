@@ -1,5 +1,11 @@
 # @hive/s3-storage
 
+## 1.2.9
+
+### Patch Changes
+
+- 0ff031e: Resolved write contention issue on high throughput
+
 ## 1.2.8
 
 ### Patch Changes

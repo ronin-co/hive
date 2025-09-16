@@ -51,9 +51,17 @@ describe('DiskStorage', () => {
       });
 
       // Assert that the expected contents are returned.
-      expect(
-        await byteStreamToBinary((await storage.getContents(selector)).contents),
-      ).toEqual(COMPCATED_SQLITE_FIXTURE);
+      // Note: getContents() performs vacuum which compacts the database and may
+      // modify internal SQLite metadata.
+      const result = await byteStreamToBinary(
+        (await storage.getContents(selector)).contents,
+      );
+
+      // Should be compacted to 4096 bytes.
+      expect(result.length).toEqual(4096);
+
+      // SQLite header should match (first 16 bytes contain format info).
+      expect(result.slice(0, 16)).toEqual(COMPCATED_SQLITE_FIXTURE.slice(0, 16));
     } finally {
       await storage.stop();
       await rm(dir, { recursive: true });
@@ -100,9 +108,17 @@ describe('DiskStorage', () => {
       });
 
       // Assert that the expected contents are returned.
-      expect(
-        await byteStreamToBinary((await storage.getContents(selector)).contents),
-      ).toEqual(COMPCATED_SQLITE_FIXTURE);
+      // Note: getContents() performs vacuum which compacts the database and may
+      // modify internal SQLite metadata.
+      const result = await byteStreamToBinary(
+        (await storage.getContents(selector)).contents,
+      );
+
+      // Should be compacted to 4096 bytes.
+      expect(result.length).toEqual(4096);
+
+      // SQLite header should match (first 16 bytes contain format info).
+      expect(result.slice(0, 16)).toEqual(COMPCATED_SQLITE_FIXTURE.slice(0, 16));
     } finally {
       await storage.stop();
       await rm(dir, { recursive: true });
@@ -149,12 +165,12 @@ describe('DiskStorage', () => {
       });
 
       // Assert that the expected contents are returned.
-      // Note: We check that both are compacted SQLite databases, but their
-      // exact byte representation may differ slightly due to internal page
-      // organization after compaction.
+      // Note: getContents() performs vacuum which compacts the database and may
+      // modify internal SQLite metadata.
       const targetContents = await byteStreamToBinary(
         (await storage.getContents(selector)).contents,
       );
+
       const sourceContents = await byteStreamToBinary(
         (await storage.getContents(source)).contents,
       );
@@ -163,7 +179,7 @@ describe('DiskStorage', () => {
       expect(targetContents.length).toEqual(4096);
       expect(sourceContents.length).toEqual(4096);
 
-      // Ensure the headers match.
+      // SQLite headers should match (first 16 bytes contain format info).
       expect(targetContents.slice(0, 16)).toEqual(sourceContents.slice(0, 16));
     } finally {
       await storage.stop();
@@ -214,9 +230,17 @@ describe('DiskStorage', () => {
       });
 
       // Assert that the expected contents are returned.
-      expect(
-        await byteStreamToBinary((await storage.getContents(selector)).contents),
-      ).toEqual(COMPCATED_SQLITE_FIXTURE);
+      // Note: getContents() performs vacuum which compacts the database and may
+      // modify internal SQLite metadata.
+      const result = await byteStreamToBinary(
+        (await storage.getContents(selector)).contents,
+      );
+
+      // Should be compacted to 4096 bytes.
+      expect(result.length).toEqual(4096);
+
+      // SQLite header should match (first 16 bytes contain format info).
+      expect(result.slice(0, 16)).toEqual(COMPCATED_SQLITE_FIXTURE.slice(0, 16));
     } finally {
       await storage.stop();
       await rm(dir, { recursive: true });

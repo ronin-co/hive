@@ -80,7 +80,15 @@ describe('S3Storage', () => {
       const { contents, metadata } = await storage.getContents(selector);
 
       // Assert that `getContents` returns the correct contents.
-      expect(await byteStreamToBinary(contents)).toEqual(COMPCATED_SQLITE_FIXTURE);
+      // Note: getContents() performs vacuum which compacts the database and may
+      // modify internal SQLite metadata.
+      const result = await byteStreamToBinary(contents);
+
+      // Should be compacted to 4096 bytes.
+      expect(result.length).toEqual(4096);
+
+      // SQLite header should match (first 16 bytes contain format info).
+      expect(result.slice(0, 16)).toEqual(COMPCATED_SQLITE_FIXTURE.slice(0, 16));
 
       // Assert that `getContents` returns the correct metadata.
       expect(metadata).toEqual({

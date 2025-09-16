@@ -24,6 +24,7 @@ describe('BunDatabaseConnection(contents: Uint8Array)', () => {
       expect(contents).toBeInstanceOf(ByteStream);
 
       // Assert that the `ByteStream` yields the expected contents.
+      // Note: The in-memory database should return the exact original content.
       expect(await byteStreamToBinary(contents)).toEqual(SQLITE_FIXTURE);
     } finally {
       await driver.stop();

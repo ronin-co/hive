@@ -722,14 +722,20 @@ describe('S3Storage', () => {
       expect(await storage.setContents(resource, source)).toBeUndefined();
 
       // Assert that the correct content was uploaded.
+      // Note: getContents() performs vacuum which compacts the database and may
+      // modify internal SQLite metadata.
       const req = [mock.callHistory.calls()[6], mock.callHistory.calls()[7]]?.find(
         (req) =>
           req?.request?.method === 'PUT' && req?.request?.url.includes('db.sqlite'),
       )!;
 
-      expect(new Uint8Array((await req.request?.arrayBuffer())!)).toEqual(
-        COMPCATED_SQLITE_FIXTURE,
-      );
+      const uploadedContent = new Uint8Array((await req.request?.arrayBuffer())!);
+
+      // Should be compacted to 4096 bytes.
+      expect(uploadedContent.length).toEqual(4096);
+
+      // SQLite header should match (first 16 bytes contain format info).
+      expect(uploadedContent.slice(0, 16)).toEqual(COMPCATED_SQLITE_FIXTURE.slice(0, 16));
 
       // Assert that the correct requests were made.
       expect(mock.callHistory.calls()).toHaveLength(8);

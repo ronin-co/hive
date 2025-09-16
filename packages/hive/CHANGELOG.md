@@ -1,5 +1,11 @@
 # hive
 
+## 2.0.6
+
+### Patch Changes
+
+- 0ff031e: Resolved write contention issue on high throughput
+
 ## 2.0.5
 
 ### Patch Changes

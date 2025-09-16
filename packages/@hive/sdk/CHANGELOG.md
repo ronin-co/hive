@@ -1,5 +1,11 @@
 # @hive/sdk
 
+## 1.2.7
+
+### Patch Changes
+
+- e603d97: Re-implemented proper WAL handling
+
 ## 1.2.6
 
 ### Patch Changes

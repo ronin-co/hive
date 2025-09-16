@@ -1,5 +1,11 @@
 # hive
 
+## 2.0.5
+
+### Patch Changes
+
+- e603d97: Re-implemented proper WAL handling
+
 ## 2.0.4
 
 ### Patch Changes

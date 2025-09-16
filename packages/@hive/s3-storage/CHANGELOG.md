@@ -1,5 +1,14 @@
 # @hive/s3-storage
 
+## 1.2.8
+
+### Patch Changes
+
+- e603d97: Re-implemented proper WAL handling
+- Updated dependencies [e603d97]
+  - @hive/disk-storage@1.2.7
+  - @hive/sdk@1.2.7
+
 ## 1.2.7
 
 ### Patch Changes

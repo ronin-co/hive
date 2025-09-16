@@ -1,6 +1,6 @@
 {
   "name": "@hive/remote-storage",
-  "version": "2.0.3",
+  "version": "2.0.4",
   "private": false,
   "module": "dist/index.mjs",
   "types": "dist/index.d.mts",

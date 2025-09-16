@@ -2186,6 +2186,9 @@ export class S3Storage extends Storage {
 
         const open = this.open.get(selector.key);
 
+        const dir = resolvePath(this.dir, selector.path);
+        const path = resolvePath(dir, 'db.sqlite');
+
         // If the Resource is open, close the current connection.
         if (open) {
           await open.connection?.close();
@@ -2202,15 +2205,17 @@ export class S3Storage extends Storage {
               const modifiedAt = new Date();
               const size = stream.length;
 
+              // Clean up previous state.
+              await Promise.all([
+                rm(path),
+                rm(`${path}-wal`).catch(() => {}),
+                rm(`${path}-shm`).catch(() => {}),
+              ]);
+
               // Write the contents and metadata to the local file system.
               await Promise.all([
-                writeFile(
-                  resolvePath(this.dir, selector.path, 'db.sqlite'),
-                  new Uint8Array(),
-                ).then(() => {
-                  const writer = createWriteStream(
-                    resolvePath(this.dir, selector.path, 'db.sqlite'),
-                  );
+                writeFile(path, new Uint8Array()).then(() => {
+                  const writer = createWriteStream(path);
 
                   return pipeline(
                     Readable.fromWeb(stream.stream as unknown as WebReadableStream),
@@ -2219,7 +2224,7 @@ export class S3Storage extends Storage {
                 }),
 
                 writeFile(
-                  resolvePath(this.dir, selector.path, 'metadata.json'),
+                  resolvePath(dir, 'metadata.json'),
                   JSON.stringify({
                     ...metadata,
                     size,
@@ -2276,7 +2281,7 @@ export class S3Storage extends Storage {
             break;
           }
 
-          case source instanceof Selector: {
+          case source instanceof Selector:
             // Ensure the source Resource exists.
             await this.index.get(source);
 
@@ -2292,15 +2297,17 @@ export class S3Storage extends Storage {
                 const modifiedAt = new Date();
                 const size = contents.length;
 
+                // Clean up previous state.
+                await Promise.all([
+                  rm(path),
+                  rm(`${path}-wal`).catch(() => {}),
+                  rm(`${path}-shm`).catch(() => {}),
+                ]);
+
                 // Write the contents and metadata to the local file system.
                 await Promise.all([
-                  writeFile(
-                    resolvePath(this.dir, selector.path, 'db.sqlite'),
-                    new Uint8Array(),
-                  ).then(() => {
-                    const writer = createWriteStream(
-                      resolvePath(this.dir, selector.path, 'db.sqlite'),
-                    );
+                  writeFile(path, new Uint8Array()).then(() => {
+                    const writer = createWriteStream(path);
 
                     return pipeline(
                       Readable.fromWeb(contents.stream as unknown as WebReadableStream),
@@ -2309,7 +2316,7 @@ export class S3Storage extends Storage {
                   }),
 
                   writeFile(
-                    resolvePath(this.dir, selector.path, 'metadata.json'),
+                    resolvePath(dir, 'metadata.json'),
                     JSON.stringify({
                       ...metadata,
                       modifiedAt,
@@ -2366,8 +2373,12 @@ export class S3Storage extends Storage {
               }
             } else {
               if (open) {
-                // Remove the replicated state from the local file system.
-                await rm(resolvePath(this.dir, selector.path, 'db.sqlite'));
+                // Clean up previous state.
+                await Promise.all([
+                  rm(path),
+                  rm(`${path}-wal`).catch(() => {}),
+                  rm(`${path}-shm`).catch(() => {}),
+                ]);
 
                 // Copy the contents directly to S3.
                 await this.client.copyObject(
@@ -2424,7 +2435,6 @@ export class S3Storage extends Storage {
             }
 
             break;
-          }
 
           default:
             throw new Error(
@@ -2845,13 +2855,18 @@ export class S3Storage extends Storage {
       await open.connection?.close();
       this.open.delete(selector.key);
 
-      await Promise.all([
-        selector.type === 'namespace'
-          ? Promise.resolve()
-          : rm(resolvePath(this.dir, selector.path, 'db.sqlite')),
+      const dir = resolvePath(this.dir, selector.path);
 
-        rm(resolvePath(this.dir, selector.path, 'metadata.json')),
-      ]);
+      if (selector.type === 'namespace') {
+        await rm(resolvePath(dir, 'metadata.json'));
+      } else {
+        await Promise.all([
+          rm(resolvePath(dir, 'db.sqlite')),
+          rm(resolvePath(dir, 'db.sqlite-wal')).catch(() => {}),
+          rm(resolvePath(dir, 'db.sqlite-shm')).catch(() => {}),
+          rm(resolvePath(dir, 'metadata.json')),
+        ]);
+      }
     }
 
     // Delete the Resource in S3.

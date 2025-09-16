@@ -24,3 +24,6 @@ build
 
 # react-router
 .react-router
+
+# temporary resources
+*.tmp

@@ -4,7 +4,7 @@ import { resolve } from 'node:path';
 import { BunDriver } from '@hive/bun-driver';
 import { ResourceNotFoundError } from '@hive/sdk/errors';
 import { Selector } from '@hive/sdk/selector';
-import { SQLITE_FIXTURE } from '@hive/sdk/sqlite';
+import { COMPCATED_SQLITE_FIXTURE, SQLITE_FIXTURE } from '@hive/sdk/sqlite';
 import { byteStreamToBinary } from '@hive/streams';
 import { DiskStorage } from '@/index';
 
@@ -34,7 +34,7 @@ describe('DiskStorage', () => {
       const { contents, metadata } = await storage.getContents(selector);
 
       // Assert that the expected contents are returned.
-      expect(await byteStreamToBinary(contents)).toEqual(SQLITE_FIXTURE);
+      expect(await byteStreamToBinary(contents)).toEqual(COMPCATED_SQLITE_FIXTURE);
 
       // Assert that the expected metadata is returned.
       expect(metadata).toEqual({

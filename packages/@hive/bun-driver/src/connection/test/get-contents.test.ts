@@ -1,0 +1,67 @@
+import { describe, expect, test } from 'bun:test';
+import { mkdir, rm, writeFile } from 'node:fs/promises';
+import { resolve } from 'node:path';
+import { COMPCATED_SQLITE_FIXTURE, SQLITE_FIXTURE } from '@hive/sdk/sqlite';
+import { ByteStream, byteStreamToBinary } from '@hive/streams';
+import { BunDriver } from '@/index';
+
+describe('BunDatabaseConnection(contents: Uint8Array)', () => {
+  test('getContents()', async () => {
+    const driver = new BunDriver();
+
+    try {
+      // Setup -----------------------------------------------------------------
+
+      await driver.start();
+
+      const db = await driver.open(SQLITE_FIXTURE);
+
+      // Test ------------------------------------------------------------------
+
+      // Assert that `getContents` resolves.
+      const contents = await db.getContents();
+
+      expect(contents).toBeInstanceOf(ByteStream);
+
+      // Assert that the `ByteStream` yields the expected contents.
+      expect(await byteStreamToBinary(contents)).toEqual(SQLITE_FIXTURE);
+    } finally {
+      await driver.stop();
+    }
+  });
+});
+
+describe('BunDatabaseConnection(contents: string)', () => {
+  test('getSize()', async () => {
+    const driver = new BunDriver();
+
+    const dir = resolve('.test', crypto.randomUUID());
+    const path = resolve(dir, 'db.sqlite');
+
+    await mkdir(dir, { recursive: true });
+
+    await writeFile(path, SQLITE_FIXTURE);
+
+    try {
+      // Setup -----------------------------------------------------------------
+
+      await driver.start();
+
+      const db = await driver.open(path);
+
+      // Test ------------------------------------------------------------------
+
+      // Assert that `getContents` resolves.
+      const contents = await db.getContents();
+
+      expect(contents).toBeInstanceOf(ByteStream);
+
+      // Assert that the `ByteStream` yields the expected contents.
+      expect(await byteStreamToBinary(contents)).toEqual(COMPCATED_SQLITE_FIXTURE);
+    } finally {
+      await driver.stop();
+
+      await rm(dir, { recursive: true });
+    }
+  });
+});

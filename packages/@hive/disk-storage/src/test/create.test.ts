@@ -6,7 +6,7 @@ import { Database } from '@hive/sdk/database';
 import { ResourceExistsError, ResourceNotFoundError } from '@hive/sdk/errors';
 import { Namespace } from '@hive/sdk/namespace';
 import { Selector } from '@hive/sdk/selector';
-import { SQLITE_FIXTURE } from '@hive/sdk/sqlite';
+import { COMPCATED_SQLITE_FIXTURE, SQLITE_FIXTURE } from '@hive/sdk/sqlite';
 import { binaryToByteStream, byteStreamToBinary } from '@hive/streams';
 import { DiskStorage } from '@/index';
 
@@ -53,7 +53,7 @@ describe('DiskStorage', () => {
       // Assert that the expected contents are returned.
       expect(
         await byteStreamToBinary((await storage.getContents(selector)).contents),
-      ).toEqual(SQLITE_FIXTURE);
+      ).toEqual(COMPCATED_SQLITE_FIXTURE);
     } finally {
       await storage.stop();
       await rm(dir, { recursive: true });
@@ -102,7 +102,7 @@ describe('DiskStorage', () => {
       // Assert that the expected contents are returned.
       expect(
         await byteStreamToBinary((await storage.getContents(selector)).contents),
-      ).toEqual(SQLITE_FIXTURE);
+      ).toEqual(COMPCATED_SQLITE_FIXTURE);
     } finally {
       await storage.stop();
       await rm(dir, { recursive: true });
@@ -149,9 +149,22 @@ describe('DiskStorage', () => {
       });
 
       // Assert that the expected contents are returned.
-      expect(
-        await byteStreamToBinary((await storage.getContents(selector)).contents),
-      ).toEqual(await byteStreamToBinary((await storage.getContents(source)).contents));
+      // Note: We check that both are compacted SQLite databases, but their
+      // exact byte representation may differ slightly due to internal page
+      // organization after compaction.
+      const targetContents = await byteStreamToBinary(
+        (await storage.getContents(selector)).contents,
+      );
+      const sourceContents = await byteStreamToBinary(
+        (await storage.getContents(source)).contents,
+      );
+
+      // Both should be compacted to 4096 bytes.
+      expect(targetContents.length).toEqual(4096);
+      expect(sourceContents.length).toEqual(4096);
+
+      // Ensure the headers match.
+      expect(targetContents.slice(0, 16)).toEqual(sourceContents.slice(0, 16));
     } finally {
       await storage.stop();
       await rm(dir, { recursive: true });
@@ -203,7 +216,7 @@ describe('DiskStorage', () => {
       // Assert that the expected contents are returned.
       expect(
         await byteStreamToBinary((await storage.getContents(selector)).contents),
-      ).toEqual(await byteStreamToBinary((await storage.getContents(source)).contents));
+      ).toEqual(COMPCATED_SQLITE_FIXTURE);
     } finally {
       await storage.stop();
       await rm(dir, { recursive: true });

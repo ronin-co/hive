@@ -4,7 +4,7 @@ import { resolve } from 'node:path';
 import { BunDriver } from '@hive/bun-driver';
 import { ResourceNotFoundError } from '@hive/sdk/errors';
 import { Selector } from '@hive/sdk/selector';
-import { SQLITE_FIXTURE } from '@hive/sdk/sqlite';
+import { COMPCATED_SQLITE_FIXTURE, SQLITE_FIXTURE } from '@hive/sdk/sqlite';
 import { binaryToByteStream } from '@hive/streams';
 import { sleep } from 'bun';
 import { XMLBuilder } from 'fast-xml-parser';
@@ -727,7 +727,9 @@ describe('S3Storage', () => {
           req?.request?.method === 'PUT' && req?.request?.url.includes('db.sqlite'),
       )!;
 
-      expect(new Uint8Array((await req.request?.arrayBuffer())!)).toEqual(SQLITE_FIXTURE);
+      expect(new Uint8Array((await req.request?.arrayBuffer())!)).toEqual(
+        COMPCATED_SQLITE_FIXTURE,
+      );
 
       // Assert that the correct requests were made.
       expect(mock.callHistory.calls()).toHaveLength(8);

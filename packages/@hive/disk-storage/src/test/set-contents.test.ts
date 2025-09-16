@@ -4,7 +4,7 @@ import { resolve } from 'node:path';
 import { BunDriver } from '@hive/bun-driver';
 import { ResourceNotFoundError } from '@hive/sdk/errors';
 import { Selector } from '@hive/sdk/selector';
-import { SQLITE_FIXTURE } from '@hive/sdk/sqlite';
+import { COMPCATED_SQLITE_FIXTURE, SQLITE_FIXTURE } from '@hive/sdk/sqlite';
 import { binaryToByteStream, byteStreamToBinary } from '@hive/streams';
 import { DiskStorage } from '@/index';
 
@@ -47,7 +47,7 @@ describe('DiskStorage', () => {
           .getContents(selector)
           .then(({ contents }) => contents)
           .then(byteStreamToBinary),
-      ).toEqual(SQLITE_FIXTURE);
+      ).toEqual(COMPCATED_SQLITE_FIXTURE);
     } finally {
       await storage.stop();
 
@@ -93,7 +93,7 @@ describe('DiskStorage', () => {
           .getContents(selector)
           .then(({ contents }) => contents)
           .then(byteStreamToBinary),
-      ).toEqual(SQLITE_FIXTURE);
+      ).toEqual(COMPCATED_SQLITE_FIXTURE);
     } finally {
       await storage.stop();
 
@@ -146,7 +146,7 @@ describe('DiskStorage', () => {
           .getContents(selector)
           .then(({ contents }) => contents)
           .then(byteStreamToBinary),
-      ).toEqual(SQLITE_FIXTURE);
+      ).toEqual(COMPCATED_SQLITE_FIXTURE);
     } finally {
       await storage.stop();
 

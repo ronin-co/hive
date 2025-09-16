@@ -169,7 +169,7 @@ describe('connection', () => {
     });
 
     // Wait for the exponential backoff to take effect.
-    await sleep(100);
+    await sleep(110);
 
     // Assert that the connection has been opened.
     expect(connectionEvents.shift()).toBe('open');

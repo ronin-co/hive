@@ -2012,39 +2012,6 @@ export class S3Storage extends Storage {
         const open = this.open.get(selector.key);
 
         if (open) {
-          // TODO (@juriadams): Properly implement this together with
-          // SQLite's Backup API.
-
-          // // Create a new temporary Connection for the Resource.
-          // const tmpDb = new DatabaseSync(
-          //   `${resolve(this.dir, selector.path, 'db.sqlite')}?mode=ro`,
-          // );
-
-          // const tmpFile = resolve(
-          //   this.dir,
-          //   selector.path,
-          //   `db-${crypto.randomUUID()}.sqlite.tmp`,
-          // );
-
-          // tmpDb.exec('PRAGMA busy_timeout = 3000;');
-          // tmpDb.exec('BEGIN TRANSACTION;');
-
-          // // Clone the Resource contents to a temporary file.
-          // await backup(tmpDb, tmpFile);
-
-          // tmpDb.exec('COMMIT;');
-
-          // const stats = await stat(tmpFile);
-
-          // const contents = new ByteStream(
-          //   Readable.toWeb(
-          //     createReadStream(tmpFile),
-          //   ) as unknown as ReadableStream<Uint8Array>,
-          //   {
-          //     length: stats.size,
-          //   },
-          // );
-
           const contents = await open.connection!.getContents();
 
           this.logger?.info('retrieved resource contents', {

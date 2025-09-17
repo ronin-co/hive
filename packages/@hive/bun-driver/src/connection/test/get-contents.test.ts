@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { mkdir, rm, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, rm, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { COMPCATED_SQLITE_FIXTURE, SQLITE_FIXTURE } from '@hive/sdk/sqlite';
 import { ByteStream, byteStreamToBinary } from '@hive/streams';
@@ -39,6 +39,8 @@ describe('BunDatabaseConnection(contents: string)', () => {
     const dir = resolve('.test', crypto.randomUUID());
     const path = resolve(dir, 'db.sqlite');
 
+    const tmpDir = resolve('.tmp');
+
     await mkdir(dir, { recursive: true });
 
     await writeFile(path, SQLITE_FIXTURE);
@@ -67,6 +69,9 @@ describe('BunDatabaseConnection(contents: string)', () => {
 
       // SQLite header should match (first 16 bytes contain format info).
       expect(result.slice(0, 16)).toEqual(COMPCATED_SQLITE_FIXTURE.slice(0, 16));
+
+      // Assert that the temporary file was cleaned up.
+      expect(await readdir(tmpDir)).toEqual([]);
     } finally {
       await driver.stop();
 

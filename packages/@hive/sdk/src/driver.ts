@@ -1,5 +1,12 @@
 import type { Connection } from '@/connection';
 import type { Trace } from '@/operation';
+import type { Logger } from '@/logger';
+import type { UnexpectedErrorEvent } from '@/events';
+
+export interface DriverStartOptions {
+  logger?: Logger | null | undefined;
+  onError?: ((event: UnexpectedErrorEvent) => void) | null | undefined;
+}
 
 /**
  * A `Driver` wraps a runtime-specific implementation of SQLite.
@@ -14,7 +21,9 @@ export abstract class Driver {
    *
    * @throws `Error` if an error prevents the `Driver` from starting.
    */
-  public abstract start(opts?: { trace?: Trace | null | undefined }): Promise<Driver>;
+  public abstract start(
+    opts: DriverStartOptions & { trace?: Trace | null | undefined },
+  ): Promise<Driver>;
 
   /**
    * Stop the `Driver` instance and clean up any resources it is managing.

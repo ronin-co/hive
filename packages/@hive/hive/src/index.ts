@@ -1,4 +1,5 @@
 import type { Database, DatabaseMetadata } from '@hive/sdk/database';
+import type { Driver } from '@hive/sdk/driver';
 import { serializeError } from '@hive/sdk/errors';
 import {
   EventEmitter,
@@ -57,38 +58,69 @@ export type HiveDependencies<S extends Storage = Storage> = {
 
 export type HiveConfig<S extends Storage = Storage> = {
   /**
-   * `Storage` instance to use for persisting binary contents and other state.
-   *
-   * @example ```
-   * new Hive({
-   *   storage: new MemoryStorage(),
-   * });
-   * ```
-   *
-   * @example ```
-   * new Hive({
-   *   storage: ({ logger, events }) => new MemoryStorage({ logger, events }),
-   * });
-   * ```
-   */
-  storage: S | ((params: HiveDependencies<S>) => S);
-
-  /**
-   * Identifier for the `Hive` instance. Primarily used for logging.
+   * Unique instance identifier, primarily used during logging.
    *
    * @default crypto.randomUUID()
    */
   id?: string | null | undefined;
 
   /**
-   * `Logger` instance to use for logging.
+   * Driver instance wrapping a runtime-specific implementation of SQLite.
+   *
+   * The Driver will be provided to the Storage instance during initialization.
+   *
+   * @default null
+   */
+  driver?: Driver | null | undefined;
+
+  /**
+   * Storage instance to use for persisting state.
+   *
+   * @example ```
+   * new Hive({
+   *   driver: new BunDriver(),
+   *   storage: new MemoryStorage(),
+   * });
+   * ```
+   *
+   * @example ```
+   * new Hive({
+   *   driver: new BunDriver(),
+   *   storage: new DiskStorage({ dir: '.state/' }),
+   * });
+   * ```
+   *
+   * @example ```
+   * new Hive({
+   *   driver: new BunDriver(),
+   *   storage: new S3Storage({
+   *     dir: '.state/',
+   *     s3: {
+   *       host: 'https://s3.acme.co/state',
+   *       bucket: 'state',
+   *       accessKeyId: 'my-access-key-id',
+   *       secretAccessKey: 'my-secret-access-key',
+   *     },
+   *   }),
+   * });
+   * ```
+   */
+  storage: S;
+
+  /**
+   * Logger instance to use for logging.
+   *
+   * The Logger will be provided to the Storage instance during initialization.
    *
    * @default null
    */
   logger?: Logger | null | undefined;
 
   /**
-   * `EventEmitter` instance to use for emitting events.
+   * EventEmitter instance to use for emitting events.
+   *
+   * The EventEmitter will be provided to the Storage instance
+   * during initialization.
    *
    * @default null
    */
@@ -114,21 +146,24 @@ export class Hive<S extends Storage = Storage> {
   public readonly id: string;
 
   /**
-   * `Logger` instance the `Hive` instance uses for logging.
-   *
-   * Optional.
+   * Driver instance wrapping a runtime-specific implementation of SQLite.
    */
-  public readonly logger: Logger | null;
+  public readonly driver: Driver | null;
 
   /**
-   * `Storage` implementation the `Hive` instance manages.
+   * Storage implementation the `Hive` instance manages.
    */
   public readonly storage: S;
 
   /**
-   * `EventEmitter` instance internal events are emitted through.
+   * EventEmitter instance internal events are emitted through.
    */
   public readonly events: EventEmitter<EventMap>;
+
+  /**
+   * Logger instance the `Hive` instance uses for logging.
+   */
+  public readonly logger: Logger | null;
 
   /**
    * Error handler invoked when an error occurs.
@@ -136,37 +171,28 @@ export class Hive<S extends Storage = Storage> {
   public readonly onError: (event: UnexpectedErrorEvent) => void;
 
   /**
-   * If currently starting, the Promise resolving when the `Hive` instance
+   * If currently starting, the Promise resolving when the Hive instance
    * has started.
    */
   public starting: Promise<this> | null;
 
   /**
-   * If currently stopping, the Promise resolving when the `Hive` instance
+   * If currently stopping, the Promise resolving when the Hive instance
    * has stopped.
    */
   public stopping: Promise<this> | null;
 
   constructor(config: HiveConfig<S>) {
     this.id = config.id ?? crypto.randomUUID();
-    this.logger = config.logger ?? null;
+
+    this.driver = config.driver ?? null;
+    this.storage = config.storage;
     this.events = config.events ?? new EventEmitter<EventMap>();
+    this.logger = config.logger ?? null;
     this.onError = config.onError ?? (() => {});
 
     this.starting = null;
     this.stopping = null;
-
-    this.storage =
-      typeof config.storage === 'function'
-        ? config.storage({
-            id: this.id,
-            logger: this.logger,
-            events: this.events,
-            // @ts-expect-error - Here, the reference is shared explicitly.
-            storage: this.storage,
-            onError: this.onError,
-          })
-        : config.storage;
 
     this.start();
   }
@@ -191,26 +217,38 @@ export class Hive<S extends Storage = Storage> {
 
     // biome-ignore lint/suspicious/noAsyncPromiseExecutor: Convenience.
     const promise = new Promise<this>(async (resolve, reject) => {
-      const trace = opts?.trace ?? crypto.randomUUID();
       const operation = new Operation({
         type: InstanceStartEvent.type,
-        trace,
+        trace: opts?.trace ?? crypto.randomUUID(),
       });
 
       try {
+        // Start the `Driver` instance.
+        await this.driver?.start({
+          logger: this.logger,
+          onError: this.onError,
+          trace: operation.trace,
+        });
+
         // Start the `Storage` instance.
-        await this.storage.start({ trace });
+        await this.storage.start({
+          driver: this.driver,
+          events: this.events,
+          logger: this.logger,
+          onError: this.onError,
+          trace: operation.trace,
+        });
 
         this.logger?.info('initialized instance', {
           module: Hive.name,
-          trace: trace,
+          trace: operation.trace,
           dur: formatDuration(operation.duration),
         });
 
         this.events.emit(
           InstanceStartEvent.type,
           new InstanceStartEvent({
-            trace,
+            trace: operation.trace,
           }),
         );
 
@@ -220,7 +258,7 @@ export class Hive<S extends Storage = Storage> {
 
         this.logger?.error(`error initializing instance (${error.message})`, {
           module: Hive.name,
-          trace: trace,
+          trace: operation.trace,
           dur: formatDuration(operation.duration),
           err: JSON.stringify(serializeError(error)),
         });

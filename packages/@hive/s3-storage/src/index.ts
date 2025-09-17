@@ -35,7 +35,11 @@ import { Namespace } from '@hive/sdk/namespace';
 import { Operation, type Trace } from '@hive/sdk/operation';
 import { type InstanceFor, type MetadataFor, Selector } from '@hive/sdk/selector';
 import { SQLITE_FIXTURE } from '@hive/sdk/sqlite';
-import { type CreateResourceOptions, Storage } from '@hive/sdk/storage';
+import {
+  type CreateResourceOptions,
+  Storage,
+  type StorageStartOptions,
+} from '@hive/sdk/storage';
 import {
   isWrite,
   type RowObject,
@@ -67,12 +71,6 @@ export type S3StorageConfig = {
   dir: string;
 
   /**
-   * `Driver` instance to use for creating `Binding` instances for
-   * managed Resources.
-   */
-  driver: Driver;
-
-  /**
    * Whether to enable seamless handover of existing state to the next instance.
    *
    * Must be explicitly enabled since if configured incorrectly, this can lead
@@ -90,28 +88,12 @@ export type S3StorageConfig = {
   handover?: boolean | null | undefined;
 
   /**
-   * `Logger` instance to use for logging.
-   */
-  logger?: Logger | null | undefined;
-
-  /**
-   * `EventEmitter` instance to emit events through.
-   */
-  events?: EventEmitter<EventMap> | null | undefined;
-
-  /**
    * Interval in milliseconds at which open Resources shall be synchronized
    * with S3.
    *
    * @default `900_000` // 15 * 60 * 1000, equal to 15 minutes.
    */
   syncInterval?: number | null | undefined;
-
-  /**
-   * Error handler to invoke when an error occurs inside of a background
-   * synchronization operation.
-   */
-  onError?: ((event: UnexpectedErrorEvent) => void) | null | undefined;
 };
 
 export class S3Storage extends Storage {
@@ -128,37 +110,36 @@ export class S3Storage extends Storage {
   private readonly client: S3Client;
 
   /**
-   * `Driver` instance to use for creating `Binding` instances for
-   * managed Resources.
-   */
-  private readonly driver: Driver;
-
-  /**
    * Whether to enable seamless handover of existing state to the next instance.
    */
   private readonly handover: boolean | null = false;
 
   /**
-   * `EventEmitter` instance to emit events through.
+   * Driver instance wrapping a runtime-specific implementation of SQLite.
    */
-  private readonly events: EventEmitter<EventMap> | null = null;
+  private driver: Driver | null = null;
 
   /**
-   * `Logger` instance to use for logging.
+   * EventEmitter instance to use for emitting events.
    */
-  private readonly logger: Logger | null = null;
+  private events: EventEmitter<EventMap> | null = null;
+
+  /**
+   * Logger instance to use for logging.
+   */
+  private logger: Logger | null = null;
+
+  /**
+   * Error handler to invoke with any errors which might occur during
+   * background tasks.
+   */
+  private onError: ((event: UnexpectedErrorEvent) => void) | null = null;
 
   /**
    * Interval in milliseconds at which open Resources shall be synchronized
    * with S3.
    */
   private readonly syncInterval: number;
-
-  /**
-   * Error handler to invoke when an error occurs inside of a background
-   * synchronization operation.
-   */
-  private readonly onError: ((event: UnexpectedErrorEvent) => void) | null;
 
   /**
    * Index instance to use for managing the index of Resources.
@@ -228,12 +209,8 @@ export class S3Storage extends Storage {
     super();
 
     this.dir = config.dir;
-    this.driver = config.driver;
     this.handover = config.handover ?? false;
-    this.logger = config.logger ?? null;
-    this.events = config.events ?? null;
     this.syncInterval = config.syncInterval ?? 15 * 60 * 1000;
-    this.onError = config.onError ?? null;
 
     this.starting = null;
     this.stopping = null;
@@ -564,22 +541,24 @@ export class S3Storage extends Storage {
    *
    * @emits `StorageStartEvent` when the `S3Storage` instance has started.
    */
-  public async start(opts?: {
-    /**
-     * Trace to associate the operation with.
-     *
-     * @default `null`
-     */
-    trace?: Trace | null | undefined;
+  public async start(
+    opts: StorageStartOptions & {
+      /**
+       * Trace to associate the operation with.
+       *
+       * @default `null`
+       */
+      trace?: Trace | null | undefined;
 
-    /**
-     * Whether to emit a `StorageStartEvent` when the `S3Storage` instance
-     * has started.
-     *
-     * @default `true`
-     */
-    emit?: boolean | null | undefined;
-  }): Promise<this> {
+      /**
+       * Whether to emit a `StorageStartEvent` when the `S3Storage` instance
+       * has started.
+       *
+       * @default `true`
+       */
+      emit?: boolean | null | undefined;
+    },
+  ): Promise<this> {
     // If the instance is already starting, return the existing promise.
     if (this.starting) return this.starting as ReturnType<typeof this.start>;
 
@@ -587,6 +566,21 @@ export class S3Storage extends Storage {
       type: StorageStartEvent.type,
       trace: opts?.trace ?? crypto.randomUUID(),
     });
+
+    if (!opts.driver)
+      throw new Error(
+        'A Driver instance is required for the S3Storage. Please provide it when initializing the Hive instance.',
+      );
+
+    if (!opts.events)
+      throw new Error(
+        'An EventEmitter instance is required for the S3Storage. Please provide it when initializing the Hive instance.',
+      );
+
+    this.driver = opts.driver;
+    this.events = opts.events;
+    this.logger = opts.logger ?? null;
+    this.onError = opts.onError ?? null;
 
     const emit = opts?.emit ?? true;
 
@@ -634,7 +628,7 @@ export class S3Storage extends Storage {
           this.index = new S3StorageIndex({
             logger: this.logger,
             storage: this,
-            connection: await this.driver.open(indexPath, {
+            connection: await this.driver!.open(indexPath, {
               trace: operation.trace,
             }),
           });
@@ -923,7 +917,7 @@ export class S3Storage extends Storage {
                 // Store the open Resource.
                 this.open.set(selector.key, {
                   resource: resource as Database,
-                  connection: await this.driver.open(resolvePath(dir, 'db.sqlite'), {
+                  connection: await this.driver!.open(resolvePath(dir, 'db.sqlite'), {
                     trace: operation.trace,
                   }),
                 });
@@ -1003,7 +997,7 @@ export class S3Storage extends Storage {
                 // Store the open Resource.
                 this.open.set(selector.key, {
                   resource: resource as Database,
-                  connection: await this.driver.open(resolvePath(dir, 'db.sqlite'), {
+                  connection: await this.driver!.open(resolvePath(dir, 'db.sqlite'), {
                     trace: operation.trace,
                   }),
                 });
@@ -1071,7 +1065,7 @@ export class S3Storage extends Storage {
                   // Store the open Resource.
                   this.open.set(selector.key, {
                     resource: resource as Database,
-                    connection: await this.driver.open(resolvePath(dir, 'db.sqlite'), {
+                    connection: await this.driver!.open(resolvePath(dir, 'db.sqlite'), {
                       trace: operation.trace,
                     }),
                   });
@@ -1640,7 +1634,7 @@ export class S3Storage extends Storage {
               // Store the open Resource.
               this.open.set(selector.key, {
                 resource: res as Database,
-                connection: await this.driver.open(resolvePath(dir, 'db.sqlite'), {
+                connection: await this.driver!.open(resolvePath(dir, 'db.sqlite'), {
                   trace: operation.trace,
                 }),
               });
@@ -1713,7 +1707,7 @@ export class S3Storage extends Storage {
             // Store the open Resource.
             this.open.set(selector.key, {
               resource: res as Database,
-              connection: await this.driver.open(resolvePath(dir, 'db.sqlite'), {
+              connection: await this.driver!.open(resolvePath(dir, 'db.sqlite'), {
                 trace: operation.trace,
               }),
             });
@@ -2411,7 +2405,7 @@ export class S3Storage extends Storage {
 
         // If the Resource was previously open, open a new Connection.
         if (open)
-          open.connection = await this.driver.open(
+          open.connection = await this.driver!.open(
             resolvePath(this.dir, selector.path, 'db.sqlite'),
             {
               trace: operation.trace,

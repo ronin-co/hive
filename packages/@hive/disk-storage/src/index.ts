@@ -40,7 +40,11 @@ import { Namespace, type NamespaceMetadata } from '@hive/sdk/namespace';
 import { Operation, type Trace } from '@hive/sdk/operation';
 import { type InstanceFor, type MetadataFor, Selector } from '@hive/sdk/selector';
 import { SQLITE_FIXTURE } from '@hive/sdk/sqlite';
-import { type CreateResourceOptions, Storage } from '@hive/sdk/storage';
+import {
+  type CreateResourceOptions,
+  Storage,
+  type StorageStartOptions,
+} from '@hive/sdk/storage';
 import {
   isWrite,
   type RowObject,
@@ -52,90 +56,67 @@ import { ByteStream, binaryToByteStream, trackProgress } from '@hive/streams';
 
 export type DiskStorageConfig = {
   /**
-   * Path to the directory in which to persist and look up binary contents
-   * of requested Resources.
+   * Path to the directory in which to persist state.
    *
    * Either an absolute path or a path relative to the current
    * working directory.
    */
   dir: string;
-
-  /**
-   * `Driver` instance to use for creating `Binding` instances for
-   * managed Resources.
-   */
-  driver: Driver;
-
-  /**
-   * `EventEmitter` instance to emit events through.
-   */
-  events?: EventEmitter<EventMap> | null | undefined;
-
-  /**
-   * `Logger` instance to use for logging.
-   */
-  logger?: Logger | null | undefined;
 };
 
 export class DiskStorage extends Storage {
   public static readonly name = 'disk-storage';
 
   /**
-   * Absolute path to the directory in which to persist and look up binary
-   * contents of requested Resources.
+   * Absolute path to the directory in which to persist state.
    */
   public readonly dir: string;
 
   /**
-   * `Driver` instance to use for creating `Binding` instances for
-   * managed Resources.
+   * Runtime-specific implementation of SQLite.
    */
-  private readonly driver: Driver;
+  private driver: Driver | null = null;
 
   /**
-   * `EventEmitter` instance to emit events through.
+   * EventEmitter instance to use for emitting events.
    */
-  private readonly events: EventEmitter<EventMap> | null = null;
+  private events: EventEmitter<EventMap> | null = null;
 
   /**
-   * `Logger` instance to use for logging.
+   * Logger instance to use for logging.
    */
-  private readonly logger: Logger | null = null;
+  private logger: Logger | null = null;
 
   /**
    * Map containing all pending operations per Resource.
    */
-  private readonly pending: Map<string, Array<Promise<unknown>>>;
+  private readonly pending = new Map<string, Array<Promise<unknown>>>();
 
   /**
    * Map keeping references to open Resources, their `Connection` (or `null` for
    * Namespaces) and their Metadata.
    */
-  private readonly cache: Map<
+  private readonly cache = new Map<
     string,
     {
       resource: Namespace | Database<'database' | 'snapshot' | 'branch'>;
       metadata: DatabaseMetadata | NamespaceMetadata;
       connection: Connection | null;
     }
-  >;
+  >();
 
   constructor(config: DiskStorageConfig) {
     super();
 
     this.dir = resolve(config.dir);
-    this.driver = config.driver;
-    this.events = config.events ?? null;
-    this.logger = config.logger ?? null;
-
-    this.pending = new Map();
-    this.cache = new Map();
   }
 
-  public async start(opts?: {
-    trace?: Trace | null | undefined;
-    emit?: boolean | null | undefined;
-  }): Promise<this> {
+  public async start(
+    opts: StorageStartOptions & {
+      trace?: Trace | null | undefined;
+      emit?: boolean | null | undefined;
+    },
+  ): Promise<this> {
     const trace = opts?.trace ?? crypto.randomUUID();
     const emit = opts?.emit ?? true;
 
@@ -143,6 +124,20 @@ export class DiskStorage extends Storage {
       type: StorageStartEvent.type,
       trace,
     });
+
+    if (!opts.driver)
+      throw new Error(
+        'A Driver instance is required for the DiskStorage. Please provide it when initializing the Hive instance.',
+      );
+
+    if (!opts.events)
+      throw new Error(
+        'An EventEmitter instance is required for the DiskStorage. Please provide it when initializing the Hive instance.',
+      );
+
+    this.driver = opts.driver;
+    this.events = opts.events;
+    this.logger = opts.logger ?? null;
 
     // Check if the configured directory exists and is accessible.
     await exists(this.dir)
@@ -293,7 +288,7 @@ export class DiskStorage extends Storage {
             this.cache.set(selector.key, {
               resource,
               metadata,
-              connection: await this.driver.open(resolve(dir, 'db.sqlite'), { trace }),
+              connection: await this.driver!.open(resolve(dir, 'db.sqlite'), { trace }),
             });
 
             this.logger?.info('created resource', {
@@ -348,7 +343,7 @@ export class DiskStorage extends Storage {
             this.cache.set(selector.key, {
               resource,
               metadata,
-              connection: await this.driver.open(resolve(dir, 'db.sqlite'), { trace }),
+              connection: await this.driver!.open(resolve(dir, 'db.sqlite'), { trace }),
             });
 
             this.logger?.info('created resource', {
@@ -414,7 +409,7 @@ export class DiskStorage extends Storage {
             this.cache.set(selector.key, {
               resource,
               metadata,
-              connection: await this.driver.open(resolve(dir, 'db.sqlite'), { trace }),
+              connection: await this.driver!.open(resolve(dir, 'db.sqlite'), { trace }),
             });
 
             this.logger?.info('created resource', {
@@ -724,7 +719,7 @@ export class DiskStorage extends Storage {
       this.cache.set(selector.key, {
         resource,
         metadata,
-        connection: await this.driver.open(
+        connection: await this.driver!.open(
           resolve(this.dir, selector.path, 'db.sqlite'),
           { trace },
         ),
@@ -946,7 +941,7 @@ export class DiskStorage extends Storage {
       (cached.metadata as DatabaseMetadata).modifiedAt = new Date();
 
       // Open a new Connection.
-      cached.connection = await this.driver.open(resolve(dir, 'db.sqlite'), { trace });
+      cached.connection = await this.driver!.open(resolve(dir, 'db.sqlite'), { trace });
 
       // Update the metadata stored on disk.
       await writeFile(resolve(dir, 'metadata.json'), JSON.stringify(cached.metadata));

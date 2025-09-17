@@ -4,6 +4,19 @@ import type { NamespaceMetadata } from '@/namespace';
 import type { Trace } from '@/operation';
 import type { InstanceFor, MetadataFor, Selector } from '@/selector';
 import type { RowObject, RowValues, Transaction, TransactionResult } from '@/transaction';
+import type { EventEmitter, EventMap, UnexpectedErrorEvent } from '@/events';
+import type { Logger } from '@/logger';
+import type { Driver } from '@/driver';
+
+export interface StorageStartOptions {
+  driver?: Driver | null | undefined;
+  events?: EventEmitter<EventMap> | null | undefined;
+  logger?: Logger | null | undefined;
+  onError?: ((event: UnexpectedErrorEvent) => void) | null | undefined;
+
+  trace?: Trace | null | undefined;
+  emit?: boolean | null | undefined;
+}
 
 export type CreateResourceOptions<S extends Selector> = S['type'] extends 'namespace'
   ? {
@@ -110,22 +123,24 @@ export abstract class Storage {
    *
    * @emits `StorageStartEvent` when the `Storage` instance has started.
    */
-  public abstract start(opts?: {
-    /**
-     * Trace to associate the operation with.
-     *
-     * @default `null`
-     */
-    trace?: Trace | null | undefined;
+  public abstract start(
+    opts: StorageStartOptions & {
+      /**
+       * Trace to associate the operation with.
+       *
+       * @default `null`
+       */
+      trace?: Trace | null | undefined;
 
-    /**
-     * Whether to emit a `StorageStartEvent` when the `Storage` instance
-     * has started.
-     *
-     * @default `true`
-     */
-    emit?: boolean | null | undefined;
-  }): Promise<this>;
+      /**
+       * Whether to emit a `StorageStartEvent` when the `Storage` instance
+       * has started.
+       *
+       * @default `true`
+       */
+      emit?: boolean | null | undefined;
+    },
+  ): Promise<this>;
 
   /**
    * Stop the `Storage` instance.

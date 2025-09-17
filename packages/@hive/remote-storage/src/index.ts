@@ -34,7 +34,11 @@ import {
   type SerializedMetadataFor,
 } from '@hive/sdk/selector';
 import { SQLITE_FIXTURE } from '@hive/sdk/sqlite';
-import { type CreateResourceOptions, Storage } from '@hive/sdk/storage';
+import {
+  type CreateResourceOptions,
+  Storage,
+  type StorageStartOptions,
+} from '@hive/sdk/storage';
 import {
   isWrite,
   type RowObject,
@@ -120,28 +124,6 @@ export type RemoteStorageConfig = {
    * @default null
    */
   replication?: RemoteStorageReplicationConfig | null | undefined;
-
-  /**
-   * `Logger` instance to use for logging.
-   *
-   * @default null
-   */
-  logger?: Logger | null | undefined;
-
-  /**
-   * `EventEmitter` instance to forward received events to.
-   *
-   * @default null
-   */
-  events?: EventEmitter<EventMap> | null | undefined;
-
-  /**
-   * Error handler to invoke when an error occurs inside of a background
-   * synchronization operation.
-   *
-   * @default null
-   */
-  onError?: ((event: UnexpectedErrorEvent) => void) | null | undefined;
 };
 
 export class RemoteStorage extends Storage {
@@ -172,20 +154,20 @@ export class RemoteStorage extends Storage {
     | null = null;
 
   /**
-   * `Logger` instance to use for logging.
+   * EventEmitter instance to use for emitting events.
    */
-  private readonly logger: Logger | null = null;
+  private events: EventEmitter<EventMap> | null = null;
 
   /**
-   * `EventEmitter` instance to forward received events to.
+   * Logger instance to use for logging.
    */
-  private readonly events: EventEmitter<EventMap> | null = null;
+  private logger: Logger | null = null;
 
   /**
-   * Error handler to invoke when an error occurs inside of a background
-   * synchronization operation.
+   * Error handler to invoke with any errors which might occur during
+   * background tasks.
    */
-  private readonly onError: ((event: UnexpectedErrorEvent) => void) | null;
+  private onError: ((event: UnexpectedErrorEvent) => void) | null = null;
 
   /**
    * Map keeping track of all operations awaiting confirmation from the
@@ -204,13 +186,13 @@ export class RemoteStorage extends Storage {
   >();
 
   /**
-   * `ApiClient` instance to use for interacting with the remote `Hive`
+   * ApiClient instance to use for interacting with the remote `Hive`
    * instance through its REST API.
    */
   private readonly api: ReturnType<typeof client>;
 
   /**
-   * `WebSocketClient` instance to use for streaming updates from the
+   * WebSocketClient instance to use for streaming updates from the
    * remote `Hive` instance via WebSockets.
    */
   public ws: WebSocketClient<
@@ -221,13 +203,13 @@ export class RemoteStorage extends Storage {
   > | null = null;
 
   /**
-   * If starting, a Reference to the Promise resolving to the `RemoteStorage`
+   * If starting, a Reference to the Promise resolving to the RemoteStorage
    * instance once it has been started.
    */
   private starting: Promise<this> | null = null;
 
   /**
-   * If stopping, a Reference to the Promise resolving to the `RemoteStorage`
+   * If stopping, a Reference to the Promise resolving to the RemoteStorage
    * instance once it has been stopped.
    */
   private stopping: Promise<this> | null = null;
@@ -235,36 +217,31 @@ export class RemoteStorage extends Storage {
   /**
    * Map containing references and metadata of all open Resources.
    */
-  private readonly open: Map<
+  private readonly open = new Map<
     string,
     {
       resource: Database | Namespace;
       metadata: DatabaseMetadata | NamespaceMetadata;
     }
-  >;
+  >();
 
   constructor(config: RemoteStorageConfig) {
     super();
 
     this.remote = config.remote;
     this.token = config.token ?? null;
-    this.logger = config.logger ?? null;
-    this.events = config.events ?? null;
-    this.onError = config.onError ?? null;
-    this.open = new Map();
-
-    this.api = client(this.remote);
-
     this.replication = config.replication
       ? {
           storage: config.replication.storage,
           ws: null,
         }
       : null;
+
+    this.api = client(this.remote);
   }
 
   /**
-   * Handles incoming messages from the remote `Hive` instance.
+   * Handles incoming messages from the remote Hive instance.
    *
    * @param channel Channel the message was received on.
    * @param payload Payload of the message.
@@ -415,7 +392,7 @@ export class RemoteStorage extends Storage {
   }
 
   /**
-   * Handles the closing of the connection to the remote `Hive` instance.
+   * Handles the closing of the connection to the remote Hive instance.
    */
   private async handleClose() {
     const trace = crypto.randomUUID();
@@ -436,10 +413,12 @@ export class RemoteStorage extends Storage {
     });
   }
 
-  public async start(opts?: {
-    trace?: Trace | null | undefined;
-    emit?: boolean | null | undefined;
-  }): Promise<this> {
+  public async start(
+    opts: StorageStartOptions & {
+      trace?: Trace | null | undefined;
+      emit?: boolean | null | undefined;
+    },
+  ): Promise<this> {
     if (this.starting) return this.starting;
 
     const trace = opts?.trace ?? crypto.randomUUID();
@@ -449,6 +428,15 @@ export class RemoteStorage extends Storage {
       type: StorageStartEvent.type,
       trace,
     });
+
+    if (!opts.events)
+      throw new Error(
+        'An EventEmitter instance is required for the RemoteStorage. Please provide it when initializing the Hive instance.',
+      );
+
+    this.events = opts.events;
+    this.logger = opts.logger ?? null;
+    this.onError = opts.onError ?? null;
 
     // biome-ignore lint/suspicious/noAsyncPromiseExecutor: Required.
     this.starting = new Promise<this>(async (resolve, reject) => {

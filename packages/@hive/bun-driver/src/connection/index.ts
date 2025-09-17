@@ -1,6 +1,6 @@
 import { Database, type SQLQueryBindings } from 'bun:sqlite';
 import { createReadStream } from 'node:fs';
-import { mkdir, stat } from 'node:fs/promises';
+import { mkdir, stat, unlink } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { Readable } from 'node:stream';
 import { Connection } from '@hive/sdk/connection';
@@ -53,33 +53,66 @@ export class BunDatabaseConnection extends Connection {
   };
 
   public readonly getContents = async (): Promise<ByteStream> => {
+    const tmpDir = resolve('.tmp');
+
     // If the `Database` instance resides on disk, we create a snapshot of the
     // Database and return the contents of the snapshot.
     if (this.path && this.path !== ':memory:') {
       // Create the directory storing temporary files.
-      await mkdir('.tmp', { recursive: true });
+      await mkdir(tmpDir, { recursive: true });
 
       // Create a temporary `Database` instance to use for creating the backup.
       const tmpDb = new Database(this.path);
 
       // Create the temporary file.
-      const tmpPath = resolve('.tmp', `${crypto.randomUUID()}.tmp`);
+      const tmpPath = resolve(tmpDir, `${crypto.randomUUID()}.tmp`);
 
       // Truncate the WAL and create a backup of the Database.
       tmpDb.run('PRAGMA wal_checkpoint(TRUNCATE);');
       tmpDb.run('VACUUM INTO ?;', [tmpPath]);
 
+      // Close the temporary database connection.
+      tmpDb.close();
+
       // Get the size of the temporary file.
       const { size } = await stat(tmpPath);
 
-      return new ByteStream(
-        Readable.toWeb(
-          createReadStream(tmpPath),
-        ) as unknown as ReadableStream<Uint8Array>,
-        {
-          length: size,
+      // Create a ReadableStream with automatic cleanup.
+      const nodeStream = createReadStream(tmpPath);
+      const webStream = Readable.toWeb(
+        nodeStream,
+      ) as unknown as ReadableStream<Uint8Array>;
+
+      // Create a transform stream that passes data through and cleans up
+      // on completion.
+      const { readable, writable } = new TransformStream<Uint8Array, Uint8Array>({
+        transform(chunk, controller) {
+          controller.enqueue(chunk);
         },
-      );
+        flush() {
+          // Cleanup the temporary file when the stream is fully consumed.
+          unlink(tmpPath).catch((err) => {
+            console.error(`Failed to clean up temporary file ${tmpPath}:`, err);
+          });
+        },
+      });
+
+      // Also handle cleanup on stream errors or cancellation.
+      webStream.pipeTo(writable).catch((err) => {
+        // Attempt cleanup even if streaming failed.
+        unlink(tmpPath).catch((err) => {
+          console.error(
+            `Failed to clean up temporary file ${tmpPath} after stream error:`,
+            err,
+          );
+        });
+
+        throw err;
+      });
+
+      return new ByteStream(readable, {
+        length: size,
+      });
     }
 
     return binaryToByteStream(this.db.serialize());

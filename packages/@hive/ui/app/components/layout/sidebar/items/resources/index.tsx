@@ -1,4 +1,6 @@
 import { parseApiResponse } from '@hive/api/response';
+import type { DatabaseMetadata } from '@hive/sdk/database';
+import type { NamespaceMetadata } from '@hive/sdk/namespace';
 import { Selector } from '@hive/sdk/selector';
 import type { FunctionComponent } from 'react';
 import { useLocation } from 'react-router';
@@ -19,10 +21,10 @@ export const Resources: FunctionComponent<{
       fetch(scope ? `/api/v1/resources/${scope.key}/resources` : '/api/v1/resources')
         .then((res) =>
           parseApiResponse<{
-            resources: Array<Selector<'namespace' | 'database'>['key']>;
+            resources: Array<DatabaseMetadata | NamespaceMetadata>;
           }>(res),
         )
-        .then(({ resources }) => resources.map((resource) => new Selector(resource))),
+        .then(({ resources }) => resources.map(({ key }) => new Selector(key))),
   );
 
   return (

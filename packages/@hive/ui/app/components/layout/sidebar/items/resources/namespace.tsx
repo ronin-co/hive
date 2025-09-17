@@ -1,4 +1,6 @@
 import { parseApiResponse } from '@hive/api/response';
+import type { DatabaseMetadata } from '@hive/sdk/database';
+import type { NamespaceMetadata } from '@hive/sdk/namespace';
 import { Selector } from '@hive/sdk/selector';
 import { type FunctionComponent, useEffect, useState } from 'react';
 import { useLocation } from 'react-router';
@@ -19,7 +21,7 @@ export const NamespaceItem: FunctionComponent<{
     fetch(`/api/v1/resources/${resource.key}/resources`).then((res) =>
       parseApiResponse<{
         resource: Selector<'namespace'>['key'];
-        resources: Array<Selector<'namespace' | 'database'>['key']>;
+        resources: Array<DatabaseMetadata | NamespaceMetadata>;
       }>(res),
     ),
   );
@@ -29,8 +31,8 @@ export const NamespaceItem: FunctionComponent<{
       const namespaces = new Array<Selector<'namespace'>>();
       const databases = new Array<Selector<'database'>>();
 
-      for (const key of data.resources) {
-        const selector = new Selector<'namespace' | 'database'>(key);
+      for (const { key } of data.resources) {
+        const selector = new Selector(key);
 
         if (selector.type === 'namespace') {
           namespaces.push(selector as Selector<'namespace'>);

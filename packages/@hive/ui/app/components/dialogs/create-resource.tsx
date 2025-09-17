@@ -111,7 +111,7 @@ export const CreateResourceDialog: FunctionComponent<{
     const resource = new Selector({ type, id: data.id, parent });
 
     await fetch('/api/v1/resources', {
-      method: 'PUT',
+      method: 'POST',
       body: JSON.stringify({
         resource: resource.key,
         contents:

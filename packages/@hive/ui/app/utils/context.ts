@@ -18,6 +18,5 @@ const initDevContext = async (): Promise<AppLoadContext> => {
   return context;
 };
 
-export const getContext = async (context?: AppLoadContext | null | undefined) => {
-  return context && Object.keys(context).length > 0 ? context : initDevContext();
-};
+export const getContext = async (context?: AppLoadContext | null | undefined) =>
+  context && Object.keys(context).length > 0 ? context : initDevContext();

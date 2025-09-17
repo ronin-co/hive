@@ -5,7 +5,7 @@ import { DatabaseIcon } from '@/components/icon';
 import { SidebarItem as Item } from '@/components/layout/sidebar/menu';
 
 export const DatabaseItem: FunctionComponent<{
-  resource: Selector<'namespace' | 'database'>;
+  resource: Selector<'database'>;
 }> = ({ resource }) => {
   const location = useLocation();
 

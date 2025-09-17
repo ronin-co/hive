@@ -13,7 +13,7 @@ await client.insert(Users).values({
 });
 
 // Get all users.
-console.log(await client.select().from(Users));
+console.info(await client.select().from(Users));
 
 // Shut down gracefully.
 process.on('SIGINT', () => hive.stop().then(() => process.exit(0)));

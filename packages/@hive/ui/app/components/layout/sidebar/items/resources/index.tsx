@@ -7,6 +7,8 @@ import { NamespaceIcon, NamespaceIconOpen } from '@/components/icon';
 import { DatabaseItem } from '@/components/layout/sidebar/items/resources/database';
 import { NamespaceItem } from '@/components/layout/sidebar/items/resources/namespace';
 import { SidebarItem } from '@/components/layout/sidebar/menu';
+import type { DatabaseMetadata } from '@hive/sdk/database';
+import type { NamespaceMetadata } from '@hive/sdk/namespace';
 
 export const Resources: FunctionComponent<{
   scope: Selector | null;
@@ -19,10 +21,10 @@ export const Resources: FunctionComponent<{
       fetch(scope ? `/api/v1/resources/${scope.key}/resources` : '/api/v1/resources')
         .then((res) =>
           parseApiResponse<{
-            resources: Array<Selector<'namespace' | 'database'>['key']>;
+            resources: Array<DatabaseMetadata | NamespaceMetadata>;
           }>(res),
         )
-        .then(({ resources }) => resources.map((resource) => new Selector(resource))),
+        .then(({ resources }) => resources.map(({ key }) => new Selector(key))),
   );
 
   return (

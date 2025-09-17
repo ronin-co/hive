@@ -9,7 +9,7 @@
       "dependsOn": ["^build"],
       "cache": true,
       "outputs": ["dist/**"],
-      "inputs": ["src/**", "tsconfig.json", "package.json", "build.config.ts"]
+      "inputs": ["src/**", "app/**", "tsconfig.json", "package.json", "build.config.ts"]
     },
     "typecheck": {
       "dependsOn": ["^build"],

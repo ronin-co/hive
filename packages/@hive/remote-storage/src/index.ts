@@ -1,6 +1,7 @@
 import { client } from '@hive/api';
 import { parseApiBinaryResponse, parseApiResponse } from '@hive/api/response';
 import { Database, type DatabaseMetadata } from '@hive/sdk/database';
+import type { Driver } from '@hive/sdk/driver';
 import { NetworkError, ResourceNotFoundError, serializeError } from '@hive/sdk/errors';
 import {
   type EventEmitter,
@@ -152,6 +153,11 @@ export class RemoteStorage extends Storage {
         > | null;
       })
     | null = null;
+
+  /**
+   * Driver instance wrapping a runtime-specific implementation of SQLite.
+   */
+  private driver: Driver | null = null;
 
   /**
    * EventEmitter instance to use for emitting events.
@@ -434,6 +440,7 @@ export class RemoteStorage extends Storage {
         'An EventEmitter instance is required for the RemoteStorage. Please provide it when initializing the Hive instance.',
       );
 
+    this.driver = opts.driver ?? null;
     this.events = opts.events;
     this.logger = opts.logger ?? null;
     this.onError = opts.onError ?? null;
@@ -444,7 +451,15 @@ export class RemoteStorage extends Storage {
       // establish or refresh the WebSocket connection.
       if (this.replication) {
         // Start the cache storage instance.
-        await this.replication.storage.start({ trace }).catch(reject);
+        await this.replication.storage
+          .start({
+            driver: this.driver,
+            events: this.events,
+            logger: this.logger,
+            onError: this.onError,
+            trace,
+          })
+          .catch(reject);
 
         // Create a new WebSocket client.
         if (!this.ws) {

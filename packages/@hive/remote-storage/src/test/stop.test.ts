@@ -13,11 +13,8 @@ describe('RemoteStorage()', () => {
     const port = await getPort();
 
     const remote = await new Hive({
-      storage: ({ events }) =>
-        new MemoryStorage({
-          events,
-          driver: new BunDriver(),
-        }),
+      driver: new BunDriver(),
+      storage: new MemoryStorage(),
     }).start();
 
     const server = await new Server({
@@ -28,11 +25,9 @@ describe('RemoteStorage()', () => {
     }).start();
 
     const local = new Hive<RemoteStorage>({
-      storage: ({ events }) =>
-        new RemoteStorage({
-          events,
-          remote: `http://localhost:${port}/api`,
-        }),
+      storage: new RemoteStorage({
+        remote: `http://localhost:${port}/api`,
+      }),
     });
 
     await local.start();
@@ -55,11 +50,8 @@ describe('RemoteStorage()', () => {
     const port = await getPort();
 
     const remote = await new Hive({
-      storage: ({ events }) =>
-        new MemoryStorage({
-          events,
-          driver: new BunDriver(),
-        }),
+      driver: new BunDriver(),
+      storage: new MemoryStorage(),
     }).start();
 
     const server = await new Server({
@@ -70,11 +62,9 @@ describe('RemoteStorage()', () => {
     }).start();
 
     const local = new Hive<RemoteStorage>({
-      storage: ({ events }) =>
-        new RemoteStorage({
-          events,
-          remote: `http://localhost:${port}/api`,
-        }),
+      storage: new RemoteStorage({
+        remote: `http://localhost:${port}/api`,
+      }),
     });
 
     await local.start();
@@ -102,11 +92,8 @@ describe('RemoteStorage({ replication: { ... } })', () => {
     const port = await getPort();
 
     const remote = await new Hive({
-      storage: ({ events }) =>
-        new MemoryStorage({
-          events,
-          driver: new BunDriver(),
-        }),
+      driver: new BunDriver(),
+      storage: new MemoryStorage(),
     }).start();
 
     const server = await new Server({
@@ -117,16 +104,13 @@ describe('RemoteStorage({ replication: { ... } })', () => {
     }).start();
 
     const local = new Hive<RemoteStorage>({
-      storage: ({ events }) =>
-        new RemoteStorage({
-          events,
-          remote: `http://localhost:${port}/api`,
-          replication: {
-            storage: new MemoryStorage({
-              driver: new BunDriver(),
-            }),
-          },
-        }),
+      driver: new BunDriver(),
+      storage: new RemoteStorage({
+        remote: `http://localhost:${port}/api`,
+        replication: {
+          storage: new MemoryStorage(),
+        },
+      }),
     });
 
     await local.start();
@@ -152,11 +136,8 @@ describe('RemoteStorage({ replication: { ... } })', () => {
     const port = await getPort();
 
     const remote = await new Hive({
-      storage: ({ events }) =>
-        new MemoryStorage({
-          events,
-          driver: new BunDriver(),
-        }),
+      driver: new BunDriver(),
+      storage: new MemoryStorage(),
     }).start();
 
     const server = await new Server({
@@ -167,16 +148,13 @@ describe('RemoteStorage({ replication: { ... } })', () => {
     }).start();
 
     const local = new Hive<RemoteStorage>({
-      storage: ({ events }) =>
-        new RemoteStorage({
-          events,
-          remote: `http://localhost:${port}/api`,
-          replication: {
-            storage: new MemoryStorage({
-              driver: new BunDriver(),
-            }),
-          },
-        }),
+      driver: new BunDriver(),
+      storage: new RemoteStorage({
+        remote: `http://localhost:${port}/api`,
+        replication: {
+          storage: new MemoryStorage(),
+        },
+      }),
     });
 
     await local.start();

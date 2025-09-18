@@ -11,14 +11,23 @@ describe('Hive', () => {
     const driver = new BunDriver();
 
     const hive = new Hive<MockStorage>({
-      storage: ({ events }) => new MockStorage(new MemoryStorage({ driver, events })),
+      driver,
+      storage: new MockStorage(new MemoryStorage()),
     });
 
     const events: Array<StorageHasEvent> = [];
     hive.events.on(StorageHasEvent.type, (event) => events.push(event));
 
+    await hive.start();
+
     expect(hive.storage.invocations.start.shift()).toEqual([
-      { trace: expect.any(String) },
+      {
+        driver,
+        events: hive.events,
+        logger: null,
+        onError: expect.any(Function),
+        trace: expect.any(String),
+      },
     ]);
 
     const selector = new Selector({

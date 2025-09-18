@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { BunDriver } from '@hive/bun-driver';
 import { ResourceNotFoundError } from '@hive/sdk/errors';
+import { EventEmitter, type EventMap } from '@hive/sdk/events';
 import { Selector } from '@hive/sdk/selector';
 import { MemoryStorage } from '@/index';
 
@@ -8,11 +9,12 @@ describe('MemoryStorage', () => {
   test('list({ parent: null })', async () => {
     // Setup -------------------------------------------------------------------
 
-    const storage = new MemoryStorage({
-      driver: new BunDriver(),
-    });
+    const driver = new BunDriver();
+    const events = new EventEmitter<EventMap>();
 
-    await storage.start();
+    const storage = new MemoryStorage();
+
+    await storage.start({ driver, events });
 
     // Test --------------------------------------------------------------------
 
@@ -60,11 +62,12 @@ describe('MemoryStorage', () => {
   test('list({ parent: Database })', async () => {
     // Setup -------------------------------------------------------------------
 
-    const storage = new MemoryStorage({
-      driver: new BunDriver(),
-    });
+    const driver = new BunDriver();
+    const events = new EventEmitter<EventMap>();
 
-    await storage.start();
+    const storage = new MemoryStorage();
+
+    await storage.start({ driver, events });
 
     const parent = new Selector({
       type: 'database',
@@ -122,11 +125,12 @@ describe('MemoryStorage', () => {
   test('list({ parent: Database (missing) })', async () => {
     // Setup -------------------------------------------------------------------
 
-    const storage = new MemoryStorage({
-      driver: new BunDriver(),
-    });
+    const driver = new BunDriver();
+    const events = new EventEmitter<EventMap>();
 
-    await storage.start();
+    const storage = new MemoryStorage();
+
+    await storage.start({ driver, events });
 
     const parent = new Selector({
       type: 'database',
@@ -146,11 +150,12 @@ describe('MemoryStorage', () => {
   test('list({ parent: Namespace })', async () => {
     // Setup -------------------------------------------------------------------
 
-    const storage = new MemoryStorage({
-      driver: new BunDriver(),
-    });
+    const driver = new BunDriver();
+    const events = new EventEmitter<EventMap>();
 
-    await storage.start();
+    const storage = new MemoryStorage();
+
+    await storage.start({ driver, events });
 
     const parent = new Selector({
       type: 'namespace',
@@ -207,11 +212,12 @@ describe('MemoryStorage', () => {
   test('list({ parent: Namespace (missing) })', async () => {
     // Setup -------------------------------------------------------------------
 
-    const storage = new MemoryStorage({
-      driver: new BunDriver(),
-    });
+    const driver = new BunDriver();
+    const events = new EventEmitter<EventMap>();
 
-    await storage.start();
+    const storage = new MemoryStorage();
+
+    await storage.start({ driver, events });
 
     const parent = new Selector({
       type: 'namespace',

@@ -24,7 +24,11 @@ import { Namespace, type NamespaceMetadata } from '@hive/sdk/namespace';
 import { Operation, type Trace } from '@hive/sdk/operation';
 import { type InstanceFor, type MetadataFor, Selector } from '@hive/sdk/selector';
 import { SQLITE_FIXTURE } from '@hive/sdk/sqlite';
-import { type CreateResourceOptions, Storage } from '@hive/sdk/storage';
+import {
+  type CreateResourceOptions,
+  Storage,
+  type StorageStartOptions,
+} from '@hive/sdk/storage';
 import {
   isWrite,
   type RowObject,
@@ -34,75 +38,49 @@ import {
 } from '@hive/sdk/transaction';
 import { ByteStream, byteStreamToBinary } from '@hive/streams';
 
-export type MemoryStorageConfig = {
-  /**dam
-   * Driver to use for creating `Connection` instances for created Resources.
-   */
-  driver: Driver;
-
-  /**
-   * `EventEmitter` instance to emit events through.
-   */
-  events?: EventEmitter<EventMap> | null | undefined;
-
-  /**
-   * `Logger` instance to use for logging.
-   */
-  logger?: Logger | null | undefined;
-};
-
 export class MemoryStorage extends Storage {
   public static readonly name = 'memory-storage';
 
   /**
-   * Driver to use for creating `Connection` instances for created Resources.
+   * Runtime-specific implementation of SQLite.
    */
-  private readonly driver: Driver;
+  private driver: Driver | null = null;
 
   /**
-   * `EventEmitter` instance to emit events through.
+   * EventEmitter instance to use for emitting events.
+   *
+   * @default null
    */
-  private readonly events: EventEmitter<EventMap> | null = null;
+  private events: EventEmitter<EventMap> | null = null;
 
   /**
-   * `Logger` instance to use for logging.
+   * Logger instance to use for logging.
+   *
+   * @default null
    */
-  private readonly logger: Logger | null = null;
+  private logger: Logger | null = null;
 
   /**
    * Map containing all existing Resources, their metadata and for Databases,
    * also their `Connection` instance.
    */
-  private readonly resources: Map<
+  private readonly resources = new Map<
     string,
     {
       resource: Database | Namespace;
       metadata: DatabaseMetadata | NamespaceMetadata;
       connection: Connection | null;
     }
-  >;
+  >();
 
-  constructor(config: MemoryStorageConfig) {
-    super();
-
-    this.driver = config.driver;
-    this.events = config.events ?? null;
-    this.logger = config.logger ?? null;
-
-    this.resources = new Map<
-      string,
-      {
-        resource: Database | Namespace;
-        metadata: DatabaseMetadata | NamespaceMetadata;
-        connection: Connection | null;
-      }
-    >();
-  }
-
-  public start(opts?: {
-    trace?: Trace | null | undefined;
-    emit?: boolean | null | undefined;
-  }): Promise<this> {
+  public start(
+    opts: Omit<StorageStartOptions, 'logger' | 'onError'> & {
+      logger?: StorageStartOptions['logger'] | null | undefined;
+      onError?: StorageStartOptions['onError'] | null | undefined;
+      trace?: Trace | null | undefined;
+      emit?: boolean | null | undefined;
+    },
+  ): Promise<this> {
     const trace = opts?.trace ?? crypto.randomUUID();
     const emit = opts?.emit ?? true;
 
@@ -110,6 +88,20 @@ export class MemoryStorage extends Storage {
       type: StorageStartEvent.type,
       trace,
     });
+
+    if (!opts.driver)
+      throw new Error(
+        'A Driver instance is required by the MemoryStorage. Please provide it when initializing the Hive instance.',
+      );
+
+    if (!opts.events)
+      throw new Error(
+        'An EventEmitter instance is required by the MemoryStorage. Please provide it when initializing the Hive instance.',
+      );
+
+    this.driver = opts.driver;
+    this.events = opts.events;
+    this.logger = opts.logger ?? null;
 
     this.logger?.info('initialized storage instance', {
       module: MemoryStorage.name,
@@ -232,7 +224,7 @@ export class MemoryStorage extends Storage {
         this.resources.set(selector.key, {
           resource: resource as Database,
           metadata,
-          connection: await this.driver.open(binary, { trace }),
+          connection: await this.driver!.open(binary, { trace }),
         });
 
         this.logger?.info('created resource', {
@@ -533,7 +525,7 @@ export class MemoryStorage extends Storage {
               .then(byteStreamToBinary);
 
     // Create a new `Connection` instance from the provided contents.
-    const connection = await this.driver.open(binary, { trace });
+    const connection = await this.driver!.open(binary, { trace });
 
     // Close the previous `Connection`.
     await found.connection!.close();

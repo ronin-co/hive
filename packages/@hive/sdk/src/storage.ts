@@ -1,9 +1,19 @@
 import type { ByteStream } from '@hive/streams';
 import type { DatabaseMetadata } from '@/database';
+import type { Driver } from '@/driver';
+import type { EventEmitter, EventMap, UnexpectedErrorEvent } from '@/events';
+import type { Logger } from '@/logger';
 import type { NamespaceMetadata } from '@/namespace';
 import type { Trace } from '@/operation';
 import type { InstanceFor, MetadataFor, Selector } from '@/selector';
 import type { RowObject, RowValues, Transaction, TransactionResult } from '@/transaction';
+
+export interface StorageStartOptions {
+  driver: Driver | null | undefined;
+  events: EventEmitter<EventMap> | null | undefined;
+  logger: Logger | null | undefined;
+  onError: ((event: UnexpectedErrorEvent) => void) | null | undefined;
+}
 
 export type CreateResourceOptions<S extends Selector> = S['type'] extends 'namespace'
   ? {
@@ -110,22 +120,24 @@ export abstract class Storage {
    *
    * @emits `StorageStartEvent` when the `Storage` instance has started.
    */
-  public abstract start(opts?: {
-    /**
-     * Trace to associate the operation with.
-     *
-     * @default `null`
-     */
-    trace?: Trace | null | undefined;
+  public abstract start(
+    opts: StorageStartOptions & {
+      /**
+       * Trace to associate the operation with.
+       *
+       * @default `null`
+       */
+      trace?: Trace | null | undefined;
 
-    /**
-     * Whether to emit a `StorageStartEvent` when the `Storage` instance
-     * has started.
-     *
-     * @default `true`
-     */
-    emit?: boolean | null | undefined;
-  }): Promise<this>;
+      /**
+       * Whether to emit a `StorageStartEvent` when the `Storage` instance
+       * has started.
+       *
+       * @default `true`
+       */
+      emit?: boolean | null | undefined;
+    },
+  ): Promise<this>;
 
   /**
    * Stop the `Storage` instance.

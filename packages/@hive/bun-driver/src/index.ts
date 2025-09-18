@@ -1,5 +1,6 @@
 import { exists } from 'node:fs/promises';
-import { Driver } from '@hive/sdk/driver';
+import { Driver, type DriverStartOptions } from '@hive/sdk/driver';
+import { UnexpectedErrorEvent } from '@hive/sdk/events';
 import { formatDuration } from '@hive/sdk/format';
 import type { Logger } from '@hive/sdk/logger';
 import type { Trace } from '@hive/sdk/operation';
@@ -11,11 +12,6 @@ import { BunDatabaseConnection } from '@/connection';
 export { BunDatabaseConnection } from '@/connection';
 
 type BunDriverConfig = {
-  /**
-   * `Logger` instance to use for logging.
-   */
-  logger?: Logger | null | undefined;
-
   /**
    * List of Statements to provision a `Binding` instance with. Allows for
    * configuring SQLite with custom settings.
@@ -31,7 +27,13 @@ export class BunDriver extends Driver {
   /**
    * `Logger` instance to use for logging.
    */
-  private readonly logger: Logger | null = null;
+  private logger: Logger | null = null;
+
+  /**
+   * Error handler to invoke with any errors which might occur during
+   * background tasks.
+   */
+  private onError: ((event: UnexpectedErrorEvent) => void) | null = null;
 
   /**
    * List of Statements to provision a `Connection` with after opening it.
@@ -44,17 +46,21 @@ export class BunDriver extends Driver {
   constructor(config?: BunDriverConfig) {
     super();
 
-    this.logger = config?.logger ?? null;
     this.provision = config?.provision ?? SENSIBLE_DEFAULTS;
   }
 
-  public readonly start = (opts?: {
-    trace?: Trace | null | undefined;
-  }): Promise<this> => {
+  public readonly start = (
+    opts?: DriverStartOptions & {
+      trace?: Trace | null | undefined;
+    },
+  ): Promise<this> => {
     const trace = opts?.trace ?? crypto.randomUUID();
     const operation = new Operation({
       trace,
     });
+
+    this.logger = opts?.logger ?? null;
+    this.onError = opts?.onError ?? null;
 
     this.logger?.info('initialized driver instance', {
       module: BunDriver.name,
@@ -96,9 +102,21 @@ export class BunDriver extends Driver {
           if (!exists) throw new Error('File does not exist');
         })
         .catch((err) => {
-          throw new Error(
+          const error = new Error(
             `Unable to open file \`${contents}\`: ${err instanceof Error ? err.message : String(err)}`,
           );
+
+          this.logger?.error('unable to open database file', {
+            module: BunDriver.name,
+            trace: trace,
+            dur: formatDuration(operation.duration),
+            path: contents,
+            error: error,
+          });
+
+          this.onError?.(new UnexpectedErrorEvent({ error, trace }));
+
+          throw error;
         });
 
     const connection = new BunDatabaseConnection(contents);

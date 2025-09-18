@@ -1,9 +1,10 @@
 import { client } from '@hive/api';
 import { parseApiBinaryResponse, parseApiResponse } from '@hive/api/response';
 import { Database, type DatabaseMetadata } from '@hive/sdk/database';
+import type { Driver } from '@hive/sdk/driver';
 import { NetworkError, ResourceNotFoundError, serializeError } from '@hive/sdk/errors';
 import {
-  type EventEmitter,
+  EventEmitter,
   type EventMap,
   ResourceGetContentsEvent,
   ResourceGetMetadataEvent,
@@ -34,7 +35,11 @@ import {
   type SerializedMetadataFor,
 } from '@hive/sdk/selector';
 import { SQLITE_FIXTURE } from '@hive/sdk/sqlite';
-import { type CreateResourceOptions, Storage } from '@hive/sdk/storage';
+import {
+  type CreateResourceOptions,
+  Storage,
+  type StorageStartOptions,
+} from '@hive/sdk/storage';
 import {
   isWrite,
   type RowObject,
@@ -57,7 +62,9 @@ export type RemoteStorageReplicationConfig = {
    * ```ts
    * new RemoteStorage({
    *   remote: 'http://localhost:3000/api',
-   *   cache: ({ logger }) => new MemoryStorage({ logger }),
+   *   replication: {
+   *     storage: new MemoryStorage(),
+   *   },
    * });
    * ```
    *
@@ -65,7 +72,9 @@ export type RemoteStorageReplicationConfig = {
    * ```ts
    * new RemoteStorage({
    *   remote: 'http://localhost:3000/api',
-   *   cache: ({ logger }) => new DiskStorage({ logger, dir: '.replicated' }),
+   *   replication: {
+   *     storage: new DiskStorage({ dir: '.replicated' }),
+   *   },
    * });
    * ```
    */
@@ -112,7 +121,7 @@ export type RemoteStorageConfig = {
    * new RemoteStorage({
    *   remote: 'http://localhost:3000/api',
    *   replication: {
-   *     storage: new MemoryStorage({ logger }),
+   *     storage: new MemoryStorage(),
    *   },
    * });
    * ```
@@ -120,28 +129,6 @@ export type RemoteStorageConfig = {
    * @default null
    */
   replication?: RemoteStorageReplicationConfig | null | undefined;
-
-  /**
-   * `Logger` instance to use for logging.
-   *
-   * @default null
-   */
-  logger?: Logger | null | undefined;
-
-  /**
-   * `EventEmitter` instance to forward received events to.
-   *
-   * @default null
-   */
-  events?: EventEmitter<EventMap> | null | undefined;
-
-  /**
-   * Error handler to invoke when an error occurs inside of a background
-   * synchronization operation.
-   *
-   * @default null
-   */
-  onError?: ((event: UnexpectedErrorEvent) => void) | null | undefined;
 };
 
 export class RemoteStorage extends Storage {
@@ -172,20 +159,25 @@ export class RemoteStorage extends Storage {
     | null = null;
 
   /**
-   * `Logger` instance to use for logging.
+   * Driver instance wrapping a runtime-specific implementation of SQLite.
    */
-  private readonly logger: Logger | null = null;
+  private driver: Driver | null = null;
 
   /**
-   * `EventEmitter` instance to forward received events to.
+   * EventEmitter instance to use for emitting events.
    */
-  private readonly events: EventEmitter<EventMap> | null = null;
+  private events: EventEmitter<EventMap> | null = null;
 
   /**
-   * Error handler to invoke when an error occurs inside of a background
-   * synchronization operation.
+   * Logger instance to use for logging.
    */
-  private readonly onError: ((event: UnexpectedErrorEvent) => void) | null;
+  private logger: Logger | null = null;
+
+  /**
+   * Error handler to invoke with any errors which might occur during
+   * background tasks.
+   */
+  private onError: ((event: UnexpectedErrorEvent) => void) | null = null;
 
   /**
    * Map keeping track of all operations awaiting confirmation from the
@@ -204,13 +196,13 @@ export class RemoteStorage extends Storage {
   >();
 
   /**
-   * `ApiClient` instance to use for interacting with the remote `Hive`
+   * ApiClient instance to use for interacting with the remote `Hive`
    * instance through its REST API.
    */
   private readonly api: ReturnType<typeof client>;
 
   /**
-   * `WebSocketClient` instance to use for streaming updates from the
+   * WebSocketClient instance to use for streaming updates from the
    * remote `Hive` instance via WebSockets.
    */
   public ws: WebSocketClient<
@@ -221,13 +213,13 @@ export class RemoteStorage extends Storage {
   > | null = null;
 
   /**
-   * If starting, a Reference to the Promise resolving to the `RemoteStorage`
+   * If starting, a Reference to the Promise resolving to the RemoteStorage
    * instance once it has been started.
    */
   private starting: Promise<this> | null = null;
 
   /**
-   * If stopping, a Reference to the Promise resolving to the `RemoteStorage`
+   * If stopping, a Reference to the Promise resolving to the RemoteStorage
    * instance once it has been stopped.
    */
   private stopping: Promise<this> | null = null;
@@ -235,36 +227,31 @@ export class RemoteStorage extends Storage {
   /**
    * Map containing references and metadata of all open Resources.
    */
-  private readonly open: Map<
+  private readonly open = new Map<
     string,
     {
       resource: Database | Namespace;
       metadata: DatabaseMetadata | NamespaceMetadata;
     }
-  >;
+  >();
 
   constructor(config: RemoteStorageConfig) {
     super();
 
     this.remote = config.remote;
     this.token = config.token ?? null;
-    this.logger = config.logger ?? null;
-    this.events = config.events ?? null;
-    this.onError = config.onError ?? null;
-    this.open = new Map();
-
-    this.api = client(this.remote);
-
     this.replication = config.replication
       ? {
           storage: config.replication.storage,
           ws: null,
         }
       : null;
+
+    this.api = client(this.remote);
   }
 
   /**
-   * Handles incoming messages from the remote `Hive` instance.
+   * Handles incoming messages from the remote Hive instance.
    *
    * @param channel Channel the message was received on.
    * @param payload Payload of the message.
@@ -415,7 +402,7 @@ export class RemoteStorage extends Storage {
   }
 
   /**
-   * Handles the closing of the connection to the remote `Hive` instance.
+   * Handles the closing of the connection to the remote Hive instance.
    */
   private async handleClose() {
     const trace = crypto.randomUUID();
@@ -436,10 +423,15 @@ export class RemoteStorage extends Storage {
     });
   }
 
-  public async start(opts?: {
-    trace?: Trace | null | undefined;
-    emit?: boolean | null | undefined;
-  }): Promise<this> {
+  public async start(
+    opts: Omit<StorageStartOptions, 'driver' | 'logger' | 'onError'> & {
+      driver?: StorageStartOptions['driver'] | null | undefined;
+      logger?: StorageStartOptions['logger'] | null | undefined;
+      onError?: StorageStartOptions['onError'] | null | undefined;
+      trace?: Trace | null | undefined;
+      emit?: boolean | null | undefined;
+    },
+  ): Promise<this> {
     if (this.starting) return this.starting;
 
     const trace = opts?.trace ?? crypto.randomUUID();
@@ -450,13 +442,34 @@ export class RemoteStorage extends Storage {
       trace,
     });
 
+    if (!opts.events)
+      throw new Error(
+        'An EventEmitter instance is required by the RemoteStorage. Please provide it when initializing the Hive instance.',
+      );
+
+    this.driver = opts.driver ?? null;
+    this.events = opts.events;
+    this.logger = opts.logger ?? null;
+    this.onError = opts.onError ?? null;
+
     // biome-ignore lint/suspicious/noAsyncPromiseExecutor: Required.
     this.starting = new Promise<this>(async (resolve, reject) => {
       // If replication is configured, start the cache storage instance and
       // establish or refresh the WebSocket connection.
       if (this.replication) {
         // Start the cache storage instance.
-        await this.replication.storage.start({ trace }).catch(reject);
+        await this.replication.storage
+          .start({
+            driver: this.driver,
+            // Here, we are explicitly not passing the EventEmitter instance to
+            // the cache storage instance, since it is managed entirely by the
+            // wrapping RemoteStorage instance.
+            events: new EventEmitter<EventMap>(),
+            logger: this.logger,
+            onError: this.onError,
+            trace,
+          })
+          .catch(reject);
 
         // Create a new WebSocket client.
         if (!this.ws) {

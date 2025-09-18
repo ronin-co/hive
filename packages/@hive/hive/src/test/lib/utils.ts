@@ -2,7 +2,11 @@ import type { DatabaseMetadata } from '@hive/sdk/database';
 import type { NamespaceMetadata } from '@hive/sdk/namespace';
 import type { Trace } from '@hive/sdk/operation';
 import type { InstanceFor, MetadataFor, Selector } from '@hive/sdk/selector';
-import { type CreateResourceOptions, Storage } from '@hive/sdk/storage';
+import {
+  type CreateResourceOptions,
+  Storage,
+  type StorageStartOptions,
+} from '@hive/sdk/storage';
 import type {
   RowObject,
   RowValues,
@@ -55,7 +59,9 @@ export class MockStorage extends Storage {
     this.storage = storage;
   }
 
-  public override start(opts?: { trace?: Trace | null | undefined }) {
+  public override start(
+    opts: StorageStartOptions & { trace?: Trace | null | undefined },
+  ) {
     this.invocations.start.push([opts]);
 
     return this.storage.start(opts).then(() => this);

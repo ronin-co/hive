@@ -3,6 +3,7 @@ import { rm } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { BunDriver } from '@hive/bun-driver';
 import { ResourceNotFoundError } from '@hive/sdk/errors';
+import { EventEmitter, type EventMap } from '@hive/sdk/events';
 import { Selector } from '@hive/sdk/selector';
 import { DiskStorage } from '@/index';
 
@@ -10,15 +11,17 @@ describe('DiskStorage', () => {
   test('query(Database, Transaction (read))', async () => {
     const dir = resolve('.test', crypto.randomUUID());
 
+    const driver = new BunDriver();
+    const events = new EventEmitter<EventMap>();
+
     const storage = new DiskStorage({
-      driver: new BunDriver(),
       dir,
     });
 
     try {
       // Setup -------------------------------------------------------------------
 
-      await storage.start();
+      await storage.start({ driver, events });
 
       const selector = new Selector({
         type: 'database',
@@ -59,15 +62,17 @@ describe('DiskStorage', () => {
   test('query(Database, Transaction (write))', async () => {
     const dir = resolve('.test', crypto.randomUUID());
 
+    const driver = new BunDriver();
+    const events = new EventEmitter<EventMap>();
+
     const storage = new DiskStorage({
-      driver: new BunDriver(),
       dir,
     });
 
     try {
       // Setup -------------------------------------------------------------------
 
-      await storage.start();
+      await storage.start({ driver, events });
 
       const selector = new Selector({
         type: 'database',
@@ -117,15 +122,17 @@ describe('DiskStorage', () => {
   test('query(Database (missing), Transaction (read))', async () => {
     const dir = resolve('.test', crypto.randomUUID());
 
+    const driver = new BunDriver();
+    const events = new EventEmitter<EventMap>();
+
     const storage = new DiskStorage({
-      driver: new BunDriver(),
       dir,
     });
 
     try {
       // Setup -------------------------------------------------------------------
 
-      await storage.start();
+      await storage.start({ driver, events });
 
       const selector = new Selector({
         type: 'database',
@@ -151,15 +158,17 @@ describe('DiskStorage', () => {
   test('query(Database (missing), Transaction (write))', async () => {
     const dir = resolve('.test', crypto.randomUUID());
 
+    const driver = new BunDriver();
+    const events = new EventEmitter<EventMap>();
+
     const storage = new DiskStorage({
-      driver: new BunDriver(),
       dir,
     });
 
     try {
       // Setup -------------------------------------------------------------------
 
-      await storage.start();
+      await storage.start({ driver, events });
 
       const selector = new Selector({
         type: 'database',

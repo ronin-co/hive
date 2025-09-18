@@ -8,11 +8,8 @@ import { ui } from 'hive/ui';
 
 // 1. Create a Hive instance.
 const hive = new Hive({
-  storage: ({ events }) =>
-    new MemoryStorage({
-      events,
-      driver: new BunDriver(),
-    }),
+  driver: new BunDriver(),
+  storage: new MemoryStorage(),
 });
 
 // 2. Create a Server instance.

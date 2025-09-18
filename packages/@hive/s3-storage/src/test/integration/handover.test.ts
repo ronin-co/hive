@@ -2,6 +2,7 @@ import { describe, expect, test } from 'bun:test';
 import { rm } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { BunDriver } from '@hive/bun-driver';
+import { EventEmitter, type EventMap } from '@hive/sdk/events';
 import { Selector } from '@hive/sdk/selector';
 import { SQLITE_FIXTURE } from '@hive/sdk/sqlite';
 import { sleep } from 'bun';
@@ -21,15 +22,17 @@ describe('S3Storage({ handover: true })', () => {
   test('start() (no previously interrupted synchronization)', async () => {
     const dir = resolve('.test', crypto.randomUUID());
 
+    const driver = new BunDriver();
+    const events = new EventEmitter<EventMap>();
+
     try {
       // Setup -----------------------------------------------------------------
 
       mock.mockGlobal();
 
       const storage = new S3Storage({
-        driver: new BunDriver(),
-        s3: MOCK_S3_STORAGE,
         dir,
+        s3: MOCK_S3_STORAGE,
         handover: true,
       });
 
@@ -65,7 +68,7 @@ describe('S3Storage({ handover: true })', () => {
 
       mock.putOnce(`${MOCK_S3_STORAGE.host}/index.sqlite`, 200);
 
-      await storage.start();
+      await storage.start({ driver, events });
 
       const resource = new Selector({
         type: 'database',
@@ -87,15 +90,14 @@ describe('S3Storage({ handover: true })', () => {
       // Test ------------------------------------------------------------------
 
       const newStorage = new S3Storage({
-        driver: new BunDriver(),
-        s3: MOCK_S3_STORAGE,
         dir,
+        s3: MOCK_S3_STORAGE,
         handover: true,
       });
 
       mock.putOnce(`${MOCK_S3_STORAGE.host}/index.sqlite`, 200);
 
-      await newStorage.start();
+      await newStorage.start({ driver, events });
 
       // Ensure that the Resource was not scheduled for synchronization.
       // @ts-expect-error - Explicitly accessing private property.
@@ -134,10 +136,12 @@ describe('S3Storage({ handover: true })', () => {
 
       mock.mockGlobal();
 
+      const driver = new BunDriver();
+      const events = new EventEmitter<EventMap>();
+
       const storage = new S3Storage({
-        driver: new BunDriver(),
-        s3: MOCK_S3_STORAGE,
         dir,
+        s3: MOCK_S3_STORAGE,
         handover: true,
       });
 
@@ -173,7 +177,7 @@ describe('S3Storage({ handover: true })', () => {
 
       mock.putOnce(`${MOCK_S3_STORAGE.host}/index.sqlite`, 200);
 
-      await storage.start();
+      await storage.start({ driver, events });
 
       const resource = new Selector({
         type: 'database',
@@ -212,15 +216,14 @@ describe('S3Storage({ handover: true })', () => {
       // Test ------------------------------------------------------------------
 
       const newStorage = new S3Storage({
-        driver: new BunDriver(),
-        s3: MOCK_S3_STORAGE,
         dir,
+        s3: MOCK_S3_STORAGE,
         handover: true,
       });
 
       mock.putOnce(`${MOCK_S3_STORAGE.host}/index.sqlite`, 200);
 
-      await newStorage.start();
+      await newStorage.start({ driver, events });
 
       // Ensure that the Resource was scheduled for synchronization.
       // @ts-expect-error - Explicitly accessing private property.

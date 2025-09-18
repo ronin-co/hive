@@ -6,12 +6,10 @@ import { Server } from '@hive/server';
 
 export const hive = new Hive({
   logger: console,
-  storage: ({ events }) =>
-    new DiskStorage({
-      events,
-      driver: new BunDriver(),
-      dir: '.state/',
-    }),
+  driver: new BunDriver(),
+  storage: new DiskStorage({
+    dir: '.state/',
+  }),
 });
 
 export const server = new Server({

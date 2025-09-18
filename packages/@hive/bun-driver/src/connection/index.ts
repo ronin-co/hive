@@ -5,6 +5,8 @@ import { resolve } from 'node:path';
 import { Readable } from 'node:stream';
 import { Connection } from '@hive/sdk/connection';
 import { StatementExecutionError, StatementPreparationError } from '@hive/sdk/errors';
+import { UnexpectedErrorEvent } from '@hive/sdk/events';
+import type { Logger } from '@hive/sdk/logger';
 import type { Trace } from '@hive/sdk/operation';
 import type {
   RowObject,
@@ -28,10 +30,30 @@ export class BunDatabaseConnection extends Connection {
    */
   private readonly path: string | null;
 
-  constructor(contents: Uint8Array | string) {
+  /**
+   * Logger instance to use for logging.
+   */
+  private logger: Logger | null = null;
+
+  /**
+   * Error handler to invoke with any errors which might occur during
+   * background tasks.
+   */
+  private onError: ((event: UnexpectedErrorEvent) => void) | null = null;
+
+  constructor(
+    contents: Uint8Array | string,
+    opts?: {
+      logger?: Logger | null | undefined;
+      onError?: ((event: UnexpectedErrorEvent) => void) | null | undefined;
+    },
+  ) {
     super();
 
     this.path = typeof contents === 'string' ? contents : null;
+
+    this.logger = opts?.logger ?? null;
+    this.onError = opts?.onError ?? null;
 
     this.db =
       typeof contents === 'string'
@@ -83,6 +105,9 @@ export class BunDatabaseConnection extends Connection {
         nodeStream,
       ) as unknown as ReadableStream<Uint8Array>;
 
+      const logger = this.logger;
+      const onError = this.onError;
+
       // Create a transform stream that passes data through and cleans up
       // on completion.
       const { readable, writable } = new TransformStream<Uint8Array, Uint8Array>({
@@ -92,7 +117,18 @@ export class BunDatabaseConnection extends Connection {
         flush() {
           // Cleanup the temporary file when the stream is fully consumed.
           unlink(tmpPath).catch((err) => {
-            console.error(`Failed to clean up temporary file ${tmpPath}:`, err);
+            const error = new Error(
+              `Error cleaning up temporary file \`${tmpPath}\`: ${err instanceof Error ? err.message : String(err)}`,
+            );
+
+            logger?.error('error cleaning up temporary file', {
+              module: BunDatabaseConnection.name,
+              trace: crypto.randomUUID(),
+              path: tmpPath,
+              error: error,
+            });
+
+            onError?.(new UnexpectedErrorEvent({ error, trace: crypto.randomUUID() }));
           });
         },
       });
@@ -101,10 +137,18 @@ export class BunDatabaseConnection extends Connection {
       webStream.pipeTo(writable).catch((err) => {
         // Attempt cleanup even if streaming failed.
         unlink(tmpPath).catch((err) => {
-          console.error(
-            `Failed to clean up temporary file ${tmpPath} after stream error:`,
-            err,
+          const error = new Error(
+            `Error cleaning up temporary file \`${tmpPath}\`: ${err instanceof Error ? err.message : String(err)}`,
           );
+
+          logger?.error('error cleaning up temporary file', {
+            module: BunDatabaseConnection.name,
+            trace: crypto.randomUUID(),
+            path: tmpPath,
+            error: error,
+          });
+
+          onError?.(new UnexpectedErrorEvent({ error, trace: crypto.randomUUID() }));
         });
 
         throw err;

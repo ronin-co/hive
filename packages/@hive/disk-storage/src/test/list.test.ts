@@ -3,6 +3,7 @@ import { rm } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { BunDriver } from '@hive/bun-driver';
 import { ResourceNotFoundError } from '@hive/sdk/errors';
+import { EventEmitter, type EventMap } from '@hive/sdk/events';
 import { Selector } from '@hive/sdk/selector';
 import { DiskStorage } from '@/index';
 
@@ -10,15 +11,17 @@ describe('DiskStorage', () => {
   test('list({ parent: null })', async () => {
     const dir = resolve('.test', crypto.randomUUID());
 
+    const driver = new BunDriver();
+    const events = new EventEmitter<EventMap>();
+
     const storage = new DiskStorage({
-      driver: new BunDriver(),
       dir,
     });
 
     try {
       // Setup -------------------------------------------------------------------
 
-      await storage.start();
+      await storage.start({ driver, events });
 
       // Test --------------------------------------------------------------------
 
@@ -71,15 +74,17 @@ describe('DiskStorage', () => {
   test('list({ parent: Database })', async () => {
     const dir = resolve('.test', crypto.randomUUID());
 
+    const driver = new BunDriver();
+    const events = new EventEmitter<EventMap>();
+
     const storage = new DiskStorage({
-      driver: new BunDriver(),
       dir,
     });
 
     try {
       // Setup -------------------------------------------------------------------
 
-      await storage.start();
+      await storage.start({ driver, events });
 
       // Create a new Database.
       const { resource: parent } = await storage.create(
@@ -143,15 +148,17 @@ describe('DiskStorage', () => {
   test('list({ parent: Database (missing) })', async () => {
     const dir = resolve('.test', crypto.randomUUID());
 
+    const driver = new BunDriver();
+    const events = new EventEmitter<EventMap>();
+
     const storage = new DiskStorage({
-      driver: new BunDriver(),
       dir,
     });
 
     try {
       // Setup -------------------------------------------------------------------
 
-      await storage.start();
+      await storage.start({ driver, events });
 
       const parent = new Selector({
         type: 'database',
@@ -170,15 +177,17 @@ describe('DiskStorage', () => {
   test('list({ parent: Namespace })', async () => {
     const dir = resolve('.test', crypto.randomUUID());
 
+    const driver = new BunDriver();
+    const events = new EventEmitter<EventMap>();
+
     const storage = new DiskStorage({
-      driver: new BunDriver(),
       dir,
     });
 
     try {
       // Setup -------------------------------------------------------------------
 
-      await storage.start();
+      await storage.start({ driver, events });
 
       // Create a new Database.
       const { resource: parent } = await storage.create(
@@ -241,15 +250,17 @@ describe('DiskStorage', () => {
   test('list({ parent: Namespace (missing) })', async () => {
     const dir = resolve('.test', crypto.randomUUID());
 
+    const driver = new BunDriver();
+    const events = new EventEmitter<EventMap>();
+
     const storage = new DiskStorage({
-      driver: new BunDriver(),
       dir,
     });
 
     try {
       // Setup -------------------------------------------------------------------
 
-      await storage.start();
+      await storage.start({ driver, events });
 
       const parent = new Selector({
         type: 'namespace',

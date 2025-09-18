@@ -2,6 +2,7 @@ import { describe, expect, test } from 'bun:test';
 import { rm } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { BunDriver } from '@hive/bun-driver';
+import { EventEmitter, type EventMap } from '@hive/sdk/events';
 import { sleep } from 'bun';
 import { XMLBuilder } from 'fast-xml-parser';
 import mock from 'fetch-mock';
@@ -19,15 +20,17 @@ describe('S3Storage', () => {
   test('start()', async () => {
     const dir = resolve('.test', crypto.randomUUID());
 
+    const driver = new BunDriver();
+    const events = new EventEmitter<EventMap>();
+
     try {
       // Setup -----------------------------------------------------------------
 
       mock.mockGlobal();
 
       const storage = new S3Storage({
-        driver: new BunDriver(),
-        s3: MOCK_S3_STORAGE,
         dir,
+        s3: MOCK_S3_STORAGE,
       });
 
       // Test ------------------------------------------------------------------
@@ -65,7 +68,7 @@ describe('S3Storage', () => {
       mock.putOnce(`${MOCK_S3_STORAGE.host}/index.sqlite`, 200);
 
       // Assert `start` resolves the `S3Storage` instance.
-      expect(await storage.start()).toBe(storage);
+      expect(await storage.start({ driver, events })).toBe(storage);
 
       // Assert that all expected requests were made.
       expect(mock.callHistory.calls()).toHaveLength(4);
@@ -83,15 +86,17 @@ describe('S3Storage', () => {
   test('start() (already started)', async () => {
     const dir = resolve('.test', crypto.randomUUID());
 
+    const driver = new BunDriver();
+    const events = new EventEmitter<EventMap>();
+
     try {
       // Setup -----------------------------------------------------------------
 
       mock.mockGlobal();
 
       const storage = new S3Storage({
-        driver: new BunDriver(),
-        s3: MOCK_S3_STORAGE,
         dir,
+        s3: MOCK_S3_STORAGE,
       });
 
       mock.getOnce(`${MOCK_S3_STORAGE.host}/index.sqlite`, 404);
@@ -126,13 +131,13 @@ describe('S3Storage', () => {
 
       mock.putOnce(`${MOCK_S3_STORAGE.host}/index.sqlite`, 200);
 
-      await storage.start();
+      await storage.start({ driver, events });
 
       // Test ------------------------------------------------------------------
 
       // Assert `start` resolves the `S3Storage` instance and that no
       // additional requests were made.
-      expect(await storage.start()).toBe(storage);
+      expect(await storage.start({ driver, events })).toBe(storage);
 
       // Assert that all expected requests were made.
       expect(mock.callHistory.calls()).toHaveLength(4);
@@ -150,15 +155,17 @@ describe('S3Storage', () => {
   test('start() (invalid credentials)', async () => {
     const dir = resolve('.test', crypto.randomUUID());
 
+    const driver = new BunDriver();
+    const events = new EventEmitter<EventMap>();
+
     try {
       // Setup -----------------------------------------------------------------
 
       mock.mockGlobal();
 
       const storage = new S3Storage({
-        driver: new BunDriver(),
-        s3: MOCK_S3_STORAGE,
         dir,
+        s3: MOCK_S3_STORAGE,
       });
 
       // Test ------------------------------------------------------------------
@@ -166,7 +173,7 @@ describe('S3Storage', () => {
       mock.getOnce(`${MOCK_S3_STORAGE.host}/index.sqlite`, 403);
 
       // Assert `start` rejects with a `ObjectNotAccessibleError`.
-      expect(storage.start()).rejects.toThrow(ObjectNotAccessibleError);
+      expect(storage.start({ driver, events })).rejects.toThrow(ObjectNotAccessibleError);
 
       // Assert that all expected requests were made.
       expect(mock.callHistory.calls()).toHaveLength(1);

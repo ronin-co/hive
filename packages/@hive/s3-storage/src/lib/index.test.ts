@@ -2,6 +2,7 @@ import { describe, expect, test } from 'bun:test';
 import { rm } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { BunDriver } from '@hive/bun-driver';
+import { EventEmitter, type EventMap } from '@hive/sdk/events';
 import { SQLITE_FIXTURE } from '@hive/sdk/sqlite';
 import { byteStreamToBinary } from '@hive/streams';
 import { sleep } from 'bun';
@@ -22,13 +23,15 @@ describe('S3StorageIndex()', () => {
   test('start() (no previous index)', async () => {
     const dir = resolve('.test', crypto.randomUUID());
 
+    const driver = new BunDriver();
+    const events = new EventEmitter<EventMap>();
+
     try {
       // Setup -----------------------------------------------------------------
 
       mock.mockGlobal();
 
       const storage = new S3Storage({
-        driver: new BunDriver(),
         s3: MOCK_S3_STORAGE,
         dir,
         handover: true,
@@ -66,7 +69,7 @@ describe('S3StorageIndex()', () => {
 
       mock.putOnce(`${MOCK_S3_STORAGE.host}/index.sqlite`, 200);
 
-      await storage.start();
+      await storage.start({ driver, events });
 
       // Test ------------------------------------------------------------------
 
@@ -112,15 +115,17 @@ describe('S3StorageIndex()', () => {
   test('start() (empty index database)', async () => {
     const dir = resolve('.test', crypto.randomUUID());
 
+    const driver = new BunDriver();
+    const events = new EventEmitter<EventMap>();
+
     try {
       // Setup -----------------------------------------------------------------
 
       mock.mockGlobal();
 
       const storage = new S3Storage({
-        driver: new BunDriver(),
-        s3: MOCK_S3_STORAGE,
         dir,
+        s3: MOCK_S3_STORAGE,
         handover: true,
       });
 
@@ -158,7 +163,7 @@ describe('S3StorageIndex()', () => {
 
       mock.putOnce(`${MOCK_S3_STORAGE.host}/index.sqlite`, 200);
 
-      await storage.start();
+      await storage.start({ driver, events });
 
       // Test ------------------------------------------------------------------
 
@@ -204,6 +209,9 @@ describe('S3StorageIndex()', () => {
   test('start() (invalid schema with additional columns)', async () => {
     const dir = resolve('.test', crypto.randomUUID());
 
+    const driver = new BunDriver();
+    const events = new EventEmitter<EventMap>();
+
     try {
       // Setup -----------------------------------------------------------------
 
@@ -226,9 +234,8 @@ describe('S3StorageIndex()', () => {
       mock.mockGlobal();
 
       const storage = new S3Storage({
-        driver: new BunDriver(),
-        s3: MOCK_S3_STORAGE,
         dir,
+        s3: MOCK_S3_STORAGE,
         handover: true,
       });
 
@@ -266,7 +273,7 @@ describe('S3StorageIndex()', () => {
 
       mock.putOnce(`${MOCK_S3_STORAGE.host}/index.sqlite`, 200);
 
-      await storage.start();
+      await storage.start({ driver, events });
 
       // Test ------------------------------------------------------------------
 
@@ -312,6 +319,9 @@ describe('S3StorageIndex()', () => {
   test('start() (invalid schema with missing columns)', async () => {
     const dir = resolve('.test', crypto.randomUUID());
 
+    const driver = new BunDriver();
+    const events = new EventEmitter<EventMap>();
+
     try {
       // Setup -----------------------------------------------------------------
 
@@ -334,9 +344,8 @@ describe('S3StorageIndex()', () => {
       mock.mockGlobal();
 
       const storage = new S3Storage({
-        driver: new BunDriver(),
-        s3: MOCK_S3_STORAGE,
         dir,
+        s3: MOCK_S3_STORAGE,
         handover: true,
       });
 
@@ -374,7 +383,7 @@ describe('S3StorageIndex()', () => {
 
       mock.putOnce(`${MOCK_S3_STORAGE.host}/index.sqlite`, 200);
 
-      await storage.start();
+      await storage.start({ driver, events });
 
       // Test ------------------------------------------------------------------
 

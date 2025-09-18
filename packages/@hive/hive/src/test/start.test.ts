@@ -10,7 +10,8 @@ describe('Hive', () => {
     const driver = new BunDriver();
 
     const hive = new Hive<MockStorage>({
-      storage: ({ events }) => new MockStorage(new MemoryStorage({ driver, events })),
+      driver,
+      storage: new MockStorage(new MemoryStorage()),
     });
 
     const events: Array<InstanceStartEvent> = [];
@@ -28,7 +29,13 @@ describe('Hive', () => {
 
     // Assert that `storage.start` was invoked.
     expect(hive.storage.invocations.start.shift()).toEqual([
-      { trace: expect.any(String) },
+      {
+        driver,
+        events: hive.events,
+        logger: null,
+        onError: expect.any(Function),
+        trace: expect.any(String),
+      },
     ]);
 
     // Assert that an `InstanceStartEvent` event was emitted.

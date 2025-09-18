@@ -6,6 +6,7 @@ import {
   InvalidCredentialsError,
   MissingCredentialsError,
 } from '@hive/sdk/errors';
+import { EventEmitter, type EventMap } from '@hive/sdk/events';
 import { Selector } from '@hive/sdk/selector';
 import { ApiKeyAuth } from '@/index';
 
@@ -13,11 +14,12 @@ describe('ApiKeyAuth', () => {
   test('hasAccess(null, undefined)', async () => {
     // Setup -------------------------------------------------------------------
 
-    const storage = new MemoryStorage({
-      driver: new BunDriver(),
-    });
+    const driver = new BunDriver();
+    const events = new EventEmitter<EventMap>();
 
-    await storage.start();
+    const storage = new MemoryStorage();
+
+    await storage.start({ driver, events });
 
     const auth = new ApiKeyAuth({
       storage,
@@ -34,11 +36,12 @@ describe('ApiKeyAuth', () => {
   test('hasAccess(Token, undefined)', async () => {
     // Setup -------------------------------------------------------------------
 
-    const storage = new MemoryStorage({
-      driver: new BunDriver(),
-    });
+    const driver = new BunDriver();
+    const events = new EventEmitter<EventMap>();
 
-    await storage.start();
+    const storage = new MemoryStorage();
+
+    await storage.start({ driver, events });
 
     const auth = new ApiKeyAuth({
       storage,
@@ -68,11 +71,12 @@ describe('ApiKeyAuth', () => {
   test('hasAccess(Token (invalid), undefined)', async () => {
     // Setup -------------------------------------------------------------------
 
-    const storage = new MemoryStorage({
-      driver: new BunDriver(),
-    });
+    const driver = new BunDriver();
+    const events = new EventEmitter<EventMap>();
 
-    await storage.start();
+    const storage = new MemoryStorage();
+
+    await storage.start({ driver, events });
 
     const auth = new ApiKeyAuth({
       storage,
@@ -89,11 +93,12 @@ describe('ApiKeyAuth', () => {
   test('hasAccess(Token (expired), undefined)', async () => {
     // Setup -------------------------------------------------------------------
 
-    const storage = new MemoryStorage({
-      driver: new BunDriver(),
-    });
+    const driver = new BunDriver();
+    const events = new EventEmitter<EventMap>();
 
-    await storage.start();
+    const storage = new MemoryStorage();
+
+    await storage.start({ driver, events });
 
     const auth = new ApiKeyAuth({
       storage,
@@ -115,11 +120,12 @@ describe('ApiKeyAuth', () => {
   test('hasAccess(null, null)', async () => {
     // Setup -------------------------------------------------------------------
 
-    const storage = new MemoryStorage({
-      driver: new BunDriver(),
-    });
+    const driver = new BunDriver();
+    const events = new EventEmitter<EventMap>();
 
-    await storage.start();
+    const storage = new MemoryStorage();
+
+    await storage.start({ driver, events });
 
     const auth = new ApiKeyAuth({
       storage,
@@ -136,11 +142,12 @@ describe('ApiKeyAuth', () => {
   test('hasAccess(Token, null)', async () => {
     // Setup -------------------------------------------------------------------
 
-    const storage = new MemoryStorage({
-      driver: new BunDriver(),
-    });
+    const driver = new BunDriver();
+    const events = new EventEmitter<EventMap>();
 
-    await storage.start();
+    const storage = new MemoryStorage();
+
+    await storage.start({ driver, events });
 
     const auth = new ApiKeyAuth({
       storage,
@@ -170,11 +177,12 @@ describe('ApiKeyAuth', () => {
   test('hasAccess(Token (invalid), null)', async () => {
     // Setup -------------------------------------------------------------------
 
-    const storage = new MemoryStorage({
-      driver: new BunDriver(),
-    });
+    const driver = new BunDriver();
+    const events = new EventEmitter<EventMap>();
 
-    await storage.start();
+    const storage = new MemoryStorage();
+
+    await storage.start({ driver, events });
 
     const auth = new ApiKeyAuth({
       storage,
@@ -191,11 +199,12 @@ describe('ApiKeyAuth', () => {
   test('hasAccess(Token (expired), null)', async () => {
     // Setup -------------------------------------------------------------------
 
-    const storage = new MemoryStorage({
-      driver: new BunDriver(),
-    });
+    const driver = new BunDriver();
+    const events = new EventEmitter<EventMap>();
 
-    await storage.start();
+    const storage = new MemoryStorage();
+
+    await storage.start({ driver, events });
 
     const auth = new ApiKeyAuth({
       storage,
@@ -217,11 +226,12 @@ describe('ApiKeyAuth', () => {
   test('hasAccess(Token (incorrect scope), null)', async () => {
     // Setup -------------------------------------------------------------------
 
-    const storage = new MemoryStorage({
-      driver: new BunDriver(),
-    });
+    const driver = new BunDriver();
+    const events = new EventEmitter<EventMap>();
 
-    await storage.start();
+    const storage = new MemoryStorage();
+
+    await storage.start({ driver, events });
 
     const auth = new ApiKeyAuth({
       storage,
@@ -246,11 +256,12 @@ describe('ApiKeyAuth', () => {
   test('hasAccess(null, Selector)', async () => {
     // Setup -------------------------------------------------------------------
 
-    const storage = new MemoryStorage({
-      driver: new BunDriver(),
-    });
+    const driver = new BunDriver();
+    const events = new EventEmitter<EventMap>();
 
-    await storage.start();
+    const storage = new MemoryStorage();
+
+    await storage.start({ driver, events });
 
     const auth = new ApiKeyAuth({
       storage,
@@ -272,11 +283,12 @@ describe('ApiKeyAuth', () => {
   test('hasAccess(Token, Selector)', async () => {
     // Setup -------------------------------------------------------------------
 
-    const storage = new MemoryStorage({
-      driver: new BunDriver(),
-    });
+    const driver = new BunDriver();
+    const events = new EventEmitter<EventMap>();
 
-    await storage.start();
+    const storage = new MemoryStorage();
+
+    await storage.start({ driver, events });
 
     const auth = new ApiKeyAuth({
       storage,
@@ -311,11 +323,12 @@ describe('ApiKeyAuth', () => {
   test('hasAccess(Token (invalid), Selector)', async () => {
     // Setup -------------------------------------------------------------------
 
-    const storage = new MemoryStorage({
-      driver: new BunDriver(),
-    });
+    const driver = new BunDriver();
+    const events = new EventEmitter<EventMap>();
 
-    await storage.start();
+    const storage = new MemoryStorage();
+
+    await storage.start({ driver, events });
 
     const auth = new ApiKeyAuth({
       storage,
@@ -337,11 +350,12 @@ describe('ApiKeyAuth', () => {
   test('hasAccess(Token (expired), Selector)', async () => {
     // Setup -------------------------------------------------------------------
 
-    const storage = new MemoryStorage({
-      driver: new BunDriver(),
-    });
+    const driver = new BunDriver();
+    const events = new EventEmitter<EventMap>();
 
-    await storage.start();
+    const storage = new MemoryStorage();
+
+    await storage.start({ driver, events });
 
     const auth = new ApiKeyAuth({
       storage,
@@ -368,11 +382,12 @@ describe('ApiKeyAuth', () => {
   test('hasAccess(Token (incorrect scope), Selector)', async () => {
     // Setup -------------------------------------------------------------------
 
-    const storage = new MemoryStorage({
-      driver: new BunDriver(),
-    });
+    const driver = new BunDriver();
+    const events = new EventEmitter<EventMap>();
 
-    await storage.start();
+    const storage = new MemoryStorage();
+
+    await storage.start({ driver, events });
 
     const auth = new ApiKeyAuth({
       storage,

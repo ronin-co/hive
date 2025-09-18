@@ -1,21 +1,18 @@
 import type { ByteStream } from '@hive/streams';
 import type { DatabaseMetadata } from '@/database';
+import type { Driver } from '@/driver';
+import type { EventEmitter, EventMap, UnexpectedErrorEvent } from '@/events';
+import type { Logger } from '@/logger';
 import type { NamespaceMetadata } from '@/namespace';
 import type { Trace } from '@/operation';
 import type { InstanceFor, MetadataFor, Selector } from '@/selector';
 import type { RowObject, RowValues, Transaction, TransactionResult } from '@/transaction';
-import type { EventEmitter, EventMap, UnexpectedErrorEvent } from '@/events';
-import type { Logger } from '@/logger';
-import type { Driver } from '@/driver';
 
 export interface StorageStartOptions {
-  driver?: Driver | null | undefined;
-  events?: EventEmitter<EventMap> | null | undefined;
-  logger?: Logger | null | undefined;
-  onError?: ((event: UnexpectedErrorEvent) => void) | null | undefined;
-
-  trace?: Trace | null | undefined;
-  emit?: boolean | null | undefined;
+  driver: Driver | null | undefined;
+  events: EventEmitter<EventMap> | null | undefined;
+  logger: Logger | null | undefined;
+  onError: ((event: UnexpectedErrorEvent) => void) | null | undefined;
 }
 
 export type CreateResourceOptions<S extends Selector> = S['type'] extends 'namespace'

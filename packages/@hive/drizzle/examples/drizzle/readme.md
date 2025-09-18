@@ -27,12 +27,10 @@ import { drizzle } from 'hive/drizzle';
 
 // Hive instance persisting state on disk.
 const hive = new Hive({
-  storage: ({ events }) =>
-    new DiskStorage({
-      events,
-      dir: '.state',
-      driver: new BunDriver(),
-    }),
+  driver: new BunDriver(),
+  storage: new DiskStorage({
+    dir: '.state',
+  }),
 });
 
 // Load or create Database.

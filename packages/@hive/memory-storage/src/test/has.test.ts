@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { BunDriver } from '@hive/bun-driver';
+import { EventEmitter, type EventMap } from '@hive/sdk/events';
 import { Selector } from '@hive/sdk/selector';
 import { MemoryStorage } from '@/index';
 
@@ -7,11 +8,12 @@ describe('MemoryStorage', () => {
   test('has(Database)', async () => {
     // Setup -------------------------------------------------------------------
 
-    const storage = new MemoryStorage({
-      driver: new BunDriver(),
-    });
+    const driver = new BunDriver();
+    const events = new EventEmitter<EventMap>();
 
-    await storage.start();
+    const storage = new MemoryStorage();
+
+    await storage.start({ driver, events });
 
     const selector = new Selector({
       type: 'database',
@@ -29,11 +31,12 @@ describe('MemoryStorage', () => {
   test('has(Database (missing))', async () => {
     // Setup -------------------------------------------------------------------
 
-    const storage = new MemoryStorage({
-      driver: new BunDriver(),
-    });
+    const driver = new BunDriver();
+    const events = new EventEmitter<EventMap>();
 
-    await storage.start();
+    const storage = new MemoryStorage();
+
+    await storage.start({ driver, events });
 
     const selector = new Selector({
       type: 'database',
@@ -49,11 +52,12 @@ describe('MemoryStorage', () => {
   test('has(Namespace)', async () => {
     // Setup -------------------------------------------------------------------
 
-    const storage = new MemoryStorage({
-      driver: new BunDriver(),
-    });
+    const driver = new BunDriver();
+    const events = new EventEmitter<EventMap>();
 
-    await storage.start();
+    const storage = new MemoryStorage();
+
+    await storage.start({ driver, events });
 
     const selector = new Selector({
       type: 'namespace',
@@ -71,11 +75,12 @@ describe('MemoryStorage', () => {
   test('has(Namespace (missing))', async () => {
     // Setup -------------------------------------------------------------------
 
-    const storage = new MemoryStorage({
-      driver: new BunDriver(),
-    });
+    const driver = new BunDriver();
+    const events = new EventEmitter<EventMap>();
 
-    await storage.start();
+    const storage = new MemoryStorage();
+
+    await storage.start({ driver, events });
 
     const selector = new Selector({
       type: 'namespace',

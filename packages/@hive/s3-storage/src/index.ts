@@ -542,7 +542,10 @@ export class S3Storage extends Storage {
    * @emits `StorageStartEvent` when the `S3Storage` instance has started.
    */
   public async start(
-    opts: StorageStartOptions & {
+    opts: Omit<StorageStartOptions, 'logger' | 'onError'> & {
+      logger?: StorageStartOptions['logger'] | null | undefined;
+      onError?: StorageStartOptions['onError'] | null | undefined;
+
       /**
        * Trace to associate the operation with.
        *
@@ -569,12 +572,12 @@ export class S3Storage extends Storage {
 
     if (!opts.driver)
       throw new Error(
-        'A Driver instance is required for the S3Storage. Please provide it when initializing the Hive instance.',
+        'A Driver instance is required by the S3Storage. Please provide it when initializing the Hive instance.',
       );
 
     if (!opts.events)
       throw new Error(
-        'An EventEmitter instance is required for the S3Storage. Please provide it when initializing the Hive instance.',
+        'An EventEmitter instance is required by the S3Storage. Please provide it when initializing the Hive instance.',
       );
 
     this.driver = opts.driver;

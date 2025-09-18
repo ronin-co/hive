@@ -5,6 +5,8 @@ import { resolve } from 'node:path';
 import { Readable } from 'node:stream';
 import { Connection } from '@hive/sdk/connection';
 import { StatementExecutionError, StatementPreparationError } from '@hive/sdk/errors';
+import { UnexpectedErrorEvent } from '@hive/sdk/events';
+import type { Logger } from '@hive/sdk/logger';
 import type { Trace } from '@hive/sdk/operation';
 import type {
   RowObject,
@@ -14,8 +16,6 @@ import type {
   TransactionResult,
 } from '@hive/sdk/transaction';
 import { ByteStream, binaryToByteStream } from '@hive/streams';
-import type { Logger } from '@hive/sdk/logger';
-import { UnexpectedErrorEvent } from '@hive/sdk/events';
 
 export class BunDatabaseConnection extends Connection {
   /**

@@ -4,6 +4,7 @@ import { resolve } from 'node:path';
 import { BunDriver } from '@hive/bun-driver';
 import { Database } from '@hive/sdk/database';
 import { ResourceExistsError, ResourceNotFoundError } from '@hive/sdk/errors';
+import { EventEmitter, type EventMap } from '@hive/sdk/events';
 import { Namespace } from '@hive/sdk/namespace';
 import { Selector } from '@hive/sdk/selector';
 import { SQLITE_FIXTURE } from '@hive/sdk/sqlite';
@@ -25,15 +26,17 @@ describe('S3Storage', () => {
   test('create(Database, { contents: ByteStream })', async () => {
     const dir = resolve('.test', crypto.randomUUID());
 
+    const driver = new BunDriver();
+    const events = new EventEmitter<EventMap>();
+
     try {
       // Setup -----------------------------------------------------------------
 
       mock.mockGlobal();
 
       const storage = new S3Storage({
-        driver: new BunDriver(),
-        s3: MOCK_S3_STORAGE,
         dir,
+        s3: MOCK_S3_STORAGE,
       });
 
       mock.getOnce(`${MOCK_S3_STORAGE.host}/index.sqlite`, 404);
@@ -68,7 +71,7 @@ describe('S3Storage', () => {
 
       mock.putOnce(`${MOCK_S3_STORAGE.host}/index.sqlite`, 200);
 
-      await storage.start();
+      await storage.start({ driver, events });
 
       // Test ------------------------------------------------------------------
 
@@ -122,15 +125,17 @@ describe('S3Storage', () => {
   test('create(Database, { contents: Uint8Array })', async () => {
     const dir = resolve('.test', crypto.randomUUID());
 
+    const driver = new BunDriver();
+    const events = new EventEmitter<EventMap>();
+
     try {
       // Setup -----------------------------------------------------------------
 
       mock.mockGlobal();
 
       const storage = new S3Storage({
-        driver: new BunDriver(),
-        s3: MOCK_S3_STORAGE,
         dir,
+        s3: MOCK_S3_STORAGE,
       });
 
       mock.getOnce(`${MOCK_S3_STORAGE.host}/index.sqlite`, 404);
@@ -165,7 +170,7 @@ describe('S3Storage', () => {
 
       mock.putOnce(`${MOCK_S3_STORAGE.host}/index.sqlite`, 200);
 
-      await storage.start();
+      await storage.start({ driver, events });
 
       // Test ------------------------------------------------------------------
 
@@ -215,15 +220,17 @@ describe('S3Storage', () => {
   test('create(Database, { contents: Database (cached) })', async () => {
     const dir = resolve('.test', crypto.randomUUID());
 
+    const driver = new BunDriver();
+    const events = new EventEmitter<EventMap>();
+
     try {
       // Setup -----------------------------------------------------------------
 
       mock.mockGlobal();
 
       const storage = new S3Storage({
-        driver: new BunDriver(),
-        s3: MOCK_S3_STORAGE,
         dir,
+        s3: MOCK_S3_STORAGE,
       });
 
       mock.getOnce(`${MOCK_S3_STORAGE.host}/index.sqlite`, 404);
@@ -258,7 +265,7 @@ describe('S3Storage', () => {
 
       mock.putOnce(`${MOCK_S3_STORAGE.host}/index.sqlite`, 200);
 
-      await storage.start();
+      await storage.start({ driver, events });
 
       // Test ------------------------------------------------------------------
 
@@ -318,15 +325,17 @@ describe('S3Storage', () => {
   test('create(Database, { contents: Database (remote) })', async () => {
     const dir = resolve('.test', crypto.randomUUID());
 
+    const driver = new BunDriver();
+    const events = new EventEmitter<EventMap>();
+
     try {
       // Setup -----------------------------------------------------------------
 
       mock.mockGlobal();
 
       const storage = new S3Storage({
-        driver: new BunDriver(),
-        s3: MOCK_S3_STORAGE,
         dir,
+        s3: MOCK_S3_STORAGE,
       });
 
       mock.getOnce(`${MOCK_S3_STORAGE.host}/index.sqlite`, 404);
@@ -361,7 +370,7 @@ describe('S3Storage', () => {
 
       mock.putOnce(`${MOCK_S3_STORAGE.host}/index.sqlite`, 200);
 
-      await storage.start();
+      await storage.start({ driver, events });
 
       // Test ------------------------------------------------------------------
 
@@ -427,15 +436,17 @@ describe('S3Storage', () => {
   test('create(Database, { contents: Database (missing) })', async () => {
     const dir = resolve('.test', crypto.randomUUID());
 
+    const driver = new BunDriver();
+    const events = new EventEmitter<EventMap>();
+
     try {
       // Setup -----------------------------------------------------------------
 
       mock.mockGlobal();
 
       const storage = new S3Storage({
-        driver: new BunDriver(),
-        s3: MOCK_S3_STORAGE,
         dir,
+        s3: MOCK_S3_STORAGE,
       });
 
       mock.getOnce(`${MOCK_S3_STORAGE.host}/index.sqlite`, 404);
@@ -470,7 +481,7 @@ describe('S3Storage', () => {
 
       mock.putOnce(`${MOCK_S3_STORAGE.host}/index.sqlite`, 200);
 
-      await storage.start();
+      await storage.start({ driver, events });
 
       // Test ------------------------------------------------------------------
 
@@ -507,15 +518,17 @@ describe('S3Storage', () => {
   test('create(Database (exists), { contents: ByteStream })', async () => {
     const dir = resolve('.test', crypto.randomUUID());
 
+    const driver = new BunDriver();
+    const events = new EventEmitter<EventMap>();
+
     try {
       // Setup -----------------------------------------------------------------
 
       mock.mockGlobal();
 
       const storage = new S3Storage({
-        driver: new BunDriver(),
-        s3: MOCK_S3_STORAGE,
         dir,
+        s3: MOCK_S3_STORAGE,
       });
 
       mock.getOnce(`${MOCK_S3_STORAGE.host}/index.sqlite`, 404);
@@ -550,7 +563,7 @@ describe('S3Storage', () => {
 
       mock.putOnce(`${MOCK_S3_STORAGE.host}/index.sqlite`, 200);
 
-      await storage.start();
+      await storage.start({ driver, events });
 
       // Test ------------------------------------------------------------------
 
@@ -584,13 +597,15 @@ describe('S3Storage', () => {
   test('create(Database (exists), { contents: Uint8Array })', async () => {
     const dir = resolve('.test', crypto.randomUUID());
 
+    const driver = new BunDriver();
+    const events = new EventEmitter<EventMap>();
+
     try {
       // Setup -----------------------------------------------------------------
 
       mock.mockGlobal();
 
       const storage = new S3Storage({
-        driver: new BunDriver(),
         s3: MOCK_S3_STORAGE,
         dir,
       });
@@ -627,7 +642,7 @@ describe('S3Storage', () => {
 
       mock.putOnce(`${MOCK_S3_STORAGE.host}/index.sqlite`, 200);
 
-      await storage.start();
+      await storage.start({ driver, events });
 
       // Test ------------------------------------------------------------------
 
@@ -661,15 +676,17 @@ describe('S3Storage', () => {
   test('create(Database (exists), { contents: Database (cached) })', async () => {
     const dir = resolve('.test', crypto.randomUUID());
 
+    const driver = new BunDriver();
+    const events = new EventEmitter<EventMap>();
+
     try {
       // Setup -----------------------------------------------------------------
 
       mock.mockGlobal();
 
       const storage = new S3Storage({
-        driver: new BunDriver(),
-        s3: MOCK_S3_STORAGE,
         dir,
+        s3: MOCK_S3_STORAGE,
       });
 
       mock.getOnce(`${MOCK_S3_STORAGE.host}/index.sqlite`, 404);
@@ -704,7 +721,7 @@ describe('S3Storage', () => {
 
       mock.putOnce(`${MOCK_S3_STORAGE.host}/index.sqlite`, 200);
 
-      await storage.start();
+      await storage.start({ driver, events });
 
       // Test ------------------------------------------------------------------
 
@@ -747,15 +764,17 @@ describe('S3Storage', () => {
   test('create(Database (exists), { contents: Database (remote) })', async () => {
     const dir = resolve('.test', crypto.randomUUID());
 
+    const driver = new BunDriver();
+    const events = new EventEmitter<EventMap>();
+
     try {
       // Setup -----------------------------------------------------------------
 
       mock.mockGlobal();
 
       const storage = new S3Storage({
-        driver: new BunDriver(),
-        s3: MOCK_S3_STORAGE,
         dir,
+        s3: MOCK_S3_STORAGE,
       });
 
       mock.getOnce(`${MOCK_S3_STORAGE.host}/index.sqlite`, 404);
@@ -790,7 +809,7 @@ describe('S3Storage', () => {
 
       mock.putOnce(`${MOCK_S3_STORAGE.host}/index.sqlite`, 200);
 
-      await storage.start();
+      await storage.start({ driver, events });
 
       // Test ------------------------------------------------------------------
 
@@ -840,15 +859,17 @@ describe('S3Storage', () => {
   test('create(Database (exists), { contents: Database (missing) })', async () => {
     const dir = resolve('.test', crypto.randomUUID());
 
+    const driver = new BunDriver();
+    const events = new EventEmitter<EventMap>();
+
     try {
       // Setup -----------------------------------------------------------------
 
       mock.mockGlobal();
 
       const storage = new S3Storage({
-        driver: new BunDriver(),
-        s3: MOCK_S3_STORAGE,
         dir,
+        s3: MOCK_S3_STORAGE,
       });
 
       mock.getOnce(`${MOCK_S3_STORAGE.host}/index.sqlite`, 404);
@@ -883,7 +904,7 @@ describe('S3Storage', () => {
 
       mock.putOnce(`${MOCK_S3_STORAGE.host}/index.sqlite`, 200);
 
-      await storage.start();
+      await storage.start({ driver, events });
 
       // Test ------------------------------------------------------------------
 
@@ -922,15 +943,17 @@ describe('S3Storage', () => {
   test('create(Database (missing parent), { contents: ByteStream })', async () => {
     const dir = resolve('.test', crypto.randomUUID());
 
+    const driver = new BunDriver();
+    const events = new EventEmitter<EventMap>();
+
     try {
       // Setup -----------------------------------------------------------------
 
       mock.mockGlobal();
 
       const storage = new S3Storage({
-        driver: new BunDriver(),
-        s3: MOCK_S3_STORAGE,
         dir,
+        s3: MOCK_S3_STORAGE,
       });
 
       mock.getOnce(`${MOCK_S3_STORAGE.host}/index.sqlite`, 404);
@@ -965,7 +988,7 @@ describe('S3Storage', () => {
 
       mock.putOnce(`${MOCK_S3_STORAGE.host}/index.sqlite`, 200);
 
-      await storage.start();
+      await storage.start({ driver, events });
 
       // Test ------------------------------------------------------------------
 
@@ -1003,15 +1026,17 @@ describe('S3Storage', () => {
   test('create(Database (missing parent), { contents: Uint8Array })', async () => {
     const dir = resolve('.test', crypto.randomUUID());
 
+    const driver = new BunDriver();
+    const events = new EventEmitter<EventMap>();
+
     try {
       // Setup -----------------------------------------------------------------
 
       mock.mockGlobal();
 
       const storage = new S3Storage({
-        driver: new BunDriver(),
-        s3: MOCK_S3_STORAGE,
         dir,
+        s3: MOCK_S3_STORAGE,
       });
 
       mock.getOnce(`${MOCK_S3_STORAGE.host}/index.sqlite`, 404);
@@ -1046,7 +1071,7 @@ describe('S3Storage', () => {
 
       mock.putOnce(`${MOCK_S3_STORAGE.host}/index.sqlite`, 200);
 
-      await storage.start();
+      await storage.start({ driver, events });
 
       // Test ------------------------------------------------------------------
 
@@ -1084,13 +1109,15 @@ describe('S3Storage', () => {
   test('create(Database (missing parent), { contents: Database (cached) })', async () => {
     const dir = resolve('.test', crypto.randomUUID());
 
+    const driver = new BunDriver();
+    const events = new EventEmitter<EventMap>();
+
     try {
       // Setup -----------------------------------------------------------------
 
       mock.mockGlobal();
 
       const storage = new S3Storage({
-        driver: new BunDriver(),
         s3: MOCK_S3_STORAGE,
         dir,
       });
@@ -1127,7 +1154,7 @@ describe('S3Storage', () => {
 
       mock.putOnce(`${MOCK_S3_STORAGE.host}/index.sqlite`, 200);
 
-      await storage.start();
+      await storage.start({ driver, events });
 
       // Test ------------------------------------------------------------------
 
@@ -1174,15 +1201,17 @@ describe('S3Storage', () => {
   test('create(Database (missing parent), { contents: Database (remote) })', async () => {
     const dir = resolve('.test', crypto.randomUUID());
 
+    const driver = new BunDriver();
+    const events = new EventEmitter<EventMap>();
+
     try {
       // Setup -----------------------------------------------------------------
 
       mock.mockGlobal();
 
       const storage = new S3Storage({
-        driver: new BunDriver(),
-        s3: MOCK_S3_STORAGE,
         dir,
+        s3: MOCK_S3_STORAGE,
       });
 
       mock.getOnce(`${MOCK_S3_STORAGE.host}/index.sqlite`, 404);
@@ -1217,7 +1246,7 @@ describe('S3Storage', () => {
 
       mock.putOnce(`${MOCK_S3_STORAGE.host}/index.sqlite`, 200);
 
-      await storage.start();
+      await storage.start({ driver, events });
 
       // Test ------------------------------------------------------------------
 
@@ -1271,15 +1300,17 @@ describe('S3Storage', () => {
   test('create(Database (missing parent), { contents: Database (missing) })', async () => {
     const dir = resolve('.test', crypto.randomUUID());
 
+    const driver = new BunDriver();
+    const events = new EventEmitter<EventMap>();
+
     try {
       // Setup -----------------------------------------------------------------
 
       mock.mockGlobal();
 
       const storage = new S3Storage({
-        driver: new BunDriver(),
-        s3: MOCK_S3_STORAGE,
         dir,
+        s3: MOCK_S3_STORAGE,
       });
 
       mock.getOnce(`${MOCK_S3_STORAGE.host}/index.sqlite`, 404);
@@ -1314,7 +1345,7 @@ describe('S3Storage', () => {
 
       mock.putOnce(`${MOCK_S3_STORAGE.host}/index.sqlite`, 200);
 
-      await storage.start();
+      await storage.start({ driver, events });
 
       // Test ------------------------------------------------------------------
 
@@ -1357,15 +1388,17 @@ describe('S3Storage', () => {
   test('create(Namespace)', async () => {
     const dir = resolve('.test', crypto.randomUUID());
 
+    const driver = new BunDriver();
+    const events = new EventEmitter<EventMap>();
+
     try {
       // Setup -----------------------------------------------------------------
 
       mock.mockGlobal();
 
       const storage = new S3Storage({
-        driver: new BunDriver(),
-        s3: MOCK_S3_STORAGE,
         dir,
+        s3: MOCK_S3_STORAGE,
       });
 
       mock.getOnce(`${MOCK_S3_STORAGE.host}/index.sqlite`, 404);
@@ -1400,7 +1433,7 @@ describe('S3Storage', () => {
 
       mock.putOnce(`${MOCK_S3_STORAGE.host}/index.sqlite`, 200);
 
-      await storage.start();
+      await storage.start({ driver, events });
 
       // Test ------------------------------------------------------------------
 
@@ -1447,15 +1480,17 @@ describe('S3Storage', () => {
   test('create(Namespace (exists))', async () => {
     const dir = resolve('.test', crypto.randomUUID());
 
+    const driver = new BunDriver();
+    const events = new EventEmitter<EventMap>();
+
     try {
       // Setup -----------------------------------------------------------------
 
       mock.mockGlobal();
 
       const storage = new S3Storage({
-        driver: new BunDriver(),
-        s3: MOCK_S3_STORAGE,
         dir,
+        s3: MOCK_S3_STORAGE,
       });
 
       mock.getOnce(`${MOCK_S3_STORAGE.host}/index.sqlite`, 404);
@@ -1490,7 +1525,7 @@ describe('S3Storage', () => {
 
       mock.putOnce(`${MOCK_S3_STORAGE.host}/index.sqlite`, 200);
 
-      await storage.start();
+      await storage.start({ driver, events });
 
       // Test ------------------------------------------------------------------
 
@@ -1520,15 +1555,17 @@ describe('S3Storage', () => {
   test('create(Namespace (missing parent))', async () => {
     const dir = resolve('.test', crypto.randomUUID());
 
+    const driver = new BunDriver();
+    const events = new EventEmitter<EventMap>();
+
     try {
       // Setup -----------------------------------------------------------------
 
       mock.mockGlobal();
 
       const storage = new S3Storage({
-        driver: new BunDriver(),
-        s3: MOCK_S3_STORAGE,
         dir,
+        s3: MOCK_S3_STORAGE,
       });
 
       mock.getOnce(`${MOCK_S3_STORAGE.host}/index.sqlite`, 404);
@@ -1563,7 +1600,7 @@ describe('S3Storage', () => {
 
       mock.putOnce(`${MOCK_S3_STORAGE.host}/index.sqlite`, 200);
 
-      await storage.start();
+      await storage.start({ driver, events });
 
       // Test ------------------------------------------------------------------
 

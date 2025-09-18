@@ -1,16 +1,18 @@
 import { describe, expect, test } from 'bun:test';
 import { BunDriver } from '@hive/bun-driver';
+import { EventEmitter, type EventMap } from '@hive/sdk/events';
 import { MemoryStorage } from '@/index';
 
 describe('MemoryStorage', () => {
   test('stop()', async () => {
     // Setup -------------------------------------------------------------------
 
-    const storage = new MemoryStorage({
-      driver: new BunDriver(),
-    });
+    const driver = new BunDriver();
+    const events = new EventEmitter<EventMap>();
 
-    await storage.start();
+    const storage = new MemoryStorage();
+
+    await storage.start({ driver, events });
 
     // Test --------------------------------------------------------------------
 
@@ -21,11 +23,12 @@ describe('MemoryStorage', () => {
   test('stop() (already stopped)', async () => {
     // Setup -------------------------------------------------------------------
 
-    const storage = new MemoryStorage({
-      driver: new BunDriver(),
-    });
+    const driver = new BunDriver();
+    const events = new EventEmitter<EventMap>();
 
-    await storage.start();
+    const storage = new MemoryStorage();
+
+    await storage.start({ driver, events });
 
     await storage.stop();
 

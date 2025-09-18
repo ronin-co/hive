@@ -4,9 +4,8 @@ import { MemoryStorage } from 'hive/memory-storage';
 import { SnapshotManager } from 'hive/snapshots';
 
 const hive = new Hive({
-  storage: new MemoryStorage({
-    driver: new BunDriver(),
-  }),
+  driver: new BunDriver(),
+  storage: new MemoryStorage(),
 });
 
 const snapshots = new SnapshotManager({

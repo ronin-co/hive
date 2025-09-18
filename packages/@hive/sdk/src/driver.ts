@@ -1,7 +1,7 @@
 import type { Connection } from '@/connection';
-import type { Trace } from '@/operation';
-import type { Logger } from '@/logger';
 import type { UnexpectedErrorEvent } from '@/events';
+import type { Logger } from '@/logger';
+import type { Trace } from '@/operation';
 
 export interface DriverStartOptions {
   logger?: Logger | null | undefined;

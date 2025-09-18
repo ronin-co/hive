@@ -4,7 +4,7 @@ import { Database, type DatabaseMetadata } from '@hive/sdk/database';
 import type { Driver } from '@hive/sdk/driver';
 import { NetworkError, ResourceNotFoundError, serializeError } from '@hive/sdk/errors';
 import {
-  type EventEmitter,
+  EventEmitter,
   type EventMap,
   ResourceGetContentsEvent,
   ResourceGetMetadataEvent,
@@ -62,7 +62,9 @@ export type RemoteStorageReplicationConfig = {
    * ```ts
    * new RemoteStorage({
    *   remote: 'http://localhost:3000/api',
-   *   cache: ({ logger }) => new MemoryStorage({ logger }),
+   *   replication: {
+   *     storage: new MemoryStorage(),
+   *   },
    * });
    * ```
    *
@@ -70,7 +72,9 @@ export type RemoteStorageReplicationConfig = {
    * ```ts
    * new RemoteStorage({
    *   remote: 'http://localhost:3000/api',
-   *   cache: ({ logger }) => new DiskStorage({ logger, dir: '.replicated' }),
+   *   replication: {
+   *     storage: new DiskStorage({ dir: '.replicated' }),
+   *   },
    * });
    * ```
    */
@@ -117,7 +121,7 @@ export type RemoteStorageConfig = {
    * new RemoteStorage({
    *   remote: 'http://localhost:3000/api',
    *   replication: {
-   *     storage: new MemoryStorage({ logger }),
+   *     storage: new MemoryStorage(),
    *   },
    * });
    * ```
@@ -420,7 +424,10 @@ export class RemoteStorage extends Storage {
   }
 
   public async start(
-    opts: StorageStartOptions & {
+    opts: Omit<StorageStartOptions, 'driver' | 'logger' | 'onError'> & {
+      driver?: StorageStartOptions['driver'] | null | undefined;
+      logger?: StorageStartOptions['logger'] | null | undefined;
+      onError?: StorageStartOptions['onError'] | null | undefined;
       trace?: Trace | null | undefined;
       emit?: boolean | null | undefined;
     },
@@ -437,7 +444,7 @@ export class RemoteStorage extends Storage {
 
     if (!opts.events)
       throw new Error(
-        'An EventEmitter instance is required for the RemoteStorage. Please provide it when initializing the Hive instance.',
+        'An EventEmitter instance is required by the RemoteStorage. Please provide it when initializing the Hive instance.',
       );
 
     this.driver = opts.driver ?? null;
@@ -454,7 +461,10 @@ export class RemoteStorage extends Storage {
         await this.replication.storage
           .start({
             driver: this.driver,
-            events: this.events,
+            // Here, we are explicitly not passing the EventEmitter instance to
+            // the cache storage instance, since it is managed entirely by the
+            // wrapping RemoteStorage instance.
+            events: new EventEmitter<EventMap>(),
             logger: this.logger,
             onError: this.onError,
             trace,

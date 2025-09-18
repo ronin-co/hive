@@ -7,13 +7,10 @@ import { StaticAuth } from 'hive/static-auth';
 
 const hive = new Hive({
   logger: console,
-  storage: ({ logger, events }) =>
-    new DiskStorage({
-      logger,
-      events,
-      dir: '.state',
-      driver: new BunDriver(),
-    }),
+  driver: new BunDriver(),
+  storage: new DiskStorage({
+    dir: '.state',
+  }),
 });
 
 const apiKey = import.meta.env.API_KEY ?? crypto.randomUUID();

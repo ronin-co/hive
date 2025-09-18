@@ -1,5 +1,6 @@
 import { exists } from 'node:fs/promises';
 import { Driver, type DriverStartOptions } from '@hive/sdk/driver';
+import { UnexpectedErrorEvent } from '@hive/sdk/events';
 import { formatDuration } from '@hive/sdk/format';
 import type { Logger } from '@hive/sdk/logger';
 import type { Trace } from '@hive/sdk/operation';
@@ -7,7 +8,6 @@ import { Operation } from '@hive/sdk/operation';
 import { SENSIBLE_DEFAULTS } from '@hive/sdk/sqlite';
 import type { Statement } from '@hive/sdk/transaction';
 import { BunDatabaseConnection } from '@/connection';
-import { UnexpectedErrorEvent } from '@hive/sdk/events';
 
 export { BunDatabaseConnection } from '@/connection';
 
@@ -50,7 +50,7 @@ export class BunDriver extends Driver {
   }
 
   public readonly start = (
-    opts: DriverStartOptions & {
+    opts?: DriverStartOptions & {
       trace?: Trace | null | undefined;
     },
   ): Promise<this> => {
@@ -59,8 +59,8 @@ export class BunDriver extends Driver {
       trace,
     });
 
-    this.logger = opts.logger ?? null;
-    this.onError = opts.onError ?? null;
+    this.logger = opts?.logger ?? null;
+    this.onError = opts?.onError ?? null;
 
     this.logger?.info('initialized driver instance', {
       module: BunDriver.name,

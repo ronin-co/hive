@@ -29,9 +29,8 @@ import { Server } from 'hive/server';
 
 const hive = await new Hive({
   logger: console,
+  driver: new BunDriver(),
   storage: new S3Storage({
-    logger: console,
-    driver: new BunDriver(),
     dir: '.state',
     s3: {
       host: process.env.S3_HOST!,

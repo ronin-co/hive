@@ -74,11 +74,8 @@ import { BunDriver } from 'hive/bun-driver';
 
 // 1. Create a new Hive instance.
 const hive = new Hive({
-  storage: ({ events }) =>
-    new MemoryStorage({
-      events,
-      driver: new BunDriver(),
-    }),
+  driver: new BunDriver(),
+  storage: new MemoryStorage(),
 });
 
 // 2. Create a new Database.

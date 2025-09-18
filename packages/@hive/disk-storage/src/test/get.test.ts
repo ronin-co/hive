@@ -4,6 +4,7 @@ import { resolve } from 'node:path';
 import { BunDriver } from '@hive/bun-driver';
 import { Database } from '@hive/sdk/database';
 import { ResourceNotFoundError } from '@hive/sdk/errors';
+import { EventEmitter, type EventMap } from '@hive/sdk/events';
 import { Namespace } from '@hive/sdk/namespace';
 import { Selector } from '@hive/sdk/selector';
 import { DiskStorage } from '@/index';
@@ -12,15 +13,17 @@ describe('DiskStorage', () => {
   test('get(Database)', async () => {
     const dir = resolve('.test', crypto.randomUUID());
 
+    const driver = new BunDriver();
+    const events = new EventEmitter<EventMap>();
+
     const storage = new DiskStorage({
-      driver: new BunDriver(),
       dir,
     });
 
     try {
       // Setup -------------------------------------------------------------------
 
-      await storage.start();
+      await storage.start({ driver, events });
 
       const selector = new Selector({
         type: 'database',
@@ -84,15 +87,17 @@ describe('DiskStorage', () => {
   test('get(Database (missing))', async () => {
     const dir = resolve('.test', crypto.randomUUID());
 
+    const driver = new BunDriver();
+    const events = new EventEmitter<EventMap>();
+
     const storage = new DiskStorage({
-      driver: new BunDriver(),
       dir,
     });
 
     try {
       // Setup -------------------------------------------------------------------
 
-      await storage.start();
+      await storage.start({ driver, events });
 
       const selector = new Selector({
         type: 'database',
@@ -113,15 +118,17 @@ describe('DiskStorage', () => {
   test('get(Namespace)', async () => {
     const dir = resolve('.test', crypto.randomUUID());
 
+    const driver = new BunDriver();
+    const events = new EventEmitter<EventMap>();
+
     const storage = new DiskStorage({
-      driver: new BunDriver(),
       dir,
     });
 
     try {
       // Setup -------------------------------------------------------------------
 
-      await storage.start();
+      await storage.start({ driver, events });
 
       const selector = new Selector({
         type: 'namespace',
@@ -159,15 +166,17 @@ describe('DiskStorage', () => {
   test('get(Namespace (missing))', async () => {
     const dir = resolve('.test', crypto.randomUUID());
 
+    const driver = new BunDriver();
+    const events = new EventEmitter<EventMap>();
+
     const storage = new DiskStorage({
-      driver: new BunDriver(),
       dir,
     });
 
     try {
       // Setup -------------------------------------------------------------------
 
-      await storage.start();
+      await storage.start({ driver, events });
 
       const selector = new Selector({
         type: 'namespace',

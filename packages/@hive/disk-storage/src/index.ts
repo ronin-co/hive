@@ -112,7 +112,9 @@ export class DiskStorage extends Storage {
   }
 
   public async start(
-    opts: StorageStartOptions & {
+    opts: Omit<StorageStartOptions, 'logger' | 'onError'> & {
+      logger?: StorageStartOptions['logger'] | null | undefined;
+      onError?: StorageStartOptions['onError'] | null | undefined;
       trace?: Trace | null | undefined;
       emit?: boolean | null | undefined;
     },
@@ -127,12 +129,12 @@ export class DiskStorage extends Storage {
 
     if (!opts.driver)
       throw new Error(
-        'A Driver instance is required for the DiskStorage. Please provide it when initializing the Hive instance.',
+        'A Driver instance is required by the DiskStorage. Please provide it when initializing the Hive instance.',
       );
 
     if (!opts.events)
       throw new Error(
-        'An EventEmitter instance is required for the DiskStorage. Please provide it when initializing the Hive instance.',
+        'An EventEmitter instance is required by the DiskStorage. Please provide it when initializing the Hive instance.',
       );
 
     this.driver = opts.driver;

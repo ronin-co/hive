@@ -152,11 +152,8 @@ export const setup = async (): Promise<Context> => {
 
   const l1A = await new Hive({
     events: l1AEvents,
-    storage: ({ events }) =>
-      new MemoryStorage({
-        events,
-        driver: new BunDriver(),
-      }),
+    driver: new BunDriver(),
+    storage: new MemoryStorage(),
   }).start();
 
   const l1AServer = await new Server({
@@ -170,16 +167,13 @@ export const setup = async (): Promise<Context> => {
 
   const l2A = await new Hive({
     events: l2AEvents,
-    storage: ({ events }) =>
-      new RemoteStorage({
-        events,
-        remote: `http://localhost:${l1APort}/api`,
-        replication: {
-          storage: new MemoryStorage({
-            driver: new BunDriver(),
-          }),
-        },
-      }),
+    driver: new BunDriver(),
+    storage: new RemoteStorage({
+      remote: `http://localhost:${l1APort}/api`,
+      replication: {
+        storage: new MemoryStorage(),
+      },
+    }),
   }).start();
 
   const l2AServer = await new Server({
@@ -193,16 +187,13 @@ export const setup = async (): Promise<Context> => {
 
   const l2B = await new Hive({
     events: l2BEvents,
-    storage: ({ events }) =>
-      new RemoteStorage({
-        events,
-        remote: `http://localhost:${l1APort}/api`,
-        replication: {
-          storage: new MemoryStorage({
-            driver: new BunDriver(),
-          }),
-        },
-      }),
+    driver: new BunDriver(),
+    storage: new RemoteStorage({
+      remote: `http://localhost:${l1APort}/api`,
+      replication: {
+        storage: new MemoryStorage(),
+      },
+    }),
   }).start();
 
   const l2BServer = await new Server({
@@ -216,16 +207,13 @@ export const setup = async (): Promise<Context> => {
 
   const l3AA = await new Hive({
     events: l3AAEvents,
-    storage: ({ events }) =>
-      new RemoteStorage({
-        events,
-        remote: `http://localhost:${l2APort}/api`,
-        replication: {
-          storage: new MemoryStorage({
-            driver: new BunDriver(),
-          }),
-        },
-      }),
+    driver: new BunDriver(),
+    storage: new RemoteStorage({
+      remote: `http://localhost:${l2APort}/api`,
+      replication: {
+        storage: new MemoryStorage(),
+      },
+    }),
   }).start();
 
   const l3AAServer = await new Server({
@@ -239,16 +227,13 @@ export const setup = async (): Promise<Context> => {
 
   const l3AB = await new Hive({
     events: l3ABEvents,
-    storage: ({ events }) =>
-      new RemoteStorage({
-        events,
-        remote: `http://localhost:${l2APort}/api`,
-        replication: {
-          storage: new MemoryStorage({
-            driver: new BunDriver(),
-          }),
-        },
-      }),
+    driver: new BunDriver(),
+    storage: new RemoteStorage({
+      remote: `http://localhost:${l2APort}/api`,
+      replication: {
+        storage: new MemoryStorage(),
+      },
+    }),
   }).start();
 
   const l3ABServer = await new Server({
@@ -262,16 +247,13 @@ export const setup = async (): Promise<Context> => {
 
   const l3BA = await new Hive({
     events: l3BAEvents,
-    storage: ({ events }) =>
-      new RemoteStorage({
-        events,
-        remote: `http://localhost:${l2BPort}/api`,
-        replication: {
-          storage: new MemoryStorage({
-            driver: new BunDriver(),
-          }),
-        },
-      }),
+    driver: new BunDriver(),
+    storage: new RemoteStorage({
+      remote: `http://localhost:${l2BPort}/api`,
+      replication: {
+        storage: new MemoryStorage(),
+      },
+    }),
   }).start();
 
   const l3BAServer = await new Server({

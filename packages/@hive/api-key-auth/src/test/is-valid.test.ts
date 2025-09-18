@@ -6,17 +6,19 @@ import {
   InvalidCredentialsError,
   MissingCredentialsError,
 } from '@hive/sdk/errors';
+import { EventEmitter, type EventMap } from '@hive/sdk/events';
 import { ApiKeyAuth } from '@/index';
 
 describe('ApiKeyAuth', () => {
   test('isValid(null)', async () => {
     // Setup -------------------------------------------------------------------
 
-    const storage = new MemoryStorage({
-      driver: new BunDriver(),
-    });
+    const driver = new BunDriver();
+    const events = new EventEmitter<EventMap>();
 
-    await storage.start();
+    const storage = new MemoryStorage();
+
+    await storage.start({ driver, events });
 
     const auth = new ApiKeyAuth({
       storage,
@@ -33,11 +35,12 @@ describe('ApiKeyAuth', () => {
   test('isValid(Token)', async () => {
     // Setup -------------------------------------------------------------------
 
-    const storage = new MemoryStorage({
-      driver: new BunDriver(),
-    });
+    const driver = new BunDriver();
+    const events = new EventEmitter<EventMap>();
 
-    await storage.start();
+    const storage = new MemoryStorage();
+
+    await storage.start({ driver, events });
 
     const auth = new ApiKeyAuth({
       storage,
@@ -67,11 +70,12 @@ describe('ApiKeyAuth', () => {
   test('isValid(Token (invalid))', async () => {
     // Setup -------------------------------------------------------------------
 
-    const storage = new MemoryStorage({
-      driver: new BunDriver(),
-    });
+    const driver = new BunDriver();
+    const events = new EventEmitter<EventMap>();
 
-    await storage.start();
+    const storage = new MemoryStorage();
+
+    await storage.start({ driver, events });
 
     const auth = new ApiKeyAuth({
       storage,
@@ -88,11 +92,12 @@ describe('ApiKeyAuth', () => {
   test('isValid(Token (expired))', async () => {
     // Setup -------------------------------------------------------------------
 
-    const storage = new MemoryStorage({
-      driver: new BunDriver(),
-    });
+    const driver = new BunDriver();
+    const events = new EventEmitter<EventMap>();
 
-    await storage.start();
+    const storage = new MemoryStorage();
+
+    await storage.start({ driver, events });
 
     const auth = new ApiKeyAuth({
       storage,

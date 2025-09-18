@@ -4,6 +4,7 @@ import { resolve } from 'node:path';
 import { BunDriver } from '@hive/bun-driver';
 import { Database } from '@hive/sdk/database';
 import { ResourceExistsError, ResourceNotFoundError } from '@hive/sdk/errors';
+import { EventEmitter, type EventMap } from '@hive/sdk/events';
 import { Namespace } from '@hive/sdk/namespace';
 import { Selector } from '@hive/sdk/selector';
 import { COMPCATED_SQLITE_FIXTURE, SQLITE_FIXTURE } from '@hive/sdk/sqlite';
@@ -14,15 +15,17 @@ describe('DiskStorage', () => {
   test('create(Database, { contents: ByteStream })', async () => {
     const dir = resolve('.test', crypto.randomUUID());
 
+    const driver = new BunDriver();
+    const events = new EventEmitter<EventMap>();
+
     const storage = new DiskStorage({
-      driver: new BunDriver(),
       dir,
     });
 
     try {
       // Setup -----------------------------------------------------------------
 
-      await storage.start();
+      await storage.start({ driver, events });
 
       // Test ------------------------------------------------------------------
 
@@ -71,15 +74,17 @@ describe('DiskStorage', () => {
   test('create(Database, { contents: Uint8Array })', async () => {
     const dir = resolve('.test', crypto.randomUUID());
 
+    const driver = new BunDriver();
+    const events = new EventEmitter<EventMap>();
+
     const storage = new DiskStorage({
-      driver: new BunDriver(),
       dir,
     });
 
     try {
       // Setup -----------------------------------------------------------------
 
-      await storage.start();
+      await storage.start({ driver, events });
 
       // Test ------------------------------------------------------------------
 
@@ -128,15 +133,17 @@ describe('DiskStorage', () => {
   test('create(Database, { contents: Database (open) })', async () => {
     const dir = resolve('.test', crypto.randomUUID());
 
+    const driver = new BunDriver();
+    const events = new EventEmitter<EventMap>();
+
     const storage = new DiskStorage({
-      driver: new BunDriver(),
       dir,
     });
 
     try {
       // Setup -----------------------------------------------------------------
 
-      await storage.start();
+      await storage.start({ driver, events });
 
       // Create source ---------------------------------------------------------
       const source = new Selector({ type: 'database', id: crypto.randomUUID() });
@@ -190,15 +197,17 @@ describe('DiskStorage', () => {
   test('create(Database, { contents: Database })', async () => {
     const dir = resolve('.test', crypto.randomUUID());
 
+    const driver = new BunDriver();
+    const events = new EventEmitter<EventMap>();
+
     const storage = new DiskStorage({
-      driver: new BunDriver(),
       dir,
     });
 
     try {
       // Setup -----------------------------------------------------------------
 
-      await storage.start();
+      await storage.start({ driver, events });
 
       // Create source ---------------------------------------------------------
       const source = new Selector({ type: 'database', id: crypto.randomUUID() });
@@ -250,15 +259,17 @@ describe('DiskStorage', () => {
   test('create(Database, { contents: Database (missing) })', async () => {
     const dir = resolve('.test', crypto.randomUUID());
 
+    const driver = new BunDriver();
+    const events = new EventEmitter<EventMap>();
+
     const storage = new DiskStorage({
-      driver: new BunDriver(),
       dir,
     });
 
     try {
       // Setup -----------------------------------------------------------------
 
-      await storage.start();
+      await storage.start({ driver, events });
 
       const source = new Selector({ type: 'database', id: crypto.randomUUID() });
 
@@ -277,15 +288,17 @@ describe('DiskStorage', () => {
   test('create(Database (exists), { contents: ByteStream })', async () => {
     const dir = resolve('.test', crypto.randomUUID());
 
+    const driver = new BunDriver();
+    const events = new EventEmitter<EventMap>();
+
     const storage = new DiskStorage({
-      driver: new BunDriver(),
       dir,
     });
 
     try {
       // Setup -----------------------------------------------------------------
 
-      await storage.start();
+      await storage.start({ driver, events });
 
       const selector = new Selector({ type: 'database', id: crypto.randomUUID() });
 
@@ -304,15 +317,17 @@ describe('DiskStorage', () => {
   test('create(Database (exists), { contents: Uint8Array })', async () => {
     const dir = resolve('.test', crypto.randomUUID());
 
+    const driver = new BunDriver();
+    const events = new EventEmitter<EventMap>();
+
     const storage = new DiskStorage({
-      driver: new BunDriver(),
       dir,
     });
 
     try {
       // Setup -----------------------------------------------------------------
 
-      await storage.start();
+      await storage.start({ driver, events });
 
       const selector = new Selector({ type: 'database', id: crypto.randomUUID() });
 
@@ -331,15 +346,17 @@ describe('DiskStorage', () => {
   test('create(Database (exists), { contents: Database (open) })', async () => {
     const dir = resolve('.test', crypto.randomUUID());
 
+    const driver = new BunDriver();
+    const events = new EventEmitter<EventMap>();
+
     const storage = new DiskStorage({
-      driver: new BunDriver(),
       dir,
     });
 
     try {
       // Setup -----------------------------------------------------------------
 
-      await storage.start();
+      await storage.start({ driver, events });
 
       const source = new Selector({ type: 'database', id: crypto.randomUUID() });
       await storage.create(source, { contents: SQLITE_FIXTURE });
@@ -360,15 +377,17 @@ describe('DiskStorage', () => {
   test('create(Database (exists), { contents: Database })', async () => {
     const dir = resolve('.test', crypto.randomUUID());
 
+    const driver = new BunDriver();
+    const events = new EventEmitter<EventMap>();
+
     const storage = new DiskStorage({
-      driver: new BunDriver(),
       dir,
     });
 
     try {
       // Setup -----------------------------------------------------------------
 
-      await storage.start();
+      await storage.start({ driver, events });
 
       const source = new Selector({ type: 'database', id: crypto.randomUUID() });
       await storage.create(source, { contents: SQLITE_FIXTURE });
@@ -390,13 +409,15 @@ describe('DiskStorage', () => {
   test('create(Database (exists), { contents: Database (missing) })', async () => {
     const dir = resolve('.test', crypto.randomUUID());
 
+    const driver = new BunDriver();
+    const events = new EventEmitter<EventMap>();
+
     const storage = new DiskStorage({
-      driver: new BunDriver(),
       dir,
     });
 
     try {
-      await storage.start();
+      await storage.start({ driver, events });
 
       const source = new Selector({ type: 'database', id: crypto.randomUUID() });
       const selector = new Selector({ type: 'database', id: crypto.randomUUID() });
@@ -416,13 +437,15 @@ describe('DiskStorage', () => {
   test('create(Database (missing parent), { contents: ByteStream })', async () => {
     const dir = resolve('.test', crypto.randomUUID());
 
+    const driver = new BunDriver();
+    const events = new EventEmitter<EventMap>();
+
     const storage = new DiskStorage({
-      driver: new BunDriver(),
       dir,
     });
 
     try {
-      await storage.start();
+      await storage.start({ driver, events });
 
       const parent = new Selector({ type: 'namespace', id: crypto.randomUUID() });
       const selector = new Selector({
@@ -444,13 +467,15 @@ describe('DiskStorage', () => {
   test('create(Database (missing parent), { contents: Uint8Array })', async () => {
     const dir = resolve('.test', crypto.randomUUID());
 
+    const driver = new BunDriver();
+    const events = new EventEmitter<EventMap>();
+
     const storage = new DiskStorage({
-      driver: new BunDriver(),
       dir,
     });
 
     try {
-      await storage.start();
+      await storage.start({ driver, events });
 
       const parent = new Selector({ type: 'namespace', id: crypto.randomUUID() });
       const selector = new Selector({
@@ -472,13 +497,15 @@ describe('DiskStorage', () => {
   test('create(Database (missing parent), { contents: Database (open) })', async () => {
     const dir = resolve('.test', crypto.randomUUID());
 
+    const driver = new BunDriver();
+    const events = new EventEmitter<EventMap>();
+
     const storage = new DiskStorage({
-      driver: new BunDriver(),
       dir,
     });
 
     try {
-      await storage.start();
+      await storage.start({ driver, events });
 
       const source = new Selector({ type: 'database', id: crypto.randomUUID() });
 
@@ -506,13 +533,17 @@ describe('DiskStorage', () => {
   test('create(Database (missing parent), { contents: Database })', async () => {
     const dir = resolve('.test', crypto.randomUUID());
 
+    const driver = new BunDriver();
+    const events = new EventEmitter<EventMap>();
+
     const storage = new DiskStorage({
-      driver: new BunDriver(),
       dir,
     });
 
     try {
-      await storage.start();
+      // Setup -----------------------------------------------------------------
+
+      await storage.start({ driver, events });
 
       const source = new Selector({ type: 'database', id: crypto.randomUUID() });
 
@@ -541,13 +572,17 @@ describe('DiskStorage', () => {
   test('create(Database (missing parent), { contents: Database (missing) })', async () => {
     const dir = resolve('.test', crypto.randomUUID());
 
+    const driver = new BunDriver();
+    const events = new EventEmitter<EventMap>();
+
     const storage = new DiskStorage({
-      driver: new BunDriver(),
       dir,
     });
 
     try {
-      await storage.start();
+      // Setup -----------------------------------------------------------------
+
+      await storage.start({ driver, events });
 
       const parent = new Selector({ type: 'namespace', id: crypto.randomUUID() });
 
@@ -572,13 +607,17 @@ describe('DiskStorage', () => {
   test('create(Namespace)', async () => {
     const dir = resolve('.test', crypto.randomUUID());
 
+    const driver = new BunDriver();
+    const events = new EventEmitter<EventMap>();
+
     const storage = new DiskStorage({
-      driver: new BunDriver(),
       dir,
     });
 
     try {
-      await storage.start();
+      // Setup -----------------------------------------------------------------
+
+      await storage.start({ driver, events });
 
       const selector = new Selector({ type: 'namespace', id: crypto.randomUUID() });
 
@@ -606,13 +645,15 @@ describe('DiskStorage', () => {
   test('create(Namespace (exists))', async () => {
     const dir = resolve('.test', crypto.randomUUID());
 
+    const driver = new BunDriver();
+    const events = new EventEmitter<EventMap>();
+
     const storage = new DiskStorage({
-      driver: new BunDriver(),
       dir,
     });
 
     try {
-      await storage.start();
+      await storage.start({ driver, events });
 
       const selector = new Selector({ type: 'namespace', id: crypto.randomUUID() });
 
@@ -630,13 +671,17 @@ describe('DiskStorage', () => {
   test('create(Namespace (missing parent))', async () => {
     const dir = resolve('.test', crypto.randomUUID());
 
+    const driver = new BunDriver();
+    const events = new EventEmitter<EventMap>();
+
     const storage = new DiskStorage({
-      driver: new BunDriver(),
       dir,
     });
 
     try {
-      await storage.start();
+      // Setup -----------------------------------------------------------------
+
+      await storage.start({ driver, events });
 
       const parent = new Selector({ type: 'namespace', id: crypto.randomUUID() });
       const selector = new Selector({

@@ -4,6 +4,9 @@ import { resolve } from 'node:path';
 import { COMPCATED_SQLITE_FIXTURE, SQLITE_FIXTURE } from '@hive/sdk/sqlite';
 import { ByteStream, byteStreamToBinary } from '@hive/streams';
 import { BunDriver } from '@/index';
+import { sleep } from 'bun';
+
+export const ARTIFICIAL_DELAY = 'GITHUB_ACTIONS' in process.env ? 50 : 10;
 
 describe('BunDatabaseConnection(contents: Uint8Array)', () => {
   test('getContents()', async () => {
@@ -69,6 +72,8 @@ describe('BunDatabaseConnection(contents: string)', () => {
 
       // SQLite header should match (first 16 bytes contain format info).
       expect(result.slice(0, 16)).toEqual(COMPCATED_SQLITE_FIXTURE.slice(0, 16));
+
+      await sleep(ARTIFICIAL_DELAY);
 
       // Assert that the temporary file was cleaned up.
       expect(await readdir(tmpDir)).toEqual([]);

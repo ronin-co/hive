@@ -1,6 +1,6 @@
 {
   "name": "@hive/api",
-  "version": "1.2.8",
+  "version": "1.2.9",
   "private": false,
   "module": "dist/index.mjs",
   "types": "dist/index.d.mts",

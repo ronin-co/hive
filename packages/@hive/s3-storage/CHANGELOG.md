@@ -1,5 +1,15 @@
 # @hive/s3-storage
 
+## 1.2.10
+
+### Patch Changes
+
+- af3410d: Properly clean up temporary files
+- 6d0380b: Simplified configuration
+- Updated dependencies [6d0380b]
+  - @hive/disk-storage@1.2.8
+  - @hive/sdk@1.2.8
+
 ## 1.2.9
 
 ### Patch Changes

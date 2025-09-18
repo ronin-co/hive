@@ -1,5 +1,14 @@
 # @hive/bun-driver
 
+## 1.2.8
+
+### Patch Changes
+
+- af3410d: Properly clean up temporary files
+- 6d0380b: Simplified configuration
+- Updated dependencies [6d0380b]
+  - @hive/sdk@1.2.8
+
 ## 1.2.7
 
 ### Patch Changes

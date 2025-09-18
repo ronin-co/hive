@@ -1,5 +1,13 @@
 # @hive/api-key-auth
 
+## 1.2.9
+
+### Patch Changes
+
+- 6d0380b: Simplified configuration
+- Updated dependencies [6d0380b]
+  - @hive/sdk@1.2.8
+
 ## 1.2.8
 
 ### Patch Changes

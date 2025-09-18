@@ -1,5 +1,16 @@
 # hive
 
+## 2.1.0
+
+### Minor Changes
+
+- 6d0380b: Simplified configuration
+
+### Patch Changes
+
+- af3410d: Properly clean up temporary files
+- 0097408: Adjusted UI to comply with latest API endpoint changes
+
 ## 2.0.6
 
 ### Patch Changes

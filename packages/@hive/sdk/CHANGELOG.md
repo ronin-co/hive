@@ -1,5 +1,11 @@
 # @hive/sdk
 
+## 1.2.8
+
+### Patch Changes
+
+- 6d0380b: Simplified configuration
+
 ## 1.2.7
 
 ### Patch Changes

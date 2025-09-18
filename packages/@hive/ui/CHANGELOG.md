@@ -1,5 +1,16 @@
 # @hive/ui
 
+## 1.2.9
+
+### Patch Changes
+
+- 6d0380b: Simplified configuration
+- 0097408: Adjusted UI to comply with latest API endpoint changes
+- Updated dependencies [6d0380b]
+  - @hive/sdk@1.2.8
+  - @hive/api@1.2.9
+  - @hive/server@1.2.9
+
 ## 1.2.8
 
 ### Patch Changes

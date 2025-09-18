@@ -1,5 +1,16 @@
 # @hive/remote-storage
 
+## 2.0.5
+
+### Patch Changes
+
+- 6d0380b: Simplified configuration
+- Updated dependencies [6d0380b]
+  - @hive/sdk@1.2.8
+  - @hive/api@1.2.9
+  - @hive/sockets@1.2.8
+  - @hive/static-auth@1.2.8
+
 ## 2.0.4
 
 ### Patch Changes

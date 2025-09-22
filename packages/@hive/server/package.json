@@ -18,7 +18,7 @@
     "changelog.md"
   ],
   "dependencies": {
-    "hono": "4.9.7",
+    "hono": "4.9.8",
     "@hive/sdk": "workspace:*",
     "@hive/sockets": "workspace:*"
   },

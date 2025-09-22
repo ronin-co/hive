@@ -21,9 +21,9 @@
     "@hive/sdk": "workspace:*",
     "@hive/streams": "workspace:*",
     "@hive/server": "workspace:*",
-    "hono": "4.9.7",
-    "zod": "4.1.8",
-    "@hono/zod-validator": "0.7.2"
+    "hono": "4.9.8",
+    "zod": "4.1.11",
+    "@hono/zod-validator": "0.7.3"
   },
   "peerDependencies": {
     "typescript": "5.9.2",

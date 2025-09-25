@@ -1,5 +1,11 @@
 # hive
 
+## 2.1.1
+
+### Patch Changes
+
+- 71ee458: Added `staticKeys` Option to `ApiKeyAuth`
+
 ## 2.1.0
 
 ### Minor Changes

@@ -33,7 +33,7 @@ export interface ApiKeyAuthConfig {
   /**
    * Array of static API keys that work without access to the `.auth` Database.
    */
-  staticKeys?: Array<string>;
+  staticKeys?: Array<string> | null | undefined;
 }
 
 export class ApiKeyAuth extends Auth {

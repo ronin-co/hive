@@ -1,5 +1,11 @@
 # @hive/api-key-auth
 
+## 1.2.10
+
+### Patch Changes
+
+- 71ee458: Added `staticKeys` Option to `ApiKeyAuth`
+
 ## 1.2.9
 
 ### Patch Changes

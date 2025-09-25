@@ -29,6 +29,11 @@ export interface ApiKeyAuthConfig {
    * the API keys.
    */
   storage: Storage;
+
+  /**
+   * Array of static API keys that work without access to the `.auth` Database.
+   */
+  staticKeys?: Array<string>;
 }
 
 export class ApiKeyAuth extends Auth {
@@ -46,6 +51,11 @@ export class ApiKeyAuth extends Auth {
   public readonly logger: Logger | null;
 
   /**
+   * Array of static API keys that work without access to the `.auth` Database.
+   */
+  public readonly staticKeys: Array<string>;
+
+  /**
    * Reference to the Database the API keys are stored in.
    */
   public database: Database | null = null;
@@ -61,6 +71,7 @@ export class ApiKeyAuth extends Auth {
 
     this.storage = config.storage;
     this.logger = config.logger ?? null;
+    this.staticKeys = config.staticKeys ?? [];
   }
 
   /**
@@ -274,6 +285,19 @@ export class ApiKeyAuth extends Auth {
     // If no token is provided, throw a `MissingCredentialsError`.
     if (!token) throw new MissingCredentialsError();
 
+    // If the token is a static key, return it without a lookup.
+    if (this.staticKeys.includes(token))
+      return {
+        id: crypto.randomUUID(),
+        name: crypto.randomUUID(),
+        scope: null,
+        token,
+        expiresAt: null,
+        createdAt: new Date(),
+        updatedAt: null,
+        deletedAt: null,
+      } satisfies Credential;
+
     const db = await this.start();
 
     const key = await db
@@ -310,6 +334,19 @@ export class ApiKeyAuth extends Auth {
   ): Promise<Credential> => {
     // If no token is provided, throw a `MissingCredentialsError`.
     if (!token) throw new MissingCredentialsError();
+
+    // If the token is a static key, return it without a lookup.
+    if (this.staticKeys.includes(token))
+      return {
+        id: crypto.randomUUID(),
+        name: crypto.randomUUID(),
+        scope: null,
+        token,
+        expiresAt: null,
+        createdAt: new Date(),
+        updatedAt: null,
+        deletedAt: null,
+      } satisfies Credential;
 
     const db = await this.start();
 

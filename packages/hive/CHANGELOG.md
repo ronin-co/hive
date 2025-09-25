@@ -1,5 +1,11 @@
 # hive
 
+## 2.1.2
+
+### Patch Changes
+
+- d12bc32: Added custom `fetch` option to `RemoteStorage`
+
 ## 2.1.1
 
 ### Patch Changes

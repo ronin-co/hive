@@ -1,5 +1,11 @@
 # @hive/remote-storage
 
+## 2.0.6
+
+### Patch Changes
+
+- d12bc32: Added custom `fetch` option to `RemoteStorage`
+
 ## 2.0.5
 
 ### Patch Changes

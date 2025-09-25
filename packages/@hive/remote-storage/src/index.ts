@@ -129,6 +129,13 @@ export type RemoteStorageConfig = {
    * @default null
    */
   replication?: RemoteStorageReplicationConfig | null | undefined;
+
+  /**
+   * Fetch function to use for making HTTP requests.
+   *
+   * @default fetch
+   */
+  fetch?: typeof fetch | null | undefined;
 };
 
 export class RemoteStorage extends Storage {
@@ -157,6 +164,11 @@ export class RemoteStorage extends Storage {
         > | null;
       })
     | null = null;
+
+  /**
+   * Fetch function to use for making HTTP requests.
+   */
+  private fetch: typeof fetch;
 
   /**
    * Driver instance wrapping a runtime-specific implementation of SQLite.
@@ -240,6 +252,7 @@ export class RemoteStorage extends Storage {
 
     this.remote = config.remote;
     this.token = config.token ?? null;
+    this.fetch = config.fetch ?? fetch;
     this.replication = config.replication
       ? {
           storage: config.replication.storage,
@@ -500,6 +513,7 @@ export class RemoteStorage extends Storage {
           .$get(
             {},
             {
+              fetch: this.fetch,
               headers: {
                 'X-Trace-Id': trace,
                 ...(this.token ? { Authorization: `Bearer ${this.token}` } : {}),
@@ -647,6 +661,7 @@ export class RemoteStorage extends Storage {
               .$post(
                 {},
                 {
+                  fetch: this.fetch,
                   headers,
                   init: {
                     body: form,
@@ -717,6 +732,7 @@ export class RemoteStorage extends Storage {
               .$post(
                 {},
                 {
+                  fetch: this.fetch,
                   headers,
                   init: {
                     body: form,
@@ -785,6 +801,7 @@ export class RemoteStorage extends Storage {
               .$post(
                 {},
                 {
+                  fetch: this.fetch,
                   headers,
                   init: {
                     body: form,
@@ -859,6 +876,7 @@ export class RemoteStorage extends Storage {
           .$post(
             {},
             {
+              fetch: this.fetch,
               headers,
               init: {
                 body: form,
@@ -927,9 +945,18 @@ export class RemoteStorage extends Storage {
               key: parent.key,
             },
           },
-          { headers },
+          {
+            fetch: this.fetch,
+            headers,
+          },
         )
-      : this.api.v1.resources.$get({}, { headers })
+      : this.api.v1.resources.$get(
+          {},
+          {
+            fetch: this.fetch,
+            headers,
+          },
+        )
     )
       .then((res) =>
         parseApiResponse<{
@@ -989,6 +1016,7 @@ export class RemoteStorage extends Storage {
           },
         },
         {
+          fetch: this.fetch,
           headers,
         },
       )
@@ -1097,6 +1125,7 @@ export class RemoteStorage extends Storage {
                 },
               },
               {
+                fetch: this.fetch,
                 headers,
               },
             )
@@ -1173,6 +1202,7 @@ export class RemoteStorage extends Storage {
               },
             },
             {
+              fetch: this.fetch,
               headers,
             },
           )
@@ -1262,6 +1292,7 @@ export class RemoteStorage extends Storage {
                 },
               },
               {
+                fetch: this.fetch,
                 headers,
               },
             )
@@ -1327,6 +1358,7 @@ export class RemoteStorage extends Storage {
               },
             },
             {
+              fetch: this.fetch,
               headers,
             },
           )
@@ -1403,6 +1435,7 @@ export class RemoteStorage extends Storage {
           },
         },
         {
+          fetch: this.fetch,
           headers,
         },
       )
@@ -1487,6 +1520,7 @@ export class RemoteStorage extends Storage {
           },
         },
         {
+          fetch: this.fetch,
           headers,
         },
       )
@@ -1570,6 +1604,7 @@ export class RemoteStorage extends Storage {
               },
             },
             {
+              fetch: this.fetch,
               headers,
               init: {
                 body: form,
@@ -1630,6 +1665,7 @@ export class RemoteStorage extends Storage {
               },
             },
             {
+              fetch: this.fetch,
               headers,
               init: {
                 body: form,
@@ -1687,6 +1723,7 @@ export class RemoteStorage extends Storage {
               },
             },
             {
+              fetch: this.fetch,
               headers,
               init: {
                 body: form,
@@ -1807,6 +1844,7 @@ export class RemoteStorage extends Storage {
                   },
                 },
                 {
+                  fetch: this.fetch,
                   headers,
                   init: {
                     body: form,
@@ -1885,6 +1923,7 @@ export class RemoteStorage extends Storage {
               },
             },
             {
+              fetch: this.fetch,
               headers,
               init: {
                 body: form,
@@ -1926,6 +1965,7 @@ export class RemoteStorage extends Storage {
             },
           },
           {
+            fetch: this.fetch,
             headers,
             init: {
               body: form,
@@ -2034,6 +2074,7 @@ export class RemoteStorage extends Storage {
           },
         },
         {
+          fetch: this.fetch,
           headers,
         },
       )

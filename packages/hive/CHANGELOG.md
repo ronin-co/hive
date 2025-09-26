@@ -1,5 +1,11 @@
 # hive
 
+## 2.1.3
+
+### Patch Changes
+
+- f0b0959: Fixed token probe race condition, simplified middleware
+
 ## 2.1.2
 
 ### Patch Changes

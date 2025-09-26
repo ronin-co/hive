@@ -1,6 +1,6 @@
 {
   "name": "hive",
-  "version": "2.1.2",
+  "version": "2.1.3",
   "private": false,
   "module": "./dist/index.mjs",
   "types": "./dist/index.d.mts",

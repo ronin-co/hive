@@ -1,4 +1,5 @@
 import { factory } from '@hive/server/factory';
+import { token } from '@hive/server/middleware';
 import { hc } from 'hono/client';
 import { notFound, onError } from '@/middleware';
 import { GetIndex } from '@/routes/v1';
@@ -17,6 +18,8 @@ import { PostTransactions } from '@/routes/v1/resources/[key]/transactions';
 export const api = () =>
   factory
     .createApp()
+
+    .use(token)
 
     .get('/v1', ...GetIndex)
     .get('/v1/health', ...GetHealth)

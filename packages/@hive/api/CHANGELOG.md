@@ -1,5 +1,13 @@
 # @hive/api
 
+## 1.2.10
+
+### Patch Changes
+
+- f0b0959: Fixed token probe race condition, simplified middleware
+- Updated dependencies [f0b0959]
+  - @hive/server@1.2.10
+
 ## 1.2.9
 
 ### Patch Changes

@@ -4,7 +4,7 @@ import type { NamespaceMetadata } from '@hive/sdk/namespace';
 import { Selector } from '@hive/sdk/selector';
 import { SQLITE_FIXTURE } from '@hive/sdk/sqlite';
 import { factory } from '@hive/server/factory';
-import { auth, parseTokenCookie } from '@hive/server/middleware';
+import { auth } from '@hive/server/middleware';
 import { endTime, startTime } from 'hono/timing';
 import { z } from 'zod';
 import type { ApiResponse } from '@/response';
@@ -79,12 +79,7 @@ export const PostResources = factory.createHandlers(async (c) => {
   const resource = new Selector(body.resource);
 
   // Validate access to the parent Resource.
-  const token =
-    c.req.header('Authorization')?.replace('Bearer ', '') ??
-    parseTokenCookie(c.req.header('Cookie') ?? '') ??
-    null;
-
-  await c.env.auth?.hasAccess(token, resource.parent);
+  await c.env.auth?.hasAccess(c.get('token'), resource.parent);
 
   const contents = body.contents
     ? body.contents instanceof File

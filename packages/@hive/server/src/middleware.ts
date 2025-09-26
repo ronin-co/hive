@@ -27,22 +27,27 @@ interface AuthMiddlewareConfig {
 }
 
 /**
- * Parse the `token` from a provided `Cookie` header.
+ * Middleware resolving an access token from the request.
  *
- * @param cookie Raw value of the `Cookie` header.
+ * Parses the token from the `Cookie` header and the `Authorization` header.
+ * If both are present, the `Authorization` header takes precedence.
  *
- * @returns Extracted `token` or `null` if no token was found.
+ * @returns The resolved token or `null` if no token was found.
  */
-export const parseTokenCookie = (cookie: string) => {
-  const raw = cookie
-    .split('; ')
-    .find((cookie) => cookie.startsWith('token='))
-    ?.split('=')[1];
+export const token = factory.createMiddleware(async (c, next) => {
+  const cookie =
+    c.req
+      .header('Cookie')
+      ?.split('; ')
+      .find((cookie) => cookie.startsWith('token='))
+      ?.split('=')[1] ?? null;
 
-  if (!raw) return null;
+  const bearer = c.req.header('Authorization')?.replace('Bearer ', '') ?? null;
 
-  return atob(decodeURIComponent(raw)).replace(/"/g, '');
-};
+  c.set('token', bearer ?? cookie ?? null);
+
+  return next();
+});
 
 /**
  * Middleware to use for validating access to a Resource.
@@ -58,14 +63,8 @@ export const auth = ({ resource }: AuthMiddlewareConfig) =>
       return next();
     }
 
-    // Extract the token from the request headers.
-    const token =
-      c.req.header('Authorization')?.replace('Bearer ', '') ??
-      parseTokenCookie(c.req.header('Cookie') ?? '') ??
-      null;
-
     // Validate access to the Resource.
-    await c.env.auth.hasAccess(token, resource);
+    await c.env.auth.hasAccess(c.get('token'), resource);
 
     endTime(c, 'auth');
 

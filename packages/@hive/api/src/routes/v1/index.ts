@@ -1,25 +1,29 @@
 import { factory } from '@hive/server/factory';
-import { auth } from '@hive/server/middleware';
 import { endTime, startTime } from 'hono/timing';
 import type { ApiResponse } from '@/response';
 
-export const GetIndex = factory.createHandlers(
-  auth({ resource: null }),
+export const GetIndex = factory.createHandlers(async (c) => {
+  startTime(c, 'processing');
 
-  (c) => {
-    startTime(c, 'processing');
+  const version = c.get('api-version');
 
-    const version = c.get('api-version');
+  // If an Auth instance is configured, check if a valid token is provided.
+  if (c.env.auth) {
+    startTime(c, 'auth');
 
-    const res: ApiResponse<{ version: string }> = {
-      data: {
-        version,
-      },
-      error: null,
-    };
+    await c.env.auth.isValid(c.get('token'));
 
-    endTime(c, 'processing');
+    endTime(c, 'auth');
+  }
 
-    return c.json<typeof res>(res);
-  },
-);
+  const res: ApiResponse<{ version: string }> = {
+    data: {
+      version,
+    },
+    error: null,
+  };
+
+  endTime(c, 'processing');
+
+  return c.json<typeof res>(res);
+});

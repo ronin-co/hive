@@ -136,6 +136,24 @@ export type RemoteStorageConfig = {
    * @default fetch
    */
   fetch?: typeof fetch | null | undefined;
+
+  /**
+   * Type of connection to use for transmitting Transactions to the remote
+   * instance.
+   *
+   * - `http`: Use HTTP to transmit Transactions to the remote instance.
+   * - `ws`: Use WebSockets to transmit Transactions to the remote instance.
+   *
+   * Using WebSockets is preferred for lower latency and high throughput,
+   * ensuring that requests are always processed in the order they are sent in.
+   *
+   * Usually, runtimes use a pool of TCP connections to the remote instance,
+   * but this is not always practical, since it might cause requests being
+   * received by the remote instance to be processed out of order.
+   *
+   * @default 'http'
+   */
+  connection?: 'http' | 'ws' | null | undefined;
 };
 
 export class RemoteStorage extends Storage {

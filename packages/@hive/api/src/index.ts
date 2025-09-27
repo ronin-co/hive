@@ -1,7 +1,10 @@
+import { KNOWN_ERRORS, serializeError } from '@hive/sdk/errors';
+import { UnexpectedErrorEvent } from '@hive/sdk/events';
 import { factory } from '@hive/server/factory';
 import { token } from '@hive/server/middleware';
 import { hc } from 'hono/client';
 import { GetIndex } from '@/v1';
+import { GetValidate } from '@/v1/auth/validate';
 import { GetHealth } from '@/v1/health';
 import { GetResources, PostResources } from '@/v1/resources';
 import { DeleteResource, GetResource } from '@/v1/resources/[key]';
@@ -9,9 +12,6 @@ import { GetContents, PutContents } from '@/v1/resources/[key]/contents';
 import { GetResourceMetadata } from '@/v1/resources/[key]/metadata';
 import { GetResources as GetResourceResources } from '@/v1/resources/[key]/resources';
 import { PostTransactions } from '@/v1/resources/[key]/transactions';
-import { KNOWN_ERRORS, serializeError } from '@hive/sdk/errors';
-import { UnexpectedErrorEvent } from '@hive/sdk/events';
-import { GetValidate } from '@/v1/auth/validate';
 
 export const api = () =>
   factory

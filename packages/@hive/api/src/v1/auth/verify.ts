@@ -7,9 +7,11 @@ import { z } from 'zod';
 export const GetVerify = factory.createHandlers(
   zValidator(
     'query',
-    z.object({
-      scope: z.string().optional(),
-    }),
+    z
+      .object({
+        scope: z.string().optional(),
+      })
+      .optional(),
   ),
   async (c) => {
     // If no `auth` instance is configured, resolve.

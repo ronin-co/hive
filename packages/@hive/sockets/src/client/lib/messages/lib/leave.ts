@@ -1,17 +1,17 @@
 import { Message, type MessageInput, type SerializedMessage } from '@/message';
 
-export interface LeaveMessageInput extends MessageInput {
+export interface LeaveRequestMessageInput extends MessageInput {
   /**
    * Name of the Channel to leave.
    */
   channel: string;
 }
 
-export interface SerializedLeaveMessage extends SerializedMessage {
+export interface SerializedLeaveRequestMessage extends SerializedMessage {
   /**
    * Type of the Message.
    */
-  type: typeof LeaveMessage.type;
+  type: typeof LeaveRequestMessage.type;
 
   /**
    * Name of the Channel to leave.
@@ -19,28 +19,28 @@ export interface SerializedLeaveMessage extends SerializedMessage {
   channel: string;
 }
 
-export class LeaveMessage extends Message {
+export class LeaveRequestMessage extends Message {
   /**
    * Type of the Message.
    */
-  public static readonly type = 'leave';
+  public static readonly type = 'leave:req';
 
   /**
    * Name of the Channel to leave.
    */
   public readonly channel: string;
 
-  constructor(config: LeaveMessageInput) {
+  constructor(config: LeaveRequestMessageInput) {
     super(config);
 
     this.channel = config.channel;
   }
 
-  public toJSON(): SerializedLeaveMessage {
+  public toJSON(): SerializedLeaveRequestMessage {
     return {
       id: this.id,
       ts: this.ts,
-      type: LeaveMessage.type,
+      type: LeaveRequestMessage.type,
       channel: this.channel,
     };
   }

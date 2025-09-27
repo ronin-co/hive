@@ -5,16 +5,12 @@ import { Selector } from '@hive/sdk/selector';
 import { SQLITE_FIXTURE } from '@hive/sdk/sqlite';
 import { factory } from '@hive/server/factory';
 import { auth } from '@hive/server/middleware';
-import { endTime, startTime } from 'hono/timing';
 import { z } from 'zod';
-import type { ApiResponse } from '@/response';
 
 export const GetResources = factory.createHandlers(
   auth({ resource: null }),
 
   async (c) => {
-    startTime(c, 'processing');
-
     const trace = c.get('trace');
 
     const resources = await c.env.storage.list({
@@ -22,22 +18,19 @@ export const GetResources = factory.createHandlers(
       trace,
     });
 
-    const res: ApiResponse<{ resources: Array<DatabaseMetadata | NamespaceMetadata> }> = {
-      data: {
-        resources,
+    return c.json(
+      {
+        data: {
+          resources,
+        },
+        error: null,
       },
-      error: null,
-    };
-
-    endTime(c, 'processing');
-
-    return c.json<typeof res>(res);
+      200,
+    );
   },
 );
 
 export const PostResources = factory.createHandlers(async (c) => {
-  startTime(c, 'processing');
-
   const trace = c.get('trace');
 
   const contentType = (c.req.header('content-type') ?? '').toLowerCase();
@@ -92,20 +85,20 @@ export const PostResources = factory.createHandlers(async (c) => {
     trace,
   });
 
-  const res: ApiResponse<{ resource: { key: string } }> = {
-    data: {
-      resource: {
-        key: resource.key,
+  return c.json(
+    {
+      data: {
+        resource: {
+          key: resource.key,
+        },
+      },
+      error: null,
+    },
+    {
+      status: 200,
+      headers: {
+        'X-Metadata': JSON.stringify(metadata),
       },
     },
-    error: null,
-  };
-
-  endTime(c, 'processing');
-
-  return c.json<typeof res>(res, {
-    headers: {
-      'X-Metadata': JSON.stringify(metadata),
-    },
-  });
+  );
 });

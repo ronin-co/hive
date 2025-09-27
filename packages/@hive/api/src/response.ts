@@ -1,21 +1,6 @@
-import {
-  deserializeError,
-  KNOWN_ERRORS,
-  type SerializedError,
-  SerializedErrorSchema,
-} from '@hive/sdk/errors';
+import { deserializeError, KNOWN_ERRORS, SerializedErrorSchema } from '@hive/sdk/errors';
 import { ByteStream } from '@hive/streams';
 import { ZodError, z } from 'zod';
-
-export type ApiResponse<T = unknown> =
-  | {
-      data: T;
-      error: null;
-    }
-  | {
-      data: null;
-      error: SerializedError;
-    };
 
 export const ApiResponseSchema = z.union([
   z.object({
@@ -27,6 +12,8 @@ export const ApiResponseSchema = z.union([
     error: SerializedErrorSchema,
   }),
 ]);
+
+export type ApiResponse = z.infer<typeof ApiResponseSchema>;
 
 /**
  * Parses the given `Response`, checks for potential errors and extracts the

@@ -58,12 +58,6 @@
         "default": "./dist/api/index.mjs"
       }
     },
-    "./api/middleware": {
-      "import": {
-        "types": "./dist/api/middleware.d.mts",
-        "default": "./dist/api/middleware.mjs"
-      }
-    },
     "./api/response": {
       "import": {
         "types": "./dist/api/response.d.mts",

@@ -5,42 +5,39 @@ import type { Selector } from '@hive/sdk/selector';
 import { factory } from '@hive/server/factory';
 import { auth, resource } from '@hive/server/middleware';
 import { endTime, startTime } from 'hono/timing';
-import type { ApiResponse } from '@/response';
 
-export const GetResourceResources = factory.createHandlers(
+export const GetResources = factory.createHandlers(
   resource(),
 
   (c, next) => auth({ resource: c.get('resource')! })(c, next),
 
   async (c) => {
-    startTime(c, 'processing');
-
     const selector = c.get('resource')!;
 
     if (!['namespace', 'database'].includes(selector.type))
       throw new InvalidSelectorError(selector);
 
+    startTime(c, 'storage');
+
     const resources = await c.env.storage.list({
       parent: selector as Selector<'namespace' | 'database'>,
     });
 
-    const res: ApiResponse<{
-      resource: {
-        key: string;
-      };
-      resources: Array<DatabaseMetadata | NamespaceMetadata>;
-    }> = {
-      data: {
-        resource: {
-          key: selector.key,
+    endTime(c, 'storage');
+
+    return c.json(
+      {
+        data: {
+          resource: {
+            key: selector.key,
+          },
+          resources: resources as
+            | Array<DatabaseMetadata | NamespaceMetadata>
+            | Array<DatabaseMetadata>,
         },
-        resources,
+        error: null,
       },
-      error: null,
-    };
-
-    endTime(c, 'processing');
-
-    return c.json<typeof res>(res);
+      200,
+    );
   },
 );

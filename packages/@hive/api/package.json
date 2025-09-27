@@ -37,12 +37,6 @@
         "default": "./dist/index.mjs"
       }
     },
-    "./middleware": {
-      "import": {
-        "types": "./dist/middleware.d.mts",
-        "default": "./dist/middleware.mjs"
-      }
-    },
     "./response": {
       "import": {
         "types": "./dist/response.d.mts",

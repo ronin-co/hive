@@ -10,7 +10,6 @@ import { factory } from '@hive/server/factory';
 import { auth, resource } from '@hive/server/middleware';
 import { endTime, startTime } from 'hono/timing';
 import { z } from 'zod';
-import type { ApiResponse } from '@/response';
 
 export const PostTransactions = factory.createHandlers(
   resource(),
@@ -18,8 +17,6 @@ export const PostTransactions = factory.createHandlers(
   (c, next) => auth({ resource: c.get('resource')! })(c, next),
 
   async (c) => {
-    startTime(c, 'processing');
-
     const trace = c.get('trace');
     const selector = c.get('resource')!;
 
@@ -69,29 +66,27 @@ export const PostTransactions = factory.createHandlers(
         : (body.transaction.mode ?? 'DEFERRED'),
     } satisfies Transaction;
 
+    startTime(c, 'storage');
+
     const results = await c.env.storage.query(
       selector as Selector<'database' | 'snapshot' | 'branch'>,
       transaction,
       { trace },
     );
 
-    const res: ApiResponse<{
-      resource: {
-        key: string;
-      };
-      results: typeof results;
-    }> = {
-      data: {
-        resource: {
-          key: selector.key,
+    endTime(c, 'storage');
+
+    return c.json(
+      {
+        data: {
+          resource: {
+            key: selector.key,
+          },
+          results,
         },
-        results,
+        error: null,
       },
-      error: null,
-    };
-
-    endTime(c, 'processing');
-
-    return c.json<typeof res>(res);
+      200,
+    );
   },
 );

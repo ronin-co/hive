@@ -4,21 +4,18 @@ import { factory } from '@hive/server/factory';
 import { auth, resource } from '@hive/server/middleware';
 import { endTime, startTime } from 'hono/timing';
 import { z } from 'zod';
-import type { ApiResponse } from '@/response';
 
 /**
  * Endpoint for retrieving the binary contents of a Resource.
  *
- * @returns `ApiResponse` containing the binary contents of the Resource.
+ * @returns Response containing the binary contents of the Resource.
  */
-export const GetResourceContents = factory.createHandlers(
+export const GetContents = factory.createHandlers(
   resource(),
 
   (c, next) => auth({ resource: c.get('resource')! })(c, next),
 
   async (c) => {
-    startTime(c, 'processing');
-
     const trace = c.get('trace');
     const selector = c.get('resource')!;
 
@@ -26,12 +23,14 @@ export const GetResourceContents = factory.createHandlers(
     if (!['database', 'snapshot', 'branch'].includes(selector.type))
       throw new InvalidSelectorError(selector);
 
+    startTime(c, 'storage');
+
     const { contents, metadata } = await c.env.storage.getContents(
       selector as Selector<'database' | 'snapshot' | 'branch'>,
       { trace },
     );
 
-    endTime(c, 'processing');
+    endTime(c, 'storage');
 
     return c.body(contents.stream, {
       status: 200,
@@ -56,16 +55,14 @@ export const GetResourceContents = factory.createHandlers(
 /**
  * Endpoint for replacing the binary contents of a Resource.
  *
- * @returns `ApiResponse` containing the details of the updated Resource.
+ * @returns Response containing the details of the updated Resource.
  */
-export const PutResourceContents = factory.createHandlers(
+export const PutContents = factory.createHandlers(
   resource(),
 
   (c, next) => auth({ resource: c.get('resource')! })(c, next),
 
   async (c) => {
-    startTime(c, 'processing');
-
     const trace = c.get('trace');
     const selector = c.get('resource')!;
 
@@ -111,27 +108,26 @@ export const PutResourceContents = factory.createHandlers(
       if (!['database', 'snapshot', 'branch'].includes(contents.type))
         throw new InvalidSelectorError(contents);
 
+    startTime(c, 'storage');
+
     await c.env.storage.setContents(
       selector as Selector<'database' | 'snapshot' | 'branch'>,
       contents,
       { trace },
     );
 
-    const res: ApiResponse<{
-      resource: {
-        key: string;
-      };
-    }> = {
-      data: {
-        resource: {
-          key: selector.key,
+    endTime(c, 'storage');
+
+    return c.json(
+      {
+        data: {
+          resource: {
+            key: selector.key,
+          },
         },
+        error: null,
       },
-      error: null,
-    };
-
-    endTime(c, 'processing');
-
-    return c.json<typeof res>(res);
+      200,
+    );
   },
 );

@@ -509,7 +509,7 @@ export class RemoteStorage extends Storage {
       } else {
         // Probe the remote instance to ensure it is reachable and that the
         // credentials are valid.
-        await this.api.v1.auth.validate
+        await this.api.v1.auth.verify
           .$get(
             {},
             {

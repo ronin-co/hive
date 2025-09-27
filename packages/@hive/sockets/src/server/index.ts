@@ -10,14 +10,18 @@ import {
   ClientEnvelopeMessage,
   HandshakeRequestMessage,
   JoinRequestMessage,
-  LeaveMessage,
+  LeaveRequestMessage,
   PongMessage,
   type SerializedClientMessage,
 } from '@/client/lib/messages';
 import { Channel } from '@/server/lib/channel';
 import { Client } from '@/server/lib/client';
 import type { WebSocketServerEventMap } from '@/server/lib/events';
-import { HandshakeResponseMessage, JoinResponseMessage } from '@/server/lib/messages';
+import {
+  HandshakeResponseMessage,
+  JoinResponseMessage,
+  LeaveResponseMessage,
+} from '@/server/lib/messages';
 
 export type WebSocketServerConfig = {
   /**
@@ -310,7 +314,7 @@ export class WebSocketServer<TPayloadSend = unknown, TPayloadReceive = unknown> 
    */
   private readonly handleLeaveMessage = (
     client: Client<TPayloadSend, TPayloadReceive>,
-    msg: LeaveMessage,
+    msg: LeaveRequestMessage,
   ) => {
     // Remove the `WebSocketClient` from the `Channel` instance.
     this.channels.get(msg.channel)?.clients.delete(client);
@@ -319,6 +323,14 @@ export class WebSocketServer<TPayloadSend = unknown, TPayloadReceive = unknown> 
     // remove it.
     if (this.channels.get(msg.channel)?.clients.size === 0)
       this.channels.delete(msg.channel);
+
+    // Send the leave response back to the client.
+    client.send(
+      new LeaveResponseMessage({
+        channel: msg.channel,
+        error: null,
+      }),
+    );
 
     this.logger?.info('client left channel', {
       module: WebSocketServer.name,
@@ -428,8 +440,8 @@ export class WebSocketServer<TPayloadSend = unknown, TPayloadReceive = unknown> 
           break;
         }
 
-        case LeaveMessage.type: {
-          this.handleLeaveMessage(client, new LeaveMessage(parsed));
+        case LeaveRequestMessage.type: {
+          this.handleLeaveMessage(client, new LeaveRequestMessage(parsed));
           break;
         }
 

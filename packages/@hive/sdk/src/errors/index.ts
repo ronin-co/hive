@@ -32,7 +32,7 @@ export * from '@/errors/lib/transaction';
 export const SerializedErrorSchema = z.object({
   name: z.string(),
   message: z.string(),
-  props: z.record(z.string(), z.any()),
+  props: z.record(z.string(), z.any()).optional(),
 });
 
 export type SerializedError = z.infer<typeof SerializedErrorSchema>;
@@ -129,7 +129,7 @@ export const deserializeError = <T extends Error>(
 
   // If the error props contain a `resource` property, deserialize it to a
   // `Selector` instance.
-  if ('resource' in serialized.props) {
+  if (serialized.props && 'resource' in serialized.props) {
     try {
       serialized.props.resource = new Selector(serialized.props.resource);
     } catch (_err) {

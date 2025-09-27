@@ -5,7 +5,6 @@ export default defineBuildConfig({
   entries: [
     'src/index.ts',
     'src/api/index.ts',
-    'src/api/middleware.ts',
     'src/api/response.ts',
     'src/api-key-auth/index.ts',
     'src/bun-driver/index.ts',

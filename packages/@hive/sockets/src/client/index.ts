@@ -94,7 +94,7 @@ export class WebSocketClient<TPayloadSend = unknown, TPayloadReceive = unknown> 
    *
    * Has a value of `null` if no connection attempt is pending.
    */
-  private connectionAttempt: Promise<WebSocket> | null = null;
+  private connecting: Promise<WebSocket> | null = null;
 
   /**
    * Internal reference to the timeout used to abort an ongoing connection
@@ -423,19 +423,19 @@ export class WebSocketClient<TPayloadSend = unknown, TPayloadReceive = unknown> 
   /**
    * Send a message to the remote `WebSocketServer`.
    *
+   * If not connected, this method will automatically attempt to establish
+   * a connection before sending the message.
+   *
    * @param msg Message to send to the remote.
    *
-   * @returns Message that was sent.
+   * @returns Promise resolving the message that was sent.
    *
-   * @throws `NetworkError` if the `WebSocketClient` is not connected.
+   * @throws `NetworkError` if the `WebSocketClient` cannot connect.
    */
-  public readonly send = <T extends Message>(msg: T): T => {
-    if (!this.ws || this.state !== 'connected')
-      throw new NetworkError(
-        '`WebSocketClient` is not connected, unable to send message.',
-      );
+  public readonly send = async <T extends Message>(msg: T): Promise<T> => {
+    const ws = this.ws && this.state === 'connected' ? this.ws : await this.connect();
 
-    this.ws.send(JSON.stringify(msg.toJSON()));
+    ws.send(JSON.stringify(msg.toJSON()));
 
     this.logger?.debug('sent message', {
       module: WebSocketClient.name,
@@ -466,10 +466,10 @@ export class WebSocketClient<TPayloadSend = unknown, TPayloadReceive = unknown> 
     scope?: Array<Selector['key']> | null | undefined;
     token?: string | null | undefined;
   }): Promise<WebSocket> => {
-    if (this.connectionAttempt) return this.connectionAttempt;
+    if (this.connecting) return this.connecting;
     if (this.ws) return this.ws;
 
-    this.connectionAttempt = new Promise<WebSocket>((resolve, reject) => {
+    this.connecting = new Promise<WebSocket>((resolve, reject) => {
       const scope = opts?.scope ?? null;
       const token = opts?.token ?? this.token ?? null;
 
@@ -483,7 +483,7 @@ export class WebSocketClient<TPayloadSend = unknown, TPayloadReceive = unknown> 
         this.ws = null;
 
         // Cancel the ongoing connection attempt.
-        this.connectionAttempt = null;
+        this.connecting = null;
         this.connectionAttemptTimeout = null;
 
         const err = new Error(
@@ -508,7 +508,7 @@ export class WebSocketClient<TPayloadSend = unknown, TPayloadReceive = unknown> 
         this.connectionAttemptTimeout = null;
 
         // Clear the reference to the Promise returned by the `connect` method.
-        this.connectionAttempt = null;
+        this.connecting = null;
 
         // Reset the connection attempts counter.
         this.connectionAttempts = 0;
@@ -538,7 +538,7 @@ export class WebSocketClient<TPayloadSend = unknown, TPayloadReceive = unknown> 
       socket.onclose = (event) => this.onClose(event);
     });
 
-    return this.connectionAttempt;
+    return this.connecting;
   };
 
   /**
@@ -558,7 +558,7 @@ export class WebSocketClient<TPayloadSend = unknown, TPayloadReceive = unknown> 
 
     // Cancel the ongoing connection attempt.
     if (this.connectionAttemptTimeout) clearTimeout(this.connectionAttemptTimeout);
-    this.connectionAttempt = null;
+    this.connecting = null;
     this.connectionAttemptTimeout = null;
 
     // Cancel the ping check interval.

@@ -5,10 +5,14 @@ import type { WebSocketClient } from '@/client';
 import {
   ClientEnvelopeMessage,
   JoinRequestMessage,
-  LeaveMessage,
+  LeaveRequestMessage,
 } from '@/client/lib/messages';
 import type { Message } from '@/message';
-import type { SerializedServerMessage } from '@/server/lib/messages';
+import {
+  JoinResponseMessage,
+  LeaveResponseMessage,
+  type SerializedServerMessage,
+} from '@/server/lib/messages';
 
 export interface ChannelConfig<TPayloadSend, TPayloadReceive> {
   /**
@@ -66,9 +70,16 @@ export class Channel<TPayloadSend = unknown, TPayloadReceive = unknown> {
   public active: boolean;
 
   /**
-   * Reference to an ongoing join attempt.
+   * Reference to the Promise returned when invoking `join`.
+   * Used to deduplicate join attempts.
    */
   public joining: Promise<Channel<TPayloadSend, TPayloadReceive>> | null = null;
+
+  /**
+   * Reference to the Promise returned when invoking `leave`.
+   * Used to deduplicate leave attempts.
+   */
+  public leaving: Promise<Channel<TPayloadSend, TPayloadReceive>> | null = null;
 
   constructor(config: ChannelConfig<TPayloadSend, TPayloadReceive>) {
     this.client = config.client;
@@ -92,7 +103,7 @@ export class Channel<TPayloadSend = unknown, TPayloadReceive = unknown> {
   public readonly join = async (opts?: {
     token?: string | null | undefined;
   }): Promise<Channel<TPayloadSend, TPayloadReceive>> => {
-    // If the `Subscription` is already active, return early.
+    // If the channel is already joined, return early.
     if (this.active) return this;
 
     // If a join attempt is already in progress, return the existing Promise.
@@ -100,53 +111,63 @@ export class Channel<TPayloadSend = unknown, TPayloadReceive = unknown> {
 
     const token = opts?.token ?? this.token ?? null;
 
-    if (this.client.state === 'disconnected')
-      await this.client.connect({ scope: [this.name], token });
-
-    // Create a new Promise resolving the `Channel` once the `WebSocketServer`
-    // has acknowledged the join request.
     this.joining = new Promise<Channel<TPayloadSend, TPayloadReceive>>(
-      (resolve, reject) => {
-        this.client.send(
-          new JoinRequestMessage({
-            channel: this.name,
-            token,
-          }),
-        );
+      // biome-ignore lint/suspicious/noAsyncPromiseExecutor: Carefully handled.
+      async (resolve, reject) => {
+        try {
+          // Handle to invoke when the join request times out.
+          const timeout = setTimeout(() => {
+            this.client.off('internal:message', joinResponseListener);
 
-        const timeout = setTimeout(() => {
-          this.client.off('internal:message', listener);
+            const err = new NetworkError(
+              `Attempt to join channel \`${this.name}\` timed out after 1000ms.`,
+            );
 
-          const err = new NetworkError(
-            `Attempt to join channel \`${this.name}\` timed out after 1000ms.`,
+            this.active = false;
+            this.joining = null;
+            reject(err);
+          }, 1000);
+
+          // Handle the join response for the channel.
+          const joinResponseListener = (
+            received: SerializedServerMessage<TPayloadReceive>,
+          ) => {
+            if (
+              received.type !== JoinResponseMessage.type ||
+              received.channel !== this.name
+            )
+              return;
+
+            clearTimeout(timeout);
+            this.client.off('internal:message', joinResponseListener);
+
+            // If the remote rejected the join request, reject.
+            if (received.error) {
+              this.active = false;
+              this.joining = null;
+              reject(deserializeError(received.error, KNOWN_ERRORS));
+              return;
+            }
+
+            this.active = true;
+            this.joining = null;
+
+            resolve(this);
+          };
+
+          this.client.on('internal:message', joinResponseListener);
+
+          await this.client.send(
+            new JoinRequestMessage({
+              channel: this.name,
+              token,
+            }),
           );
-
+        } catch (err) {
           this.active = false;
           this.joining = null;
-
           reject(err);
-        }, 1000);
-
-        // Handle the received `JoinResponseMessage`.
-        const listener = (received: SerializedServerMessage<TPayloadReceive>) => {
-          if (received.type !== 'join:res' || received.channel !== this.name) return;
-
-          clearTimeout(timeout);
-          this.client.off('internal:message', listener);
-
-          // If the remote `WebSocketServer` rejected the join request, reject
-          // the promise.
-          if (received.error)
-            return reject(deserializeError(received.error, KNOWN_ERRORS));
-
-          // Mark the `Channel` as active.
-          this.active = true;
-          this.joining = null;
-
-          resolve(this);
-        };
-
-        this.client.on('internal:message', listener);
+        }
       },
     );
 
@@ -159,13 +180,65 @@ export class Channel<TPayloadSend = unknown, TPayloadReceive = unknown> {
    * @returns Promise resolving the `Channel`.
    */
   public readonly leave = async (): Promise<Channel<TPayloadSend, TPayloadReceive>> => {
-    // If the `Channel` is not active, return.
+    // If the channel is not joined, return early.
     if (!this.active) return this;
 
-    this.client.send(new LeaveMessage({ channel: this.name }));
-    this.active = false;
+    // If a leave attempt is already in progress, return the existing Promise.
+    if (this.leaving) return this.leaving;
 
-    return this;
+    this.leaving = new Promise<Channel<TPayloadSend, TPayloadReceive>>(
+      // biome-ignore lint/suspicious/noAsyncPromiseExecutor: Carefully handled.
+      async (resolve, reject) => {
+        try {
+          // Handler to invoke when the leave request times out.
+          const timeout = setTimeout(() => {
+            this.client.off('internal:message', leaveResponseListener);
+
+            const err = new NetworkError(
+              `Attempt to leave channel \`${this.name}\` timed out after 1000ms.`,
+            );
+
+            this.leaving = null;
+            reject(err);
+          }, 1000);
+
+          // Handle the leave response for the channel.
+          const leaveResponseListener = (
+            received: SerializedServerMessage<TPayloadReceive>,
+          ) => {
+            if (
+              received.type !== LeaveResponseMessage.type ||
+              received.channel !== this.name
+            )
+              return;
+
+            clearTimeout(timeout);
+            this.client.off('internal:message', leaveResponseListener);
+
+            // If the remote rejected the leave request, reject.
+            if (received.error) {
+              this.leaving = null;
+              reject(deserializeError(received.error, KNOWN_ERRORS));
+
+              return;
+            }
+
+            this.active = false;
+            this.leaving = null;
+            resolve(this);
+          };
+
+          this.client.on('internal:message', leaveResponseListener);
+
+          await this.client.send(new LeaveRequestMessage({ channel: this.name }));
+        } catch (err) {
+          this.leaving = null;
+          reject(err);
+        }
+      },
+    );
+
+    return this.leaving;
   };
 
   /**
@@ -173,17 +246,17 @@ export class Channel<TPayloadSend = unknown, TPayloadReceive = unknown> {
    *
    * @param payload Payload to send to the `Channel`.
    *
-   * @returns Message that was sent.
+   * @returns Promise resolving the message that was sent.
    *
    * @throws `NetworkError` if the `WebSocketClient` is not connected.
    */
-  public readonly send = (payload: TPayloadSend): Message => {
+  public readonly send = async (payload: TPayloadSend): Promise<Message> => {
     const msg = new ClientEnvelopeMessage({
       channel: this.name,
       payload,
     });
 
-    this.client.send(msg);
+    await this.client.send(msg);
 
     return msg;
   };

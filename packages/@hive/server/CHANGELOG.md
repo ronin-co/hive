@@ -1,5 +1,14 @@
 # @hive/server
 
+## 1.2.11
+
+### Patch Changes
+
+- Updated dependencies [dbb338a]
+- Updated dependencies [dbb338a]
+  - @hive/sockets@1.2.9
+  - @hive/sdk@1.2.9
+
 ## 1.2.10
 
 ### Patch Changes

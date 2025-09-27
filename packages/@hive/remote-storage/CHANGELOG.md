@@ -1,5 +1,19 @@
 # @hive/remote-storage
 
+## 2.0.8
+
+### Patch Changes
+
+- 82454a9: Renamed verification endpoint, added optional scope check
+- dbb338a: Moved access probe to dedicated endpoint
+- Updated dependencies [dbb338a]
+- Updated dependencies [82454a9]
+- Updated dependencies [dbb338a]
+  - @hive/sockets@1.2.9
+  - @hive/api@1.2.11
+  - @hive/sdk@1.2.9
+  - @hive/static-auth@1.2.9
+
 ## 2.0.7
 
 ### Patch Changes

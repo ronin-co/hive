@@ -1,5 +1,13 @@
 # hive
 
+## 2.1.4
+
+### Patch Changes
+
+- dbb338a: Hardened WebSocket connections
+- 82454a9: Renamed verification endpoint, added optional scope check
+- dbb338a: Moved access probe to dedicated endpoint
+
 ## 2.1.3
 
 ### Patch Changes

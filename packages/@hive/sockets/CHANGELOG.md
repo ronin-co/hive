@@ -1,5 +1,14 @@
 # @hive/sockets
 
+## 1.2.9
+
+### Patch Changes
+
+- dbb338a: Hardened WebSocket connections
+- dbb338a: Moved access probe to dedicated endpoint
+- Updated dependencies [dbb338a]
+  - @hive/sdk@1.2.9
+
 ## 1.2.8
 
 ### Patch Changes

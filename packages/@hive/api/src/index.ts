@@ -4,7 +4,7 @@ import { factory } from '@hive/server/factory';
 import { token } from '@hive/server/middleware';
 import { hc } from 'hono/client';
 import { GetIndex } from '@/v1';
-import { GetValidate } from '@/v1/auth/validate';
+import { GetVerify } from '@/v1/auth/verify';
 import { GetHealth } from '@/v1/health';
 import { GetResources, PostResources } from '@/v1/resources';
 import { DeleteResource, GetResource } from '@/v1/resources/[key]';
@@ -21,7 +21,7 @@ export const api = () =>
 
     .get('/v1', ...GetIndex)
     .get('/v1/health', ...GetHealth)
-    .get('/v1/auth/validate', ...GetValidate)
+    .get('/v1/auth/verify', ...GetVerify)
     .get('/v1/resources', ...GetResources)
     .post('/v1/resources', ...PostResources)
     .get('/v1/resources/:key{.*?}/resources', ...GetResourceResources)

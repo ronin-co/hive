@@ -1,5 +1,12 @@
 # @hive/disk-storage
 
+## 1.2.9
+
+### Patch Changes
+
+- Updated dependencies [dbb338a]
+  - @hive/sdk@1.2.9
+
 ## 1.2.8
 
 ### Patch Changes

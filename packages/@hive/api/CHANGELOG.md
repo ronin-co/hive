@@ -1,5 +1,15 @@
 # @hive/api
 
+## 1.2.11
+
+### Patch Changes
+
+- 82454a9: Renamed verification endpoint, added optional scope check
+- dbb338a: Moved access probe to dedicated endpoint
+- Updated dependencies [dbb338a]
+  - @hive/sdk@1.2.9
+  - @hive/server@1.2.11
+
 ## 1.2.10
 
 ### Patch Changes

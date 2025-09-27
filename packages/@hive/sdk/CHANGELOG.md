@@ -1,5 +1,11 @@
 # @hive/sdk
 
+## 1.2.9
+
+### Patch Changes
+
+- dbb338a: Moved access probe to dedicated endpoint
+
 ## 1.2.8
 
 ### Patch Changes

@@ -1,8 +1,8 @@
+import { Selector } from '@hive/sdk/selector';
 import { factory } from '@hive/server/factory';
 import { zValidator } from '@hono/zod-validator';
-import { z } from 'zod';
 import { endTime, startTime } from 'hono/timing';
-import { Selector } from '@hive/sdk/selector';
+import { z } from 'zod';
 
 export const GetVerify = factory.createHandlers(
   zValidator(

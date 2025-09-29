@@ -5,11 +5,11 @@
     "@biomejs/biome": "2.2.4",
     "@changesets/cli": "2.29.7",
     "@types/bun": "latest",
-    "@types/node": "24.4.0",
+    "@types/node": "24.5.2",
     "dts-bundle-generator": "9.5.1",
     "get-port": "7.1.0",
     "obuild": "0.2.1",
-    "turbo": "2.5.6",
+    "turbo": "2.5.8",
     "unbuild": "3.6.1"
   },
   "peerDependencies": {

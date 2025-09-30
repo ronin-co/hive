@@ -75,6 +75,36 @@ export class ApiKeyAuth extends Auth {
   }
 
   /**
+   * Get the Database containing the API keys.
+   *
+   * Ensures that the Database is initialized in the Storage instance, even
+   * across free/restart cycles.
+   *
+   * @returns Promise resolving the Database containing the API keys.
+   */
+  private readonly getAuthDatabase = async (): Promise<Database> => {
+    if (this.database) {
+      try {
+        // Validate the cached Database still exists in storage.
+        await this.storage.get(this.database);
+
+        return this.database;
+      } catch (err) {
+        if (err instanceof ResourceNotFoundError) {
+          // Database was freed, re-initializing.
+          this.database = null;
+
+          return this.start();
+        }
+
+        throw err;
+      }
+    }
+
+    return this.start();
+  };
+
+  /**
    * Start the API Key Authentication instance.
    *
    * @returns Promise resolving the Database containing the API keys.
@@ -154,7 +184,7 @@ export class ApiKeyAuth extends Auth {
   };
 
   public readonly list = async (): Promise<Array<Credential>> => {
-    const db = await this.start();
+    const db = await this.getAuthDatabase();
 
     const keys = await db
       .query<[CredentialRow]>(['SELECT * FROM api_keys;'])
@@ -180,7 +210,7 @@ export class ApiKeyAuth extends Auth {
   public readonly create = async (opts: CreateCredentialOptions): Promise<Credential> => {
     const { name, scope, expiresAt } = opts;
 
-    const db = this.database ?? (await this.start());
+    const db = await this.getAuthDatabase();
 
     const token = uuidv7();
 
@@ -219,7 +249,7 @@ export class ApiKeyAuth extends Auth {
   ): Promise<Credential> => {
     const { name, scope, expiresAt } = opts;
 
-    const db = await this.start();
+    const db = await this.getAuthDatabase();
 
     const updates: Partial<
       Record<'name' | 'scope' | 'expires_at' | 'updated_at', StatementParamValue>
@@ -258,7 +288,7 @@ export class ApiKeyAuth extends Auth {
   };
 
   public readonly delete = async (id: string): Promise<void> => {
-    const db = await this.start();
+    const db = await this.getAuthDatabase();
 
     const key = await db
       .query<[CredentialRow]>([
@@ -298,7 +328,7 @@ export class ApiKeyAuth extends Auth {
         deletedAt: null,
       } satisfies Credential;
 
-    const db = await this.start();
+    const db = await this.getAuthDatabase();
 
     const key = await db
       .query<[CredentialRow]>([
@@ -348,7 +378,7 @@ export class ApiKeyAuth extends Auth {
         deletedAt: null,
       } satisfies Credential;
 
-    const db = await this.start();
+    const db = await this.getAuthDatabase();
 
     const key = await db
       .query<[CredentialRow]>([

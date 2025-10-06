@@ -1856,11 +1856,37 @@ export class RemoteStorage extends Storage {
             })
             .catch(async (err) => {
               if (err instanceof ResourceNotFoundError) {
-                // Free the stale Resource.
-                await this.free(selector, { trace });
+                // The resource exists in the open map but not in local storage.
+                // This shouldn't happen, but if it does, we need to:
+                // 1. Free the stale resource
+                // 2. Re-replicate it fresh from remote
+                // 3. Retry the query locally
 
-                // Return `null` to signal fallback to the remote instance.
-                return null;
+                // In the case of an overlap/race condition, when querying the
+                // replicated Resource, it might not be present in the
+                // replication storage. In this case, we need to replicate
+                // it fresh and retry the query.
+
+                this.logger?.warn(
+                  'resource is marked open but no longer replicated, re-replicating',
+                  {
+                    module: RemoteStorage.name,
+                    resource: selector.key,
+                    trace: trace,
+                  },
+                );
+
+                // Free the stale Resource.
+                await this.free(selector, { trace, emit: false });
+
+                // Re-replicate the resource fresh from remote
+                await this.get(selector, { trace, emit: false });
+
+                // Retry the query on the newly replicated Resource.
+                return this.replication!.storage.query<T>(selector, transaction, {
+                  ...opts,
+                  emit: false,
+                });
               }
 
               throw err;

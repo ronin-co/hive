@@ -1856,18 +1856,11 @@ export class RemoteStorage extends Storage {
               emit: false,
             })
             .catch(async (err) => {
+              // In the case of an overlap/race condition, when querying the
+              // replicated Resource, it might not be present in the
+              // replication storage. In this case, we need to replicate
+              // it fresh and retry the query.
               if (err instanceof ResourceNotFoundError) {
-                // The resource exists in the open map but not in local storage.
-                // This shouldn't happen, but if it does, we need to:
-                // 1. Free the stale resource
-                // 2. Re-replicate it fresh from remote
-                // 3. Retry the query locally
-
-                // In the case of an overlap/race condition, when querying the
-                // replicated Resource, it might not be present in the
-                // replication storage. In this case, we need to replicate
-                // it fresh and retry the query.
-
                 this.logger?.warn(
                   'resource is marked open but no longer replicated, re-replicating',
                   {

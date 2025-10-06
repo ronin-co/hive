@@ -1093,9 +1093,10 @@ export class RemoteStorage extends Storage {
     // TODO (@juriadams): Refactor and perhaps remove.
     if (open) {
       if (this.replication) {
-        const stillExists = await this.replication.storage
-          .has(selector, { trace, emit: false })
-          .catch(() => false);
+        const stillExists = await this.replication.storage.has(selector, {
+          trace,
+          emit: false,
+        });
 
         if (!stillExists) {
           // Resource was freed from local storage but still in open map.

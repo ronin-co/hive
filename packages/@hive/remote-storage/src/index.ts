@@ -1873,7 +1873,7 @@ export class RemoteStorage extends Storage {
                 // Free the stale Resource.
                 await this.free(selector, { trace, emit: false });
 
-                // Re-replicate the resource fresh from remote
+                // Re-replicate the Resource fresh from remote.
                 await this.get(selector, { trace, emit: false });
 
                 // Retry the query on the newly replicated Resource.
@@ -1886,7 +1886,7 @@ export class RemoteStorage extends Storage {
               throw err;
             });
 
-          if (res && emit)
+          if (emit)
             this.events?.emit(
               ResourceTransactionEvent.type,
               new ResourceTransactionEvent({

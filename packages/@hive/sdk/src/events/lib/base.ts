@@ -14,15 +14,15 @@ export abstract class BaseEvent {
   /**
    * Trace identifier.
    */
-  public readonly trace: Trace | null;
+  public readonly trace: Trace;
 
   constructor(config?: BaseEventConfig) {
     this.id = config?.id ?? crypto.randomUUID();
-    this.trace = config?.trace ?? null;
+    this.trace = config?.trace ?? crypto.randomUUID();
   }
 }
 
 export type SerializedBaseEvent = {
   id: string;
-  trace: Trace | null;
+  trace: Trace;
 };

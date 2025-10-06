@@ -199,13 +199,109 @@ export class RemoteStorage extends Storage {
    * the operation after a timeout has been reached. This prevents memory
    * from growing unchecked when a large number of operations are pending.
    */
-  private readonly pending = new Map<
-    string,
-    {
-      resolve: () => void;
-      reject: (error: Error) => void;
-    }
-  >();
+  private readonly pending: {
+    [ResourceTransactionEvent.type]: Map<
+      string,
+      { resolve: () => void; reject: (error: Error) => void }
+    >;
+    [ResourceSetContentsEvent.type]: Map<
+      string,
+      { resolve: () => void; reject: (error: Error) => void }
+    >;
+    [StorageDeleteEvent.type]: Map<
+      string,
+      { resolve: () => void; reject: (error: Error) => void }
+    >;
+  } = {
+    [ResourceTransactionEvent.type]: new Map(),
+    [ResourceSetContentsEvent.type]: new Map(),
+    [StorageDeleteEvent.type]: new Map(),
+  };
+
+  /**
+   * Buffer of inflight transactions received while a Resource is being
+   * replicated. A key exists in this Map only while buffering inflight
+   * transactions for that Resource; after draining, the entry is removed.
+   */
+  public inflight = new Map<string, Array<SerializedResourceTransactionEvent>>();
+
+  /**
+   * Register a pending operation awaiting confirmation via WebSocket event.
+   * A 10s timeout is applied; on timeout, the pending is rejected, removed
+   * and the provided onTimeout callback is executed.
+   */
+  private registerPending(
+    kind: keyof typeof this.pending,
+    trace: string,
+    onTimeout?: () => void | Promise<void>,
+  ): { confirmation: Promise<void> } {
+    let timeout: ReturnType<typeof setTimeout> | null = null;
+
+    const confirmation = new Promise<void>((resolve, reject) => {
+      timeout = setTimeout(() => {
+        this.pending[kind].delete(trace);
+
+        const error = new NetworkError(
+          'Did not receive Transaction confirmation in time (10s).',
+        );
+
+        this.logger?.error('did not receive operation confirmation in time', {
+          module: RemoteStorage.name,
+          trace: trace,
+          err: JSON.stringify(serializeError(error)),
+        });
+
+        // Execute the provided timeout handler (best-effort)
+        try {
+          onTimeout?.();
+        } catch (err) {
+          this.onError?.(
+            new UnexpectedErrorEvent({
+              trace,
+              error: err instanceof Error ? err : new Error(String(err)),
+            }),
+          );
+        }
+
+        reject(error);
+      }, 10_000);
+
+      this.pending[kind].set(trace, {
+        resolve: () => {
+          if (timeout) clearTimeout(timeout);
+          this.pending[kind].delete(trace);
+
+          resolve();
+        },
+        reject: (error: Error) => {
+          if (timeout) clearTimeout(timeout);
+          this.pending[kind].delete(trace);
+
+          reject(error);
+        },
+      });
+    });
+
+    return { confirmation };
+  }
+
+  private resolvePending(kind: keyof typeof this.pending, trace: string) {
+    const pending = this.pending[kind].get(trace);
+    if (!pending) return;
+
+    this.pending[kind].delete(trace);
+
+    pending.resolve();
+  }
+
+  private rejectPending(kind: keyof typeof this.pending, trace: string, error: Error) {
+    const pending = this.pending[kind].get(trace);
+    if (!pending) return;
+
+    this.pending[kind].delete(trace);
+
+    pending.reject(error);
+  }
 
   /**
    * ApiClient instance to use for interacting with the remote `Hive`
@@ -281,7 +377,18 @@ export class RemoteStorage extends Storage {
       | SerializedResourceTransactionEvent
       | SerializedResourceSetContentsEvent,
   ) {
-    const trace = payload.trace ?? crypto.randomUUID();
+    // Event flow semantics:
+    // - ResourceTransactionEvent: resolve matching pending.transaction by trace;
+    //   if a buffer exists for the resource (inflight), enqueue and return;
+    //   otherwise apply to the replicated storage, update modifiedAt and emit.
+    // - ResourceSetContentsEvent: resolve pending.set; free any replicated
+    //   state and emit.
+    // - StorageDeleteEvent: resolve pending.del; free any replicated state
+    //   and emit.
+    // - Unknown events: warn and ignore.
+
+    // Require incoming trace for correlation; do not synthesize traces.
+    const trace = payload.trace;
 
     switch (payload.type) {
       case StorageDeleteEvent.type: {
@@ -293,14 +400,13 @@ export class RemoteStorage extends Storage {
           resource: selector,
         });
 
-        // Check if an operation is awaiting this confirmation.
-        const pending = event.trace ? (this.pending.get(event.trace) ?? null) : null;
-        if (pending) pending.resolve();
+        // Resolve matching pending delete confirmation (if any).
+        this.resolvePending(StorageDeleteEvent.type, trace);
 
         this.logger?.info('resource deleted remotely, purging locally replicated state', {
           module: RemoteStorage.name,
           resource: selector.key,
-          trace: trace,
+          trace,
         });
 
         await this.free(selector, { trace }).catch((err) =>
@@ -333,9 +439,15 @@ export class RemoteStorage extends Storage {
           trace,
         });
 
-        // Check if an operation is awaiting this confirmation.
-        const pending = event.trace ? (this.pending.get(event.trace) ?? null) : null;
-        if (pending) pending.resolve();
+        // Resolve matching pending transaction confirmation (if any).
+        this.resolvePending(ResourceTransactionEvent.type, trace);
+
+        // If this resource is currently buffering inflight transactions (during
+        // replication), enqueue and return to avoid dropping updates.
+        if (this.inflight.has(selector.key)) {
+          this.inflight.get(selector.key)!.push(payload);
+          return;
+        }
 
         const open = this.open.get(selector.key);
 
@@ -385,9 +497,8 @@ export class RemoteStorage extends Storage {
           resource: selector,
         });
 
-        // Check if an operation is awaiting this confirmation.
-        const pending = event.trace ? (this.pending.get(event.trace) ?? null) : null;
-        if (pending) pending.resolve();
+        // Resolve matching pending set-contents confirmation (if any).
+        this.resolvePending(ResourceSetContentsEvent.type, trace);
 
         // Invalidate replicated state.
         await this.free(selector, { trace }).catch((err) =>
@@ -399,7 +510,7 @@ export class RemoteStorage extends Storage {
           {
             module: RemoteStorage.name,
             resource: selector.key,
-            trace: trace,
+            trace,
           },
         );
 
@@ -428,6 +539,23 @@ export class RemoteStorage extends Storage {
 
     const trace = crypto.randomUUID();
     const operation = new Operation({ trace });
+
+    // Reject all pending operations to prevent hangs and leaks.
+    const err = new NetworkError('Connection to the Remote has been closed.');
+
+    for (const [, pending] of this.pending[ResourceTransactionEvent.type])
+      pending.reject(err);
+    this.pending[ResourceTransactionEvent.type].clear();
+
+    for (const [, pending] of this.pending[ResourceSetContentsEvent.type])
+      pending.reject(err);
+    this.pending[ResourceSetContentsEvent.type].clear();
+
+    for (const [, pending] of this.pending[StorageDeleteEvent.type]) pending.reject(err);
+    this.pending[StorageDeleteEvent.type].clear();
+
+    // Clear any inflight buffers.
+    this.inflight.clear();
 
     // Track the cleanup operation to prevent races
     this.cleanup = Promise.all(
@@ -1148,83 +1276,119 @@ export class RemoteStorage extends Storage {
             };
           }
 
-          // Create a new Subscription for the Resource.
+          // Begin buffering inflight transactions.
+          this.inflight.set(selector.key, []);
+
+          // Join the Channel to receive transactions.
           await this.ws?.join(selector.key);
 
           const headers = {
             'X-Trace-Id': trace,
             ...(this.token ? { Authorization: `Bearer ${this.token}` } : {}),
           };
-
-          const { contents, metadata } = await this.api.v1.resources[':key{.*?}'].contents
-            .$get(
-              {
-                param: {
-                  key: selector.key,
+          try {
+            const { contents, metadata } = await this.api.v1.resources[
+              ':key{.*?}'
+            ].contents
+              .$get(
+                {
+                  param: {
+                    key: selector.key,
+                  },
                 },
-              },
+                {
+                  fetch: this.fetch,
+                  headers,
+                },
+              )
+              .then(async (res) => ({
+                contents: await parseApiBinaryResponse(res),
+                metadata: deserializeMetadata(
+                  JSON.parse(
+                    res.headers.get('x-metadata') ?? '{}',
+                  ) as SerializedMetadataFor<
+                    Selector<'database' | 'snapshot' | 'branch'>
+                  >,
+                ),
+              }));
+
+            // Create the Resource in the cache.
+            await this.replication.storage.create(
+              selector as Selector<'database' | 'snapshot' | 'branch'>,
               {
-                fetch: this.fetch,
-                headers,
-              },
-            )
-            .then(async (res) => ({
-              contents: await parseApiBinaryResponse(res),
-              metadata: deserializeMetadata(
-                JSON.parse(
-                  res.headers.get('x-metadata') ?? '{}',
-                ) as SerializedMetadataFor<Selector<'database' | 'snapshot' | 'branch'>>,
-              ),
-            }));
-
-          // Create the Resource in the cache.
-          await this.replication.storage.create(
-            selector as Selector<'database' | 'snapshot' | 'branch'>,
-            {
-              trace,
-              emit: false,
-              contents,
-              checkParent: false,
-            },
-          );
-
-          const resource =
-            selector instanceof Database
-              ? (selector as Database)
-              : new Database({
-                  id: selector.id,
-                  type: selector.type,
-                  parent: selector.parent as Selector<'namespace' | 'database'> | null,
-                  storage: this,
-                });
-
-          // Add the Resource to the open map.
-          this.open.set(selector.key, {
-            resource: resource as Database,
-            metadata,
-          });
-
-          this.logger?.info('replicated resource', {
-            module: RemoteStorage.name,
-            resource: selector.key,
-            trace: trace,
-            dur: formatDuration(operation.duration),
-          });
-
-          if (emit)
-            this.events?.emit(
-              StorageGetEvent.type,
-              new StorageGetEvent({
                 trace,
-                resource: selector,
-              }),
+                emit: false,
+                contents,
+                checkParent: false,
+              },
             );
 
-          // Return the Resource.
-          return {
-            resource: resource as InstanceFor<S>,
-            metadata: metadata as MetadataFor<S>,
-          };
+            const resource =
+              selector instanceof Database
+                ? (selector as Database)
+                : new Database({
+                    id: selector.id,
+                    type: selector.type,
+                    parent: selector.parent as Selector<'namespace' | 'database'> | null,
+                    storage: this,
+                  });
+
+            // Add the Resource to the open map.
+            this.open.set(selector.key, {
+              resource: resource as Database,
+              metadata,
+            });
+
+            // Drain any buffered inflight transactions.
+            const buffered = this.inflight.get(selector.key) ?? [];
+
+            for (const evt of buffered) {
+              await this.replication.storage
+                .query(
+                  selector as Selector<'database' | 'snapshot' | 'branch'>,
+                  evt.transaction,
+                  { trace, emit: false },
+                )
+                .then(() => {
+                  const meta = this.open.get(selector.key);
+                  if (meta) meta.metadata.modifiedAt = new Date();
+                })
+                .catch((err) => {
+                  if (err instanceof ResourceNotFoundError) return;
+                  throw err;
+                });
+            }
+
+            // Remove the buffered inflight transactions.
+            this.inflight.delete(selector.key);
+
+            this.logger?.info('replicated resource', {
+              module: RemoteStorage.name,
+              resource: selector.key,
+              trace: trace,
+              dur: formatDuration(operation.duration),
+            });
+
+            if (emit)
+              this.events?.emit(
+                StorageGetEvent.type,
+                new StorageGetEvent({
+                  trace,
+                  resource: selector,
+                }),
+              );
+
+            // Return the Resource.
+            return {
+              resource: resource as InstanceFor<S>,
+              metadata: metadata as MetadataFor<S>,
+            };
+          } catch (err) {
+            // Ensure buffer map entry is removed on failure.
+            this.inflight.delete(selector.key);
+
+            throw err;
+          }
         }
 
         const headers = {
@@ -1526,6 +1690,12 @@ export class RemoteStorage extends Storage {
       });
 
     if (cached) {
+      // Prefer the authoritative metadata from the open map (sourced from the
+      // remote instance) if present; otherwise, fall back to the cached
+      // metadata from the replication storage.
+      const open = this.open.get(selector.key);
+      const metadata = (open?.metadata ?? cached.metadata) as DatabaseMetadata;
+
       this.logger?.info('retrieved resource contents from cache', {
         module: RemoteStorage.name,
         resource: selector.key,
@@ -1542,7 +1712,7 @@ export class RemoteStorage extends Storage {
 
       return {
         contents: cached.contents,
-        metadata: cached.metadata,
+        metadata,
       };
     }
 
@@ -1622,6 +1792,7 @@ export class RemoteStorage extends Storage {
 
     switch (true) {
       case contents instanceof ByteStream: {
+        const open = this.open.has(selector.key);
         const binary = await byteStreamToBinary(contents);
         const buffer = uint8ArrayToArrayBuffer(binary);
 
@@ -1658,8 +1829,6 @@ export class RemoteStorage extends Storage {
             throw err;
           });
 
-        const open = this.open.has(selector.key);
-
         // Invalidate any replicated contents again to ensure that the
         // Resource is fully removed.
         await this.free(selector, { trace });
@@ -1684,6 +1853,7 @@ export class RemoteStorage extends Storage {
       }
 
       case contents instanceof Uint8Array: {
+        const open = this.open.has(selector.key);
         const buffer = uint8ArrayToArrayBuffer(contents);
 
         const form = new FormData();
@@ -1719,8 +1889,6 @@ export class RemoteStorage extends Storage {
             throw err;
           });
 
-        const open = this.open.has(selector.key);
-
         // Invalidate any replicated contents again to ensure that the
         // Resource is fully removed.
         await this.free(selector, { trace });
@@ -1745,6 +1913,7 @@ export class RemoteStorage extends Storage {
       }
 
       case contents instanceof Selector: {
+        const open = this.open.has(selector.key);
         const form = new FormData();
         form.append('resource', selector.key);
         form.append('contents', contents.key);
@@ -1776,8 +1945,6 @@ export class RemoteStorage extends Storage {
 
             throw err;
           });
-
-        const open = this.open.has(selector.key);
 
         // Invalidate any replicated contents again to ensure that the
         // Resource is fully removed.
@@ -1822,11 +1989,6 @@ export class RemoteStorage extends Storage {
   ): Promise<TransactionResult<T>> {
     const trace = opts?.trace ?? crypto.randomUUID();
     const emit = opts?.emit ?? true;
-
-    const operation = new Operation({
-      type: ResourceTransactionEvent.type,
-      trace,
-    });
 
     // Wait for any ongoing cleanup to prevent race conditions.
     if (this.cleanup) await this.cleanup;
@@ -1898,87 +2060,48 @@ export class RemoteStorage extends Storage {
         }
 
         if (!res) {
-          let timeout: ReturnType<typeof setTimeout> | null = null;
+          // Register the pending transaction confirmation before sending
+          // the HTTP request.
+          const { confirmation } = this.registerPending(
+            ResourceTransactionEvent.type,
+            trace,
+            () =>
+              this.free(selector, opts).catch((err) =>
+                this.onError?.(new UnexpectedErrorEvent({ trace, error: err })),
+              ),
+          );
 
-          res = await Promise.all([
-            // Process the query on the remote instance.
-            this.api.v1.resources[':key{.*?}'].transactions
-              .$post(
-                {
-                  param: {
-                    key: selector.key,
-                  },
+          const remote = this.api.v1.resources[':key{.*?}'].transactions
+            .$post(
+              {
+                param: {
+                  key: selector.key,
                 },
-                {
-                  fetch: this.fetch,
-                  headers,
-                  init: {
-                    body: form,
-                  },
+              },
+              {
+                fetch: this.fetch,
+                headers,
+                init: {
+                  body: form,
                 },
-              )
-              .then((res) => parseApiResponse<{ results: TransactionResult<T> }>(res))
-              .then(({ results }) => results)
-              .catch(async (err) => {
-                // Cancel the pending timeout for the operation.
-                // This is important to prevent Resources from being deemed
-                // as stale when a query fails to apply.
-                if (timeout) clearTimeout(timeout);
+              },
+            )
+            .then((res) => parseApiResponse<{ results: TransactionResult<T> }>(res))
+            .then(({ results }) => results)
+            .catch(async (err) => {
+              if (err instanceof ResourceNotFoundError)
+                await this.free(selector, { trace });
 
-                if (err instanceof ResourceNotFoundError)
-                  await this.free(selector, { trace });
+              // Reject the pending confirmation on HTTP error
+              this.rejectPending(
+                ResourceTransactionEvent.type,
+                trace,
+                err instanceof Error ? err : new Error(String(err)),
+              );
+              throw err;
+            });
 
-                throw err;
-              }),
-
-            // Wait until the Transaction has been confirmed and applied to the
-            // locally replicated Resource.
-            writes
-              ? new Promise<void>((resolve, reject) => {
-                  timeout = setTimeout(() => {
-                    this.pending.delete(trace);
-
-                    const error = new NetworkError(
-                      'Did not receive Transaction confirmation in time (3s).',
-                    );
-
-                    this.logger?.error('did not receive operation confirmation in time', {
-                      module: RemoteStorage.name,
-                      resource: selector.key,
-                      trace: trace,
-                      dur: formatDuration(operation.duration),
-                      err: JSON.stringify(serializeError(error)),
-                    });
-
-                    this.onError?.(
-                      new UnexpectedErrorEvent({
-                        trace,
-                        error,
-                      }),
-                    );
-
-                    // Invalidate the Resource.
-                    this.free(selector, opts).catch((err) =>
-                      this.onError?.(new UnexpectedErrorEvent({ trace, error: err })),
-                    );
-
-                    reject(error);
-                  }, 3_000);
-
-                  // Add the operation to the Map of operations awaiting confirmation.
-                  this.pending.set(trace, {
-                    resolve: () => {
-                      if (timeout) clearTimeout(timeout);
-                      resolve();
-                    },
-                    reject: (error: Error) => {
-                      if (timeout) clearTimeout(timeout);
-                      reject(error);
-                    },
-                  });
-                })
-              : Promise.resolve(),
-          ]).then(([res]) => res);
+          res = await Promise.all([remote, confirmation]).then(([results]) => results);
         }
       } else {
         res = await this.api.v1.resources[':key{.*?}'].transactions

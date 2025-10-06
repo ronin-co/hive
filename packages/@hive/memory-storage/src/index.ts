@@ -533,6 +533,10 @@ export class MemoryStorage extends Storage {
     // Store the new `Connection`.
     found.connection = connection;
 
+    // Update metadata to reflect new contents.
+    (found.metadata as DatabaseMetadata).modifiedAt = new Date();
+    (found.metadata as DatabaseMetadata).size = binary.length;
+
     this.logger?.info('updated resource contents', {
       module: MemoryStorage.name,
       resource: selector.key,

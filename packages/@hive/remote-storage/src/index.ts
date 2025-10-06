@@ -527,9 +527,13 @@ export class RemoteStorage extends Storage {
         // Broadcast the received event.
         this.events?.emit(event.type, event);
 
-        // If replication was in-flight when the destructive update arrived,
-        // restart replication now to ensure the latest contents are used.
-        if (wasReplicating)
+        // If replication was NOT in-flight when the destructive update
+        // arrived, start a fresh replication immediately. When replication
+        // WAS in-flight, the ongoing get() will self-restart after fetch
+        // (see get(): it checks that the inflight buffer still exists and
+        // re-invokes get() if it was cleared). This avoids triggering two
+        // concurrent replications of the same resource.
+        if (!wasReplicating)
           this.get(selector as Selector<'database' | 'snapshot' | 'branch'>, {
             trace,
             emit: false,

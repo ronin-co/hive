@@ -19,7 +19,7 @@
   ],
   "dependencies": {
     "aws4fetch": "1.0.20",
-    "fast-xml-parser": "5.2.5",
+    "fast-xml-parser": "5.3.0",
     "@hive/sdk": "workspace:*",
     "@hive/streams": "workspace:*",
     "@hive/disk-storage": "workspace:*"

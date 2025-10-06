@@ -403,6 +403,10 @@ export class RemoteStorage extends Storage {
         // Resolve matching pending delete confirmation (if any).
         this.resolvePending(StorageDeleteEvent.type, trace);
 
+        // Abort any in-flight replication by clearing its buffer to avoid
+        // stale state being written after deletion.
+        this.inflight.delete(selector.key);
+
         this.logger?.info('resource deleted remotely, purging locally replicated state', {
           module: RemoteStorage.name,
           resource: selector.key,
@@ -500,6 +504,12 @@ export class RemoteStorage extends Storage {
         // Resolve matching pending set-contents confirmation (if any).
         this.resolvePending(ResourceSetContentsEvent.type, trace);
 
+        // If replication is in-flight, abort it and clear any buffered
+        // transactions. After freeing local state below, kick off a fresh
+        // replication so the new snapshot is applied.
+        const wasReplicating = this.inflight.has(selector.key);
+        if (wasReplicating) this.inflight.delete(selector.key);
+
         // Invalidate replicated state.
         await this.free(selector, { trace }).catch((err) =>
           this.onError?.(new UnexpectedErrorEvent({ trace, error: err })),
@@ -516,6 +526,16 @@ export class RemoteStorage extends Storage {
 
         // Broadcast the received event.
         this.events?.emit(event.type, event);
+
+        // If replication was in-flight when the destructive update arrived,
+        // restart replication now to ensure the latest contents are used.
+        if (wasReplicating)
+          this.get(selector as Selector<'database' | 'snapshot' | 'branch'>, {
+            trace,
+            emit: false,
+          }).catch((err) =>
+            this.onError?.(new UnexpectedErrorEvent({ trace, error: err })),
+          );
 
         break;
       }
@@ -609,12 +629,11 @@ export class RemoteStorage extends Storage {
 
     // biome-ignore lint/suspicious/noAsyncPromiseExecutor: Required.
     this.starting = new Promise<this>(async (resolve, reject) => {
-      // If replication is configured, start the cache storage instance and
-      // establish or refresh the WebSocket connection.
-      if (this.replication) {
-        // Start the cache storage instance.
-        await this.replication.storage
-          .start({
+      try {
+        // If replication is configured, start the cache storage instance and
+        // establish or refresh the WebSocket connection.
+        if (this.replication) {
+          await this.replication.storage.start({
             driver: this.driver,
             // Here, we are explicitly not passing the EventEmitter instance to
             // the cache storage instance, since it is managed entirely by the
@@ -623,68 +642,64 @@ export class RemoteStorage extends Storage {
             logger: this.logger,
             onError: this.onError,
             trace,
-          })
-          .catch(reject);
-
-        // Create a new WebSocket client.
-        if (!this.ws) {
-          this.ws = new WebSocketClient<
-            never,
-            | SerializedStorageDeleteEvent
-            | SerializedResourceTransactionEvent
-            | SerializedResourceSetContentsEvent
-          >({
-            logger: this.logger,
-            url: `${this.remote}/v1/stream`,
-            token: this.token,
           });
 
-          this.ws.on('close', () => this.handleClose());
+          if (!this.ws) {
+            this.ws = new WebSocketClient<
+              never,
+              | SerializedStorageDeleteEvent
+              | SerializedResourceTransactionEvent
+              | SerializedResourceSetContentsEvent
+            >({
+              logger: this.logger,
+              url: `${this.remote}/v1/stream`,
+              token: this.token,
+            });
 
-          this.ws.on('message', ({ channel, payload }) =>
-            this.handleMessage(channel, payload),
-          );
+            this.ws.on('close', () => this.handleClose());
+            this.ws.on('message', ({ channel, payload }) =>
+              this.handleMessage(channel, payload),
+            );
+          }
+
+          await this.ws.connect({ token: this.token });
+        } else {
+          await this.api.v1.auth.verify
+            .$get(
+              {},
+              {
+                fetch: this.fetch,
+                headers: {
+                  'X-Trace-Id': trace,
+                  ...(this.token ? { Authorization: `Bearer ${this.token}` } : {}),
+                },
+              },
+            )
+            .then(parseApiResponse);
         }
 
-        // Establish or refresh the WebSocket connection.
-        await this.ws.connect({ token: this.token }).catch(reject);
-      } else {
-        // Probe the remote instance to ensure it is reachable and that the
-        // credentials are valid.
-        await this.api.v1.auth.verify
-          .$get(
-            {},
-            {
-              fetch: this.fetch,
-              headers: {
-                'X-Trace-Id': trace,
-                ...(this.token ? { Authorization: `Bearer ${this.token}` } : {}),
-              },
-            },
-          )
-          .then(parseApiResponse)
-          .catch(reject);
+        this.logger?.info('initialized replication storage', {
+          module: RemoteStorage.name,
+          trace: trace,
+          dur: formatDuration(operation.duration),
+        });
+
+        if (emit)
+          this.events?.emit(
+            StorageStartEvent.type,
+            new StorageStartEvent({
+              trace,
+            }),
+          );
+
+        resolve(this);
+      } catch (err) {
+        reject(err as Error);
+
+        return;
+      } finally {
+        this.starting = null;
       }
-
-      this.logger?.info('initialized replication storage', {
-        module: RemoteStorage.name,
-        trace: trace,
-        dur: formatDuration(operation.duration),
-      });
-
-      if (emit)
-        this.events?.emit(
-          StorageStartEvent.type,
-          new StorageStartEvent({
-            trace,
-          }),
-        );
-
-      resolve(this);
-    }).finally(() => {
-      this.starting = null;
-
-      return this;
     });
 
     return this.starting;
@@ -706,47 +721,47 @@ export class RemoteStorage extends Storage {
 
     // biome-ignore lint/suspicious/noAsyncPromiseExecutor: Required.
     this.stopping = new Promise<this>(async (resolve, reject) => {
-      if (this.ws) {
-        // If a WebSocket connection is open, close it.
-        await this.ws.close().catch(reject);
-        this.ws = null;
+      try {
+        if (this.ws) {
+          await this.ws.close();
+          this.ws = null;
 
-        this.logger?.debug('closed websocket client', {
+          this.logger?.debug('closed websocket client', {
+            module: RemoteStorage.name,
+            trace: trace,
+            dur: formatDuration(operation.duration),
+          });
+        }
+
+        await Promise.all(
+          Array.from(this.open.values()).map(({ resource }) =>
+            this.free(resource, { trace, emit: false }),
+          ),
+        );
+
+        if (this.replication) await this.replication.storage.stop({ trace });
+
+        this.logger?.info('closed storage instance', {
           module: RemoteStorage.name,
           trace: trace,
           dur: formatDuration(operation.duration),
         });
+
+        if (emit)
+          this.events?.emit(
+            StorageStopEvent.type,
+            new StorageStopEvent({
+              trace,
+            }),
+          );
+
+        resolve(this);
+      } catch (err) {
+        reject(err as Error);
+        return;
+      } finally {
+        this.stopping = null;
       }
-
-      // Free all currently open Resources.
-      await Promise.all(
-        Array.from(this.open.values()).map(({ resource }) =>
-          this.free(resource, { trace, emit: false }),
-        ),
-      );
-
-      // If replication was configured, stop the cache instance.
-      if (this.replication) await this.replication.storage.stop({ trace }).catch(reject);
-
-      this.logger?.info('closed storage instance', {
-        module: RemoteStorage.name,
-        trace: trace,
-        dur: formatDuration(operation.duration),
-      });
-
-      if (emit)
-        this.events?.emit(
-          StorageStopEvent.type,
-          new StorageStopEvent({
-            trace,
-          }),
-        );
-
-      resolve(this);
-    }).finally(() => {
-      this.stopping = null;
-
-      return this;
     });
 
     return this.stopping;
@@ -1286,6 +1301,7 @@ export class RemoteStorage extends Storage {
             'X-Trace-Id': trace,
             ...(this.token ? { Authorization: `Bearer ${this.token}` } : {}),
           };
+
           try {
             const { contents, metadata } = await this.api.v1.resources[
               ':key{.*?}'
@@ -1311,6 +1327,11 @@ export class RemoteStorage extends Storage {
                   >,
                 ),
               }));
+
+            // If replication was aborted while fetching (buffer cleared), skip
+            // writing stale results and restart replication afresh.
+            if (!this.inflight.has(selector.key))
+              return this.get(selector, { trace, emit: false });
 
             // Create the Resource in the cache.
             await this.replication.storage.create(
@@ -2202,6 +2223,10 @@ export class RemoteStorage extends Storage {
     this.open.delete(selector.key);
 
     // If replication is configured, delete any replicated state.
+    // Also clear any in-flight buffers for this resource to prevent stale
+    // replication from completing after a destructive event or explicit free.
+    this.inflight.delete(selector.key);
+
     if (this.replication)
       await this.replication.storage
         .delete(selector, { trace, emit: false })

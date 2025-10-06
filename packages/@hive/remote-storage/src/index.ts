@@ -434,9 +434,11 @@ export class RemoteStorage extends Storage {
       Array.from(this.open.values()).map(({ resource }) =>
         this.free(resource, { trace, emit: false }),
       ),
-    ).then(() => {
-      this.cleanup = null;
-    });
+    )
+      .then(() => undefined)
+      .finally(() => {
+        this.cleanup = null;
+      });
 
     await this.cleanup;
 

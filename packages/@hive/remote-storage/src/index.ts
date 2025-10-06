@@ -237,6 +237,11 @@ export class RemoteStorage extends Storage {
   private stopping: Promise<this> | null = null;
 
   /**
+   * Promise tracking the cleanup operation when connection closes.
+   */
+  private cleanup: Promise<void> | null = null;
+
+  /**
    * Map containing references and metadata of all open Resources.
    */
   private readonly open = new Map<
@@ -418,15 +423,22 @@ export class RemoteStorage extends Storage {
    * Handles the closing of the connection to the remote Hive instance.
    */
   private async handleClose() {
+    // If cleanup is already in progress, wait for it
+    if (this.cleanup) return this.cleanup;
+
     const trace = crypto.randomUUID();
     const operation = new Operation({ trace });
 
-    // Free all currently open Resources.
-    await Promise.all(
+    // Track the cleanup operation to prevent races
+    this.cleanup = Promise.all(
       Array.from(this.open.values()).map(({ resource }) =>
         this.free(resource, { trace, emit: false }),
       ),
-    );
+    ).then(() => {
+      this.cleanup = null;
+    });
+
+    await this.cleanup;
 
     this.logger?.warn('connection closed', {
       module: RemoteStorage.name,
@@ -1069,14 +1081,38 @@ export class RemoteStorage extends Storage {
       trace,
     });
 
+    // Wait for any ongoing cleanup to prevent race conditions.
+    if (this.cleanup) await this.cleanup;
+
     const open = this.open.get(selector.key);
 
-    // If the Resource is open, return it.
-    if (open)
-      return {
-        resource: open.resource as InstanceFor<S>,
-        metadata: open.metadata as MetadataFor<S>,
-      };
+    // If the Resource is open, validate it still exists in local storage
+    // when replication is enabled.
+    // TODO (@juriadams): Refactor and perhaps remove.
+    if (open) {
+      if (this.replication) {
+        const stillExists = await this.replication.storage
+          .has(selector, { trace, emit: false })
+          .catch(() => false);
+
+        if (!stillExists) {
+          // Resource was freed from local storage but still in open map.
+          // In this case, we remove it from the open map and fetch it fresh.
+          this.open.delete(selector.key);
+        } else {
+          return {
+            resource: open.resource as InstanceFor<S>,
+            metadata: open.metadata as MetadataFor<S>,
+          };
+        }
+      } else {
+        // Non-replicated resources can be returned directly.
+        return {
+          resource: open.resource as InstanceFor<S>,
+          metadata: open.metadata as MetadataFor<S>,
+        };
+      }
+    }
 
     switch (selector.type) {
       case 'database':
@@ -1789,6 +1825,9 @@ export class RemoteStorage extends Storage {
       trace,
     });
 
+    // Wait for any ongoing cleanup to prevent race conditions.
+    if (this.cleanup) await this.cleanup;
+
     let res: TransactionResult<T> | null = null;
 
     const headers = {
@@ -1814,13 +1853,18 @@ export class RemoteStorage extends Storage {
               emit: false,
             })
             .catch(async (err) => {
-              if (err instanceof ResourceNotFoundError)
+              if (err instanceof ResourceNotFoundError) {
+                // Free the stale Resource.
                 await this.free(selector, { trace });
+
+                // Return `null` to signal fallback to the remote instance.
+                return null;
+              }
 
               throw err;
             });
 
-          if (emit)
+          if (res && emit)
             this.events?.emit(
               ResourceTransactionEvent.type,
               new ResourceTransactionEvent({
@@ -2024,6 +2068,10 @@ export class RemoteStorage extends Storage {
 
     // If a Subscription is open for the Resource, close it.
     if (this.ws?.channels.has(selector.key)) await this.ws.leave(selector.key);
+
+    // Remove the Resource from the open map one more time to ensure that the
+    // Resource is fully removed.
+    this.open.delete(selector.key);
 
     this.logger?.info('freed resource', {
       module: RemoteStorage.name,

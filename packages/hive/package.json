@@ -33,6 +33,7 @@
     "@hive/disk-storage": "workspace:*",
     "@hive/drizzle": "workspace:*",
     "@hive/memory-storage": "workspace:*",
+    "@hive/node-driver": "workspace:*",
     "@hive/remote-storage": "workspace:*",
     "@hive/s3-storage": "workspace:*",
     "@hive/sdk": "workspace:*",
@@ -92,6 +93,12 @@
       "import": {
         "types": "./dist/memory-storage/index.d.mts",
         "default": "./dist/memory-storage/index.mjs"
+      }
+    },
+    "./node-driver": {
+      "import": {
+        "types": "./dist/node-driver/index.d.mts",
+        "default": "./dist/node-driver/index.mjs"
       }
     },
     "./remote-storage": {

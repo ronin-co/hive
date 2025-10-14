@@ -133,6 +133,18 @@
         "typescript": "5.9.2",
       },
     },
+    "packages/@hive/node-driver": {
+      "name": "@hive/node-driver",
+      "version": "0.0.1",
+      "dependencies": {
+        "@hive/sdk": "workspace:*",
+        "@hive/streams": "workspace:*",
+      },
+      "peerDependencies": {
+        "@types/node": "latest",
+        "typescript": "5.9.2",
+      },
+    },
     "packages/@hive/remote-storage": {
       "name": "@hive/remote-storage",
       "version": "2.0.8",
@@ -325,6 +337,7 @@
         "@hive/drizzle": "workspace:*",
         "@hive/hive": "workspace:*",
         "@hive/memory-storage": "workspace:*",
+        "@hive/node-driver": "workspace:*",
         "@hive/remote-storage": "workspace:*",
         "@hive/s3-storage": "workspace:*",
         "@hive/sdk": "workspace:*",
@@ -554,6 +567,8 @@
     "@hive/hive": ["@hive/hive@workspace:packages/@hive/hive"],
 
     "@hive/memory-storage": ["@hive/memory-storage@workspace:packages/@hive/memory-storage"],
+
+    "@hive/node-driver": ["@hive/node-driver@workspace:packages/@hive/node-driver"],
 
     "@hive/remote-storage": ["@hive/remote-storage@workspace:packages/@hive/remote-storage"],
 

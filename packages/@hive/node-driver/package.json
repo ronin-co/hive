@@ -1,0 +1,37 @@
+{
+  "name": "@hive/node-driver",
+  "version": "0.0.1",
+  "private": false,
+  "module": "dist/index.mjs",
+  "types": "dist/index.d.mts",
+  "type": "module",
+  "scripts": {
+    "build": "unbuild",
+    "typecheck": "tsc --noEmit",
+    "test": "bun test",
+    "exports": "attw --pack . --profile esm-only"
+  },
+  "files": [
+    "dist",
+    "package.json",
+    "readme.md",
+    "changelog.md"
+  ],
+  "dependencies": {
+    "@hive/sdk": "workspace:*",
+    "@hive/streams": "workspace:*"
+  },
+  "peerDependencies": {
+    "typescript": "5.9.2",
+    "@types/node": "latest"
+  },
+  "exports": {
+    "./package.json": "./package.json",
+    ".": {
+      "import": {
+        "types": "./dist/index.d.mts",
+        "default": "./dist/index.mjs"
+      }
+    }
+  }
+}

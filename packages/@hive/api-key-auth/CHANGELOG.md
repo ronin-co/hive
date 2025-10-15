@@ -1,5 +1,11 @@
 # @hive/api-key-auth
 
+## 1.2.12
+
+### Patch Changes
+
+- 3386def: Updated connection handling
+
 ## 1.2.11
 
 ### Patch Changes

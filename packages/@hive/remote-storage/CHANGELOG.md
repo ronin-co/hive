@@ -1,5 +1,11 @@
 # @hive/remote-storage
 
+## 2.0.9
+
+### Patch Changes
+
+- 3386def: Updated connection handling
+
 ## 2.0.8
 
 ### Patch Changes

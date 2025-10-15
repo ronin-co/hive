@@ -23,12 +23,13 @@ describe('channels', () => {
 
     const wsServer = new WebSocketServer<ServerSampleMessage, ClientSampleMessage>();
 
-    const server = serve<WebSocketClientConnectionMetadata, Record<string, never>>({
+    const server = serve<WebSocketClientConnectionMetadata>({
       port,
       fetch: (req, server) => {
         server.upgrade(req, {
           data: {
             id: crypto.randomUUID(),
+            name: null,
           },
         });
       },
@@ -84,12 +85,13 @@ describe('channels', () => {
 
     const wsServer = new WebSocketServer<ServerSampleMessage, ClientSampleMessage>();
 
-    const server = serve<WebSocketClientConnectionMetadata, Record<string, never>>({
+    const server = serve<WebSocketClientConnectionMetadata>({
       port,
       fetch: (req, server) => {
         server.upgrade(req, {
           data: {
             id: crypto.randomUUID(),
+            name: null,
           },
         });
       },

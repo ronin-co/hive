@@ -11,6 +11,7 @@ export default defineBuildConfig({
     'src/disk-storage/index.ts',
     'src/drizzle/index.ts',
     'src/memory-storage/index.ts',
+    'src/node-driver/index.ts',
     'src/remote-storage/index.ts',
     'src/s3-storage/index.ts',
     'src/s3-storage/s3-client.ts',
@@ -44,7 +45,7 @@ export default defineBuildConfig({
   sourcemap: true,
   clean: true,
   failOnWarn: false,
-  externals: ['bun', 'bun:sqlite'],
+  externals: ['bun', 'bun:sqlite', 'node:sqlite'],
   alias: {
     '~': resolve(__dirname),
     '@': resolve(__dirname, 'src'),

@@ -136,9 +136,8 @@ export class Server {
   /**
    * Internal `Server` instance.
    */
-  private server: ReturnType<
-    typeof serve<WebSocketClientConnectionMetadata, Record<string, never>>
-  > | null = null;
+  private server: ReturnType<typeof serve<WebSocketClientConnectionMetadata>> | null =
+    null;
 
   /**
    * Internal `WebSocketServer` instance.
@@ -218,7 +217,7 @@ export class Server {
     this.config.events.on(ResourceTransactionEvent.type, this.forwardEvent);
     this.config.events.on(ResourceSetContentsEvent.type, this.forwardEvent);
 
-    this.server = serve<WebSocketClientConnectionMetadata, Record<string, never>>({
+    this.server = serve<WebSocketClientConnectionMetadata>({
       port: this.port,
       fetch: (req, server) => {
         // Upgrade WebSocket connections.
@@ -226,6 +225,7 @@ export class Server {
           const success = server.upgrade(req, {
             data: {
               id: crypto.randomUUID(),
+              name: null,
             },
           });
 

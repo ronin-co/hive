@@ -1,5 +1,11 @@
 # @hive/bun-driver
 
+## 1.2.11
+
+### Patch Changes
+
+- f082875: Added `NodeDriver`
+
 ## 1.2.10
 
 ### Patch Changes

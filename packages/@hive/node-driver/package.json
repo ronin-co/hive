@@ -8,7 +8,7 @@
   "scripts": {
     "build": "unbuild",
     "typecheck": "tsc --noEmit",
-    "test": "vitest",
+    "test": "npx vitest",
     "exports": "attw --pack . --profile esm-only"
   },
   "files": [

@@ -2,6 +2,7 @@ name: Validate
 
 env:
   BUN_VERSION: 1.2.18
+  NODE_VERSION: 22
 
 on:
   push:
@@ -19,6 +20,11 @@ jobs:
     steps:
       - name: Checkout Repo
         uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
 
       - name: Set up Bun
         uses: oven-sh/setup-bun@v1
@@ -69,6 +75,11 @@ jobs:
       - name: Checkout Repo
         uses: actions/checkout@v4
 
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
       - name: Set up Bun
         uses: oven-sh/setup-bun@v1
         with:
@@ -100,6 +111,11 @@ jobs:
     steps:
       - name: Checkout Repo
         uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
 
       - name: Set up Bun
         uses: oven-sh/setup-bun@v1
@@ -133,6 +149,11 @@ jobs:
       - name: Checkout Repo
         uses: actions/checkout@v4
 
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
       - name: Set up Bun
         uses: oven-sh/setup-bun@v1
         with:
@@ -164,6 +185,11 @@ jobs:
     steps:
       - name: Checkout Repo
         uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
 
       - name: Set up Bun
         uses: oven-sh/setup-bun@v1

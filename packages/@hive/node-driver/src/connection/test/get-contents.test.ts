@@ -1,8 +1,8 @@
-import { describe, expect, test } from 'vitest';
 import { mkdir, rm, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { COMPCATED_SQLITE_FIXTURE, SQLITE_FIXTURE } from '@hive/sdk/sqlite';
 import { ByteStream, byteStreamToBinary } from '@hive/streams';
+import { describe, expect, test } from 'vitest';
 import { NodeDriver } from '@/index';
 
 describe('NodeDatabaseConnection(contents: Uint8Array)', () => {

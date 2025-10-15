@@ -215,7 +215,7 @@ export class BunDatabaseConnection extends Connection {
               case 'values': {
                 results.push({
                   statement,
-                  rows: prepared.values() as Array<T[number]>,
+                  rows: (prepared.values() ?? []) as Array<T[number]>,
                 });
 
                 break;

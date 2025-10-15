@@ -4,13 +4,13 @@ import { resolve } from 'node:path';
 import { COMPCATED_SQLITE_FIXTURE, SQLITE_FIXTURE } from '@hive/sdk/sqlite';
 import { ByteStream, byteStreamToBinary } from '@hive/streams';
 import { sleep } from 'bun';
-import { BunDriver } from '@/index';
+import { NodeDriver } from '@/index';
 
 export const ARTIFICIAL_DELAY = 'GITHUB_ACTIONS' in process.env ? 50 : 10;
 
 describe('BunDatabaseConnection(contents: Uint8Array)', () => {
   test('getContents()', async () => {
-    const driver = new BunDriver();
+    const driver = new NodeDriver();
 
     try {
       // Setup -----------------------------------------------------------------
@@ -37,7 +37,7 @@ describe('BunDatabaseConnection(contents: Uint8Array)', () => {
 
 describe('BunDatabaseConnection(contents: string)', () => {
   test('getSize()', async () => {
-    const driver = new BunDriver();
+    const driver = new NodeDriver();
 
     const dir = resolve('.test', crypto.randomUUID());
     const path = resolve(dir, 'db.sqlite');

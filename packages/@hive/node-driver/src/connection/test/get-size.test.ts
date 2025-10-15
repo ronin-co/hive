@@ -2,11 +2,11 @@ import { describe, expect, test } from 'bun:test';
 import { mkdir, rm, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { SQLITE_FIXTURE } from '@hive/sdk/sqlite';
-import { BunDriver } from '@/index';
+import { NodeDriver } from '@/index';
 
 describe('BunDatabaseConnection(contents: Uint8Array)', () => {
   test('getSize()', async () => {
-    const driver = new BunDriver();
+    const driver = new NodeDriver();
 
     try {
       // Setup -----------------------------------------------------------------
@@ -27,7 +27,7 @@ describe('BunDatabaseConnection(contents: Uint8Array)', () => {
 
 describe('BunDatabaseConnection(contents: string)', () => {
   test('getSize()', async () => {
-    const driver = new BunDriver();
+    const driver = new NodeDriver();
 
     const dir = resolve('.test', crypto.randomUUID());
     const path = resolve(dir, 'db.sqlite');

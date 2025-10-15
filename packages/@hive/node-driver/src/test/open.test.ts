@@ -2,11 +2,11 @@ import { describe, expect, test } from 'bun:test';
 import { mkdir, rm, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { SQLITE_FIXTURE } from '@hive/sdk/sqlite';
-import { BunDatabaseConnection, BunDriver } from '@/index';
+import { BunDatabaseConnection, NodeDriver } from '@/index';
 
-describe('BunDriver', () => {
+describe('NodeDriver', () => {
   test('open(contents: Uint8Array)', async () => {
-    const driver = new BunDriver();
+    const driver = new NodeDriver();
 
     try {
       // Setup -----------------------------------------------------------------
@@ -23,7 +23,7 @@ describe('BunDriver', () => {
   });
 
   test('open(contents: Uint8Array (empty))', async () => {
-    const driver = new BunDriver();
+    const driver = new NodeDriver();
 
     try {
       // Setup -----------------------------------------------------------------
@@ -40,7 +40,7 @@ describe('BunDriver', () => {
   });
 
   test('open(contents: Uint8Array (invalid))', async () => {
-    const driver = new BunDriver();
+    const driver = new NodeDriver();
 
     try {
       // Setup -----------------------------------------------------------------
@@ -59,7 +59,7 @@ describe('BunDriver', () => {
   });
 
   test('open(contents: string)', async () => {
-    const driver = new BunDriver();
+    const driver = new NodeDriver();
 
     const dir = resolve('.test', crypto.randomUUID());
     const path = resolve(dir, 'db.sqlite');
@@ -85,7 +85,7 @@ describe('BunDriver', () => {
   });
 
   test('open(contents: string (missing))', async () => {
-    const driver = new BunDriver();
+    const driver = new NodeDriver();
 
     const dir = resolve('.test', crypto.randomUUID());
     const path = resolve(dir, 'db.sqlite');
@@ -109,7 +109,7 @@ describe('BunDriver', () => {
   });
 
   test('open(contents: string (empty))', async () => {
-    const driver = new BunDriver();
+    const driver = new NodeDriver();
 
     const dir = resolve('.test', crypto.randomUUID());
     const path = resolve(dir, 'db.sqlite');
@@ -135,7 +135,7 @@ describe('BunDriver', () => {
   });
 
   test('open(contents: string (invalid))', async () => {
-    const driver = new BunDriver();
+    const driver = new NodeDriver();
 
     const dir = resolve('.test', crypto.randomUUID());
     const path = resolve(dir, 'db.sqlite');

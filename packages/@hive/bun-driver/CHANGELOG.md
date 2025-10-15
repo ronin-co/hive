@@ -1,5 +1,11 @@
 # @hive/bun-driver
 
+## 1.2.10
+
+### Patch Changes
+
+- 2fd538e: Updated transaction return types, reinforced tests
+
 ## 1.2.9
 
 ### Patch Changes

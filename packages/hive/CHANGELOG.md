@@ -1,5 +1,12 @@
 # hive
 
+## 2.1.5
+
+### Patch Changes
+
+- 2fd538e: Updated transaction return types, reinforced tests
+- 3386def: Updated connection handling
+
 ## 2.1.4
 
 ### Patch Changes

@@ -24,12 +24,13 @@ describe('connection', () => {
 
     const wsServer = new WebSocketServer<ServerSampleMessage, ClientSampleMessage>();
 
-    const server = serve<WebSocketClientConnectionMetadata, Record<string, never>>({
+    const server = serve<WebSocketClientConnectionMetadata>({
       port,
       fetch: (req, server) => {
         server.upgrade(req, {
           data: {
             id: crypto.randomUUID(),
+            name: null,
           },
         });
       },
@@ -96,12 +97,13 @@ describe('connection', () => {
 
     const wsServer = new WebSocketServer<ServerSampleMessage, ClientSampleMessage>();
 
-    let server = serve<WebSocketClientConnectionMetadata, Record<string, never>>({
+    let server = serve<WebSocketClientConnectionMetadata>({
       port,
       fetch: (req, server) => {
         server.upgrade(req, {
           data: {
             id: crypto.randomUUID(),
+            name: null,
           },
         });
       },
@@ -151,12 +153,13 @@ describe('connection', () => {
     expect(connectionEvents.shift()).toBe('close');
 
     // 3. Start the Server again.
-    server = serve<WebSocketClientConnectionMetadata, Record<string, never>>({
+    server = serve<WebSocketClientConnectionMetadata>({
       port,
       fetch: (req, server) => {
         server.upgrade(req, {
           data: {
             id: crypto.randomUUID(),
+            name: null,
           },
         });
       },
@@ -194,12 +197,13 @@ describe('connection', () => {
       auth: new StaticAuth(['super-secret']),
     });
 
-    const server = serve<WebSocketClientConnectionMetadata, Record<string, never>>({
+    const server = serve<WebSocketClientConnectionMetadata>({
       port,
       fetch: (req, server) => {
         server.upgrade(req, {
           data: {
             id: crypto.randomUUID(),
+            name: null,
           },
         });
       },
@@ -237,12 +241,13 @@ describe('connection', () => {
       auth: new StaticAuth(['super-secret']),
     });
 
-    const server = serve<WebSocketClientConnectionMetadata, Record<string, never>>({
+    const server = serve<WebSocketClientConnectionMetadata>({
       port,
       fetch: (req, server) => {
         server.upgrade(req, {
           data: {
             id: crypto.randomUUID(),
+            name: null,
           },
         });
       },

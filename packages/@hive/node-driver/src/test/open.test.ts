@@ -16,7 +16,10 @@ describe('NodeDriver', () => {
       // Test ------------------------------------------------------------------
 
       // Assert that `open` resolves.
-      expect(await driver.open(SQLITE_FIXTURE)).toBeInstanceOf(NodeDatabaseConnection);
+      const db = await driver.open(SQLITE_FIXTURE);
+
+      // Assert that `open` returns a `NodeDatabaseConnection` instance.
+      expect(db).toBeInstanceOf(NodeDatabaseConnection);
     } finally {
       await driver.stop();
     }
@@ -33,7 +36,7 @@ describe('NodeDriver', () => {
       // Test ------------------------------------------------------------------
 
       // Assert that `open` rejects.
-      expect(driver.open(new Uint8Array())).rejects.toThrow(Error);
+      await expect(driver.open(new Uint8Array())).rejects.toThrow(Error);
     } finally {
       await driver.stop();
     }
@@ -50,7 +53,7 @@ describe('NodeDriver', () => {
       // Test ------------------------------------------------------------------
 
       // Assert that `open` rejects.
-      expect(driver.open(new Uint8Array([0x00, 0x00, 0x00, 0x00]))).rejects.toThrow(
+      await expect(driver.open(new Uint8Array([0x00, 0x00, 0x00, 0x00]))).rejects.toThrow(
         Error,
       );
     } finally {
@@ -76,7 +79,10 @@ describe('NodeDriver', () => {
       // Test ------------------------------------------------------------------
 
       // Assert that `open` resolves.
-      expect(await driver.open(path)).toBeInstanceOf(NodeDatabaseConnection);
+      const db = await driver.open(path);
+
+      // Assert that `open` returns a `NodeDatabaseConnection` instance.
+      expect(db).toBeInstanceOf(NodeDatabaseConnection);
     } finally {
       await driver.stop();
 
@@ -100,7 +106,7 @@ describe('NodeDriver', () => {
       // Test ------------------------------------------------------------------
 
       // Assert that `open` rejects.
-      expect(driver.open(path)).rejects.toThrow(Error);
+      await expect(driver.open(path)).rejects.toThrow(Error);
     } finally {
       await driver.stop();
 
@@ -152,7 +158,7 @@ describe('NodeDriver', () => {
       // Test ------------------------------------------------------------------
 
       // Assert that `open` rejects.
-      expect(driver.open(path)).rejects.toThrow(Error);
+      await expect(driver.open(path)).rejects.toThrow(Error);
     } finally {
       await driver.stop();
 

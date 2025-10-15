@@ -1,11 +1,9 @@
 import { describe, expect, test } from 'vitest';
-import { mkdir, readdir, rm, writeFile } from 'node:fs/promises';
+import { mkdir, rm, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { COMPCATED_SQLITE_FIXTURE, SQLITE_FIXTURE } from '@hive/sdk/sqlite';
 import { ByteStream, byteStreamToBinary } from '@hive/streams';
 import { NodeDriver } from '@/index';
-
-export const ARTIFICIAL_DELAY = 'GITHUB_ACTIONS' in process.env ? 50 : 10;
 
 describe('NodeDatabaseConnection(contents: Uint8Array)', () => {
   test('getContents()', async () => {
@@ -21,13 +19,34 @@ describe('NodeDatabaseConnection(contents: Uint8Array)', () => {
       // Test ------------------------------------------------------------------
 
       // Assert that `getContents` resolves.
-      const contents = await db.getContents();
+      const initialContents = await db.getContents();
+      expect(initialContents).toBeInstanceOf(ByteStream);
 
-      expect(contents).toBeInstanceOf(ByteStream);
+      // Convert the `ByteStream` to a Uint8Array.
+      const initial = await byteStreamToBinary(initialContents);
 
-      // Assert that the `ByteStream` yields the expected contents.
-      // Note: The in-memory database should return the exact original content.
-      expect(await byteStreamToBinary(contents)).toEqual(SQLITE_FIXTURE);
+      // Assert that the SQLite header matches.
+      expect(initial.slice(0, 16)).toEqual(COMPCATED_SQLITE_FIXTURE.slice(0, 16));
+
+      // Perform a write on the database.
+      await db.query({
+        statements: [
+          { sql: 'CREATE TABLE samples (sample TEXT);', params: null, method: 'all' },
+        ],
+        mode: 'DEFERRED',
+      });
+
+      // Get fresh contents after the write.
+      const updatedContents = await db.getContents();
+      expect(updatedContents).toBeInstanceOf(ByteStream);
+
+      const updated = await byteStreamToBinary(updatedContents);
+
+      // Assert that the SQLite header matches.
+      expect(updated.slice(0, 16)).toEqual(COMPCATED_SQLITE_FIXTURE.slice(0, 16));
+
+      // Assert that the contents were updated.
+      expect(initial).not.toEqual(updated);
     } finally {
       await driver.stop();
     }
@@ -35,13 +54,13 @@ describe('NodeDatabaseConnection(contents: Uint8Array)', () => {
 });
 
 describe('NodeDatabaseConnection(contents: string)', () => {
-  test('getSize()', async () => {
+  test('getContents()', async () => {
     const driver = new NodeDriver();
 
     const dir = resolve('.test', crypto.randomUUID());
     const path = resolve(dir, 'db.sqlite');
 
-    const tmpDir = resolve('.tmp');
+    const _tmpDir = resolve('.tmp');
 
     await mkdir(dir, { recursive: true });
 
@@ -57,25 +76,34 @@ describe('NodeDatabaseConnection(contents: string)', () => {
       // Test ------------------------------------------------------------------
 
       // Assert that `getContents` resolves.
-      const contents = await db.getContents();
+      const initialContents = await db.getContents();
+      expect(initialContents).toBeInstanceOf(ByteStream);
 
-      expect(contents).toBeInstanceOf(ByteStream);
+      // Convert the `ByteStream` to a Uint8Array.
+      const initial = await byteStreamToBinary(initialContents);
 
-      // Assert that the `ByteStream` yields valid SQLite contents.
-      // Note: getContents() performs vacuum which compacts the database and may
-      // modify internal SQLite metadata.
-      const result = await byteStreamToBinary(contents);
+      // Assert that the SQLite header matches.
+      expect(initial.slice(0, 16)).toEqual(COMPCATED_SQLITE_FIXTURE.slice(0, 16));
 
-      // Should be compacted to 4096 bytes.
-      expect(result.length).toEqual(4096);
+      // Perform a write on the database.
+      await db.query({
+        statements: [
+          { sql: 'CREATE TABLE samples (sample TEXT);', params: null, method: 'all' },
+        ],
+        mode: 'DEFERRED',
+      });
 
-      // SQLite header should match (first 16 bytes contain format info).
-      expect(result.slice(0, 16)).toEqual(COMPCATED_SQLITE_FIXTURE.slice(0, 16));
+      // Get fresh contents after the write.
+      const updatedContents = await db.getContents();
+      expect(updatedContents).toBeInstanceOf(ByteStream);
 
-      await new Promise((resolve) => setTimeout(resolve, ARTIFICIAL_DELAY));
+      const updated = await byteStreamToBinary(updatedContents);
 
-      // Assert that the temporary file was cleaned up.
-      expect(await readdir(tmpDir)).toEqual([]);
+      // Assert that the SQLite header matches.
+      expect(updated.slice(0, 16)).toEqual(COMPCATED_SQLITE_FIXTURE.slice(0, 16));
+
+      // Assert that the contents were updated.
+      expect(initial).not.toEqual(updated);
     } finally {
       await driver.stop();
 

@@ -1,4 +1,5 @@
-import { access, constants } from 'node:fs/promises';
+import { access, constants, mkdir, rm } from 'node:fs/promises';
+import { resolve } from 'node:path';
 import { Driver, type DriverStartOptions } from '@hive/sdk/driver';
 import { UnexpectedErrorEvent } from '@hive/sdk/events';
 import { formatDuration } from '@hive/sdk/format';
@@ -43,13 +44,20 @@ export class NodeDriver extends Driver {
    */
   private readonly provision: Array<Statement>;
 
+  /**
+   * Path to the temporary directory for storing temporary database files.
+   * This directory is created on start and deleted on stop.
+   */
+  private tmpDir: string;
+
   constructor(config?: NodeDriverConfig) {
     super();
 
+    this.tmpDir = resolve('.tmp', crypto.randomUUID());
     this.provision = config?.provision ?? SENSIBLE_DEFAULTS;
   }
 
-  public readonly start = (
+  public readonly start = async (
     opts?: DriverStartOptions & {
       trace?: Trace | null | undefined;
     },
@@ -62,6 +70,9 @@ export class NodeDriver extends Driver {
     this.logger = opts?.logger ?? null;
     this.onError = opts?.onError ?? null;
 
+    // Provision the temporary directory.
+    await mkdir(this.tmpDir, { recursive: true });
+
     this.logger?.info('initialized driver instance', {
       module: NodeDriver.name,
       trace: trace,
@@ -71,10 +82,28 @@ export class NodeDriver extends Driver {
     return Promise.resolve(this);
   };
 
-  public readonly stop = (opts?: { trace?: Trace | null | undefined }): Promise<this> => {
+  public readonly stop = async (opts?: {
+    trace?: Trace | null | undefined;
+  }): Promise<this> => {
     const trace = opts?.trace ?? crypto.randomUUID();
     const operation = new Operation({
       trace,
+    });
+
+    // Clean up the temporary directory.
+    await rm(this.tmpDir, { recursive: true, force: true }).catch((err) => {
+      const error = new Error(
+        `Error cleaning up temporary directory \`${this.tmpDir}\`: ${err instanceof Error ? err.message : String(err)}`,
+      );
+
+      this.logger?.error('error cleaning up temporary directory', {
+        module: NodeDriver.name,
+        trace: trace,
+        path: this.tmpDir,
+        error: error,
+      });
+
+      throw error;
     });
 
     this.logger?.info('closed driver instance', {
@@ -115,10 +144,14 @@ export class NodeDriver extends Driver {
         throw error;
       });
 
-    const connection = new NodeDatabaseConnection(contents);
+    const connection = new NodeDatabaseConnection(contents, {
+      tmpDir: this.tmpDir,
+      logger: this.logger,
+      onError: this.onError,
+    });
 
     // If provided, provision the `Connection` instance with the
-    // provided provisioning statements.
+    // provisioning statements.
     if (this.provision.length > 0)
       await connection.query({
         statements:

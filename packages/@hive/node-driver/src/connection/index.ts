@@ -1,5 +1,5 @@
-import { createReadStream, mkdirSync, writeFileSync } from 'node:fs';
-import { mkdir, stat, unlink } from 'node:fs/promises';
+import { createReadStream, writeFileSync } from 'node:fs';
+import { stat, unlink } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { Readable } from 'node:stream';
@@ -17,6 +17,12 @@ import type {
 } from '@hive/sdk/transaction';
 import { ByteStream } from '@hive/streams';
 
+/**
+ * Valid parameter types that can be bound to SQLite statements.
+ * Matches node:sqlite's accepted input types.
+ */
+type SQLiteParam = string | number | bigint | null | Uint8Array;
+
 export class NodeDatabaseConnection extends Connection {
   /**
    * Internal `DatabaseSync` (from `node:sqlite`) instance, facilitating
@@ -25,10 +31,21 @@ export class NodeDatabaseConnection extends Connection {
   private db: DatabaseSync;
 
   /**
-   * If the binary contents are stored on disk, the path under which they
-   * are stored.
+   * Path on the source database file on disk. If the contents were provided
+   * in-memory, this will be a temporary file.
    */
-  private readonly path: string | null;
+  private readonly path: string;
+
+  /**
+   * Whether the database file is temporary and should be deleted on close.
+   * This is true when the database was created from in-memory contents.
+   */
+  private readonly isTemporary: boolean;
+
+  /**
+   * Path to the temporary directory for storing temporary files.
+   */
+  private readonly tmpDir: string;
 
   /**
    * Logger instance to use for logging.
@@ -43,176 +60,83 @@ export class NodeDatabaseConnection extends Connection {
 
   constructor(
     contents: Uint8Array | string,
-    opts?: {
+    opts: {
+      tmpDir: string;
       logger?: Logger | null | undefined;
       onError?: ((event: UnexpectedErrorEvent) => void) | null | undefined;
     },
   ) {
     super();
 
-    this.logger = opts?.logger ?? null;
-    this.onError = opts?.onError ?? null;
+    this.logger = opts.logger ?? null;
+    this.onError = opts.onError ?? null;
+    this.tmpDir = opts.tmpDir;
 
     if (typeof contents === 'string') {
       // If a path at which the binary contents are stored on disk is
       // provided, create a `DatabaseSync` instance targeting the file.
       this.path = contents;
+      this.isTemporary = false;
       this.db = new DatabaseSync(contents);
     } else {
-      // Node.js's DatabaseSync doesn't support deserializing from Uint8Array.
-      // We need to write it to a temporary file first.
-      const tmpDir = resolve('.tmp');
-      const tmpPath = resolve(tmpDir, `${crypto.randomUUID()}.db`);
+      // Throw an error if the provided contents are empty.
+      if (contents.length === 0) throw new Error('Provided contents must not be empty.');
 
-      // Ensure the temporary directory exists (synchronous)
-      try {
-        mkdirSync(tmpDir, { recursive: true });
-      } catch {
-        // Directory might already exist, ignore
-      }
+      // Node does not yet support deserializing from Uint8Array. Hence, we
+      // write the contents to a temporary file first.
+      const tmpPath = resolve(this.tmpDir, `${crypto.randomUUID()}.db`);
 
-      // Write the buffer to a temporary file (synchronous)
+      // Write the contents to a temporary file.
       writeFileSync(tmpPath, contents);
 
       this.path = tmpPath;
+      this.isTemporary = true;
       this.db = new DatabaseSync(tmpPath);
     }
   }
 
   public readonly getSize = async (): Promise<number> => {
-    // For file-based databases, get the file size
-    if (this.path && this.path !== ':memory:') {
-      return await stat(this.path).then(({ size }) => size);
-    }
-
-    // For in-memory databases, we need to create a temporary backup to get the size
-    const tmpDir = resolve('.tmp');
-    await mkdir(tmpDir, { recursive: true });
-    const tmpPath = resolve(tmpDir, `${crypto.randomUUID()}.tmp`);
-
-    // Create a backup to get the size using a prepared statement
-    const vacuumStmt = this.db.prepare('VACUUM INTO ?;');
-    vacuumStmt.run(tmpPath);
-
-    const { size } = await stat(tmpPath);
-    await unlink(tmpPath);
+    const { size } = await stat(this.path);
 
     return size;
   };
 
   public readonly getContents = async (): Promise<ByteStream> => {
-    const tmpDir = resolve('.tmp');
+    // Create a temporary file path for the backup.
+    const tmpPath = resolve(this.tmpDir, `${crypto.randomUUID()}.tmp`);
 
-    // If the `DatabaseSync` instance resides on disk, we create a snapshot of the
-    // Database and return the contents of the snapshot.
-    if (this.path && this.path !== ':memory:') {
-      // Create the directory storing temporary files.
-      await mkdir(tmpDir, { recursive: true });
+    // Create a temporary database connection to use for creating the backup.
+    const tmpDb = new DatabaseSync(this.path);
 
-      // Create a temporary `DatabaseSync` instance to use for creating the backup.
-      const tmpDb = new DatabaseSync(this.path);
-
-      // Create the temporary file.
-      const tmpPath = resolve(tmpDir, `${crypto.randomUUID()}.tmp`);
-
-      // Truncate the WAL and create a backup of the Database.
+    // For disk-based databases with WAL mode, truncate the WAL first.
+    if (this.path !== ':memory:') {
       tmpDb.exec('PRAGMA wal_checkpoint(TRUNCATE);');
-
-      // Use prepared statement for VACUUM INTO with parameter
-      const vacuumStmt = tmpDb.prepare('VACUUM INTO ?;');
-      vacuumStmt.run(tmpPath);
-
-      // Close the temporary database connection.
-      tmpDb.close();
-
-      // Get the size of the temporary file.
-      const { size } = await stat(tmpPath);
-
-      // Create a ReadableStream with automatic cleanup.
-      const nodeStream = createReadStream(tmpPath);
-      const webStream = Readable.toWeb(
-        nodeStream,
-      ) as unknown as ReadableStream<Uint8Array>;
-
-      const logger = this.logger;
-      const onError = this.onError;
-
-      // Create a transform stream that passes data through and cleans up
-      // on completion.
-      const { readable, writable } = new TransformStream<Uint8Array, Uint8Array>({
-        transform(chunk, controller) {
-          controller.enqueue(chunk);
-        },
-        flush() {
-          // Cleanup the temporary file when the stream is fully consumed.
-          unlink(tmpPath).catch((err) => {
-            const error = new Error(
-              `Error cleaning up temporary file \`${tmpPath}\`: ${err instanceof Error ? err.message : String(err)}`,
-            );
-
-            logger?.error('error cleaning up temporary file', {
-              module: NodeDatabaseConnection.name,
-              trace: crypto.randomUUID(),
-              path: tmpPath,
-              error: error,
-            });
-
-            onError?.(new UnexpectedErrorEvent({ error, trace: crypto.randomUUID() }));
-          });
-        },
-      });
-
-      // Also handle cleanup on stream errors or cancellation.
-      webStream.pipeTo(writable).catch((err) => {
-        // Attempt cleanup even if streaming failed.
-        unlink(tmpPath).catch((err) => {
-          const error = new Error(
-            `Error cleaning up temporary file \`${tmpPath}\`: ${err instanceof Error ? err.message : String(err)}`,
-          );
-
-          logger?.error('error cleaning up temporary file', {
-            module: NodeDatabaseConnection.name,
-            trace: crypto.randomUUID(),
-            path: tmpPath,
-            error: error,
-          });
-
-          onError?.(new UnexpectedErrorEvent({ error, trace: crypto.randomUUID() }));
-        });
-
-        throw err;
-      });
-
-      return new ByteStream(readable, {
-        length: size,
-      });
     }
 
-    // For in-memory databases, create a temporary file backup and read it
-    await mkdir(tmpDir, { recursive: true });
-    const tmpPath = resolve(tmpDir, `${crypto.randomUUID()}.tmp`);
-
-    // Create a backup of the in-memory database
-    const vacuumStmt = this.db.prepare('VACUUM INTO ?;');
+    // Create a backup of the database.
+    const vacuumStmt = tmpDb.prepare('VACUUM INTO ?;');
     vacuumStmt.run(tmpPath);
 
-    // Get the size of the temporary file
+    // Close the temporary database connection.
+    tmpDb.close();
+
+    // Get the size of the temporary file.
     const { size } = await stat(tmpPath);
 
-    // Create a ReadableStream with automatic cleanup
+    // Create a readable stream from the temporary file.
     const nodeStream = createReadStream(tmpPath);
     const webStream = Readable.toWeb(nodeStream) as unknown as ReadableStream<Uint8Array>;
 
     const logger = this.logger;
     const onError = this.onError;
 
-    // Create a transform stream that passes data through and cleans up on completion
+    // Create a transform stream that passes data through and cleans up on completion.
     const { readable, writable } = new TransformStream<Uint8Array, Uint8Array>({
       transform(chunk, controller) {
         controller.enqueue(chunk);
       },
       flush() {
-        // Cleanup the temporary file when the stream is fully consumed
+        // Clean up the temporary file when the stream is fully consumed.
         unlink(tmpPath).catch((err) => {
           const error = new Error(
             `Error cleaning up temporary file \`${tmpPath}\`: ${err instanceof Error ? err.message : String(err)}`,
@@ -230,12 +154,13 @@ export class NodeDatabaseConnection extends Connection {
       },
     });
 
-    // Also handle cleanup on stream errors or cancellation
-    webStream.pipeTo(writable).catch((err) => {
-      // Attempt cleanup even if streaming failed
-      unlink(tmpPath).catch((err) => {
+    // Pipe the file stream through the transform stream, handling cleanup
+    // on errors.
+    webStream.pipeTo(writable).catch(() => {
+      // Attempt cleanup even if streaming failed.
+      unlink(tmpPath).catch((unlinkErr) => {
         const error = new Error(
-          `Error cleaning up temporary file \`${tmpPath}\`: ${err instanceof Error ? err.message : String(err)}`,
+          `Error cleaning up temporary file \`${tmpPath}\`: ${unlinkErr instanceof Error ? unlinkErr.message : String(unlinkErr)}`,
         );
 
         logger?.error('error cleaning up temporary file', {
@@ -248,7 +173,8 @@ export class NodeDatabaseConnection extends Connection {
         onError?.(new UnexpectedErrorEvent({ error, trace: crypto.randomUUID() }));
       });
 
-      throw err;
+      // Here, we explicitly avoid throwing the error so that instead, it is
+      // handled by the stream.
     });
 
     return new ByteStream(readable, {
@@ -274,78 +200,61 @@ export class NodeDatabaseConnection extends Connection {
           let prepared: ReturnType<typeof this.db.prepare>;
 
           try {
-            // In node:sqlite, prepare only takes the SQL string
-            const sql = typeof statement === 'string' ? statement : statement.sql;
-            prepared = this.db.prepare(sql);
+            prepared =
+              typeof statement === 'string'
+                ? this.db.prepare(statement)
+                : this.db.prepare(statement.sql);
           } catch (err) {
             const error = err instanceof Error ? err : new Error(String(err));
             throw new StatementPreparationError(error.message, statement);
           }
 
           try {
-            // Get parameters if the statement is an object
-            // Filter out any invalid parameter types for node:sqlite
+            // Extract parameters for execution
             const params =
               typeof statement !== 'string' && statement.params
                 ? Array.isArray(statement.params)
-                  ? statement.params.filter(
-                      (p) =>
-                        p === null ||
-                        typeof p === 'string' ||
-                        typeof p === 'number' ||
-                        typeof p === 'bigint' ||
-                        p instanceof Uint8Array,
-                    )
-                  : [statement.params].filter(
-                      (p) =>
-                        p === null ||
-                        typeof p === 'string' ||
-                        typeof p === 'number' ||
-                        typeof p === 'bigint' ||
-                        p instanceof Uint8Array,
-                    )
+                  ? statement.params
+                  : [statement.params]
                 : [];
 
             switch (statement.method) {
               case 'all': {
                 results.push({
                   statement,
-                  rows: (params.length > 0
-                    ? prepared.all(...(params as any))
-                    : prepared.all()) as unknown as Array<T>,
+                  rows: prepared.all(
+                    ...(params as Array<SQLiteParam>),
+                  ) as unknown as Array<T>,
                 });
 
                 break;
               }
 
               case 'get': {
-                const result =
-                  params.length > 0 ? prepared.get(...(params as any)) : prepared.get();
+                const result = prepared.get(...(params as Array<SQLiteParam>));
                 results.push({
                   statement,
-                  rows: [result as unknown as T],
+                  rows: [(result ?? null) as unknown as T],
                 });
 
                 break;
               }
 
               case 'values': {
+                // biome-ignore lint/suspicious/noExplicitAny: Incorrectly typed by node:sqlite.
+                (prepared as any).setReturnArrays(true);
                 results.push({
                   statement,
-                  rows: (params.length > 0
-                    ? prepared.all(...(params as any))
-                    : prepared.all()) as unknown as Array<T[number]>,
+                  rows: prepared.all(...(params as Array<SQLiteParam>)) as Array<
+                    T[number]
+                  >,
                 });
 
                 break;
               }
 
               case 'run': {
-                if (params.length > 0) {
-                  prepared.run(...(params as any));
-                } else {
-                  prepared.run();
-                }
+                prepared.run(...(params as Array<SQLiteParam>));
 
                 results.push({
                   statement,
@@ -380,10 +289,15 @@ export class NodeDatabaseConnection extends Connection {
    * @returns Promise resolving when the `NodeDatabaseConnection` instance has
    * been closed.
    */
-  public readonly close = (_opts?: {
+  public readonly close = async (_opts?: {
     trace?: Trace | null | undefined;
   }): Promise<Connection> => {
     this.db.close();
+
+    // If the database was created from in-memory contents, delete the temporary file.
+    if (this.isTemporary) {
+      await unlink(this.path);
+    }
 
     return Promise.resolve(this);
   };

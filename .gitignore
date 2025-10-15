@@ -17,6 +17,7 @@ build
 
 # tests
 .test
+coverage
 
 # state
 .state

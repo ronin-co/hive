@@ -8,7 +8,7 @@
   "scripts": {
     "build": "unbuild",
     "typecheck": "tsc --noEmit",
-    "test": "bun test",
+    "test": "vitest",
     "exports": "attw --pack . --profile esm-only"
   },
   "files": [
@@ -24,6 +24,10 @@
   "peerDependencies": {
     "typescript": "5.9.2",
     "@types/node": "latest"
+  },
+  "devDependencies": {
+    "@vitest/coverage-v8": "3.2.4",
+    "vitest": "3.2.4"
   },
   "exports": {
     "./package.json": "./package.json",

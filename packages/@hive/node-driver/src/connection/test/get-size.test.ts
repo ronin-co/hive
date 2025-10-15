@@ -1,10 +1,10 @@
-import { describe, expect, test } from 'bun:test';
+import { describe, expect, test } from 'vitest';
 import { mkdir, rm, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { SQLITE_FIXTURE } from '@hive/sdk/sqlite';
 import { NodeDriver } from '@/index';
 
-describe('BunDatabaseConnection(contents: Uint8Array)', () => {
+describe('NodeDatabaseConnection(contents: Uint8Array)', () => {
   test('getSize()', async () => {
     const driver = new NodeDriver();
 
@@ -25,7 +25,7 @@ describe('BunDatabaseConnection(contents: Uint8Array)', () => {
   });
 });
 
-describe('BunDatabaseConnection(contents: string)', () => {
+describe('NodeDatabaseConnection(contents: string)', () => {
   test('getSize()', async () => {
     const driver = new NodeDriver();
 

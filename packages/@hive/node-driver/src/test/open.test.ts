@@ -1,8 +1,8 @@
-import { describe, expect, test } from 'bun:test';
+import { describe, expect, test } from 'vitest';
 import { mkdir, rm, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { SQLITE_FIXTURE } from '@hive/sdk/sqlite';
-import { BunDatabaseConnection, NodeDriver } from '@/index';
+import { NodeDatabaseConnection, NodeDriver } from '@/index';
 
 describe('NodeDriver', () => {
   test('open(contents: Uint8Array)', async () => {
@@ -16,7 +16,7 @@ describe('NodeDriver', () => {
       // Test ------------------------------------------------------------------
 
       // Assert that `open` resolves.
-      expect(await driver.open(SQLITE_FIXTURE)).toBeInstanceOf(BunDatabaseConnection);
+      expect(await driver.open(SQLITE_FIXTURE)).toBeInstanceOf(NodeDatabaseConnection);
     } finally {
       await driver.stop();
     }
@@ -76,7 +76,7 @@ describe('NodeDriver', () => {
       // Test ------------------------------------------------------------------
 
       // Assert that `open` resolves.
-      expect(await driver.open(path)).toBeInstanceOf(BunDatabaseConnection);
+      expect(await driver.open(path)).toBeInstanceOf(NodeDatabaseConnection);
     } finally {
       await driver.stop();
 
@@ -126,7 +126,7 @@ describe('NodeDriver', () => {
       // Test ------------------------------------------------------------------
 
       // Assert that `open` resolves.
-      expect(await driver.open(path)).toBeInstanceOf(BunDatabaseConnection);
+      expect(await driver.open(path)).toBeInstanceOf(NodeDatabaseConnection);
     } finally {
       await driver.stop();
 

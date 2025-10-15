@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'bun:test';
+import { describe, expect, test } from 'vitest';
 import { mkdir, readdir, rm, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { COMPCATED_SQLITE_FIXTURE, SQLITE_FIXTURE } from '@hive/sdk/sqlite';
@@ -8,7 +8,7 @@ import { NodeDriver } from '@/index';
 
 export const ARTIFICIAL_DELAY = 'GITHUB_ACTIONS' in process.env ? 50 : 10;
 
-describe('BunDatabaseConnection(contents: Uint8Array)', () => {
+describe('NodeDatabaseConnection(contents: Uint8Array)', () => {
   test('getContents()', async () => {
     const driver = new NodeDriver();
 
@@ -35,7 +35,7 @@ describe('BunDatabaseConnection(contents: Uint8Array)', () => {
   });
 });
 
-describe('BunDatabaseConnection(contents: string)', () => {
+describe('NodeDatabaseConnection(contents: string)', () => {
   test('getSize()', async () => {
     const driver = new NodeDriver();
 

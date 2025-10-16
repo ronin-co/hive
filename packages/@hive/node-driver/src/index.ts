@@ -1,4 +1,4 @@
-import { access, constants, mkdir, rm } from 'node:fs/promises';
+import { access, constants, rm } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { Driver, type DriverStartOptions } from '@hive/sdk/driver';
 import { UnexpectedErrorEvent } from '@hive/sdk/events';
@@ -12,6 +12,11 @@ import { NodeDatabaseConnection } from '@/connection';
 
 export { NodeDatabaseConnection } from '@/connection';
 
+const exists = async (path: string) =>
+  access(path, constants.F_OK)
+    .then(() => true)
+    .catch(() => false);
+
 type NodeDriverConfig = {
   /**
    * List of Statements to provision a `Binding` instance with. Allows for
@@ -20,6 +25,13 @@ type NodeDriverConfig = {
    * @default `SENSIBLE_DEFAULTS`
    */
   provision?: Array<Statement> | null | undefined;
+
+  /**
+   * Path to the temporary directory for storing temporary database files.
+   *
+   * @default `.tmp/${crypto.randomUUID()}`
+   */
+  tmpDir?: string | null | undefined;
 };
 
 export class NodeDriver extends Driver {
@@ -46,14 +58,16 @@ export class NodeDriver extends Driver {
 
   /**
    * Path to the temporary directory for storing temporary database files.
-   * This directory is created on start and deleted on stop.
+   *
+   * Directory is created lazily when needed and cleaned up on stop if it
+   * was created.
    */
   private tmpDir: string;
 
   constructor(config?: NodeDriverConfig) {
     super();
 
-    this.tmpDir = resolve('.tmp', crypto.randomUUID());
+    this.tmpDir = config?.tmpDir ?? resolve('.tmp', crypto.randomUUID());
     this.provision = config?.provision ?? SENSIBLE_DEFAULTS;
   }
 
@@ -69,9 +83,6 @@ export class NodeDriver extends Driver {
 
     this.logger = opts?.logger ?? null;
     this.onError = opts?.onError ?? null;
-
-    // Provision the temporary directory.
-    await mkdir(this.tmpDir, { recursive: true });
 
     this.logger?.info('initialized driver instance', {
       module: NodeDriver.name,
@@ -90,21 +101,23 @@ export class NodeDriver extends Driver {
       trace,
     });
 
-    // Clean up the temporary directory.
-    await rm(this.tmpDir, { recursive: true, force: true }).catch((err) => {
-      const error = new Error(
-        `Error cleaning up temporary directory \`${this.tmpDir}\`: ${err instanceof Error ? err.message : String(err)}`,
-      );
+    // Clean up the temporary directory if it was created.
+    if (await exists(this.tmpDir)) {
+      await rm(this.tmpDir, { recursive: true, force: true }).catch((err) => {
+        const error = new Error(
+          `Error cleaning up temporary directory \`${this.tmpDir}\`: ${err instanceof Error ? err.message : String(err)}`,
+        );
 
-      this.logger?.error('error cleaning up temporary directory', {
-        module: NodeDriver.name,
-        trace: trace,
-        path: this.tmpDir,
-        error: error,
+        this.logger?.error('error cleaning up temporary directory', {
+          module: NodeDriver.name,
+          trace: trace,
+          path: this.tmpDir,
+          error: error,
+        });
+
+        throw error;
       });
-
-      throw error;
-    });
+    }
 
     this.logger?.info('closed driver instance', {
       module: NodeDriver.name,

@@ -1,5 +1,11 @@
 # hive
 
+## 2.1.6
+
+### Patch Changes
+
+- f082875: Added `NodeDriver`
+
 ## 2.1.5
 
 ### Patch Changes

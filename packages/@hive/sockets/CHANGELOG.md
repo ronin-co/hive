@@ -1,5 +1,11 @@
 # @hive/sockets
 
+## 1.2.10
+
+### Patch Changes
+
+- f082875: Added `NodeDriver`
+
 ## 1.2.9
 
 ### Patch Changes

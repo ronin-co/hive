@@ -20,6 +20,9 @@
   ],
   "dependencies": {
     "@hive/api": "workspace:*",
+    "@hive/bun-driver": "workspace:*",
+    "@hive/disk-storage": "workspace:*",
+    "@hive/hive": "workspace:*",
     "@hive/sdk": "workspace:*",
     "@hive/server": "workspace:*",
     "@hive/streams": "workspace:*",

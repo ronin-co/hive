@@ -1,4 +1,4 @@
-import { exists } from 'node:fs/promises';
+import { access, constants } from 'node:fs/promises';
 import { Driver, type DriverStartOptions } from '@hive/sdk/driver';
 import { UnexpectedErrorEvent } from '@hive/sdk/events';
 import { formatDuration } from '@hive/sdk/format';
@@ -10,6 +10,11 @@ import type { Statement } from '@hive/sdk/transaction';
 import { BunDatabaseConnection } from '@/connection';
 
 export { BunDatabaseConnection } from '@/connection';
+
+const exists = (path: string) =>
+  access(path, constants.F_OK)
+    .then(() => true)
+    .catch(() => false);
 
 type BunDriverConfig = {
   /**

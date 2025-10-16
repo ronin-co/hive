@@ -1,5 +1,13 @@
 import { createWriteStream } from 'node:fs';
-import { exists, mkdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
+import {
+  access,
+  constants,
+  mkdir,
+  readFile,
+  rm,
+  stat,
+  writeFile,
+} from 'node:fs/promises';
 import { resolve as resolvePath } from 'node:path';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
@@ -55,6 +63,11 @@ import {
   type S3StorageIndexRow,
 } from '@/lib';
 import { ObjectNotFoundError, S3Client, type S3ClientConfig } from '@/s3-client';
+
+const exists = (path: string) =>
+  access(path, constants.F_OK)
+    .then(() => true)
+    .catch(() => false);
 
 export type S3StorageConfig = {
   /**

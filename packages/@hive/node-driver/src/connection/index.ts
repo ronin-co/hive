@@ -1,10 +1,4 @@
-import {
-  accessSync,
-  createReadStream,
-  mkdirSync,
-  unlinkSync,
-  writeFileSync,
-} from 'node:fs';
+import { accessSync, createReadStream, mkdirSync, writeFileSync } from 'node:fs';
 import { constants, stat, unlink } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
@@ -317,7 +311,7 @@ export class NodeDatabaseConnection extends Connection {
     this.db.close();
 
     // If the database was created from in-memory contents, delete the temporary file.
-    if (this.isTemporary && (await exists(this.path))) unlinkSync(this.path);
+    if (this.isTemporary && (await exists(this.path))) await unlink(this.path);
 
     return Promise.resolve(this);
   };

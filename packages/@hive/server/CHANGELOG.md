@@ -1,5 +1,13 @@
 # @hive/server
 
+## 1.2.12
+
+### Patch Changes
+
+- f082875: Added `NodeDriver`
+- Updated dependencies [f082875]
+  - @hive/sockets@1.2.10
+
 ## 1.2.11
 
 ### Patch Changes

@@ -25,6 +25,13 @@ type NodeDriverConfig = {
    * @default `SENSIBLE_DEFAULTS`
    */
   provision?: Array<Statement> | null | undefined;
+
+  /**
+   * Path to the temporary directory for storing temporary database files.
+   *
+   * @default `.tmp/${crypto.randomUUID()}`
+   */
+  tmpDir?: string | null | undefined;
 };
 
 export class NodeDriver extends Driver {
@@ -51,14 +58,16 @@ export class NodeDriver extends Driver {
 
   /**
    * Path to the temporary directory for storing temporary database files.
-   * This directory is created on start and deleted on stop.
+   *
+   * Directory is created lazily when needed and cleaned up on stop if it
+   * was created.
    */
   private tmpDir: string;
 
   constructor(config?: NodeDriverConfig) {
     super();
 
-    this.tmpDir = resolve('.tmp', crypto.randomUUID());
+    this.tmpDir = config?.tmpDir ?? resolve('.tmp', crypto.randomUUID());
     this.provision = config?.provision ?? SENSIBLE_DEFAULTS;
   }
 

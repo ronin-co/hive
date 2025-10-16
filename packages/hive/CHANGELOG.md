@@ -1,5 +1,11 @@
 # hive
 
+## 2.1.7
+
+### Patch Changes
+
+- 65bbb7d: Replaced `exists` imports from `node:fs/promises` with a minimal util
+
 ## 2.1.6
 
 ### Patch Changes

@@ -1,5 +1,11 @@
 # @hive/disk-storage
 
+## 1.2.10
+
+### Patch Changes
+
+- 65bbb7d: Replaced `exists` imports from `node:fs/promises` with a minimal util
+
 ## 1.2.9
 
 ### Patch Changes

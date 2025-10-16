@@ -1,5 +1,11 @@
 # @hive/bun-driver
 
+## 1.2.12
+
+### Patch Changes
+
+- 65bbb7d: Replaced `exists` imports from `node:fs/promises` with a minimal util
+
 ## 1.2.11
 
 ### Patch Changes

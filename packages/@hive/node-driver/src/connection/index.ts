@@ -1,5 +1,5 @@
 import { accessSync, createReadStream, mkdirSync, writeFileSync } from 'node:fs';
-import { constants, mkdir, stat, unlink } from 'node:fs/promises';
+import { access, constants, mkdir, stat, unlink } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { Readable } from 'node:stream';
@@ -16,7 +16,11 @@ import type {
   TransactionResult,
 } from '@hive/sdk/transaction';
 import { ByteStream } from '@hive/streams';
-import { exists } from '@/index';
+
+const exists = async (path: string) =>
+  access(path, constants.F_OK)
+    .then(() => true)
+    .catch(() => false);
 
 const existsSync = (path: string) => {
   try {

@@ -12,7 +12,7 @@ import { NodeDatabaseConnection } from '@/connection';
 
 export { NodeDatabaseConnection } from '@/connection';
 
-export const exists = async (path: string) =>
+const exists = async (path: string) =>
   access(path, constants.F_OK)
     .then(() => true)
     .catch(() => false);

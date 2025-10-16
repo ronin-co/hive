@@ -1,5 +1,11 @@
 # hive
 
+## 2.1.8
+
+### Patch Changes
+
+- ad61aed: Only create temporary directory if necessary
+
 ## 2.1.7
 
 ### Patch Changes

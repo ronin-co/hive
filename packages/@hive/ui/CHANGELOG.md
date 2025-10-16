@@ -1,5 +1,14 @@
 # @hive/ui
 
+## 1.2.13
+
+### Patch Changes
+
+- 65bbb7d: Replaced `exists` imports from `node:fs/promises` with a minimal util
+- Updated dependencies [65bbb7d]
+  - @hive/disk-storage@1.2.10
+  - @hive/bun-driver@1.2.12
+
 ## 1.2.12
 
 ### Patch Changes

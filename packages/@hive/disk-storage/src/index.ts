@@ -1,7 +1,8 @@
 import { createWriteStream } from 'node:fs';
 import {
+  access,
+  constants,
   copyFile,
-  exists,
   mkdir,
   readdir,
   readFile,
@@ -53,6 +54,11 @@ import {
   type TransactionResult,
 } from '@hive/sdk/transaction';
 import { ByteStream, binaryToByteStream, trackProgress } from '@hive/streams';
+
+const exists = (path: string) =>
+  access(path, constants.F_OK)
+    .then(() => true)
+    .catch(() => false);
 
 export type DiskStorageConfig = {
   /**

@@ -1,5 +1,13 @@
 # @hive/s3-storage
 
+## 1.2.12
+
+### Patch Changes
+
+- 65bbb7d: Replaced `exists` imports from `node:fs/promises` with a minimal util
+- Updated dependencies [65bbb7d]
+  - @hive/disk-storage@1.2.10
+
 ## 1.2.11
 
 ### Patch Changes

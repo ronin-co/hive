@@ -22,8 +22,9 @@ import type {
   TransactionResult,
 } from '@hive/sdk/transaction';
 import { ByteStream } from '@hive/streams';
+import { exists } from '@/index';
 
-const exists = (path: string) => {
+const existsSync = (path: string) => {
   try {
     accessSync(path, constants.F_OK);
     return true;
@@ -98,7 +99,7 @@ export class NodeDatabaseConnection extends Connection {
       if (contents.length === 0) throw new Error('Provided contents must not be empty.');
 
       // Create the temporary directory if it does not exist yet.
-      if (!exists(this.tmpDir)) mkdirSync(this.tmpDir, { recursive: true });
+      if (!existsSync(this.tmpDir)) mkdirSync(this.tmpDir, { recursive: true });
 
       // Node does not yet support deserializing from Uint8Array. Hence, we
       // write the contents to a temporary file first.
@@ -316,7 +317,7 @@ export class NodeDatabaseConnection extends Connection {
     this.db.close();
 
     // If the database was created from in-memory contents, delete the temporary file.
-    if (this.isTemporary && exists(this.path)) unlinkSync(this.path);
+    if (this.isTemporary && (await exists(this.path))) unlinkSync(this.path);
 
     return Promise.resolve(this);
   };

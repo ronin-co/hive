@@ -9,18 +9,13 @@ import { Operation } from '@hive/sdk/operation';
 import { SENSIBLE_DEFAULTS } from '@hive/sdk/sqlite';
 import type { Statement } from '@hive/sdk/transaction';
 import { NodeDatabaseConnection } from '@/connection';
-import { accessSync } from 'node:fs';
 
 export { NodeDatabaseConnection } from '@/connection';
 
-const exists = (path: string) => {
-  try {
-    accessSync(path, constants.F_OK);
-    return true;
-  } catch {
-    return false;
-  }
-};
+export const exists = async (path: string) =>
+  access(path, constants.F_OK)
+    .then(() => true)
+    .catch(() => false);
 
 type NodeDriverConfig = {
   /**
@@ -98,7 +93,7 @@ export class NodeDriver extends Driver {
     });
 
     // Clean up the temporary directory if it was created.
-    if (exists(this.tmpDir)) {
+    if (await exists(this.tmpDir)) {
       await rm(this.tmpDir, { recursive: true, force: true }).catch((err) => {
         const error = new Error(
           `Error cleaning up temporary directory \`${this.tmpDir}\`: ${err instanceof Error ? err.message : String(err)}`,

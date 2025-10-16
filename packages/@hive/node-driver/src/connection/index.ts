@@ -1,5 +1,5 @@
-import { createReadStream, writeFileSync } from 'node:fs';
-import { stat, unlink } from 'node:fs/promises';
+import { accessSync, createReadStream, mkdirSync, writeFileSync } from 'node:fs';
+import { access, constants, mkdir, stat, unlink } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { Readable } from 'node:stream';
@@ -16,6 +16,20 @@ import type {
   TransactionResult,
 } from '@hive/sdk/transaction';
 import { ByteStream } from '@hive/streams';
+
+const exists = async (path: string) =>
+  access(path, constants.F_OK)
+    .then(() => true)
+    .catch(() => false);
+
+const existsSync = (path: string) => {
+  try {
+    accessSync(path, constants.F_OK);
+    return true;
+  } catch {
+    return false;
+  }
+};
 
 /**
  * Valid parameter types that can be bound to SQLite statements.
@@ -82,6 +96,9 @@ export class NodeDatabaseConnection extends Connection {
       // Throw an error if the provided contents are empty.
       if (contents.length === 0) throw new Error('Provided contents must not be empty.');
 
+      // Create the temporary directory if it does not exist yet.
+      if (!existsSync(this.tmpDir)) mkdirSync(this.tmpDir, { recursive: true });
+
       // Node does not yet support deserializing from Uint8Array. Hence, we
       // write the contents to a temporary file first.
       const tmpPath = resolve(this.tmpDir, `${crypto.randomUUID()}.db`);
@@ -102,6 +119,9 @@ export class NodeDatabaseConnection extends Connection {
   };
 
   public readonly getContents = async (): Promise<ByteStream> => {
+    // Ensure the temporary directory exists.
+    if (!(await exists(this.tmpDir))) await mkdir(this.tmpDir, { recursive: true });
+
     // Create a temporary file path for the backup.
     const tmpPath = resolve(this.tmpDir, `${crypto.randomUUID()}.tmp`);
 
@@ -295,9 +315,7 @@ export class NodeDatabaseConnection extends Connection {
     this.db.close();
 
     // If the database was created from in-memory contents, delete the temporary file.
-    if (this.isTemporary) {
-      await unlink(this.path);
-    }
+    if (this.isTemporary && (await exists(this.path))) await unlink(this.path);
 
     return Promise.resolve(this);
   };

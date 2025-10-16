@@ -99,3 +99,6 @@ export const migrate = (
     options,
   );
 };
+
+export * from 'drizzle-orm/sqlite-core';
+export { sql } from 'drizzle-orm';

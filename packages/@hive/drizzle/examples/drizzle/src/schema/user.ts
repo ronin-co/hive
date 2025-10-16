@@ -1,4 +1,4 @@
-import { sqliteTable, text } from 'drizzle-orm/sqlite-core';
+import { sqliteTable, text } from 'hive/drizzle';
 
 export const Users = sqliteTable('users', {
   id: text().primaryKey(),

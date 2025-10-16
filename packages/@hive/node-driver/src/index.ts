@@ -1,4 +1,4 @@
-import { access, constants, mkdir, rm } from 'node:fs/promises';
+import { access, constants, rm } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { Driver, type DriverStartOptions } from '@hive/sdk/driver';
 import { UnexpectedErrorEvent } from '@hive/sdk/events';
@@ -9,8 +9,18 @@ import { Operation } from '@hive/sdk/operation';
 import { SENSIBLE_DEFAULTS } from '@hive/sdk/sqlite';
 import type { Statement } from '@hive/sdk/transaction';
 import { NodeDatabaseConnection } from '@/connection';
+import { accessSync } from 'node:fs';
 
 export { NodeDatabaseConnection } from '@/connection';
+
+const exists = (path: string) => {
+  try {
+    accessSync(path, constants.F_OK);
+    return true;
+  } catch {
+    return false;
+  }
+};
 
 type NodeDriverConfig = {
   /**
@@ -70,9 +80,6 @@ export class NodeDriver extends Driver {
     this.logger = opts?.logger ?? null;
     this.onError = opts?.onError ?? null;
 
-    // Provision the temporary directory.
-    await mkdir(this.tmpDir, { recursive: true });
-
     this.logger?.info('initialized driver instance', {
       module: NodeDriver.name,
       trace: trace,
@@ -90,21 +97,23 @@ export class NodeDriver extends Driver {
       trace,
     });
 
-    // Clean up the temporary directory.
-    await rm(this.tmpDir, { recursive: true, force: true }).catch((err) => {
-      const error = new Error(
-        `Error cleaning up temporary directory \`${this.tmpDir}\`: ${err instanceof Error ? err.message : String(err)}`,
-      );
+    // Clean up the temporary directory if it was created.
+    if (exists(this.tmpDir)) {
+      await rm(this.tmpDir, { recursive: true, force: true }).catch((err) => {
+        const error = new Error(
+          `Error cleaning up temporary directory \`${this.tmpDir}\`: ${err instanceof Error ? err.message : String(err)}`,
+        );
 
-      this.logger?.error('error cleaning up temporary directory', {
-        module: NodeDriver.name,
-        trace: trace,
-        path: this.tmpDir,
-        error: error,
+        this.logger?.error('error cleaning up temporary directory', {
+          module: NodeDriver.name,
+          trace: trace,
+          path: this.tmpDir,
+          error: error,
+        });
+
+        throw error;
       });
-
-      throw error;
-    });
+    }
 
     this.logger?.info('closed driver instance', {
       module: NodeDriver.name,

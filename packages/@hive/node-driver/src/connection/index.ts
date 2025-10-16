@@ -1,5 +1,5 @@
 import { accessSync, createReadStream, mkdirSync, writeFileSync } from 'node:fs';
-import { constants, stat, unlink } from 'node:fs/promises';
+import { constants, mkdir, stat, unlink } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { Readable } from 'node:stream';
@@ -116,7 +116,7 @@ export class NodeDatabaseConnection extends Connection {
 
   public readonly getContents = async (): Promise<ByteStream> => {
     // Ensure the temporary directory exists.
-    if (!exists(this.tmpDir)) mkdirSync(this.tmpDir, { recursive: true });
+    if (!(await exists(this.tmpDir))) await mkdir(this.tmpDir, { recursive: true });
 
     // Create a temporary file path for the backup.
     const tmpPath = resolve(this.tmpDir, `${crypto.randomUUID()}.tmp`);

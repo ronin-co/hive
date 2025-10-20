@@ -10,9 +10,9 @@ import { Selector } from '@hive/sdk/selector';
 import { SQLITE_FIXTURE } from '@hive/sdk/sqlite';
 import { Server } from '@hive/server';
 import { binaryToByteStream, byteStreamToBinary } from '@hive/streams';
+import { WebSocketClient } from '@juriadams/sockets';
 import getPort from 'get-port';
 import { RemoteStorage } from '@/index';
-import { WebSocketClient } from '@juriadams/sockets';
 
 describe('RemoteStorage()', () => {
   test('create(Database, { contents: null })', async () => {
@@ -1422,7 +1422,7 @@ describe('RemoteStorage({ replication: { ... } })', () => {
       ).toEqual(SQLITE_FIXTURE);
 
       // Assert that a WebSocket connection was opened.
-      expect(local.storage.wsc  ).toBeInstanceOf(WebSocketClient);
+      expect(local.storage.wsc).toBeInstanceOf(WebSocketClient);
       expect(local.storage.wsc!.state).toBe('connected');
 
       // Assert that the created Resource was subscribed to.

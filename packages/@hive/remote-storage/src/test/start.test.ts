@@ -6,9 +6,9 @@ import { MemoryStorage } from '@hive/memory-storage';
 import { InvalidCredentialsError, MissingCredentialsError } from '@hive/sdk/errors';
 import { Server } from '@hive/server';
 import { StaticAuth } from '@hive/static-auth';
+import { WebSocketClient } from '@juriadams/sockets';
 import getPort from 'get-port';
 import { RemoteStorage } from '@/index';
-import { WebSocketClient } from '@juriadams/sockets';
 
 describe('RemoteStorage()', () => {
   test('start()', async () => {

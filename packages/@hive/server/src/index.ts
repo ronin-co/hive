@@ -15,11 +15,11 @@ import {
 import type { Logger } from '@hive/sdk/logger';
 import type { Storage } from '@hive/sdk/storage';
 import { isWrite } from '@hive/sdk/transaction';
+import { WebSocketServer } from '@juriadams/sockets';
 import { serve } from 'bun';
 import { timing } from 'hono/timing';
 import { factory } from '@/factory';
 import { logging, tracing } from '@/middleware';
-import { WebSocketServer } from '@juriadams/sockets';
 
 export type ServerConfig = {
   /**
@@ -205,13 +205,10 @@ export class Server {
       | SerializedResourceSetContentsEvent,
       never
     >({
-      handleHandshake: ({ session, msg }) => {
-      },
-      handleJoin: ({ session, msg }) => {
-      },
-      handleLeave: ({ session, msg }) => {
-      },
-      handleRequest: ({ session, data }) => {
+      handleHandshake: () => {},
+      handleJoin: () => {},
+      handleLeave: () => {},
+      handleRequest: () => {
         return {
           data: null,
           error: null,

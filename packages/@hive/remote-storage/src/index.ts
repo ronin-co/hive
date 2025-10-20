@@ -47,8 +47,8 @@ import {
   type Transaction,
   type TransactionResult,
 } from '@hive/sdk/transaction';
-import { WebSocketClient } from '@juriadams/sockets';
 import { ByteStream, byteStreamToBinary, uint8ArrayToArrayBuffer } from '@hive/streams';
+import { WebSocketClient } from '@juriadams/sockets';
 
 export type RemoteStorageReplicationConfig = {
   /**

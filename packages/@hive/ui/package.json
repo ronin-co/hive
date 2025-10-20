@@ -31,7 +31,7 @@
     "@react-router/node": "7.9.4",
     "@react-router/serve": "7.9.4",
     "@types/react": "19.2.2",
-    "hono": "4.9.12",
+    "hono": "4.10.1",
     "isbot": "^5",
     "react": "19.2.0",
     "react-dom": "19.2.0",
@@ -68,7 +68,7 @@
     "@radix-ui/react-popover": "1.1.15",
     "class-variance-authority": "0.7.1",
     "cmdk": "1.1.1",
-    "lucide-react": "0.545.0",
+    "lucide-react": "0.546.0",
     "aria-hidden": "1.2.6",
     "react-remove-scroll": "2.7.1"
   },

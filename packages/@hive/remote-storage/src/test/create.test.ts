@@ -9,10 +9,10 @@ import { Namespace } from '@hive/sdk/namespace';
 import { Selector } from '@hive/sdk/selector';
 import { SQLITE_FIXTURE } from '@hive/sdk/sqlite';
 import { Server } from '@hive/server';
-import { WebSocketClient } from '@hive/sockets';
 import { binaryToByteStream, byteStreamToBinary } from '@hive/streams';
 import getPort from 'get-port';
 import { RemoteStorage } from '@/index';
+import { WebSocketClient } from '@juriadams/sockets';
 
 describe('RemoteStorage()', () => {
   test('create(Database, { contents: null })', async () => {
@@ -1152,11 +1152,11 @@ describe('RemoteStorage({ replication: { ... } })', () => {
       ).toEqual(SQLITE_FIXTURE);
 
       // Assert that a WebSocket connection was opened.
-      expect(local.storage.ws).toBeInstanceOf(WebSocketClient);
-      expect(local.storage.ws!.state).toBe('connected');
+      expect(local.storage.wsc).toBeInstanceOf(WebSocketClient);
+      expect(local.storage.wsc!.state).toBe('connected');
 
       // Assert that the created Resource was subscribed to.
-      expect(local.storage.ws!.channels.has(selector.key)).toEqual(true);
+      expect(local.storage.wsc!.channels.has(selector.key)).toEqual(true);
     } finally {
       await local.stop();
 
@@ -1239,11 +1239,11 @@ describe('RemoteStorage({ replication: { ... } })', () => {
       ).toEqual(SQLITE_FIXTURE);
 
       // Assert that a WebSocket connection was opened.
-      expect(local.storage.ws).toBeInstanceOf(WebSocketClient);
-      expect(local.storage.ws!.state).toBe('connected');
+      expect(local.storage.wsc).toBeInstanceOf(WebSocketClient);
+      expect(local.storage.wsc!.state).toBe('connected');
 
       // Assert that the created Resource was subscribed to.
-      expect(local.storage.ws!.channels.has(selector.key)).toEqual(true);
+      expect(local.storage.wsc!.channels.has(selector.key)).toEqual(true);
     } finally {
       await local.stop();
 
@@ -1326,11 +1326,11 @@ describe('RemoteStorage({ replication: { ... } })', () => {
       ).toEqual(SQLITE_FIXTURE);
 
       // Assert that a WebSocket connection was opened.
-      expect(local.storage.ws).toBeInstanceOf(WebSocketClient);
-      expect(local.storage.ws!.state).toBe('connected');
+      expect(local.storage.wsc).toBeInstanceOf(WebSocketClient);
+      expect(local.storage.wsc!.state).toBe('connected');
 
       // Assert that the created Resource was subscribed to.
-      expect(local.storage.ws!.channels.has(selector.key)).toEqual(true);
+      expect(local.storage.wsc!.channels.has(selector.key)).toEqual(true);
     } finally {
       await local.stop();
 
@@ -1422,11 +1422,11 @@ describe('RemoteStorage({ replication: { ... } })', () => {
       ).toEqual(SQLITE_FIXTURE);
 
       // Assert that a WebSocket connection was opened.
-      expect(local.storage.ws).toBeInstanceOf(WebSocketClient);
-      expect(local.storage.ws!.state).toBe('connected');
+      expect(local.storage.wsc  ).toBeInstanceOf(WebSocketClient);
+      expect(local.storage.wsc!.state).toBe('connected');
 
       // Assert that the created Resource was subscribed to.
-      expect(local.storage.ws!.channels.has(selector.key)).toEqual(true);
+      expect(local.storage.wsc!.channels.has(selector.key)).toEqual(true);
     } finally {
       await local.stop();
 
@@ -1518,11 +1518,11 @@ describe('RemoteStorage({ replication: { ... } })', () => {
       ).toEqual(SQLITE_FIXTURE);
 
       // Assert that a WebSocket connection was opened.
-      expect(local.storage.ws).toBeInstanceOf(WebSocketClient);
-      expect(local.storage.ws!.state).toBe('connected');
+      expect(local.storage.wsc).toBeInstanceOf(WebSocketClient);
+      expect(local.storage.wsc!.state).toBe('connected');
 
       // Assert that the created Resource was subscribed to.
-      expect(local.storage.ws!.channels.has(selector.key)).toEqual(true);
+      expect(local.storage.wsc!.channels.has(selector.key)).toEqual(true);
     } finally {
       await local.stop();
 
@@ -1584,11 +1584,11 @@ describe('RemoteStorage({ replication: { ... } })', () => {
       expect(await local.storage.has(selector)).toEqual(false);
 
       // Assert that a WebSocket connection was opened.
-      expect(local.storage.ws).toBeInstanceOf(WebSocketClient);
-      expect(local.storage.ws!.state).toBe('connected');
+      expect(local.storage.wsc).toBeInstanceOf(WebSocketClient);
+      expect(local.storage.wsc!.state).toBe('connected');
 
       // Assert that the created Resource was not subscribed to.
-      expect(local.storage.ws!.channels.has(selector.key)).toEqual(false);
+      expect(local.storage.wsc!.channels.has(selector.key)).toEqual(false);
     } finally {
       await local.stop();
 
@@ -1638,11 +1638,11 @@ describe('RemoteStorage({ replication: { ... } })', () => {
       ).rejects.toThrow(ResourceExistsError);
 
       // Assert that a WebSocket connection was opened.
-      expect(local.storage.ws).toBeInstanceOf(WebSocketClient);
-      expect(local.storage.ws!.state).toBe('connected');
+      expect(local.storage.wsc).toBeInstanceOf(WebSocketClient);
+      expect(local.storage.wsc!.state).toBe('connected');
 
       // Assert that the created Resource was not subscribed to.
-      expect(local.storage.ws!.channels.has(selector.key)).toEqual(false);
+      expect(local.storage.wsc!.channels.has(selector.key)).toEqual(false);
     } finally {
       await local.stop();
 
@@ -1690,11 +1690,11 @@ describe('RemoteStorage({ replication: { ... } })', () => {
       ).rejects.toThrow(ResourceExistsError);
 
       // Assert that a WebSocket connection was opened.
-      expect(local.storage.ws).toBeInstanceOf(WebSocketClient);
-      expect(local.storage.ws!.state).toBe('connected');
+      expect(local.storage.wsc).toBeInstanceOf(WebSocketClient);
+      expect(local.storage.wsc!.state).toBe('connected');
 
       // Assert that the created Resource was not subscribed to.
-      expect(local.storage.ws!.channels.has(selector.key)).toEqual(false);
+      expect(local.storage.wsc!.channels.has(selector.key)).toEqual(false);
     } finally {
       await local.stop();
 
@@ -1742,11 +1742,11 @@ describe('RemoteStorage({ replication: { ... } })', () => {
       ).rejects.toThrow(ResourceExistsError);
 
       // Assert that a WebSocket connection was opened.
-      expect(local.storage.ws).toBeInstanceOf(WebSocketClient);
-      expect(local.storage.ws!.state).toBe('connected');
+      expect(local.storage.wsc).toBeInstanceOf(WebSocketClient);
+      expect(local.storage.wsc!.state).toBe('connected');
 
       // Assert that the created Resource was not subscribed to.
-      expect(local.storage.ws!.channels.has(selector.key)).toEqual(false);
+      expect(local.storage.wsc!.channels.has(selector.key)).toEqual(false);
     } finally {
       await local.stop();
 
@@ -1798,11 +1798,11 @@ describe('RemoteStorage({ replication: { ... } })', () => {
       );
 
       // Assert that a WebSocket connection was opened.
-      expect(local.storage.ws).toBeInstanceOf(WebSocketClient);
-      expect(local.storage.ws!.state).toBe('connected');
+      expect(local.storage.wsc).toBeInstanceOf(WebSocketClient);
+      expect(local.storage.wsc!.state).toBe('connected');
 
       // Assert that the created Resource was not subscribed to.
-      expect(local.storage.ws!.channels.has(selector.key)).toEqual(false);
+      expect(local.storage.wsc!.channels.has(selector.key)).toEqual(false);
     } finally {
       await local.stop();
 
@@ -1852,11 +1852,11 @@ describe('RemoteStorage({ replication: { ... } })', () => {
       );
 
       // Assert that a WebSocket connection was opened.
-      expect(local.storage.ws).toBeInstanceOf(WebSocketClient);
-      expect(local.storage.ws!.state).toBe('connected');
+      expect(local.storage.wsc).toBeInstanceOf(WebSocketClient);
+      expect(local.storage.wsc!.state).toBe('connected');
 
       // Assert that the created Resource was not subscribed to.
-      expect(local.storage.ws!.channels.has(selector.key)).toEqual(false);
+      expect(local.storage.wsc!.channels.has(selector.key)).toEqual(false);
     } finally {
       await local.stop();
 
@@ -1904,11 +1904,11 @@ describe('RemoteStorage({ replication: { ... } })', () => {
       );
 
       // Assert that a WebSocket connection was opened.
-      expect(local.storage.ws).toBeInstanceOf(WebSocketClient);
-      expect(local.storage.ws!.state).toBe('connected');
+      expect(local.storage.wsc).toBeInstanceOf(WebSocketClient);
+      expect(local.storage.wsc!.state).toBe('connected');
 
       // Assert that the created Resource was not subscribed to.
-      expect(local.storage.ws!.channels.has(selector.key)).toEqual(false);
+      expect(local.storage.wsc!.channels.has(selector.key)).toEqual(false);
     } finally {
       await local.stop();
 
@@ -1959,11 +1959,11 @@ describe('RemoteStorage({ replication: { ... } })', () => {
       ).rejects.toThrow(ResourceNotFoundError);
 
       // Assert that a WebSocket connection was opened.
-      expect(local.storage.ws).toBeInstanceOf(WebSocketClient);
-      expect(local.storage.ws!.state).toBe('connected');
+      expect(local.storage.wsc).toBeInstanceOf(WebSocketClient);
+      expect(local.storage.wsc!.state).toBe('connected');
 
       // Assert that the created Resource was not subscribed to.
-      expect(local.storage.ws!.channels.has(selector.key)).toEqual(false);
+      expect(local.storage.wsc!.channels.has(selector.key)).toEqual(false);
     } finally {
       await local.stop();
       server.stop();
@@ -2011,11 +2011,11 @@ describe('RemoteStorage({ replication: { ... } })', () => {
       ).rejects.toThrow(ResourceNotFoundError);
 
       // Assert that a WebSocket connection was opened.
-      expect(local.storage.ws).toBeInstanceOf(WebSocketClient);
-      expect(local.storage.ws!.state).toBe('connected');
+      expect(local.storage.wsc).toBeInstanceOf(WebSocketClient);
+      expect(local.storage.wsc!.state).toBe('connected');
 
       // Assert that the created Resource was not subscribed to.
-      expect(local.storage.ws!.channels.has(selector.key)).toEqual(false);
+      expect(local.storage.wsc!.channels.has(selector.key)).toEqual(false);
     } finally {
       await local.stop();
       server.stop();
@@ -2063,11 +2063,11 @@ describe('RemoteStorage({ replication: { ... } })', () => {
       ).rejects.toThrow(ResourceNotFoundError);
 
       // Assert that a WebSocket connection was opened.
-      expect(local.storage.ws).toBeInstanceOf(WebSocketClient);
-      expect(local.storage.ws!.state).toBe('connected');
+      expect(local.storage.wsc).toBeInstanceOf(WebSocketClient);
+      expect(local.storage.wsc!.state).toBe('connected');
 
       // Assert that the created Resource was not subscribed to.
-      expect(local.storage.ws!.channels.has(selector.key)).toEqual(false);
+      expect(local.storage.wsc!.channels.has(selector.key)).toEqual(false);
     } finally {
       await local.stop();
       server.stop();
@@ -2117,11 +2117,11 @@ describe('RemoteStorage({ replication: { ... } })', () => {
       );
 
       // Assert that a WebSocket connection was opened.
-      expect(local.storage.ws).toBeInstanceOf(WebSocketClient);
-      expect(local.storage.ws!.state).toBe('connected');
+      expect(local.storage.wsc).toBeInstanceOf(WebSocketClient);
+      expect(local.storage.wsc!.state).toBe('connected');
 
       // Assert that the created Resource was not subscribed to.
-      expect(local.storage.ws!.channels.has(selector.key)).toEqual(false);
+      expect(local.storage.wsc!.channels.has(selector.key)).toEqual(false);
     } finally {
       await local.stop();
       server.stop();
@@ -2170,11 +2170,11 @@ describe('RemoteStorage({ replication: { ... } })', () => {
       );
 
       // Assert that a WebSocket connection was opened.
-      expect(local.storage.ws).toBeInstanceOf(WebSocketClient);
-      expect(local.storage.ws!.state).toBe('connected');
+      expect(local.storage.wsc).toBeInstanceOf(WebSocketClient);
+      expect(local.storage.wsc!.state).toBe('connected');
 
       // Assert that the created Resource was not subscribed to.
-      expect(local.storage.ws!.channels.has(selector.key)).toEqual(false);
+      expect(local.storage.wsc!.channels.has(selector.key)).toEqual(false);
     } finally {
       await local.stop();
       server.stop();
@@ -2239,11 +2239,11 @@ describe('RemoteStorage({ replication: { ... } })', () => {
       expect(await local.storage.has(selector)).toEqual(true);
 
       // Assert that a WebSocket connection was opened.
-      expect(local.storage.ws).toBeInstanceOf(WebSocketClient);
-      expect(local.storage.ws!.state).toBe('connected');
+      expect(local.storage.wsc).toBeInstanceOf(WebSocketClient);
+      expect(local.storage.wsc!.state).toBe('connected');
 
       // Assert that the created Resource was subscribed to.
-      expect(local.storage.ws!.channels.has(selector.key)).toEqual(true);
+      expect(local.storage.wsc!.channels.has(selector.key)).toEqual(true);
     } finally {
       await local.stop();
 
@@ -2292,11 +2292,11 @@ describe('RemoteStorage({ replication: { ... } })', () => {
       expect(local.storage.create(selector)).rejects.toThrow(ResourceExistsError);
 
       // Assert that a WebSocket connection was opened.
-      expect(local.storage.ws).toBeInstanceOf(WebSocketClient);
-      expect(local.storage.ws!.state).toBe('connected');
+      expect(local.storage.wsc).toBeInstanceOf(WebSocketClient);
+      expect(local.storage.wsc!.state).toBe('connected');
 
       // Assert that the created Resource was not subscribed to.
-      expect(local.storage.ws!.channels.has(selector.key)).toEqual(false);
+      expect(local.storage.wsc!.channels.has(selector.key)).toEqual(false);
     } finally {
       await local.stop();
 
@@ -2346,11 +2346,11 @@ describe('RemoteStorage({ replication: { ... } })', () => {
       expect(local.storage.create(selector)).rejects.toThrow(ResourceNotFoundError);
 
       // Assert that a WebSocket connection was opened.
-      expect(local.storage.ws).toBeInstanceOf(WebSocketClient);
-      expect(local.storage.ws!.state).toBe('connected');
+      expect(local.storage.wsc).toBeInstanceOf(WebSocketClient);
+      expect(local.storage.wsc!.state).toBe('connected');
 
       // Assert that the created Resource was not subscribed to.
-      expect(local.storage.ws!.channels.has(selector.key)).toEqual(false);
+      expect(local.storage.wsc!.channels.has(selector.key)).toEqual(false);
     } finally {
       await local.stop();
 

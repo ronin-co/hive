@@ -234,7 +234,7 @@ describe('RemoteStorage({ replication: { ... } })', () => {
       expect(await local.storage.has(selector)).toEqual(false);
 
       // Assert that the Resource is no longer subscribed to.
-      expect(local.storage.ws!.channels.get(selector.key)?.active).toEqual(false);
+      expect(local.storage.wsc!.channels.get(selector.key)).toBeUndefined();
     } finally {
       await local.stop();
 
@@ -333,7 +333,7 @@ describe('RemoteStorage({ replication: { ... } })', () => {
       expect(await local.storage.has(selector)).toEqual(false);
 
       // Assert that the Resource is no longer subscribed to.
-      expect(local.storage.ws!.channels.get(selector.key)?.active).toEqual(false);
+      expect(local.storage.wsc!.channels.get(selector.key)).toBeUndefined();
     } finally {
       await local.stop();
 

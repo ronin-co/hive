@@ -5,10 +5,10 @@ import { Hive } from '@hive/hive';
 import { MemoryStorage } from '@hive/memory-storage';
 import { InvalidCredentialsError, MissingCredentialsError } from '@hive/sdk/errors';
 import { Server } from '@hive/server';
-import { WebSocketClient } from '@hive/sockets';
 import { StaticAuth } from '@hive/static-auth';
 import getPort from 'get-port';
 import { RemoteStorage } from '@/index';
+import { WebSocketClient } from '@juriadams/sockets';
 
 describe('RemoteStorage()', () => {
   test('start()', async () => {
@@ -40,7 +40,7 @@ describe('RemoteStorage()', () => {
       await local.start();
 
       // Assert that no WebSocket connection was opened.
-      expect(local.storage.ws).toBeNull();
+      expect(local.storage.wsc).toBeNull();
     } finally {
       await local.stop();
 
@@ -118,7 +118,7 @@ describe('RemoteStorage()', () => {
       expect(local.start()).rejects.toThrow(MissingCredentialsError);
 
       // Assert that no WebSocket connection was opened.
-      expect(local.storage.ws).toBeNull();
+      expect(local.storage.wsc).toBeNull();
     } finally {
       await local.stop();
 
@@ -158,7 +158,7 @@ describe('RemoteStorage()', () => {
       expect(local.start()).rejects.toThrow(InvalidCredentialsError);
 
       // Assert that no WebSocket connection was opened.
-      expect(local.storage.ws).toBeNull();
+      expect(local.storage.wsc).toBeNull();
     } finally {
       await local.stop();
 
@@ -202,10 +202,10 @@ describe('RemoteStorage({ replication: { ... } })', () => {
       await local.start();
 
       // Assert that a WebSocket connection was opened.
-      expect(local.storage.ws).toBeInstanceOf(WebSocketClient);
+      expect(local.storage.wsc).toBeInstanceOf(WebSocketClient);
 
       // Assert that the WebSocket connection is connected.
-      expect(local.storage.ws!.state).toBe('connected');
+      expect(local.storage.wsc!.state).toBe('connected');
     } finally {
       await local.stop();
 
@@ -247,10 +247,10 @@ describe('RemoteStorage({ replication: { ... } })', () => {
       await local.start();
 
       // Assert that a WebSocket connection was opened.
-      expect(local.storage.ws).toBeInstanceOf(WebSocketClient);
+      expect(local.storage.wsc).toBeInstanceOf(WebSocketClient);
 
       // Assert that the WebSocket connection is connected.
-      expect(local.storage.ws!.state).toBe('connected');
+      expect(local.storage.wsc!.state).toBe('connected');
     } finally {
       await local.stop();
 
@@ -290,7 +290,7 @@ describe('RemoteStorage({ replication: { ... } })', () => {
       expect(local.start()).rejects.toThrow(MissingCredentialsError);
 
       // Assert that no WebSocket connection is left dangling.
-      expect(local.storage.ws).toBeNull();
+      expect(local.storage.wsc).toBeNull();
     } finally {
       await local.stop();
 
@@ -330,7 +330,7 @@ describe('RemoteStorage({ replication: { ... } })', () => {
       expect(local.start()).rejects.toThrow(InvalidCredentialsError);
 
       // Assert that no WebSocket connection is left dangling.
-      expect(local.storage.ws).toBeNull();
+      expect(local.storage.wsc).toBeNull();
     } finally {
       await local.stop();
 

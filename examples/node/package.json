@@ -1,5 +1,5 @@
 {
-  "name": "@examples/s3-storage",
+  "name": "@examples/node",
   "private": true,
   "module": "src/index.ts",
   "type": "module",

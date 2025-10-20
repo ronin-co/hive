@@ -19,8 +19,7 @@
   ],
   "dependencies": {
     "hono": "4.9.12",
-    "@hive/sdk": "workspace:*",
-    "@hive/sockets": "workspace:*"
+    "@hive/sdk": "workspace:*"
   },
   "peerDependencies": {
     "typescript": "5.9.2",
@@ -46,5 +45,8 @@
         "default": "./dist/middleware.mjs"
       }
     }
+  },
+  "devDependencies": {
+    "@juriadams/sockets": "0.0.3"
   }
 }

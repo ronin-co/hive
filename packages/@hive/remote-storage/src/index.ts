@@ -47,7 +47,7 @@ import {
   type Transaction,
   type TransactionResult,
 } from '@hive/sdk/transaction';
-import { WebSocketClient } from '@hive/sockets';
+import { WebSocketClient } from '@juriadams/sockets';
 import { ByteStream, byteStreamToBinary, uint8ArrayToArrayBuffer } from '@hive/streams';
 
 export type RemoteStorageReplicationConfig = {
@@ -313,7 +313,7 @@ export class RemoteStorage extends Storage {
    * WebSocketClient instance to use for streaming updates from the
    * remote `Hive` instance via WebSockets.
    */
-  public ws: WebSocketClient<
+  public wsc: WebSocketClient<
     never,
     | SerializedStorageDeleteEvent
     | SerializedResourceTransactionEvent
@@ -557,7 +557,7 @@ export class RemoteStorage extends Storage {
   /**
    * Handles the closing of the connection to the remote Hive instance.
    */
-  private async handleClose() {
+  private async handleDisconnect() {
     // If cleanup is already in progress, wait for it
     if (this.cleanup) return this.cleanup;
 
@@ -648,25 +648,19 @@ export class RemoteStorage extends Storage {
             trace,
           });
 
-          if (!this.ws) {
-            this.ws = new WebSocketClient<
-              never,
-              | SerializedStorageDeleteEvent
-              | SerializedResourceTransactionEvent
-              | SerializedResourceSetContentsEvent
-            >({
-              logger: this.logger,
+          if (!this.wsc) {
+            this.wsc = new WebSocketClient({
               url: `${this.remote}/v1/stream`,
-              token: this.token,
             });
 
-            this.ws.on('close', () => this.handleClose());
-            this.ws.on('message', ({ channel, payload }) =>
+            this.wsc.on('disconnect', () => this.handleDisconnect());
+
+            this.wsc.on('message', ({ channel, payload }) =>
               this.handleMessage(channel, payload),
             );
           }
 
-          await this.ws.connect({ token: this.token });
+          await this.wsc.connect();
         } else {
           await this.api.v1.auth.verify
             .$get(
@@ -726,9 +720,9 @@ export class RemoteStorage extends Storage {
     // biome-ignore lint/suspicious/noAsyncPromiseExecutor: Required.
     this.stopping = new Promise<this>(async (resolve, reject) => {
       try {
-        if (this.ws) {
-          await this.ws.close();
-          this.ws = null;
+        if (this.wsc) {
+          await this.wsc.disconnect();
+          this.wsc = null;
 
           this.logger?.debug('closed websocket client', {
             module: RemoteStorage.name,
@@ -1299,7 +1293,7 @@ export class RemoteStorage extends Storage {
           this.inflight.set(selector.key, []);
 
           // Join the Channel to receive transactions.
-          await this.ws?.join(selector.key);
+          await this.wsc?.join(selector.key);
 
           const headers = {
             'X-Trace-Id': trace,
@@ -1505,7 +1499,7 @@ export class RemoteStorage extends Storage {
           }
 
           // Create a new Subscription for the Resource.
-          await this.ws?.join(selector.key);
+          await this.wsc?.join(selector.key);
 
           const headers = {
             'X-Trace-Id': trace,
@@ -2241,7 +2235,7 @@ export class RemoteStorage extends Storage {
         });
 
     // If a Subscription is open for the Resource, close it.
-    if (this.ws?.channels.has(selector.key)) await this.ws.leave(selector.key);
+    if (this.wsc?.channels.has(selector.key)) await this.wsc.leave(selector.key);
 
     // Remove the Resource from the open map one more time to ensure that the
     // Resource is fully removed.

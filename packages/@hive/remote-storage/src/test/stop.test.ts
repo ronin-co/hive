@@ -122,7 +122,7 @@ describe('RemoteStorage({ replication: { ... } })', () => {
       await local.stop();
 
       // Assert that the WebSocket connection is closed.
-      expect(local.storage.ws).toBeNull();
+      expect(local.storage.wsc).toBeNull();
     } finally {
       await local.stop();
 
@@ -169,7 +169,7 @@ describe('RemoteStorage({ replication: { ... } })', () => {
       await local.stop();
 
       // Assert that the WebSocket connection is closed.
-      expect(local.storage.ws).toBeNull();
+      expect(local.storage.wsc).toBeNull();
     } finally {
       await local.stop();
 

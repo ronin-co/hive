@@ -15,11 +15,11 @@ import {
 import type { Logger } from '@hive/sdk/logger';
 import type { Storage } from '@hive/sdk/storage';
 import { isWrite } from '@hive/sdk/transaction';
-import { type WebSocketClientConnectionMetadata, WebSocketServer } from '@hive/sockets';
-import { serve, type WebSocketHandler } from 'bun';
+import { serve } from 'bun';
 import { timing } from 'hono/timing';
 import { factory } from '@/factory';
 import { logging, tracing } from '@/middleware';
+import { WebSocketServer } from '@juriadams/sockets';
 
 export type ServerConfig = {
   /**
@@ -136,13 +136,12 @@ export class Server {
   /**
    * Internal `Server` instance.
    */
-  private server: ReturnType<typeof serve<WebSocketClientConnectionMetadata>> | null =
-    null;
+  private server: ReturnType<typeof serve> | null = null;
 
   /**
    * Internal `WebSocketServer` instance.
    */
-  private wsServer: WebSocketServer<
+  private wss: WebSocketServer<
     | SerializedStorageDeleteEvent
     | SerializedResourceTransactionEvent
     | SerializedResourceSetContentsEvent,
@@ -173,9 +172,9 @@ export class Server {
   > = (
     payload: StorageDeleteEvent | ResourceTransactionEvent | ResourceSetContentsEvent,
   ) => {
-    if (!this.wsServer) return;
+    if (!this.wss) return;
 
-    const channel = this.wsServer.channels.get(payload.resource.key);
+    const channel = this.wss.channels.get(payload.resource.key);
     if (!channel) return;
 
     // For `resource:query` events, only forward modifications.
@@ -185,7 +184,7 @@ export class Server {
     )
       return;
 
-    this.logger?.info(`forwarded modification to ${channel.clients.size} client(s)`, {
+    this.logger?.info(`forwarded modification to ${channel.sessions.size} client(s)`, {
       module: Server.name,
       trace: payload.trace,
       event: payload.type,
@@ -200,34 +199,38 @@ export class Server {
    * @returns `Server` instance.
    */
   public readonly start = async (): Promise<Server> => {
-    this.wsServer = new WebSocketServer<
+    this.wss = new WebSocketServer<
       | SerializedStorageDeleteEvent
       | SerializedResourceTransactionEvent
       | SerializedResourceSetContentsEvent,
       never
     >({
-      logger: this.logger,
-      name: this.name,
-      pingInterval: 5_000,
-      pongThreshold: 1_000,
-      auth: this.auth,
+      handleHandshake: ({ session, msg }) => {
+      },
+      handleJoin: ({ session, msg }) => {
+      },
+      handleLeave: ({ session, msg }) => {
+      },
+      handleRequest: ({ session, data }) => {
+        return {
+          data: null,
+          error: null,
+        };
+      },
+      onError: console.error,
     });
 
     this.config.events.on(StorageDeleteEvent.type, this.forwardEvent);
     this.config.events.on(ResourceTransactionEvent.type, this.forwardEvent);
     this.config.events.on(ResourceSetContentsEvent.type, this.forwardEvent);
 
-    this.server = serve<WebSocketClientConnectionMetadata>({
+    this.server = serve({
       port: this.port,
+      websocket: this.wss.handlers,
       fetch: (req, server) => {
         // Upgrade WebSocket connections.
         if (new URL(req.url).pathname === '/api/v1/stream') {
-          const success = server.upgrade(req, {
-            data: {
-              id: crypto.randomUUID(),
-              name: null,
-            },
-          });
+          const success = server.upgrade(req);
 
           if (!success) {
             const error = new NetworkError('Error upgrading WebSocket connection.');
@@ -264,15 +267,6 @@ export class Server {
           onError: this.onError,
         });
       },
-      websocket: this.wsServer
-        ? {
-            sendPings: true,
-            open: this.wsServer.onOpen,
-            message: this.wsServer.onMessage,
-            close: this.wsServer.onClose,
-          }
-        : // Required to satisfy type checker. Should be better typed by bun.
-          (undefined as unknown as WebSocketHandler<WebSocketClientConnectionMetadata>),
     });
 
     this.logger?.info(`started listening on http://localhost:${this.port}`, {
@@ -291,7 +285,7 @@ export class Server {
   public readonly stop = async (): Promise<Server> => {
     await this.server?.stop();
 
-    this.wsServer = null;
+    this.wss = null;
 
     this.config.events.off(StorageDeleteEvent.type, this.forwardEvent);
     this.config.events.off(ResourceTransactionEvent.type, this.forwardEvent);

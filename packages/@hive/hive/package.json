@@ -22,7 +22,8 @@
   },
   "devDependencies": {
     "@hive/bun-driver": "workspace:*",
-    "@hive/memory-storage": "workspace:*"
+    "@hive/memory-storage": "workspace:*",
+    "@hive/streams": "workspace:*"
   },
   "peerDependencies": {
     "typescript": "5.9.2",

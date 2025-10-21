@@ -6,13 +6,12 @@ import {
   type Listener,
   ResourceSetContentsEvent,
   ResourceTransactionEvent,
-  type SerializedResourceSetContentsEvent,
-  type SerializedResourceTransactionEvent,
-  type SerializedStorageDeleteEvent,
   StorageDeleteEvent,
   UnexpectedErrorEvent,
 } from '@hive/sdk/events';
 import type { Logger } from '@hive/sdk/logger';
+import type { Protocol } from '@hive/sdk/protocol';
+import { Selector } from '@hive/sdk/selector';
 import type { Storage } from '@hive/sdk/storage';
 import { isWrite } from '@hive/sdk/transaction';
 import { WebSocketServer } from '@juriadams/sockets';
@@ -141,12 +140,7 @@ export class Server {
   /**
    * Internal `WebSocketServer` instance.
    */
-  private wss: WebSocketServer<
-    | SerializedStorageDeleteEvent
-    | SerializedResourceTransactionEvent
-    | SerializedResourceSetContentsEvent,
-    never
-  > | null = null;
+  private wss: WebSocketServer<Protocol> | null = null;
 
   constructor(config: ServerConfig) {
     this.config = config;
@@ -177,7 +171,7 @@ export class Server {
     const channel = this.wss.channels.get(payload.resource.key);
     if (!channel) return;
 
-    // For `resource:query` events, only forward modifications.
+    // For `resource:transaction` events, only forward modifications.
     if (
       payload.type === 'resource:transaction' &&
       !payload.transaction.statements.some(isWrite)
@@ -190,7 +184,18 @@ export class Server {
       event: payload.type,
     });
 
-    channel.send(payload.serialize());
+    switch (payload.type) {
+      case 'storage:delete':
+        channel.send({ key: payload.type, data: payload.serialize() });
+        break;
+
+      case 'resource:transaction':
+        channel.send({ key: payload.type, data: payload.serialize() });
+        break;
+
+      default:
+        channel.send({ key: payload.type, data: payload.serialize() });
+    }
   };
 
   /**
@@ -199,22 +204,31 @@ export class Server {
    * @returns `Server` instance.
    */
   public readonly start = async (): Promise<Server> => {
-    this.wss = new WebSocketServer<
-      | SerializedStorageDeleteEvent
-      | SerializedResourceTransactionEvent
-      | SerializedResourceSetContentsEvent,
-      never
-    >({
-      handleHandshake: () => {},
-      handleJoin: () => {},
-      handleLeave: () => {},
-      handleRequest: () => {
-        return {
-          data: null,
-          error: null,
-        };
+    this.wss = new WebSocketServer<Protocol>({
+      onError: this.config.onError ?? console.error,
+
+      handleHandshake: async ({ msg }) => {
+        // If auth is configured, check if the provided token is valid.
+        await this.auth?.isValid(msg.data.token);
       },
-      onError: console.error,
+
+      handleJoin: async ({ msg }) => {
+        // If auth is configured, check if the token has access to the resource.
+        await this.auth?.hasAccess(msg.data.token, new Selector(msg.data.resource));
+      },
+
+      handleRequest: async ({ key, data }) => {
+        if (key === ResourceTransactionEvent.type) {
+          const res = await this.storage.query(
+            new Selector(data.resource),
+            data.transaction,
+          );
+
+          return res;
+        }
+
+        throw new Error(`No handler found for \`${key}\` requests.`);
+      },
     });
 
     this.config.events.on(StorageDeleteEvent.type, this.forwardEvent);

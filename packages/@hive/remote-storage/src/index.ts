@@ -10,9 +10,7 @@ import {
   ResourceGetMetadataEvent,
   ResourceSetContentsEvent,
   ResourceTransactionEvent,
-  type SerializedResourceSetContentsEvent,
   type SerializedResourceTransactionEvent,
-  type SerializedStorageDeleteEvent,
   StorageCreateEvent,
   StorageDeleteEvent,
   StorageFreeEvent,
@@ -27,6 +25,7 @@ import { formatDuration } from '@hive/sdk/format';
 import type { Logger } from '@hive/sdk/logger';
 import { Namespace, type NamespaceMetadata } from '@hive/sdk/namespace';
 import { Operation, type Trace } from '@hive/sdk/operation';
+import type { Protocol } from '@hive/sdk/protocol';
 import {
   deserializeMetadata,
   type InstanceFor,
@@ -136,6 +135,13 @@ export type RemoteStorageConfig = {
    * @default fetch
    */
   fetch?: typeof fetch | null | undefined;
+
+  /**
+   * Transport layer to use for communicating with the remote instance.
+   *
+   * @default 'http'
+   */
+  transport?: 'http' | 'ws' | null | undefined;
 };
 
 export class RemoteStorage extends Storage {
@@ -152,18 +158,20 @@ export class RemoteStorage extends Storage {
   private readonly token: string | null = null;
 
   /**
+   * Transport layer to use for communicating with the remote instance.
+   */
+  public transport: 'http' | 'ws' | null | undefined;
+
+  /**
+   * If configured, a WebSocketClient instance to use for communicating with
+   * the remote instance.
+   */
+  public wsc: WebSocketClient<Protocol> | null = null;
+
+  /**
    * Replication configuration.
    */
-  public readonly replication:
-    | (RemoteStorageReplicationConfig & {
-        ws: WebSocketClient<
-          never,
-          | SerializedStorageDeleteEvent
-          | SerializedResourceTransactionEvent
-          | SerializedResourceSetContentsEvent
-        > | null;
-      })
-    | null = null;
+  public readonly replication: RemoteStorageReplicationConfig | null = null;
 
   /**
    * Fetch function to use for making HTTP requests.
@@ -310,17 +318,6 @@ export class RemoteStorage extends Storage {
   private readonly api: ReturnType<typeof client>;
 
   /**
-   * WebSocketClient instance to use for streaming updates from the
-   * remote `Hive` instance via WebSockets.
-   */
-  public wsc: WebSocketClient<
-    never,
-    | SerializedStorageDeleteEvent
-    | SerializedResourceTransactionEvent
-    | SerializedResourceSetContentsEvent
-  > | null = null;
-
-  /**
    * If starting, a Reference to the Promise resolving to the RemoteStorage
    * instance once it has been started.
    */
@@ -354,252 +351,14 @@ export class RemoteStorage extends Storage {
     this.remote = config.remote;
     this.token = config.token ?? null;
     this.fetch = config.fetch ?? fetch;
+    this.transport = config.transport ?? 'http';
     this.replication = config.replication
       ? {
           storage: config.replication.storage,
-          ws: null,
         }
       : null;
 
     this.api = client(this.remote);
-  }
-
-  /**
-   * Handles incoming messages from the remote Hive instance.
-   *
-   * @param channel Channel the message was received on.
-   * @param payload Payload of the message.
-   */
-  private async handleMessage(
-    channel: string | null,
-    payload:
-      | SerializedStorageDeleteEvent
-      | SerializedResourceTransactionEvent
-      | SerializedResourceSetContentsEvent,
-  ) {
-    // Event flow semantics:
-    // - ResourceTransactionEvent: resolve matching pending.transaction by trace;
-    //   if a buffer exists for the resource (inflight), enqueue and return;
-    //   otherwise apply to the replicated storage, update modifiedAt and emit.
-    // - ResourceSetContentsEvent: resolve pending.set; free any replicated
-    //   state and emit.
-    // - StorageDeleteEvent: resolve pending.del; free any replicated state
-    //   and emit.
-    // - Unknown events: warn and ignore.
-
-    // Require incoming trace for correlation; do not synthesize traces.
-    const trace = payload.trace;
-
-    switch (payload.type) {
-      case StorageDeleteEvent.type: {
-        const selector = new Selector(payload.resource);
-
-        const event = new StorageDeleteEvent({
-          id: payload.id,
-          trace,
-          resource: selector,
-        });
-
-        // Resolve matching pending delete confirmation (if any).
-        this.resolvePending(StorageDeleteEvent.type, trace);
-
-        // Abort any in-flight replication by clearing its buffer to avoid
-        // stale state being written after deletion.
-        this.inflight.delete(selector.key);
-
-        this.logger?.info('resource deleted remotely, purging locally replicated state', {
-          module: RemoteStorage.name,
-          resource: selector.key,
-          trace,
-        });
-
-        await this.free(selector, { trace }).catch((err) =>
-          this.onError?.(
-            new UnexpectedErrorEvent({
-              trace,
-              error: err,
-            }),
-          ),
-        );
-
-        // Broadcast the received event.
-        this.events?.emit(event.type, event);
-
-        break;
-      }
-
-      case ResourceTransactionEvent.type: {
-        const selector = new Selector(payload.resource);
-
-        const event = new ResourceTransactionEvent({
-          id: payload.id,
-          trace,
-          resource: selector,
-          transaction: payload.transaction,
-        });
-
-        const operation = new Operation({
-          type: ResourceTransactionEvent.type,
-          trace,
-        });
-
-        // Resolve matching pending transaction confirmation (if any).
-        this.resolvePending(ResourceTransactionEvent.type, trace);
-
-        // If this resource is currently buffering inflight transactions (during
-        // replication), enqueue and return to avoid dropping updates.
-        if (this.inflight.has(selector.key)) {
-          this.inflight.get(selector.key)!.push(payload);
-          return;
-        }
-
-        const open = this.open.get(selector.key);
-
-        // Return early if the Resource is not marked open yet.
-        // This is the case when a Resource is being replicated fresh,
-        // Transactions might be received before the Resource has
-        // finished replicating.
-        if (!open) return;
-
-        // Apply the Transaction to the locally replicated Resource.
-        // Gracefully handles the Resource not being replicated yet.
-        await this.replication?.storage
-          ?.query(
-            selector as Selector<'database' | 'snapshot' | 'branch'>,
-            event.transaction,
-            { trace },
-          )
-          .then(() => {
-            // Update the `modifiedAt` timestamp of the Resource.
-            open.metadata.modifiedAt = new Date();
-          })
-          .catch((err) => {
-            if (err instanceof ResourceNotFoundError) return;
-
-            throw err;
-          });
-
-        this.logger?.info('applied received transaction', {
-          module: RemoteStorage.name,
-          resource: selector.key,
-          trace: trace,
-          dur: formatDuration(operation.duration),
-        });
-
-        // Broadcast the received event.
-        this.events?.emit(event.type, event);
-
-        break;
-      }
-
-      case ResourceSetContentsEvent.type: {
-        const selector = new Selector(payload.resource);
-
-        const event = new ResourceSetContentsEvent({
-          id: payload.id,
-          trace,
-          resource: selector,
-        });
-
-        // Resolve matching pending set-contents confirmation (if any).
-        this.resolvePending(ResourceSetContentsEvent.type, trace);
-
-        // If replication is in-flight, abort it and clear any buffered
-        // transactions. After freeing local state below, kick off a fresh
-        // replication so the new snapshot is applied.
-        const wasReplicating = this.inflight.has(selector.key);
-        if (wasReplicating) this.inflight.delete(selector.key);
-
-        // Invalidate replicated state.
-        await this.free(selector, { trace }).catch((err) =>
-          this.onError?.(new UnexpectedErrorEvent({ trace, error: err })),
-        );
-
-        this.logger?.info(
-          'invalidated replicated resource after its contents were replaced',
-          {
-            module: RemoteStorage.name,
-            resource: selector.key,
-            trace,
-          },
-        );
-
-        // Broadcast the received event.
-        this.events?.emit(event.type, event);
-
-        // If replication was NOT in-flight when the destructive update
-        // arrived, start a fresh replication immediately. When replication
-        // WAS in-flight, the ongoing get() will self-restart after fetch
-        // (see get(): it checks that the inflight buffer still exists and
-        // re-invokes get() if it was cleared). This avoids triggering two
-        // concurrent replications of the same resource.
-        if (!wasReplicating)
-          this.get(selector as Selector<'database' | 'snapshot' | 'branch'>, {
-            trace,
-            emit: false,
-          }).catch((err) =>
-            this.onError?.(new UnexpectedErrorEvent({ trace, error: err })),
-          );
-
-        break;
-      }
-
-      default:
-        this.logger?.warn('received unexpected message on channel', {
-          module: RemoteStorage.name,
-          trace: trace,
-          channel: channel,
-          payload: JSON.stringify(payload),
-        });
-    }
-  }
-
-  /**
-   * Handles the closing of the connection to the remote Hive instance.
-   */
-  private async handleDisconnect() {
-    // If cleanup is already in progress, wait for it
-    if (this.cleanup) return this.cleanup;
-
-    const trace = crypto.randomUUID();
-    const operation = new Operation({ trace });
-
-    // Reject all pending operations to prevent hangs and leaks.
-    const err = new NetworkError('Connection to the Remote has been closed.');
-
-    for (const [, pending] of this.pending[ResourceTransactionEvent.type])
-      pending.reject(err);
-    this.pending[ResourceTransactionEvent.type].clear();
-
-    for (const [, pending] of this.pending[ResourceSetContentsEvent.type])
-      pending.reject(err);
-    this.pending[ResourceSetContentsEvent.type].clear();
-
-    for (const [, pending] of this.pending[StorageDeleteEvent.type]) pending.reject(err);
-    this.pending[StorageDeleteEvent.type].clear();
-
-    // Clear any inflight buffers.
-    this.inflight.clear();
-
-    // Track the cleanup operation to prevent races
-    this.cleanup = Promise.all(
-      Array.from(this.open.values()).map(({ resource }) =>
-        this.free(resource, { trace, emit: false }),
-      ),
-    )
-      .then(() => undefined)
-      .finally(() => {
-        this.cleanup = null;
-      });
-
-    await this.cleanup;
-
-    this.logger?.warn('connection closed', {
-      module: RemoteStorage.name,
-      trace: trace,
-      dur: formatDuration(operation.duration),
-      remote: this.remote,
-    });
   }
 
   public async start(
@@ -634,32 +393,258 @@ export class RemoteStorage extends Storage {
     // biome-ignore lint/suspicious/noAsyncPromiseExecutor: Required.
     this.starting = new Promise<this>(async (resolve, reject) => {
       try {
-        // If replication is configured, start the cache storage instance and
-        // establish or refresh the WebSocket connection.
-        if (this.replication) {
+        // If the transport is set to 'ws', or if replication is enabled,
+        // create a new WebSocketClient.
+        if ((this.transport === 'ws' || this.replication) && !this.wsc) {
+          this.wsc = new WebSocketClient<Protocol>({
+            url: `${this.remote}/v1/stream`,
+            onError: ({ error }) =>
+              this.onError?.(new UnexpectedErrorEvent({ trace, error })),
+          });
+
+          this.wsc.on('disconnect', async () => {
+            // If cleanup is already in progress, return the existing promise.
+            if (this.cleanup) return this.cleanup;
+
+            const trace = crypto.randomUUID();
+            const operation = new Operation({ trace });
+
+            this.logger?.warn('connection closed, cleaning up', {
+              module: RemoteStorage.name,
+              trace: trace,
+              dur: formatDuration(operation.duration),
+              remote: this.remote,
+            });
+
+            // Reject all pending operations to prevent hangs and leaks.
+            const err = new NetworkError('Connection to the Remote has been closed.');
+
+            for (const [, pending] of this.pending[ResourceTransactionEvent.type])
+              pending.reject(err);
+            this.pending[ResourceTransactionEvent.type].clear();
+
+            for (const [, pending] of this.pending[ResourceSetContentsEvent.type])
+              pending.reject(err);
+            this.pending[ResourceSetContentsEvent.type].clear();
+
+            for (const [, pending] of this.pending[StorageDeleteEvent.type])
+              pending.reject(err);
+            this.pending[StorageDeleteEvent.type].clear();
+
+            // Clear any inflight buffers.
+            this.inflight.clear();
+
+            // Track the cleanup operation to prevent races
+            this.cleanup = Promise.all(
+              Array.from(this.open.values()).map(({ resource }) =>
+                this.free(resource, { trace, emit: false }),
+              ),
+            )
+              .then(() => undefined)
+              .finally(() => {
+                this.cleanup = null;
+              });
+
+            return this.cleanup;
+          });
+
+          this.wsc.on('message', async ({ channel, key, data }) => {
+            // Event flow semantics:
+            // - ResourceTransactionEvent: resolve matching pending.transaction by trace;
+            //   if a buffer exists for the resource (inflight), enqueue and return;
+            //   otherwise apply to the replicated storage, update modifiedAt and emit.
+            // - ResourceSetContentsEvent: resolve pending.set; free any replicated
+            //   state and emit.
+            // - StorageDeleteEvent: resolve pending.del; free any replicated state
+            //   and emit.
+            // - Unknown events: warn and ignore.
+
+            switch (key) {
+              case ResourceTransactionEvent.type: {
+                const selector = new Selector(data.resource);
+
+                const event = new ResourceTransactionEvent({
+                  id: data.id,
+                  trace: data.trace,
+                  resource: selector,
+                  transaction: data.transaction,
+                });
+
+                const operation = new Operation({
+                  type: ResourceTransactionEvent.type,
+                  trace: data.trace,
+                });
+
+                // Resolve matching pending transaction confirmation (if any).
+                this.resolvePending(ResourceTransactionEvent.type, data.trace);
+
+                if (this.inflight.has(selector.key)) {
+                  // If this resource is currently buffering inflight transactions (during
+                  // replication), enqueue and return to avoid dropping updates.
+                  this.inflight.get(selector.key)!.push(data);
+
+                  return;
+                }
+
+                const open = this.open.get(selector.key);
+
+                // Return early if the Resource is not marked open yet.
+                // This is the case when a Resource is being replicated fresh,
+                // Transactions might be received before the Resource has
+                // finished replicating.
+                if (!open) return;
+
+                // Apply the Transaction to the locally replicated Resource.
+                // Gracefully handles the Resource not being replicated yet.
+                await this.replication?.storage
+                  ?.query(
+                    selector as Selector<'database' | 'snapshot' | 'branch'>,
+                    event.transaction,
+                    { trace: data.trace },
+                  )
+                  .then(() => {
+                    // Update the `modifiedAt` timestamp of the Resource.
+                    open.metadata.modifiedAt = new Date();
+                  })
+                  .catch((err) => {
+                    if (err instanceof ResourceNotFoundError) return;
+
+                    throw err;
+                  });
+
+                this.logger?.info('applied received transaction', {
+                  module: RemoteStorage.name,
+                  resource: selector.key,
+                  trace: data.trace,
+                  dur: formatDuration(operation.duration),
+                });
+
+                // Broadcast the received event.
+                this.events?.emit(event.type, event);
+
+                break;
+              }
+
+              case ResourceSetContentsEvent.type: {
+                const selector = new Selector(data.resource);
+
+                const event = new ResourceSetContentsEvent({
+                  id: data.id,
+                  trace: data.trace,
+                  resource: selector,
+                });
+
+                // Resolve matching pending set-contents confirmation (if any).
+                this.resolvePending(ResourceSetContentsEvent.type, data.trace);
+
+                // If replication is in-flight, abort it and clear any buffered
+                // transactions. After freeing local state below, kick off a fresh
+                // replication so the new snapshot is applied.
+                const wasReplicating = this.inflight.has(selector.key);
+                if (wasReplicating) this.inflight.delete(selector.key);
+
+                // Invalidate replicated state.
+                await this.free(selector, { trace: data.trace }).catch((err) =>
+                  this.onError?.(
+                    new UnexpectedErrorEvent({ trace: data.trace, error: err }),
+                  ),
+                );
+
+                this.logger?.info(
+                  'invalidated replicated resource after its contents were replaced',
+                  {
+                    module: RemoteStorage.name,
+                    resource: selector.key,
+                    trace: data.trace,
+                  },
+                );
+
+                // Broadcast the received event.
+                this.events?.emit(event.type, event);
+
+                // If replication was NOT in-flight when the destructive update
+                // arrived, start a fresh replication immediately. When replication
+                // WAS in-flight, the ongoing get() will self-restart after fetch
+                // (see get(): it checks that the inflight buffer still exists and
+                // re-invokes get() if it was cleared). This avoids triggering two
+                // concurrent replications of the same resource.
+                if (!wasReplicating)
+                  this.get(selector as Selector<'database' | 'snapshot' | 'branch'>, {
+                    trace: data.trace,
+                    emit: false,
+                  }).catch((err) =>
+                    this.onError?.(
+                      new UnexpectedErrorEvent({ trace: data.trace, error: err }),
+                    ),
+                  );
+
+                break;
+              }
+
+              case StorageDeleteEvent.type: {
+                const selector = new Selector(data.resource);
+
+                const event = new StorageDeleteEvent({
+                  id: data.id,
+                  trace: data.trace,
+                  resource: selector,
+                });
+
+                // Resolve matching pending delete confirmation (if any).
+                this.resolvePending(StorageDeleteEvent.type, data.trace);
+
+                // Abort any in-flight replication by clearing its buffer to avoid
+                // stale state being written after deletion.
+                this.inflight.delete(selector.key);
+
+                this.logger?.info(
+                  'resource deleted remotely, purging locally replicated state',
+                  {
+                    module: RemoteStorage.name,
+                    resource: selector.key,
+                    trace: data.trace,
+                  },
+                );
+
+                await this.free(selector, { trace: data.trace }).catch((err) =>
+                  this.onError?.(
+                    new UnexpectedErrorEvent({
+                      trace: data.trace,
+                      error: err,
+                    }),
+                  ),
+                );
+
+                // Broadcast the received event.
+                this.events?.emit(event.type, event);
+
+                break;
+              }
+
+              default:
+                this.logger?.warn('received unexpected message on channel', {
+                  module: RemoteStorage.name,
+                  trace: trace,
+                  channel: channel,
+                  payload: JSON.stringify(data),
+                });
+            }
+          });
+        }
+
+        // If replication is enabled, start the cache storage instance.
+        if (this.replication)
           await this.replication.storage.start({
             driver: this.driver,
-            // Here, we are explicitly not passing the EventEmitter instance to
-            // the cache storage instance, since it is managed entirely by the
-            // wrapping RemoteStorage instance.
             events: new EventEmitter<EventMap>(),
             logger: this.logger,
             onError: this.onError,
             trace,
           });
 
-          if (!this.wsc) {
-            this.wsc = new WebSocketClient({
-              url: `${this.remote}/v1/stream`,
-            });
-
-            this.wsc.on('disconnect', () => this.handleDisconnect());
-
-            this.wsc.on('message', ({ channel, payload }) =>
-              this.handleMessage(channel, payload),
-            );
-          }
-
+        // If a WebSocketClient was configured, connect it. Otherwise, probe
+        // the connection via HTTP.
+        if (this.wsc) {
           await this.wsc.connect();
         } else {
           await this.api.v1.auth.verify

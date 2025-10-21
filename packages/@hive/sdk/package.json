@@ -98,6 +98,12 @@
         "default": "./dist/operation.mjs"
       }
     },
+    "./protocol": {
+      "import": {
+        "types": "./dist/protocol.d.mts",
+        "default": "./dist/protocol.mjs"
+      }
+    },
     "./selector": {
       "import": {
         "types": "./dist/selector.d.mts",

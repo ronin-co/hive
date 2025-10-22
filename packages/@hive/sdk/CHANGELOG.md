@@ -1,5 +1,11 @@
 # @hive/sdk
 
+## 1.2.10
+
+### Patch Changes
+
+- 30f0b84: Added WebSocket Transport Layer
+
 ## 1.2.9
 
 ### Patch Changes

@@ -1,5 +1,11 @@
 # hive
 
+## 2.1.9
+
+### Patch Changes
+
+- 30f0b84: Added WebSocket Transport Layer
+
 ## 2.1.8
 
 ### Patch Changes

@@ -1,5 +1,13 @@
 # @hive/api-key-auth
 
+## 1.2.13
+
+### Patch Changes
+
+- 30f0b84: Added WebSocket Transport Layer
+- Updated dependencies [30f0b84]
+  - @hive/sdk@1.2.10
+
 ## 1.2.12
 
 ### Patch Changes

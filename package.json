@@ -2,10 +2,10 @@
   "name": "hive",
   "devDependencies": {
     "@arethetypeswrong/cli": "0.18.2",
-    "@biomejs/biome": "2.2.6",
+    "@biomejs/biome": "2.2.7",
     "@changesets/cli": "2.29.7",
     "@types/bun": "latest",
-    "@types/node": "24.7.2",
+    "@types/node": "24.9.1",
     "dts-bundle-generator": "9.5.1",
     "get-port": "7.1.0",
     "obuild": "0.2.1",

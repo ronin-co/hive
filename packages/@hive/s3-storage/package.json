@@ -30,7 +30,7 @@
   },
   "devDependencies": {
     "@hive/bun-driver": "workspace:*",
-    "fetch-mock": "12.5.4"
+    "fetch-mock": "12.5.5"
   },
   "exports": {
     "./package.json": "./package.json",

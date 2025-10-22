@@ -249,7 +249,7 @@
         "@hive/hive": "workspace:*",
         "@hive/memory-storage": "workspace:*",
         "@hive/server": "workspace:*",
-        "@juriadams/sockets": "0.0.6",
+        "@juriadams/sockets": "0.0.7",
       },
       "peerDependencies": {
         "@types/bun": "latest",
@@ -300,7 +300,7 @@
         "hono": "4.10.2",
       },
       "devDependencies": {
-        "@juriadams/sockets": "0.0.6",
+        "@juriadams/sockets": "0.0.7",
       },
       "peerDependencies": {
         "@types/bun": "latest",
@@ -715,7 +715,7 @@
 
     "@jridgewell/trace-mapping": ["@jridgewell/trace-mapping@0.3.31", "", { "dependencies": { "@jridgewell/resolve-uri": "^3.1.0", "@jridgewell/sourcemap-codec": "^1.4.14" } }, "sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw=="],
 
-    "@juriadams/sockets": ["@juriadams/sockets@0.0.6", "", { "dependencies": { "zod": "^4.1.12" }, "peerDependencies": { "typescript": "^5" } }, "sha512-UB6Uor6Yeuf760tVS0dTTi2k9fOfytC/jQWoCbwrl+HNe+tv9XTXQHUV2jV7fWMJN3prI0y4DD8f9z3ZI7BDUg=="],
+    "@juriadams/sockets": ["@juriadams/sockets@0.0.7", "", { "dependencies": { "zod": "^4.1.12" }, "peerDependencies": { "typescript": "^5" } }, "sha512-WdXH4n9B11H4astFlEMa2Q5F0LklpG2LkQZzDiwPsgaO/nvaNJ2OIvAeaJhhjTSo1TIRfcJFdh0HrVmFgjKwjg=="],
 
     "@loaderkit/resolve": ["@loaderkit/resolve@1.0.4", "", { "dependencies": { "@braidai/lang": "^1.0.0" } }, "sha512-rJzYKVcV4dxJv+vW6jlvagF8zvGxHJ2+HTr1e2qOejfmGhAApgJHl8Aog4mMszxceTRiKTTbnpgmTO1bEZHV/A=="],
 

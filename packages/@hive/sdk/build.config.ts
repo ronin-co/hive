@@ -16,6 +16,7 @@ export default defineBuildConfig({
         'src/logger.ts',
         'src/namespace.ts',
         'src/operation.ts',
+        'src/protocol.ts',
         'src/selector.ts',
         'src/sqlite.ts',
         'src/storage.ts',

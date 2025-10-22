@@ -20,7 +20,6 @@
   "dependencies": {
     "@hive/sdk": "workspace:*",
     "@hive/api": "workspace:*",
-    "@hive/sockets": "workspace:*",
     "@hive/streams": "workspace:*",
     "@hive/static-auth": "workspace:*"
   },
@@ -36,5 +35,12 @@
         "default": "./dist/index.mjs"
       }
     }
+  },
+  "devDependencies": {
+    "@juriadams/sockets": "0.0.6",
+    "@hive/bun-driver": "workspace:*",
+    "@hive/memory-storage": "workspace:*",
+    "@hive/hive": "workspace:*",
+    "@hive/server": "workspace:*"
   }
 }

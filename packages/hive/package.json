@@ -39,7 +39,6 @@
     "@hive/sdk": "workspace:*",
     "@hive/server": "workspace:*",
     "@hive/snapshots": "workspace:*",
-    "@hive/sockets": "workspace:*",
     "@hive/static-auth": "workspace:*",
     "@hive/streams": "workspace:*",
     "@hive/ui": "workspace:*",
@@ -231,24 +230,6 @@
       "import": {
         "types": "./dist/snapshots/index.d.mts",
         "default": "./dist/snapshots/index.mjs"
-      }
-    },
-    "./sockets": {
-      "import": {
-        "types": "./dist/sockets/index.d.mts",
-        "default": "./dist/sockets/index.mjs"
-      }
-    },
-    "./sockets/client": {
-      "import": {
-        "types": "./dist/sockets/client.d.mts",
-        "default": "./dist/sockets/client.mjs"
-      }
-    },
-    "./sockets/server": {
-      "import": {
-        "types": "./dist/sockets/server.d.mts",
-        "default": "./dist/sockets/server.mjs"
       }
     },
     "./static-auth": {

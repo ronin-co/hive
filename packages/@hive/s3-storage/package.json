@@ -29,6 +29,7 @@
     "@types/bun": "latest"
   },
   "devDependencies": {
+    "@hive/bun-driver": "workspace:*",
     "fetch-mock": "12.5.4"
   },
   "exports": {

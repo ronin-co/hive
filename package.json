@@ -34,6 +34,7 @@
     "packages/*",
     "packages/**/examples/*",
     "packages/@hive/*",
-    "packages/@hive/**/examples/*"
+    "packages/@hive/**/examples/*",
+    "examples/*"
   ]
 }

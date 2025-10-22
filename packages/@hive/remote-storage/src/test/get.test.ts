@@ -259,11 +259,11 @@ describe('RemoteStorage({ replication: { ... } })', () => {
       });
 
       // Assert that a WebSocket connection is open.
-      expect(local.storage.ws).toBeDefined();
-      expect(local.storage.ws!.state).toBe('connected');
+      expect(local.storage.wsc).toBeDefined();
+      expect(local.storage.wsc!.state).toBe('connected');
 
       // Assert that the Resource was subscribed to.
-      expect(local.storage.ws!.channels.has(selector.key)).toEqual(true);
+      expect(local.storage.wsc!.channels.has(selector.key)).toEqual(true);
     } finally {
       await local.stop();
 
@@ -369,11 +369,11 @@ describe('RemoteStorage({ replication: { ... } })', () => {
       });
 
       // Assert that a WebSocket connection is open.
-      expect(local.storage.ws).toBeDefined();
-      expect(local.storage.ws!.state).toBe('connected');
+      expect(local.storage.wsc).toBeDefined();
+      expect(local.storage.wsc!.state).toBe('connected');
 
       // Assert that the Resource was subscribed to.
-      expect(local.storage.ws!.channels.has(selector.key)).toEqual(true);
+      expect(local.storage.wsc!.channels.has(selector.key)).toEqual(true);
     } finally {
       await local.stop();
 

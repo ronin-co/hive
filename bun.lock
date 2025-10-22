@@ -19,6 +19,78 @@
         "typescript": "5.9.2",
       },
     },
+    "examples/leader": {
+      "name": "@examples/leader",
+      "dependencies": {
+        "hive": "workspace:*",
+      },
+      "devDependencies": {
+        "@types/bun": "latest",
+      },
+      "peerDependencies": {
+        "typescript": "5.9.2",
+      },
+    },
+    "examples/node": {
+      "name": "@examples/node",
+      "dependencies": {
+        "hive": "workspace:*",
+      },
+      "devDependencies": {
+        "@types/bun": "latest",
+      },
+      "peerDependencies": {
+        "typescript": "5.9.2",
+      },
+    },
+    "examples/replica": {
+      "name": "@examples/replica",
+      "dependencies": {
+        "hive": "workspace:*",
+      },
+      "devDependencies": {
+        "@types/bun": "latest",
+      },
+      "peerDependencies": {
+        "typescript": "5.9.2",
+      },
+    },
+    "examples/s3-storage": {
+      "name": "@examples/s3-storage",
+      "dependencies": {
+        "hive": "workspace:*",
+      },
+      "devDependencies": {
+        "@types/bun": "latest",
+      },
+      "peerDependencies": {
+        "typescript": "5.9.2",
+      },
+    },
+    "examples/snapshots": {
+      "name": "@examples/snapshots",
+      "dependencies": {
+        "hive": "workspace:*",
+      },
+      "devDependencies": {
+        "@types/bun": "latest",
+      },
+      "peerDependencies": {
+        "typescript": "5.9.2",
+      },
+    },
+    "examples/transaction-ordering": {
+      "name": "@examples/transaction-ordering",
+      "dependencies": {
+        "hive": "workspace:*",
+      },
+      "devDependencies": {
+        "@types/bun": "latest",
+      },
+      "peerDependencies": {
+        "typescript": "5.9.2",
+      },
+    },
     "packages/@hive/api": {
       "name": "@hive/api",
       "version": "1.2.12",
@@ -41,6 +113,10 @@
       "dependencies": {
         "@hive/sdk": "workspace:*",
         "uuidv7": "1.0.2",
+      },
+      "devDependencies": {
+        "@hive/bun-driver": "workspace:*",
+        "@hive/memory-storage": "workspace:*",
       },
       "peerDependencies": {
         "@types/bun": "latest",
@@ -77,6 +153,9 @@
       "dependencies": {
         "@hive/sdk": "workspace:*",
         "@hive/streams": "workspace:*",
+      },
+      "devDependencies": {
+        "@hive/bun-driver": "workspace:*",
       },
       "peerDependencies": {
         "@types/bun": "latest",
@@ -115,6 +194,11 @@
       "dependencies": {
         "@hive/sdk": "workspace:*",
       },
+      "devDependencies": {
+        "@hive/bun-driver": "workspace:*",
+        "@hive/memory-storage": "workspace:*",
+        "@hive/streams": "workspace:*",
+      },
       "peerDependencies": {
         "@types/bun": "latest",
         "typescript": "5.9.2",
@@ -126,6 +210,9 @@
       "dependencies": {
         "@hive/sdk": "workspace:*",
         "@hive/streams": "workspace:*",
+      },
+      "devDependencies": {
+        "@hive/bun-driver": "workspace:*",
       },
       "peerDependencies": {
         "@types/bun": "latest",
@@ -154,9 +241,15 @@
       "dependencies": {
         "@hive/api": "workspace:*",
         "@hive/sdk": "workspace:*",
-        "@hive/sockets": "workspace:*",
         "@hive/static-auth": "workspace:*",
         "@hive/streams": "workspace:*",
+      },
+      "devDependencies": {
+        "@hive/bun-driver": "workspace:*",
+        "@hive/hive": "workspace:*",
+        "@hive/memory-storage": "workspace:*",
+        "@hive/server": "workspace:*",
+        "@juriadams/sockets": "0.0.6",
       },
       "peerDependencies": {
         "@types/bun": "latest",
@@ -174,6 +267,7 @@
         "fast-xml-parser": "5.3.0",
       },
       "devDependencies": {
+        "@hive/bun-driver": "workspace:*",
         "fetch-mock": "12.5.4",
       },
       "peerDependencies": {
@@ -203,8 +297,10 @@
       "version": "1.2.12",
       "dependencies": {
         "@hive/sdk": "workspace:*",
-        "@hive/sockets": "workspace:*",
         "hono": "4.9.12",
+      },
+      "devDependencies": {
+        "@juriadams/sockets": "0.0.6",
       },
       "peerDependencies": {
         "@types/bun": "latest",
@@ -217,18 +313,6 @@
       "dependencies": {
         "@hive/sdk": "workspace:*",
         "cron-schedule": "5.0.4",
-      },
-      "peerDependencies": {
-        "@types/bun": "latest",
-        "typescript": "5.9.2",
-      },
-    },
-    "packages/@hive/sockets": {
-      "name": "@hive/sockets",
-      "version": "1.2.10",
-      "dependencies": {
-        "@hive/sdk": "workspace:*",
-        "mitt": "3.0.1",
       },
       "peerDependencies": {
         "@types/bun": "latest",
@@ -349,7 +433,6 @@
         "@hive/sdk": "workspace:*",
         "@hive/server": "workspace:*",
         "@hive/snapshots": "workspace:*",
-        "@hive/sockets": "workspace:*",
         "@hive/static-auth": "workspace:*",
         "@hive/streams": "workspace:*",
         "@hive/ui": "workspace:*",
@@ -554,6 +637,18 @@
 
     "@examples/drizzle": ["@examples/drizzle@workspace:packages/@hive/drizzle/examples/drizzle"],
 
+    "@examples/leader": ["@examples/leader@workspace:examples/leader"],
+
+    "@examples/node": ["@examples/node@workspace:examples/node"],
+
+    "@examples/replica": ["@examples/replica@workspace:examples/replica"],
+
+    "@examples/s3-storage": ["@examples/s3-storage@workspace:examples/s3-storage"],
+
+    "@examples/snapshots": ["@examples/snapshots@workspace:examples/snapshots"],
+
+    "@examples/transaction-ordering": ["@examples/transaction-ordering@workspace:examples/transaction-ordering"],
+
     "@examples/ui": ["@examples/ui@workspace:packages/@hive/ui/examples/ui"],
 
     "@floating-ui/core": ["@floating-ui/core@1.7.3", "", { "dependencies": { "@floating-ui/utils": "^0.2.10" } }, "sha512-sGnvb5dmrJaKEZ+LDIpguvdX3bDlEllmv4/ClQ9awcmCZrlx5jQyyMWFM5kBI+EyNOCDDiKk8il0zeuX3Zlg/w=="],
@@ -590,8 +685,6 @@
 
     "@hive/snapshots": ["@hive/snapshots@workspace:packages/@hive/snapshots"],
 
-    "@hive/sockets": ["@hive/sockets@workspace:packages/@hive/sockets"],
-
     "@hive/static-auth": ["@hive/static-auth@workspace:packages/@hive/static-auth"],
 
     "@hive/streams": ["@hive/streams@workspace:packages/@hive/streams"],
@@ -623,6 +716,8 @@
     "@jridgewell/sourcemap-codec": ["@jridgewell/sourcemap-codec@1.5.5", "", {}, "sha512-cYQ9310grqxueWbl+WuIUIaiUaDcj7WOq5fVhEljNVgRfOUhY9fy2zTvfoqWsnebh8Sl70VScFbICvJnLKB0Og=="],
 
     "@jridgewell/trace-mapping": ["@jridgewell/trace-mapping@0.3.31", "", { "dependencies": { "@jridgewell/resolve-uri": "^3.1.0", "@jridgewell/sourcemap-codec": "^1.4.14" } }, "sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw=="],
+
+    "@juriadams/sockets": ["@juriadams/sockets@0.0.6", "", { "dependencies": { "zod": "^4.1.12" }, "peerDependencies": { "typescript": "^5" } }, "sha512-UB6Uor6Yeuf760tVS0dTTi2k9fOfytC/jQWoCbwrl+HNe+tv9XTXQHUV2jV7fWMJN3prI0y4DD8f9z3ZI7BDUg=="],
 
     "@loaderkit/resolve": ["@loaderkit/resolve@1.0.4", "", { "dependencies": { "@braidai/lang": "^1.0.0" } }, "sha512-rJzYKVcV4dxJv+vW6jlvagF8zvGxHJ2+HTr1e2qOejfmGhAApgJHl8Aog4mMszxceTRiKTTbnpgmTO1bEZHV/A=="],
 

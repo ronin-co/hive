@@ -21,6 +21,9 @@
     "@hive/sdk": "workspace:*",
     "@hive/streams": "workspace:*"
   },
+  "devDependencies": {
+    "@hive/bun-driver": "workspace:*"
+  },
   "peerDependencies": {
     "typescript": "5.9.2",
     "@types/bun": "latest"

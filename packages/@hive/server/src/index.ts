@@ -224,7 +224,10 @@ export class Server {
             data.transaction,
           );
 
-          return res;
+          return {
+            resource: data.resource,
+            results: res,
+          };
         }
 
         throw new Error(`No handler found for \`${key}\` requests.`);

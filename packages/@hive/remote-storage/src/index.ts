@@ -2,7 +2,7 @@ import { client } from '@hive/api';
 import { parseApiBinaryResponse, parseApiResponse } from '@hive/api/response';
 import { Database, type DatabaseMetadata } from '@hive/sdk/database';
 import type { Driver } from '@hive/sdk/driver';
-import { NetworkError, ResourceNotFoundError, serializeError } from '@hive/sdk/errors';
+import { NetworkError, ResourceNotFoundError } from '@hive/sdk/errors';
 import {
   EventEmitter,
   type EventMap,
@@ -233,66 +233,6 @@ export class RemoteStorage extends Storage {
    */
   public inflight = new Map<string, Array<SerializedResourceTransactionEvent>>();
 
-  /**
-   * Register a pending operation awaiting confirmation via WebSocket event.
-   * A 10s timeout is applied; on timeout, the pending is rejected, removed
-   * and the provided onTimeout callback is executed.
-   */
-  private registerPending(
-    kind: keyof typeof this.pending,
-    trace: string,
-    onTimeout?: () => void | Promise<void>,
-  ): { confirmation: Promise<void> } {
-    let timeout: ReturnType<typeof setTimeout> | null = null;
-
-    const confirmation = new Promise<void>((resolve, reject) => {
-      timeout = setTimeout(() => {
-        this.pending[kind].delete(trace);
-
-        const error = new NetworkError(
-          'Did not receive Transaction confirmation in time (10s).',
-        );
-
-        this.logger?.error('did not receive operation confirmation in time', {
-          module: RemoteStorage.name,
-          trace: trace,
-          err: JSON.stringify(serializeError(error)),
-        });
-
-        // Execute the provided timeout handler (best-effort)
-        try {
-          onTimeout?.();
-        } catch (err) {
-          this.onError?.(
-            new UnexpectedErrorEvent({
-              trace,
-              error: err instanceof Error ? err : new Error(String(err)),
-            }),
-          );
-        }
-
-        reject(error);
-      }, 10_000);
-
-      this.pending[kind].set(trace, {
-        resolve: () => {
-          if (timeout) clearTimeout(timeout);
-          this.pending[kind].delete(trace);
-
-          resolve();
-        },
-        reject: (error: Error) => {
-          if (timeout) clearTimeout(timeout);
-          this.pending[kind].delete(trace);
-
-          reject(error);
-        },
-      });
-    });
-
-    return { confirmation };
-  }
-
   private resolvePending(kind: keyof typeof this.pending, trace: string) {
     const pending = this.pending[kind].get(trace);
     if (!pending) return;
@@ -300,15 +240,6 @@ export class RemoteStorage extends Storage {
     this.pending[kind].delete(trace);
 
     pending.resolve();
-  }
-
-  private rejectPending(kind: keyof typeof this.pending, trace: string, error: Error) {
-    const pending = this.pending[kind].get(trace);
-    if (!pending) return;
-
-    this.pending[kind].delete(trace);
-
-    pending.reject(error);
   }
 
   /**
@@ -2061,21 +1992,100 @@ export class RemoteStorage extends Storage {
                 trace,
               }),
             );
+        } else {
+          res = await this.wsc!.request({
+            key: ResourceTransactionEvent.type,
+            data: {
+              resource: selector.key,
+              transaction,
+            },
+          })
+            .then(({ results }) => results as TransactionResult<T>)
+            .catch(async (err) => {
+              // TODO (@juriadams): This is kinda hacky and might hide other errors.
+              if (err.name === 'ResourceNotFoundError')
+                throw new ResourceNotFoundError(selector);
+
+              throw err;
+            });
         }
+      } else {
+        res = this.wsc
+          ? await this.wsc!.request({
+              key: ResourceTransactionEvent.type,
+              data: {
+                resource: selector.key,
+                transaction,
+              },
+            })
+              .then(({ results }) => results as TransactionResult<T>)
+              .catch(async (err) => {
+                // TODO (@juriadams): This is kinda hacky and might hide other errors.
+                if (err.name === 'ResourceNotFoundError')
+                  throw new ResourceNotFoundError(selector);
 
-        if (!res) {
-          // Register the pending transaction confirmation before sending
-          // the HTTP request.
-          const { confirmation } = this.registerPending(
+                throw err;
+              })
+          : await this.api.v1.resources[':key{.*?}'].transactions
+              .$post(
+                {
+                  param: {
+                    key: selector.key,
+                  },
+                },
+                {
+                  fetch: this.fetch,
+                  headers,
+                  init: {
+                    body: form,
+                  },
+                },
+              )
+              .then((res) => parseApiResponse<{ results: TransactionResult<T> }>(res))
+              .then(({ results }) => results)
+              .catch(async (err) => {
+                if (err instanceof ResourceNotFoundError)
+                  await this.free(selector, { trace });
+
+                throw err;
+              });
+
+        // Since replication is enabled but the Resource has not been replicated
+        // yet, initialize replication in the background to serve future
+        // requests from a local replica.
+        this.get(selector, { trace, emit: false }).catch((err) =>
+          this.onError?.(new UnexpectedErrorEvent({ trace, error: err })),
+        );
+
+        if (emit)
+          this.events?.emit(
             ResourceTransactionEvent.type,
-            trace,
-            () =>
-              this.free(selector, opts).catch((err) =>
-                this.onError?.(new UnexpectedErrorEvent({ trace, error: err })),
-              ),
+            new ResourceTransactionEvent({
+              resource: selector,
+              transaction,
+              trace,
+            }),
           );
+      }
+    } else {
+      res = this.wsc
+        ? await this.wsc
+            .request({
+              key: ResourceTransactionEvent.type,
+              data: {
+                resource: selector.key,
+                transaction,
+              },
+            })
+            .then(({ results }) => results as TransactionResult<T>)
+            .catch(async (err) => {
+              // TODO (@juriadams): This is kinda hacky and might hide other errors.
+              if (err.name === 'ResourceNotFoundError')
+                throw new ResourceNotFoundError(selector);
 
-          const remote = this.api.v1.resources[':key{.*?}'].transactions
+              throw err;
+            })
+        : await this.api.v1.resources[':key{.*?}'].transactions
             .$post(
               {
                 param: {
@@ -2096,82 +2106,8 @@ export class RemoteStorage extends Storage {
               if (err instanceof ResourceNotFoundError)
                 await this.free(selector, { trace });
 
-              // Reject the pending confirmation on HTTP error
-              this.rejectPending(
-                ResourceTransactionEvent.type,
-                trace,
-                err instanceof Error ? err : new Error(String(err)),
-              );
               throw err;
             });
-
-          res = await Promise.all([remote, confirmation]).then(([results]) => results);
-        }
-      } else {
-        res = await this.api.v1.resources[':key{.*?}'].transactions
-          .$post(
-            {
-              param: {
-                key: selector.key,
-              },
-            },
-            {
-              fetch: this.fetch,
-              headers,
-              init: {
-                body: form,
-              },
-            },
-          )
-          .then((res) => parseApiResponse<{ results: TransactionResult<T> }>(res))
-          .then(({ results }) => results)
-          .catch(async (err) => {
-            if (err instanceof ResourceNotFoundError)
-              await this.free(selector, { trace });
-
-            throw err;
-          });
-
-        // Since replication is enabled but the Resource has not been replicated
-        // yet, initialize replication in the background to serve future
-        // requests from a local replica.
-        this.get(selector, { trace, emit: false }).catch((err) =>
-          this.onError?.(new UnexpectedErrorEvent({ trace, error: err })),
-        );
-
-        if (emit)
-          this.events?.emit(
-            ResourceTransactionEvent.type,
-            new ResourceTransactionEvent({
-              resource: selector,
-              transaction,
-              trace,
-            }),
-          );
-      }
-    } else {
-      res = await this.api.v1.resources[':key{.*?}'].transactions
-        .$post(
-          {
-            param: {
-              key: selector.key,
-            },
-          },
-          {
-            fetch: this.fetch,
-            headers,
-            init: {
-              body: form,
-            },
-          },
-        )
-        .then((res) => parseApiResponse<{ results: TransactionResult<T> }>(res))
-        .then(({ results }) => results)
-        .catch(async (err) => {
-          if (err instanceof ResourceNotFoundError) await this.free(selector, { trace });
-
-          throw err;
-        });
 
       if (emit)
         this.events?.emit(

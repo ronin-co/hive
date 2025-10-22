@@ -1,5 +1,12 @@
 # @hive/api
 
+## 1.2.14
+
+### Patch Changes
+
+- Updated dependencies [b3e7f25]
+  - @hive/server@1.2.14
+
 ## 1.2.13
 
 ### Patch Changes

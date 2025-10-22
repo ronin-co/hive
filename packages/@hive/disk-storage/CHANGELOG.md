@@ -1,5 +1,13 @@
 # @hive/disk-storage
 
+## 1.2.11
+
+### Patch Changes
+
+- 30f0b84: Added WebSocket Transport Layer
+- Updated dependencies [30f0b84]
+  - @hive/sdk@1.2.10
+
 ## 1.2.10
 
 ### Patch Changes

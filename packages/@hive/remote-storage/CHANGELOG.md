@@ -1,5 +1,15 @@
 # @hive/remote-storage
 
+## 2.0.11
+
+### Patch Changes
+
+- 30f0b84: Added WebSocket Transport Layer
+- Updated dependencies [30f0b84]
+  - @hive/sdk@1.2.10
+  - @hive/api@1.2.13
+  - @hive/static-auth@1.2.10
+
 ## 2.0.10
 
 ### Patch Changes

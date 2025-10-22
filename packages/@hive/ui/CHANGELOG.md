@@ -1,5 +1,18 @@
 # @hive/ui
 
+## 1.2.14
+
+### Patch Changes
+
+- 30f0b84: Added WebSocket Transport Layer
+- Updated dependencies [30f0b84]
+  - @hive/disk-storage@1.2.11
+  - @hive/server@1.2.13
+  - @hive/hive@1.2.10
+  - @hive/sdk@1.2.10
+  - @hive/api@1.2.13
+  - @hive/bun-driver@1.2.13
+
 ## 1.2.13
 
 ### Patch Changes

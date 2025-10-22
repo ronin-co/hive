@@ -1,5 +1,12 @@
 # @hive/remote-storage
 
+## 2.0.12
+
+### Patch Changes
+
+- b3e7f25: Strictened WebSocket types
+  - @hive/api@1.2.14
+
 ## 2.0.11
 
 ### Patch Changes

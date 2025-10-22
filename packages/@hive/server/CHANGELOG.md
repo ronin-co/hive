@@ -1,5 +1,11 @@
 # @hive/server
 
+## 1.2.14
+
+### Patch Changes
+
+- b3e7f25: Strictened WebSocket types
+
 ## 1.2.13
 
 ### Patch Changes

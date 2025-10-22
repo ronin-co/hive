@@ -47,6 +47,6 @@
     }
   },
   "devDependencies": {
-    "@juriadams/sockets": "0.0.6"
+    "@juriadams/sockets": "0.0.7"
   }
 }

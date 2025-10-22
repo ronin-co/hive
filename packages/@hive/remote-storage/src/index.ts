@@ -576,7 +576,9 @@ export class RemoteStorage extends Storage {
         // If a WebSocketClient was configured, connect it. Otherwise, probe
         // the connection via HTTP.
         if (this.wsc) {
-          await this.wsc.connect();
+          await this.wsc.connect({
+            token: this.token,
+          });
         } else {
           await this.api.v1.auth.verify
             .$get(
@@ -1209,7 +1211,10 @@ export class RemoteStorage extends Storage {
           this.inflight.set(selector.key, []);
 
           // Join the Channel to receive transactions.
-          await this.wsc?.join(selector.key);
+          await this.wsc?.join(selector.key, {
+            resource: selector.key,
+            token: this.token,
+          });
 
           const headers = {
             'X-Trace-Id': trace,
@@ -1415,7 +1420,10 @@ export class RemoteStorage extends Storage {
           }
 
           // Create a new Subscription for the Resource.
-          await this.wsc?.join(selector.key);
+          await this.wsc?.join(selector.key, {
+            resource: selector.key,
+            token: this.token,
+          });
 
           const headers = {
             'X-Trace-Id': trace,

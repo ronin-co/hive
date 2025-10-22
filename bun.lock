@@ -79,6 +79,18 @@
         "typescript": "5.9.2",
       },
     },
+    "examples/transaction-ordering": {
+      "name": "@examples/transaction-ordering",
+      "dependencies": {
+        "hive": "workspace:*",
+      },
+      "devDependencies": {
+        "@types/bun": "latest",
+      },
+      "peerDependencies": {
+        "typescript": "5.9.2",
+      },
+    },
     "packages/@hive/api": {
       "name": "@hive/api",
       "version": "1.2.12",
@@ -634,6 +646,8 @@
     "@examples/s3-storage": ["@examples/s3-storage@workspace:examples/s3-storage"],
 
     "@examples/snapshots": ["@examples/snapshots@workspace:examples/snapshots"],
+
+    "@examples/transaction-ordering": ["@examples/transaction-ordering@workspace:examples/transaction-ordering"],
 
     "@examples/ui": ["@examples/ui@workspace:packages/@hive/ui/examples/ui"],
 

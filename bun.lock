@@ -462,6 +462,7 @@
         "@hive/memory-storage": "workspace:*",
         "@hive/node-driver": "workspace:*",
         "@hive/remote-storage": "workspace:*",
+        "@hive/replication-storage": "workspace:*",
         "@hive/s3-storage": "workspace:*",
         "@hive/sdk": "workspace:*",
         "@hive/server": "workspace:*",

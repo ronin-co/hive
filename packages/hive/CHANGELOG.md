@@ -1,5 +1,11 @@
 # hive
 
+## 2.1.10
+
+### Patch Changes
+
+- b3e7f25: Strictened WebSocket types
+
 ## 2.1.9
 
 ### Patch Changes

@@ -87,6 +87,8 @@ describe('ReplicationStorage()', () => {
       // Assert that the Resource has been replicated.
       expect(await exists(resolvePath(tmpDir, selector.path))).toEqual(true);
 
+      await sleep(ARTIFICIAL_DELAY);
+
       // Assert that the replicated Resource contains expected contents.
       expect(
         await local.storage

@@ -12,9 +12,11 @@ import { Selector } from '@hive/sdk/selector';
 import { COMPCATED_SQLITE_FIXTURE, SQLITE_FIXTURE } from '@hive/sdk/sqlite';
 import { Server } from '@hive/server';
 import { binaryToByteStream, byteStreamToBinary } from '@hive/streams';
+import { sleep } from 'bun';
 import { WebSocketClient } from '@juriadams/sockets';
 import getPort from 'get-port';
 import { ReplicationStorage } from '@/index';
+import { ARTIFICIAL_DELAY } from './integration/lib/util';
 
 describe('ReplicationStorage()', () => {
   test('create(Database, { contents: null })', async () => {
@@ -55,6 +57,8 @@ describe('ReplicationStorage()', () => {
       const { resource, metadata } = await local.storage.create(selector, {
         contents: null,
       });
+
+      await sleep(ARTIFICIAL_DELAY);
 
       // Assert that the expected resource is returned.
       expect(resource).toBeInstanceOf(Database);
@@ -147,6 +151,8 @@ describe('ReplicationStorage()', () => {
         contents: binaryToByteStream(SQLITE_FIXTURE),
       });
 
+      await sleep(ARTIFICIAL_DELAY);
+
       // Assert that the expected resource is returned.
       expect(resource).toBeInstanceOf(Database);
 
@@ -237,6 +243,8 @@ describe('ReplicationStorage()', () => {
       const { resource, metadata } = await local.storage.create(selector, {
         contents: SQLITE_FIXTURE,
       });
+
+      await sleep(ARTIFICIAL_DELAY);
 
       // Assert that the expected resource is returned.
       expect(resource).toBeInstanceOf(Database);
@@ -338,6 +346,8 @@ describe('ReplicationStorage()', () => {
         contents: source,
       });
 
+      await sleep(ARTIFICIAL_DELAY);
+
       // Assert that the expected resource is returned.
       expect(resource).toBeInstanceOf(Database);
 
@@ -437,6 +447,8 @@ describe('ReplicationStorage()', () => {
       const { resource, metadata } = await local.storage.create(selector, {
         contents: source,
       });
+
+      await sleep(ARTIFICIAL_DELAY);
 
       // Assert that the expected resource is returned.
       expect(resource).toBeInstanceOf(Database);

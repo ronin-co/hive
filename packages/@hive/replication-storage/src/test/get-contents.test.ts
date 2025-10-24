@@ -10,8 +10,10 @@ import { Selector } from '@hive/sdk/selector';
 import { COMPCATED_SQLITE_FIXTURE } from '@hive/sdk/sqlite';
 import { Server } from '@hive/server';
 import { byteStreamToBinary } from '@hive/streams';
+import { sleep } from 'bun';
 import getPort from 'get-port';
 import { ReplicationStorage } from '@/index';
+import { ARTIFICIAL_DELAY } from './integration/lib/util';
 
 describe('ReplicationStorage()', () => {
   test('getContents(Database)', async () => {
@@ -46,6 +48,8 @@ describe('ReplicationStorage()', () => {
     });
 
     await local.storage.create(selector);
+
+    await sleep(ARTIFICIAL_DELAY);
 
     try {
       // Test ------------------------------------------------------------------

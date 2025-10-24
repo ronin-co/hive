@@ -10,8 +10,10 @@ import { Selector } from '@hive/sdk/selector';
 import { COMPCATED_SQLITE_FIXTURE, SQLITE_FIXTURE } from '@hive/sdk/sqlite';
 import { Server } from '@hive/server';
 import { binaryToByteStream, byteStreamToBinary } from '@hive/streams';
+import { sleep } from 'bun';
 import getPort from 'get-port';
 import { ReplicationStorage } from '@/index';
+import { ARTIFICIAL_DELAY } from './integration/lib/util';
 
 describe('ReplicationStorage()', () => {
   test('setContents(Database, ByteStream)', async () => {
@@ -60,6 +62,8 @@ describe('ReplicationStorage()', () => {
 
       // Assert that `setContents` resolves.
       await local.storage.setContents(selector, binaryToByteStream(SQLITE_FIXTURE));
+
+      await sleep(ARTIFICIAL_DELAY);
 
       // Assert that the contents were updated.
       const { contents, metadata } = await local.storage.getContents(selector);
@@ -135,6 +139,8 @@ describe('ReplicationStorage()', () => {
 
       // Assert that `setContents` resolves.
       await local.storage.setContents(selector, SQLITE_FIXTURE);
+
+      await sleep(ARTIFICIAL_DELAY);
 
       // Assert that the contents were updated.
       const { contents, metadata } = await local.storage.getContents(selector);
@@ -217,6 +223,8 @@ describe('ReplicationStorage()', () => {
 
       // Assert that `setContents` resolves.
       await local.storage.setContents(selector, source);
+
+      await sleep(ARTIFICIAL_DELAY);
 
       // Assert that the contents were updated.
       const { contents, metadata } = await local.storage.getContents(selector);

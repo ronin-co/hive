@@ -1,9 +1,0 @@
-{
-  "key": "ns:ronin/db:main",
-  "type": "database",
-  "parent": "ns:ronin",
-  "size": 5722112,
-  "indexedAt": "2025-10-23T10:44:26.931Z",
-  "createdAt": "2025-10-23T10:44:26.931Z",
-  "modifiedAt": "2025-10-23T10:55:15.787Z"
-}

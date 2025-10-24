@@ -12,6 +12,7 @@ export default defineBuildConfig({
     'src/drizzle/index.ts',
     'src/memory-storage/index.ts',
     'src/node-driver/index.ts',
+    'src/replication-storage/index.ts',
     'src/remote-storage/index.ts',
     'src/s3-storage/index.ts',
     'src/s3-storage/s3-client.ts',

@@ -19,6 +19,18 @@
         "typescript": "5.9.2",
       },
     },
+    "examples/debug": {
+      "name": "@examples/debug",
+      "dependencies": {
+        "hive": "workspace:*",
+      },
+      "devDependencies": {
+        "@types/bun": "latest",
+      },
+      "peerDependencies": {
+        "typescript": "5.9.2",
+      },
+    },
     "examples/leader": {
       "name": "@examples/leader",
       "dependencies": {
@@ -249,7 +261,28 @@
         "@hive/hive": "workspace:*",
         "@hive/memory-storage": "workspace:*",
         "@hive/server": "workspace:*",
-        "@juriadams/sockets": "0.0.7",
+        "@juriadams/sockets": "0.0.8",
+      },
+      "peerDependencies": {
+        "@types/bun": "latest",
+        "typescript": "5.9.2",
+      },
+    },
+    "packages/@hive/replication-storage": {
+      "name": "@hive/replication-storage",
+      "version": "0.0.1",
+      "dependencies": {
+        "@hive/api": "workspace:*",
+        "@hive/sdk": "workspace:*",
+        "@hive/static-auth": "workspace:*",
+        "@hive/streams": "workspace:*",
+      },
+      "devDependencies": {
+        "@hive/bun-driver": "workspace:*",
+        "@hive/hive": "workspace:*",
+        "@hive/memory-storage": "workspace:*",
+        "@hive/server": "workspace:*",
+        "@juriadams/sockets": "0.0.8",
       },
       "peerDependencies": {
         "@types/bun": "latest",
@@ -300,7 +333,7 @@
         "hono": "4.10.2",
       },
       "devDependencies": {
-        "@juriadams/sockets": "0.0.7",
+        "@juriadams/sockets": "0.0.8",
       },
       "peerDependencies": {
         "@types/bun": "latest",
@@ -635,6 +668,8 @@
 
     "@examples/api": ["@examples/api@workspace:packages/@hive/api/examples/api"],
 
+    "@examples/debug": ["@examples/debug@workspace:examples/debug"],
+
     "@examples/drizzle": ["@examples/drizzle@workspace:packages/@hive/drizzle/examples/drizzle"],
 
     "@examples/leader": ["@examples/leader@workspace:examples/leader"],
@@ -677,6 +712,8 @@
 
     "@hive/remote-storage": ["@hive/remote-storage@workspace:packages/@hive/remote-storage"],
 
+    "@hive/replication-storage": ["@hive/replication-storage@workspace:packages/@hive/replication-storage"],
+
     "@hive/s3-storage": ["@hive/s3-storage@workspace:packages/@hive/s3-storage"],
 
     "@hive/sdk": ["@hive/sdk@workspace:packages/@hive/sdk"],
@@ -715,7 +752,7 @@
 
     "@jridgewell/trace-mapping": ["@jridgewell/trace-mapping@0.3.31", "", { "dependencies": { "@jridgewell/resolve-uri": "^3.1.0", "@jridgewell/sourcemap-codec": "^1.4.14" } }, "sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw=="],
 
-    "@juriadams/sockets": ["@juriadams/sockets@0.0.7", "", { "dependencies": { "zod": "^4.1.12" }, "peerDependencies": { "typescript": "^5" } }, "sha512-WdXH4n9B11H4astFlEMa2Q5F0LklpG2LkQZzDiwPsgaO/nvaNJ2OIvAeaJhhjTSo1TIRfcJFdh0HrVmFgjKwjg=="],
+    "@juriadams/sockets": ["@juriadams/sockets@0.0.8", "", { "dependencies": { "zod": "^4.1.12" }, "peerDependencies": { "typescript": "^5" } }, "sha512-008VvbU0ii9lA5unwxu1GpClkYiYeqiA4pAbIEV0I8ocFSr9icXV6W7rUc8Q7F4c0oToTXG7WVAiILWA5XWE3Q=="],
 
     "@loaderkit/resolve": ["@loaderkit/resolve@1.0.4", "", { "dependencies": { "@braidai/lang": "^1.0.0" } }, "sha512-rJzYKVcV4dxJv+vW6jlvagF8zvGxHJ2+HTr1e2qOejfmGhAApgJHl8Aog4mMszxceTRiKTTbnpgmTO1bEZHV/A=="],
 
@@ -2009,6 +2046,8 @@
 
     "@esbuild-kit/core-utils/esbuild": ["esbuild@0.18.20", "", { "optionalDependencies": { "@esbuild/android-arm": "0.18.20", "@esbuild/android-arm64": "0.18.20", "@esbuild/android-x64": "0.18.20", "@esbuild/darwin-arm64": "0.18.20", "@esbuild/darwin-x64": "0.18.20", "@esbuild/freebsd-arm64": "0.18.20", "@esbuild/freebsd-x64": "0.18.20", "@esbuild/linux-arm": "0.18.20", "@esbuild/linux-arm64": "0.18.20", "@esbuild/linux-ia32": "0.18.20", "@esbuild/linux-loong64": "0.18.20", "@esbuild/linux-mips64el": "0.18.20", "@esbuild/linux-ppc64": "0.18.20", "@esbuild/linux-riscv64": "0.18.20", "@esbuild/linux-s390x": "0.18.20", "@esbuild/linux-x64": "0.18.20", "@esbuild/netbsd-x64": "0.18.20", "@esbuild/openbsd-x64": "0.18.20", "@esbuild/sunos-x64": "0.18.20", "@esbuild/win32-arm64": "0.18.20", "@esbuild/win32-ia32": "0.18.20", "@esbuild/win32-x64": "0.18.20" }, "bin": { "esbuild": "bin/esbuild" } }, "sha512-ceqxoedUrcayh7Y7ZX6NdbbDzGROiyVBgC4PriJThBKSVPWnnFHZAkfI1lJT8QFkOwH4qOS2SJkS4wvpGl8BpA=="],
 
+    "@examples/debug/@types/bun": ["@types/bun@1.3.1", "", { "dependencies": { "bun-types": "1.3.1" } }, "sha512-4jNMk2/K9YJtfqwoAa28c8wK+T7nvJFOjxI4h/7sORWcypRNxBpr+TPNaCfVWq70tLCJsqoFwcf0oI0JU/fvMQ=="],
+
     "@isaacs/cliui/string-width": ["string-width@5.1.2", "", { "dependencies": { "eastasianwidth": "^0.2.0", "emoji-regex": "^9.2.2", "strip-ansi": "^7.0.1" } }, "sha512-HnLOCR3vjcY8beoNLtcjZ5/nxn2afmME6lhrDrebokqMap+XbeW8n9TXpPDOqdGK5qcI3oT0GKTW6wC7EMiVqA=="],
 
     "@isaacs/cliui/strip-ansi": ["strip-ansi@7.1.2", "", { "dependencies": { "ansi-regex": "^6.0.1" } }, "sha512-gmBGslpoQJtgnMAvOVqGZpEz9dyoKTCzy2nfz/n8aIFhN/jCE/rCmcxabB6jOOHV+0WNnylOxaxBQPSvcWklhA=="],
@@ -2148,6 +2187,8 @@
     "@esbuild-kit/core-utils/esbuild/@esbuild/win32-ia32": ["@esbuild/win32-ia32@0.18.20", "", { "os": "win32", "cpu": "ia32" }, "sha512-Wv7QBi3ID/rROT08SABTS7eV4hX26sVduqDOTe1MvGMjNd3EjOz4b7zeexIR62GTIEKrfJXKL9LFxTYgkyeu7g=="],
 
     "@esbuild-kit/core-utils/esbuild/@esbuild/win32-x64": ["@esbuild/win32-x64@0.18.20", "", { "os": "win32", "cpu": "x64" }, "sha512-kTdfRcSiDfQca/y9QIkng02avJ+NCaQvrMejlsB3RRv5sE9rRoeBPISaZpKxHELzRxZyLvNts1P27W3wV+8geQ=="],
+
+    "@examples/debug/@types/bun/bun-types": ["bun-types@1.3.1", "", { "dependencies": { "@types/node": "*" }, "peerDependencies": { "@types/react": "^19" } }, "sha512-NMrcy7smratanWJ2mMXdpatalovtxVggkj11bScuWuiOoXTiKIu2eVS1/7qbyI/4yHedtsn175n4Sm4JcdHLXw=="],
 
     "@isaacs/cliui/string-width/emoji-regex": ["emoji-regex@9.2.2", "", {}, "sha512-L18DaJsXSUk2+42pv8mLs5jJT2hqFkFE4j21wOmgbUqsZ2hL72NsUU785g9RXgo3s0ZNgVl42TiHp3ZtOv/Vyg=="],
 

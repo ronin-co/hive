@@ -10,8 +10,10 @@ import { ResourceNotFoundError } from '@hive/sdk/errors';
 import { Namespace } from '@hive/sdk/namespace';
 import { Selector } from '@hive/sdk/selector';
 import { Server } from '@hive/server';
+import { sleep } from 'bun';
 import getPort from 'get-port';
 import { ReplicationStorage } from '@/index';
+import { ARTIFICIAL_DELAY } from './integration/lib/util';
 
 describe('ReplicationStorage()', () => {
   test('get(Database)', async () => {
@@ -46,6 +48,8 @@ describe('ReplicationStorage()', () => {
     });
 
     await remote.storage.create(selector);
+
+    await sleep(ARTIFICIAL_DELAY);
 
     try {
       // Test ------------------------------------------------------------------
@@ -165,6 +169,8 @@ describe('ReplicationStorage()', () => {
     });
 
     await remote.storage.create(selector);
+
+    await sleep(ARTIFICIAL_DELAY);
 
     try {
       // Test ------------------------------------------------------------------

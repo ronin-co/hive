@@ -336,6 +336,8 @@ describe('ReplicationStorage()', () => {
         contents: SQLITE_FIXTURE,
       });
 
+      await sleep(ARTIFICIAL_DELAY);
+
       const selector = new Selector({
         type: 'database',
         id: crypto.randomUUID(),
@@ -437,6 +439,8 @@ describe('ReplicationStorage()', () => {
       await remote.storage.create(source, {
         contents: SQLITE_FIXTURE,
       });
+
+      await sleep(ARTIFICIAL_DELAY);
 
       const selector = new Selector({
         type: 'database',
@@ -605,6 +609,8 @@ describe('ReplicationStorage()', () => {
 
       await remote.storage.create(selector, { contents: SQLITE_FIXTURE });
 
+      await sleep(ARTIFICIAL_DELAY);
+
       // Assert that `create` rejects with a `ResourceExistsError`.
       expect(
         local.storage.create(selector, {
@@ -663,6 +669,8 @@ describe('ReplicationStorage()', () => {
 
       await remote.storage.create(selector, { contents: SQLITE_FIXTURE });
 
+      await sleep(ARTIFICIAL_DELAY);
+
       // Assert that `create` rejects with a `ResourceExistsError`.
       expect(
         local.storage.create(selector, { contents: binaryToByteStream(SQLITE_FIXTURE) }),
@@ -719,6 +727,8 @@ describe('ReplicationStorage()', () => {
 
       await remote.storage.create(selector, { contents: SQLITE_FIXTURE });
 
+      await sleep(ARTIFICIAL_DELAY);
+
       // Assert that `create` rejects with a `ResourceExistsError`.
       expect(
         local.storage.create(selector, { contents: SQLITE_FIXTURE }),
@@ -772,12 +782,18 @@ describe('ReplicationStorage()', () => {
       // Test ------------------------------------------------------------------
 
       const source = new Selector({ type: 'database', id: crypto.randomUUID() });
+
       await local.storage.create(source, {
         contents: binaryToByteStream(SQLITE_FIXTURE),
       });
 
+      await sleep(ARTIFICIAL_DELAY);
+
       const selector = new Selector({ type: 'database', id: crypto.randomUUID() });
+
       await remote.storage.create(selector, { contents: SQLITE_FIXTURE });
+
+      await sleep(ARTIFICIAL_DELAY);
 
       // Assert that `create` rejects with a `ResourceExistsError`.
       expect(local.storage.create(selector, { contents: source })).rejects.toThrow(
@@ -832,10 +848,16 @@ describe('ReplicationStorage()', () => {
       // Test ------------------------------------------------------------------
 
       const source = new Selector({ type: 'database', id: crypto.randomUUID() });
+
       await remote.storage.create(source, { contents: SQLITE_FIXTURE });
 
+      await sleep(ARTIFICIAL_DELAY);
+
       const selector = new Selector({ type: 'database', id: crypto.randomUUID() });
+
       await remote.storage.create(selector, { contents: SQLITE_FIXTURE });
+
+      await sleep(ARTIFICIAL_DELAY);
 
       // Assert that `create` rejects with a `ResourceExistsError`.
       expect(local.storage.create(selector, { contents: source })).rejects.toThrow(
@@ -890,8 +912,12 @@ describe('ReplicationStorage()', () => {
       // Test ------------------------------------------------------------------
 
       const source = new Selector({ type: 'database', id: crypto.randomUUID() });
+
       const selector = new Selector({ type: 'database', id: crypto.randomUUID() });
+
       await remote.storage.create(selector, { contents: SQLITE_FIXTURE });
+
+      await sleep(ARTIFICIAL_DELAY);
 
       // Assert that `create` rejects with a `ResourceExistsError`.
       expect(local.storage.create(selector, { contents: source })).rejects.toThrow(
@@ -1114,13 +1140,18 @@ describe('ReplicationStorage()', () => {
 
     try {
       const parent = new Selector({ type: 'namespace', id: crypto.randomUUID() });
+
       const source = new Selector({ type: 'database', id: crypto.randomUUID() });
+
       await remote.storage.create(source, { contents: SQLITE_FIXTURE });
+
       const selector = new Selector({
         parent,
         type: 'database',
         id: crypto.randomUUID(),
       });
+
+      await sleep(ARTIFICIAL_DELAY);
 
       // Assert that `create` rejects with a `ResourceNotFoundError`.
       expect(local.storage.create(selector, { contents: source })).rejects.toThrow(
@@ -1238,6 +1269,8 @@ describe('ReplicationStorage()', () => {
       // Assert that `create` resolves.
       const { resource, metadata } = await local.storage.create(selector);
 
+      await sleep(ARTIFICIAL_DELAY);
+
       // Assert that the expected resource is returned.
       expect(resource).toBeInstanceOf(Namespace);
 
@@ -1310,6 +1343,8 @@ describe('ReplicationStorage()', () => {
       });
 
       await remote.storage.create(selector);
+
+      await sleep(ARTIFICIAL_DELAY);
 
       // Assert that `create` rejects with a `ResourceExistsError`.
       expect(local.storage.create(selector)).rejects.toThrow(ResourceExistsError);

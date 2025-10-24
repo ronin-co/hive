@@ -49,6 +49,8 @@ describe('ReplicationStorage()', () => {
 
     await remote.storage.create(selector);
 
+    await sleep(ARTIFICIAL_DELAY);
+
     try {
       // Test ------------------------------------------------------------------
 
@@ -139,6 +141,8 @@ describe('ReplicationStorage()', () => {
     });
 
     await remote.storage.create(selector);
+
+    await sleep(ARTIFICIAL_DELAY);
 
     try {
       // Test ------------------------------------------------------------------

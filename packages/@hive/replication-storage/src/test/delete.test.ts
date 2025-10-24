@@ -8,8 +8,10 @@ import { MemoryStorage } from '@hive/memory-storage';
 import { ResourceNotFoundError } from '@hive/sdk/errors';
 import { Selector } from '@hive/sdk/selector';
 import { Server } from '@hive/server';
+import { sleep } from 'bun';
 import getPort from 'get-port';
 import { ReplicationStorage } from '@/index';
+import { ARTIFICIAL_DELAY } from './integration/lib/util';
 
 describe('ReplicationStorage()', () => {
   test('delete(Database)', async () => {
@@ -44,6 +46,8 @@ describe('ReplicationStorage()', () => {
     });
 
     await local.storage.create(selector);
+
+    await sleep(ARTIFICIAL_DELAY);
 
     try {
       // Test ------------------------------------------------------------------
@@ -151,6 +155,8 @@ describe('ReplicationStorage()', () => {
     });
 
     await local.storage.create(selector);
+
+    await sleep(ARTIFICIAL_DELAY);
 
     try {
       // Test ------------------------------------------------------------------

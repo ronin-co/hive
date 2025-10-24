@@ -8,8 +8,10 @@ import { MemoryStorage } from '@hive/memory-storage';
 import { ResourceNotFoundError } from '@hive/sdk/errors';
 import { Selector } from '@hive/sdk/selector';
 import { Server } from '@hive/server';
+import { sleep } from 'bun';
 import getPort from 'get-port';
 import { ReplicationStorage } from '@/index';
+import { ARTIFICIAL_DELAY } from './integration/lib/util';
 
 describe('ReplicationStorage()', () => {
   test('getMetadata(Database)', async () => {
@@ -45,6 +47,8 @@ describe('ReplicationStorage()', () => {
 
     await local.storage.create(selector);
 
+    await sleep(ARTIFICIAL_DELAY);
+
     try {
       // Test ------------------------------------------------------------------
 
@@ -69,6 +73,8 @@ describe('ReplicationStorage()', () => {
         ],
         mode: 'DEFERRED',
       });
+
+      await sleep(ARTIFICIAL_DELAY);
 
       // Assert that the expected contents are returned.
       const newMetadata = await local.storage.getMetadata(selector);
@@ -175,6 +181,8 @@ describe('ReplicationStorage()', () => {
     });
 
     await local.storage.create(selector);
+
+    await sleep(ARTIFICIAL_DELAY);
 
     try {
       // Test ------------------------------------------------------------------

@@ -49,6 +49,8 @@ describe('ReplicationStorage()', () => {
 
     await local.storage.create(selector);
 
+    await sleep(ARTIFICIAL_DELAY);
+
     // Modify the Database.
     await local.storage.query(selector, {
       statements: [
@@ -56,6 +58,8 @@ describe('ReplicationStorage()', () => {
       ],
       mode: 'DEFERRED',
     });
+
+    await sleep(ARTIFICIAL_DELAY);
 
     try {
       // Test ------------------------------------------------------------------
@@ -126,6 +130,8 @@ describe('ReplicationStorage()', () => {
 
     await local.storage.create(selector);
 
+    await sleep(ARTIFICIAL_DELAY);
+
     // Modify the Database.
     await local.storage.query(selector, {
       statements: [
@@ -133,6 +139,8 @@ describe('ReplicationStorage()', () => {
       ],
       mode: 'DEFERRED',
     });
+
+    await sleep(ARTIFICIAL_DELAY);
 
     try {
       // Test ------------------------------------------------------------------
@@ -203,6 +211,8 @@ describe('ReplicationStorage()', () => {
 
     await local.storage.create(selector);
 
+    await sleep(ARTIFICIAL_DELAY);
+
     // Modify the Database.
     await local.storage.query(selector, {
       statements: [
@@ -211,12 +221,16 @@ describe('ReplicationStorage()', () => {
       mode: 'DEFERRED',
     });
 
+    await sleep(ARTIFICIAL_DELAY);
+
     const source = new Selector({
       type: 'database',
       id: crypto.randomUUID(),
     });
 
     await remote.storage.create(source);
+
+    await sleep(ARTIFICIAL_DELAY);
 
     try {
       // Test ------------------------------------------------------------------
@@ -287,6 +301,8 @@ describe('ReplicationStorage()', () => {
 
     await local.storage.create(selector);
 
+    await sleep(ARTIFICIAL_DELAY);
+
     // Modify the Database.
     await local.storage.query(selector, {
       statements: [
@@ -294,6 +310,8 @@ describe('ReplicationStorage()', () => {
       ],
       mode: 'DEFERRED',
     });
+
+    await sleep(ARTIFICIAL_DELAY);
 
     const source = new Selector({
       type: 'database',
@@ -456,6 +474,8 @@ describe('ReplicationStorage()', () => {
     });
 
     await remote.storage.create(source);
+
+    await sleep(ARTIFICIAL_DELAY);
 
     try {
       // Test ------------------------------------------------------------------

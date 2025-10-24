@@ -8,8 +8,10 @@ import { MemoryStorage } from '@hive/memory-storage';
 import { ResourceNotFoundError } from '@hive/sdk/errors';
 import { Selector } from '@hive/sdk/selector';
 import { Server } from '@hive/server';
+import { sleep } from 'bun';
 import getPort from 'get-port';
 import { ReplicationStorage } from '@/index';
+import { ARTIFICIAL_DELAY } from './integration/lib/util';
 
 describe('ReplicationStorage()', () => {
   test('list({ parent: null})', async () => {
@@ -52,6 +54,8 @@ describe('ReplicationStorage()', () => {
         }),
       );
 
+      await sleep(ARTIFICIAL_DELAY);
+
       // Create a new Database.
       const { resource: database } = await remote.storage.create(
         new Selector({
@@ -59,6 +63,8 @@ describe('ReplicationStorage()', () => {
           id: crypto.randomUUID(),
         }),
       );
+
+      await sleep(ARTIFICIAL_DELAY);
 
       // Assert that `list` resolves with the expected Resources.
       expect(await local.storage.list({ parent: null })).toEqual([
@@ -132,6 +138,8 @@ describe('ReplicationStorage()', () => {
 
     await remote.storage.create(parent);
 
+    await sleep(ARTIFICIAL_DELAY);
+
     try {
       // Test ------------------------------------------------------------------
 
@@ -147,6 +155,8 @@ describe('ReplicationStorage()', () => {
         }),
       );
 
+      await sleep(ARTIFICIAL_DELAY);
+
       // Create a new Branch.
       const { resource: branch } = await remote.storage.create(
         new Selector({
@@ -155,6 +165,8 @@ describe('ReplicationStorage()', () => {
           parent,
         }),
       );
+
+      await sleep(ARTIFICIAL_DELAY);
 
       // Assert that `list` resolves with the expected Resources.
       expect(await local.storage.list({ parent })).toEqual([
@@ -277,6 +289,8 @@ describe('ReplicationStorage()', () => {
 
     await remote.storage.create(parent);
 
+    await sleep(ARTIFICIAL_DELAY);
+
     try {
       // Test ------------------------------------------------------------------
 
@@ -292,6 +306,8 @@ describe('ReplicationStorage()', () => {
         }),
       );
 
+      await sleep(ARTIFICIAL_DELAY);
+
       // Create a new Database.
       const { resource: database } = await remote.storage.create(
         new Selector({
@@ -300,6 +316,8 @@ describe('ReplicationStorage()', () => {
           parent,
         }),
       );
+
+      await sleep(ARTIFICIAL_DELAY);
 
       // Assert that `list` resolves with the expected Resources.
       expect(await local.storage.list({ parent })).toEqual([

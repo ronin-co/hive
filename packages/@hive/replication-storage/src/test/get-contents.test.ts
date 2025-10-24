@@ -79,6 +79,8 @@ describe('ReplicationStorage()', () => {
         mode: 'DEFERRED',
       });
 
+      await sleep(ARTIFICIAL_DELAY);
+
       // Assert that the expected contents are returned.
       const { contents: newContents, metadata: newMetadata } =
         await local.storage.getContents(selector);

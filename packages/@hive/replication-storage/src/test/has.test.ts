@@ -7,8 +7,10 @@ import { Hive } from '@hive/hive';
 import { MemoryStorage } from '@hive/memory-storage';
 import { Selector } from '@hive/sdk/selector';
 import { Server } from '@hive/server';
+import { sleep } from 'bun';
 import getPort from 'get-port';
 import { ReplicationStorage } from '@/index';
+import { ARTIFICIAL_DELAY } from './integration/lib/util';
 
 describe('ReplicationStorage()', () => {
   test('has(Database)', async () => {
@@ -43,6 +45,8 @@ describe('ReplicationStorage()', () => {
     });
 
     await remote.storage.create(selector);
+
+    await sleep(ARTIFICIAL_DELAY);
 
     try {
       // Test ------------------------------------------------------------------
@@ -141,6 +145,8 @@ describe('ReplicationStorage()', () => {
     });
 
     await remote.storage.create(selector);
+
+    await sleep(ARTIFICIAL_DELAY);
 
     try {
       // Test ------------------------------------------------------------------

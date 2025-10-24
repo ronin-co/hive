@@ -7,7 +7,9 @@ import type { Selector } from '@hive/sdk/selector';
 import { Server } from '@hive/server';
 import { byteStreamToBinary } from '@hive/streams';
 import getPort from 'get-port';
-import { RemoteStorage } from '@/index';
+import { ReplicationStorage } from '@/index';
+import { resolve as resolvePath } from 'node:path';
+import { rm } from 'node:fs/promises';
 
 export const ARTIFICIAL_DELAY = 'GITHUB_ACTIONS' in process.env ? 50 : 10;
 
@@ -68,54 +70,40 @@ export const evs = (
     log: events.log,
   }));
 
-export const contents = (
+export const contents = async (
   context: Context,
   selector: Selector<'database' | 'snapshot' | 'branch'>,
-): Promise<Array<{ name: string; binary: Uint8Array }>> =>
-  Promise.all([
+): Promise<{
+  l1A: Uint8Array;
+  l2A: Uint8Array;
+  l2B: Uint8Array;
+  l3AA: Uint8Array;
+  l3AB: Uint8Array;
+  l3BA: Uint8Array;
+}> => {
+  const [l1A, l2A, l2B, l3AA, l3AB, l3BA] = await Promise.all([
     context.instances.l1A.storage
       .getContents(selector)
-      .then(({ contents }) => byteStreamToBinary(contents))
-      .then((contents) => ({
-        name: 'L1-A',
-        binary: contents,
-      })),
+      .then(({ contents }) => byteStreamToBinary(contents)),
     context.instances.l2A.storage
       .getContents(selector)
-      .then(({ contents }) => byteStreamToBinary(contents))
-      .then((contents) => ({
-        name: 'L2-A',
-        binary: contents,
-      })),
+      .then(({ contents }) => byteStreamToBinary(contents)),
     context.instances.l2B.storage
       .getContents(selector)
-      .then(({ contents }) => byteStreamToBinary(contents))
-      .then((contents) => ({
-        name: 'L2-B',
-        binary: contents,
-      })),
+      .then(({ contents }) => byteStreamToBinary(contents)),
     context.instances.l3AA.storage
       .getContents(selector)
-      .then(({ contents }) => byteStreamToBinary(contents))
-      .then((contents) => ({
-        name: 'L3-AA',
-        binary: contents,
-      })),
+      .then(({ contents }) => byteStreamToBinary(contents)),
     context.instances.l3AB.storage
       .getContents(selector)
-      .then(({ contents }) => byteStreamToBinary(contents))
-      .then((contents) => ({
-        name: 'L3-AB',
-        binary: contents,
-      })),
+      .then(({ contents }) => byteStreamToBinary(contents)),
     context.instances.l3BA.storage
       .getContents(selector)
-      .then(({ contents }) => byteStreamToBinary(contents))
-      .then((contents) => ({
-        name: 'L3-BA',
-        binary: contents,
-      })),
+      .then(({ contents }) => byteStreamToBinary(contents)),
   ]);
+
+  return { l1A, l2A, l2B, l3AA, l3AB, l3BA };
+};
 
 /**
  * Spawn a mock-infrastructure for testing various replication scenarios.
@@ -148,6 +136,14 @@ export const setup = async (): Promise<Context> => {
     getPort(),
   ]);
 
+  const [l2ADir, l2BDir, l3AADir, l3ABDir, l3BADir] = await Promise.all([
+    resolvePath('.test', crypto.randomUUID()),
+    resolvePath('.test', crypto.randomUUID()),
+    resolvePath('.test', crypto.randomUUID()),
+    resolvePath('.test', crypto.randomUUID()),
+    resolvePath('.test', crypto.randomUUID()),
+  ]);
+
   const l1AEvents = new MockEmitter();
 
   const l1A = await new Hive({
@@ -168,11 +164,9 @@ export const setup = async (): Promise<Context> => {
   const l2A = await new Hive({
     events: l2AEvents,
     driver: new BunDriver(),
-    storage: new RemoteStorage({
+    storage: new ReplicationStorage({
       remote: `http://localhost:${l1APort}/api`,
-      replication: {
-        storage: new MemoryStorage(),
-      },
+      dir: l2ADir,
     }),
   }).start();
 
@@ -188,11 +182,9 @@ export const setup = async (): Promise<Context> => {
   const l2B = await new Hive({
     events: l2BEvents,
     driver: new BunDriver(),
-    storage: new RemoteStorage({
+    storage: new ReplicationStorage({
       remote: `http://localhost:${l1APort}/api`,
-      replication: {
-        storage: new MemoryStorage(),
-      },
+      dir: l2BDir,
     }),
   }).start();
 
@@ -208,11 +200,9 @@ export const setup = async (): Promise<Context> => {
   const l3AA = await new Hive({
     events: l3AAEvents,
     driver: new BunDriver(),
-    storage: new RemoteStorage({
+    storage: new ReplicationStorage({
       remote: `http://localhost:${l2APort}/api`,
-      replication: {
-        storage: new MemoryStorage(),
-      },
+      dir: l3AADir,
     }),
   }).start();
 
@@ -228,11 +218,9 @@ export const setup = async (): Promise<Context> => {
   const l3AB = await new Hive({
     events: l3ABEvents,
     driver: new BunDriver(),
-    storage: new RemoteStorage({
+    storage: new ReplicationStorage({
       remote: `http://localhost:${l2APort}/api`,
-      replication: {
-        storage: new MemoryStorage(),
-      },
+      dir: l3ABDir,
     }),
   }).start();
 
@@ -248,11 +236,9 @@ export const setup = async (): Promise<Context> => {
   const l3BA = await new Hive({
     events: l3BAEvents,
     driver: new BunDriver(),
-    storage: new RemoteStorage({
+    storage: new ReplicationStorage({
       remote: `http://localhost:${l2BPort}/api`,
-      replication: {
-        storage: new MemoryStorage(),
-      },
+      dir: l3BADir,
     }),
   }).start();
 
@@ -284,6 +270,24 @@ export const setup = async (): Promise<Context> => {
     // Stop Layer 1 instance.
     l1AServer.stop();
     await l1A.stop();
+
+    await Promise.all([
+      rm(l2ADir, { recursive: true }).catch((err) => {
+        if (err.code === 'ENOENT') return;
+      }),
+      rm(l2BDir, { recursive: true }).catch((err) => {
+        if (err.code === 'ENOENT') return;
+      }),
+      rm(l3AADir, { recursive: true }).catch((err) => {
+        if (err.code === 'ENOENT') return;
+      }),
+      rm(l3ABDir, { recursive: true }).catch((err) => {
+        if (err.code === 'ENOENT') return;
+      }),
+      rm(l3BADir, { recursive: true }).catch((err) => {
+        if (err.code === 'ENOENT') return;
+      }),
+    ]);
   };
 
   return {

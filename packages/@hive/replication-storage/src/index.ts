@@ -3,7 +3,13 @@ import { parseApiBinaryResponse, parseApiResponse } from '@hive/api/response';
 import type { Connection } from '@hive/sdk/connection';
 import { Database, type DatabaseMetadata } from '@hive/sdk/database';
 import type { Driver } from '@hive/sdk/driver';
-import { NetworkError, ResourceNotFoundError, serializeError } from '@hive/sdk/errors';
+import {
+  InvalidCredentialsError,
+  MissingCredentialsError,
+  NetworkError,
+  ResourceNotFoundError,
+  serializeError,
+} from '@hive/sdk/errors';
 import {
   type EventEmitter,
   type EventMap,
@@ -50,7 +56,7 @@ import {
 import { ByteStream, byteStreamToBinary, uint8ArrayToArrayBuffer } from '@hive/streams';
 import { WebSocketClient } from '@juriadams/sockets';
 import { createWriteStream } from 'node:fs';
-import { mkdir, rm, writeFile } from 'node:fs/promises';
+import { mkdir, rm } from 'node:fs/promises';
 import { resolve as resolvePath } from 'node:path';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
@@ -281,9 +287,19 @@ export class ReplicationStorage extends Storage {
         await mkdir(this.dir, { recursive: true });
 
         // Establish a connection to the remote instance.
-        await this.wsc.connect({
-          token: this.token,
-        });
+        await this.wsc
+          .connect({
+            token: this.token,
+          })
+          .catch((err) => {
+            if (err.name === MissingCredentialsError.name)
+              throw new MissingCredentialsError();
+
+            if (err.name === InvalidCredentialsError.name)
+              throw new InvalidCredentialsError();
+
+            throw err;
+          });
 
         this.wsc.on('disconnect', async () => {
           // If cleanup is already in progress, return the existing promise.
@@ -521,44 +537,32 @@ export class ReplicationStorage extends Storage {
                   return;
                 }
 
-                // If the Resource is open, clean it up and re-replicate.
-                if (open && open.connection) {
+                // If the Resource is open, clean it up. Replication is
+                // triggered by subsequent operations.
+                if (open) {
                   try {
-                    // Close the connection.
-                    await open.connection.close({ trace: data.trace }).catch(() => {
-                      // Ignore close errors.
-                    });
+                    // Close the connection if one is open.
+                    if (open.connection)
+                      await open.connection.close({ trace: data.trace }).catch(() => {
+                        // Ignore close errors.
+                      });
 
                     // Remove from open map.
                     this.open.delete(selector.key);
 
                     // Delete the directory recursively.
-                    const dir = resolvePath(this.dir, selector.path);
-                    await rm(dir, { recursive: true, force: true }).catch(() => {
-                      // Ignore deletion errors.
-                    });
+                    if (selector.type !== 'namespace') {
+                      const dir = resolvePath(this.dir, selector.path);
+                      await rm(dir, { recursive: true, force: true }).catch(() => {
+                        // Ignore deletion errors.
+                      });
+                    }
 
-                    // Re-replicate the resource with fresh contents.
-                    await this.get(selector, { trace: data.trace, emit: false }).catch(
-                      (err) => {
-                        const error = err instanceof Error ? err : new Error(String(err));
-
-                        this.logger?.error(
-                          'failed to re-replicate resource after contents update',
-                          {
-                            module: ReplicationStorage.name,
-                            resource: selector.key,
-                            trace: data.trace,
-                            error: serializeError(error),
-                          },
-                        );
-
-                        throw error;
-                      },
-                    );
+                    // Clear inflight buffer.
+                    this.inflight.delete(selector.key);
 
                     this.logger?.info(
-                      'resource contents replaced remotely, replicated fresh',
+                      'resource contents replaced remotely, invalidated local copy',
                       {
                         module: ReplicationStorage.name,
                         resource: selector.key,
@@ -649,12 +653,13 @@ export class ReplicationStorage extends Storage {
                 }
 
                 // If resource is open, cleanup.
-                if (open && open.connection) {
+                if (open) {
                   try {
-                    // Close the connection.
-                    await open.connection.close({ trace: data.trace }).catch(() => {
-                      // Ignore close errors.
-                    });
+                    // Close the connection if it exists.
+                    if (open.connection)
+                      await open.connection.close({ trace: data.trace }).catch(() => {
+                        // Ignore close errors.
+                      });
 
                     // Remove from open map.
                     this.open.delete(selector.key);
@@ -720,7 +725,7 @@ export class ReplicationStorage extends Storage {
                     this.inflight.delete(selector.key);
 
                     // Leave the channel.
-                    if (this.wsc?.channels.has(selector.key)) {
+                    if (this.wsc.channels.has(selector.key)) {
                       await this.wsc.leave(selector.key).catch(() => {
                         // Ignore unsubscribe errors.
                       });
@@ -1484,7 +1489,7 @@ export class ReplicationStorage extends Storage {
               this.inflight.set(selector.key, []);
 
               // Subscribe to updates for the Resource.
-              await this.wsc?.join(selector.key, {
+              await this.wsc.join(selector.key, {
                 resource: selector.key,
                 token: this.token,
               });
@@ -1530,9 +1535,8 @@ export class ReplicationStorage extends Storage {
                 await mkdir(dir, { recursive: true });
 
                 // Write the contents to disk.
-                await writeFile(path, new Uint8Array());
-
                 const writer = createWriteStream(path);
+
                 await pipeline(
                   Readable.fromWeb(
                     response.contents.stream as unknown as WebReadableStream,
@@ -1599,12 +1603,12 @@ export class ReplicationStorage extends Storage {
 
             case 'namespace': {
               // Subscribe to updates for the Resource.
-              await this.wsc?.join(selector.key, {
+              await this.wsc.join(selector.key, {
                 resource: selector.key,
                 token: this.token,
               });
 
-              const response = await this.api.v1.resources[':key{.*?}']
+              const response = await this.api.v1.resources[':key{.*?}'].metadata
                 .$get(
                   {
                     param: {
@@ -1675,7 +1679,7 @@ export class ReplicationStorage extends Storage {
           this.inflight.delete(selector.key);
 
           // Unsubscribe from updates for the Resource.
-          await this.wsc?.leave(selector.key).catch((err) => {
+          await this.wsc.leave(selector.key).catch((err) => {
             const error = err instanceof Error ? err : new Error(String(err));
 
             this.logger?.error('failed to unsubscribe from updates for resource', {
@@ -1866,14 +1870,6 @@ export class ReplicationStorage extends Storage {
       };
     }
 
-    // If a getContents operation is already pending, return it.
-    const pending = this.pending.getContents.get(selector.key);
-    if (pending)
-      return pending.promise as Promise<{
-        contents: ByteStream;
-        metadata: DatabaseMetadata;
-      }>;
-
     let resolve!: (value: { contents: ByteStream; metadata: DatabaseMetadata }) => void;
     let reject!: (err: Error) => void;
 
@@ -1920,23 +1916,9 @@ export class ReplicationStorage extends Storage {
         } catch (err) {
           const error = err instanceof Error ? err : new Error(String(err));
           reject(error);
-        } finally {
-          this.pending.getContents.delete(selector.key);
         }
       },
     );
-
-    this.pending.getContents.set(selector.key, {
-      promise: promise as Promise<{
-        contents: ByteStream;
-        metadata: DatabaseMetadata;
-      }>,
-      resolve: resolve as (value: {
-        contents: ByteStream;
-        metadata: DatabaseMetadata;
-      }) => void,
-      reject,
-    });
 
     return promise;
   }
@@ -1990,8 +1972,12 @@ export class ReplicationStorage extends Storage {
     const pending = this.pending.setContents.get(selector.key);
     if (pending) return pending.promise;
 
-    // Check if resource is currently open.
-    let open = this.open.has(selector.key);
+    // Check if resource is currently open BEFORE sending the request.
+    // This is important because after the HTTP request completes, the
+    // WebSocket broadcast may have already been received and cleaned up
+    // the resource, making it impossible to distinguish between "was never
+    // open" and "was open but handler cleaned it up".
+    const open = this.open.has(selector.key);
 
     let resolve!: () => void;
     let reject!: (err: Error) => void;
@@ -2060,12 +2046,10 @@ export class ReplicationStorage extends Storage {
             )
             .then((res) => parseApiResponse(res));
 
-          // Revalidate open state after the response was received. The state
-          // might change during the async operation, caused by a `free`,
-          // `get`, or `delete` operation.
-          open = this.open.has(selector.key);
-
-          // If resource was NOT open, resolve immediately.
+          // If the Resource was NOT open initially, we need to handle
+          // event emission and resolution ourselves. The WebSocket
+          // broadcast handler will only forward events for resources
+          // that weren't open on this instance.
           if (!open) {
             this.logger?.info('updated resource contents', {
               module: ReplicationStorage.name,
@@ -2086,7 +2070,7 @@ export class ReplicationStorage extends Storage {
             this.pending.setContents.delete(selector.key);
           }
 
-          // If resource IS open, promise remains pending.
+          // If resource was open initially, promise remains pending.
           // It will be resolved by WS handler after re-replication.
         } catch (err) {
           const error = err instanceof Error ? err : new Error(String(err));
@@ -2218,6 +2202,7 @@ export class ReplicationStorage extends Storage {
               data: {
                 resource: selector.key,
                 transaction,
+                trace,
               },
             })
             .catch((err) => {
@@ -2440,7 +2425,7 @@ export class ReplicationStorage extends Storage {
           this.inflight.delete(selector.key);
 
           // Leave the channel if subscribed.
-          if (this.wsc?.channels.has(selector.key)) {
+          if (this.wsc.channels.has(selector.key)) {
             await this.wsc.leave(selector.key).catch(() => {
               // Ignore unsubscribe errors.
             });
@@ -2534,8 +2519,12 @@ export class ReplicationStorage extends Storage {
     const pending = this.pending.delete.get(selector.key);
     if (pending) return pending.promise;
 
-    // Check if resource is currently open.
-    let open = this.open.has(selector.key);
+    // Check if resource is currently open BEFORE sending the request.
+    // This is important because after the HTTP request completes, the
+    // WebSocket broadcast may have already been received and cleaned up
+    // the resource, making it impossible to distinguish between "was never
+    // open" and "was open but handler cleaned it up".
+    const open = this.open.has(selector.key);
 
     let resolve!: () => void;
     let reject!: (err: Error) => void;
@@ -2566,13 +2555,18 @@ export class ReplicationStorage extends Storage {
             )
             .then((res) => parseApiResponse(res));
 
-          // Revalidate open state after the response was received. The state
-          // might change during the async operation, caused by a `free`,
-          // `get`, or another `delete` operation.
-          open = this.open.has(selector.key);
-
-          // If the Resource is not open, resolve immediately.
+          // If the Resource was NOT open initially, we need to handle
+          // cleanup ourselves (leave channel, emit event, resolve).
+          // The WebSocket broadcast handler will only forward events for
+          // resources that weren't open on this instance.
           if (!open) {
+            // Leave the channel if we're subscribed.
+            if (this.wsc.channels.has(selector.key)) {
+              await this.wsc.leave(selector.key).catch(() => {
+                // Ignore unsubscribe errors.
+              });
+            }
+
             this.logger?.info('deleted resource', {
               module: ReplicationStorage.name,
               resource: selector.key,
@@ -2592,7 +2586,7 @@ export class ReplicationStorage extends Storage {
             this.pending.delete.delete(selector.key);
           }
 
-          // If resource IS open, promise remains pending.
+          // If resource was open initially, promise remains pending.
           // It will be resolved by WS handler after cleanup.
         } catch (err) {
           const error = err instanceof Error ? err : new Error(String(err));

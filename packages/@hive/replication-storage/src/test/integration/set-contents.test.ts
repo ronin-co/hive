@@ -18,7 +18,7 @@ import { ARTIFICIAL_DELAY, clear, contents, setup } from './lib/util.ts';
  * be asserted.
  */
 
-describe('RemoteStorage', () => {
+describe('ReplicationStorage', () => {
   describe('replication', () => {
     describe('setContents(Selector, ByteStream)', () => {
       test('L1-A', async () => {
@@ -36,6 +36,8 @@ describe('RemoteStorage', () => {
           contents: SQLITE_FIXTURE,
         });
 
+        const initialBinaries = await contents(context, selector);
+
         // Modify the Resource on the L1-A instance.
         await instances.l1A.storage.query(selector, {
           statements: [
@@ -48,11 +50,14 @@ describe('RemoteStorage', () => {
           mode: 'DEFERRED',
         });
 
-        // Propagate the Resource to the L2-A and L3-AA instances.
-        await instances.l2A.storage.get(selector);
-        await instances.l3AA.storage.get(selector);
+        for (const instance of Object.values(instances))
+          await instance.storage.free(selector);
 
         clear(context);
+
+        // Replicate the Resource to instances L2-A and L3-AA.
+        await instances.l2A.storage.get(selector);
+        await instances.l3AA.storage.get(selector);
 
         try {
           // Test ------------------------------------------------------------------
@@ -73,9 +78,14 @@ describe('RemoteStorage', () => {
           expect(events.l3BA.log.get('resource:set-contents') ?? []).toHaveLength(0);
 
           // Assert that all instances reflect the same state.
-          for (const { binary } of await contents(context, selector)) {
-            expect(binary).toEqual(SQLITE_FIXTURE);
-          }
+          const binaries = await contents(context, selector);
+
+          expect(binaries.l1A).toEqual(initialBinaries.l1A);
+          expect(binaries.l2A).toEqual(initialBinaries.l2A);
+          expect(binaries.l2B).toEqual(initialBinaries.l2B);
+          expect(binaries.l3AA).toEqual(initialBinaries.l3AA);
+          expect(binaries.l3AB).toEqual(initialBinaries.l3AB);
+          expect(binaries.l3BA).toEqual(initialBinaries.l3BA);
         } finally {
           await destroy();
         }
@@ -96,6 +106,8 @@ describe('RemoteStorage', () => {
           contents: SQLITE_FIXTURE,
         });
 
+        const initialBinaries = await contents(context, selector);
+
         // Modify the Resource on the L1-A instance.
         await instances.l1A.storage.query(selector, {
           statements: [
@@ -108,11 +120,14 @@ describe('RemoteStorage', () => {
           mode: 'DEFERRED',
         });
 
-        // Propagate the Resource to the L2-A and L3-AA instances.
-        await instances.l2A.storage.get(selector);
-        await instances.l3AA.storage.get(selector);
+        for (const instance of Object.values(instances))
+          await instance.storage.free(selector);
 
         clear(context);
+
+        // Replicate the Resource to instances L2-A and L3-AA.
+        await instances.l2A.storage.get(selector);
+        await instances.l3AA.storage.get(selector);
 
         try {
           // Test ------------------------------------------------------------------
@@ -132,9 +147,14 @@ describe('RemoteStorage', () => {
           expect(events.l3BA.log.get('resource:set-contents') ?? []).toHaveLength(0);
 
           // Assert that all instances reflect the same state.
-          for (const { binary } of await contents(context, selector)) {
-            expect(binary).toEqual(SQLITE_FIXTURE);
-          }
+          const binaries = await contents(context, selector);
+
+          expect(binaries.l1A).toEqual(initialBinaries.l1A);
+          expect(binaries.l2A).toEqual(initialBinaries.l2A);
+          expect(binaries.l2B).toEqual(initialBinaries.l2B);
+          expect(binaries.l3AA).toEqual(initialBinaries.l3AA);
+          expect(binaries.l3AB).toEqual(initialBinaries.l3AB);
+          expect(binaries.l3BA).toEqual(initialBinaries.l3BA);
         } finally {
           await destroy();
         }
@@ -155,6 +175,8 @@ describe('RemoteStorage', () => {
           contents: SQLITE_FIXTURE,
         });
 
+        const initialBinaries = await contents(context, selector);
+
         // Modify the Resource on the L1-A instance.
         await instances.l1A.storage.query(selector, {
           statements: [
@@ -167,11 +189,14 @@ describe('RemoteStorage', () => {
           mode: 'DEFERRED',
         });
 
-        // Propagate the Resource to the L2-A and L3-AA instances.
-        await instances.l2A.storage.get(selector);
-        await instances.l3AA.storage.get(selector);
+        for (const instance of Object.values(instances))
+          await instance.storage.free(selector);
 
         clear(context);
+
+        // Replicate the Resource to instances L2-A and L3-AA.
+        await instances.l2A.storage.get(selector);
+        await instances.l3AA.storage.get(selector);
 
         try {
           // Test ------------------------------------------------------------------
@@ -192,9 +217,14 @@ describe('RemoteStorage', () => {
           expect(events.l3BA.log.get('resource:set-contents') ?? []).toHaveLength(0);
 
           // Assert that all instances reflect the same state.
-          for (const { binary } of await contents(context, selector)) {
-            expect(binary).toEqual(SQLITE_FIXTURE);
-          }
+          const binaries = await contents(context, selector);
+
+          expect(binaries.l1A).toEqual(initialBinaries.l1A);
+          expect(binaries.l2A).toEqual(initialBinaries.l2A);
+          expect(binaries.l2B).toEqual(initialBinaries.l2B);
+          expect(binaries.l3AA).toEqual(initialBinaries.l3AA);
+          expect(binaries.l3AB).toEqual(initialBinaries.l3AB);
+          expect(binaries.l3BA).toEqual(initialBinaries.l3BA);
         } finally {
           await destroy();
         }
@@ -215,6 +245,8 @@ describe('RemoteStorage', () => {
           contents: SQLITE_FIXTURE,
         });
 
+        const initialBinaries = await contents(context, selector);
+
         // Modify the Resource on the L1-A instance.
         await instances.l1A.storage.query(selector, {
           statements: [
@@ -227,11 +259,14 @@ describe('RemoteStorage', () => {
           mode: 'DEFERRED',
         });
 
-        // Propagate the Resource to the L2-A and L3-AA instances.
-        await instances.l2A.storage.get(selector);
-        await instances.l3AA.storage.get(selector);
+        for (const instance of Object.values(instances))
+          await instance.storage.free(selector);
 
         clear(context);
+
+        // Replicate the Resource to instances L2-A and L3-AA.
+        await instances.l2A.storage.get(selector);
+        await instances.l3AA.storage.get(selector);
 
         try {
           // Test ------------------------------------------------------------------
@@ -252,9 +287,14 @@ describe('RemoteStorage', () => {
           expect(events.l3BA.log.get('resource:set-contents') ?? []).toHaveLength(0);
 
           // Assert that all instances reflect the same state.
-          for (const { binary } of await contents(context, selector)) {
-            expect(binary).toEqual(SQLITE_FIXTURE);
-          }
+          const binaries = await contents(context, selector);
+
+          expect(binaries.l1A).toEqual(initialBinaries.l1A);
+          expect(binaries.l2A).toEqual(initialBinaries.l2A);
+          expect(binaries.l2B).toEqual(initialBinaries.l2B);
+          expect(binaries.l3AA).toEqual(initialBinaries.l3AA);
+          expect(binaries.l3AB).toEqual(initialBinaries.l3AB);
+          expect(binaries.l3BA).toEqual(initialBinaries.l3BA);
         } finally {
           await destroy();
         }
@@ -275,6 +315,8 @@ describe('RemoteStorage', () => {
           contents: SQLITE_FIXTURE,
         });
 
+        const initialBinaries = await contents(context, selector);
+
         // Modify the Resource on the L1-A instance.
         await instances.l1A.storage.query(selector, {
           statements: [
@@ -287,11 +329,14 @@ describe('RemoteStorage', () => {
           mode: 'DEFERRED',
         });
 
-        // Propagate the Resource to the L2-A and L3-AA instances.
-        await instances.l2A.storage.get(selector);
-        await instances.l3AA.storage.get(selector);
+        for (const instance of Object.values(instances))
+          await instance.storage.free(selector);
 
         clear(context);
+
+        // Replicate the Resource to instances L2-A and L3-AA.
+        await instances.l2A.storage.get(selector);
+        await instances.l3AA.storage.get(selector);
 
         try {
           // Test ------------------------------------------------------------------
@@ -312,9 +357,14 @@ describe('RemoteStorage', () => {
           expect(events.l3BA.log.get('resource:set-contents') ?? []).toHaveLength(0);
 
           // Assert that all instances reflect the same state.
-          for (const { binary } of await contents(context, selector)) {
-            expect(binary).toEqual(SQLITE_FIXTURE);
-          }
+          const binaries = await contents(context, selector);
+
+          expect(binaries.l1A).toEqual(initialBinaries.l1A);
+          expect(binaries.l2A).toEqual(initialBinaries.l2A);
+          expect(binaries.l2B).toEqual(initialBinaries.l2B);
+          expect(binaries.l3AA).toEqual(initialBinaries.l3AA);
+          expect(binaries.l3AB).toEqual(initialBinaries.l3AB);
+          expect(binaries.l3BA).toEqual(initialBinaries.l3BA);
         } finally {
           await destroy();
         }
@@ -335,6 +385,8 @@ describe('RemoteStorage', () => {
           contents: SQLITE_FIXTURE,
         });
 
+        const initialBinaries = await contents(context, selector);
+
         // Modify the Resource on the L1-A instance.
         await instances.l1A.storage.query(selector, {
           statements: [
@@ -347,11 +399,14 @@ describe('RemoteStorage', () => {
           mode: 'DEFERRED',
         });
 
-        // Propagate the Resource to the L2-A and L3-AA instances.
-        await instances.l2A.storage.get(selector);
-        await instances.l3AA.storage.get(selector);
+        for (const instance of Object.values(instances))
+          await instance.storage.free(selector);
 
         clear(context);
+
+        // Replicate the Resource to instances L2-A and L3-AA.
+        await instances.l2A.storage.get(selector);
+        await instances.l3AA.storage.get(selector);
 
         try {
           // Test ------------------------------------------------------------------
@@ -372,9 +427,14 @@ describe('RemoteStorage', () => {
           expect(events.l3BA.log.get('resource:set-contents') ?? []).toHaveLength(1);
 
           // Assert that all instances reflect the same state.
-          for (const { binary } of await contents(context, selector)) {
-            expect(binary).toEqual(SQLITE_FIXTURE);
-          }
+          const binaries = await contents(context, selector);
+
+          expect(binaries.l1A).toEqual(initialBinaries.l1A);
+          expect(binaries.l2A).toEqual(initialBinaries.l2A);
+          expect(binaries.l2B).toEqual(initialBinaries.l2B);
+          expect(binaries.l3AA).toEqual(initialBinaries.l3AA);
+          expect(binaries.l3AB).toEqual(initialBinaries.l3AB);
+          expect(binaries.l3BA).toEqual(initialBinaries.l3BA);
         } finally {
           await destroy();
         }

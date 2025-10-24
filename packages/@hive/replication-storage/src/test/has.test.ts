@@ -6,11 +6,15 @@ import { MemoryStorage } from '@hive/memory-storage';
 import { Selector } from '@hive/sdk/selector';
 import { Server } from '@hive/server';
 import getPort from 'get-port';
-import { RemoteStorage } from '@/index';
+import { ReplicationStorage } from '@/index';
+import { resolve as resolvePath } from 'node:path';
+import { rm } from 'node:fs/promises';
 
-describe('RemoteStorage()', () => {
+describe('ReplicationStorage()', () => {
   test('has(Database)', async () => {
     // Setup -----------------------------------------------------------------
+    const tmpDir = resolvePath('.test', crypto.randomUUID());
+
     const port = await getPort();
 
     const remote = await new Hive({
@@ -25,9 +29,11 @@ describe('RemoteStorage()', () => {
       route: (router) => router.route('/api', api()),
     }).start();
 
-    const local = await new Hive<RemoteStorage>({
-      storage: new RemoteStorage({
+    const local = await new Hive<ReplicationStorage>({
+      driver: new BunDriver(),
+      storage: new ReplicationStorage({
         remote: `http://localhost:${port}/api`,
+        dir: tmpDir,
       }),
     }).start();
 
@@ -41,18 +47,24 @@ describe('RemoteStorage()', () => {
     try {
       // Test ------------------------------------------------------------------
 
-      // Assert that `has` resolves.
+      // Assert that `has` resolves `true`.
       expect(await local.storage.has(selector)).toBe(true);
     } finally {
       await local.stop();
 
       server.stop();
       await remote.stop();
+
+      await rm(tmpDir, { recursive: true }).catch((err) => {
+        if (err.code === 'ENOENT') return;
+      });
     }
   });
 
   test('has(Database (missing))', async () => {
     // Setup -----------------------------------------------------------------
+    const tmpDir = resolvePath('.test', crypto.randomUUID());
+
     const port = await getPort();
 
     const remote = await new Hive({
@@ -67,9 +79,11 @@ describe('RemoteStorage()', () => {
       route: (router) => router.route('/api', api()),
     }).start();
 
-    const local = await new Hive<RemoteStorage>({
-      storage: new RemoteStorage({
+    const local = await new Hive<ReplicationStorage>({
+      driver: new BunDriver(),
+      storage: new ReplicationStorage({
         remote: `http://localhost:${port}/api`,
+        dir: tmpDir,
       }),
     }).start();
 
@@ -88,11 +102,17 @@ describe('RemoteStorage()', () => {
 
       server.stop();
       await remote.stop();
+
+      await rm(tmpDir, { recursive: true }).catch((err) => {
+        if (err.code === 'ENOENT') return;
+      });
     }
   });
 
   test('has(Namespace)', async () => {
     // Setup -----------------------------------------------------------------
+    const tmpDir = resolvePath('.test', crypto.randomUUID());
+
     const port = await getPort();
 
     const remote = await new Hive({
@@ -107,9 +127,11 @@ describe('RemoteStorage()', () => {
       route: (router) => router.route('/api', api()),
     }).start();
 
-    const local = await new Hive<RemoteStorage>({
-      storage: new RemoteStorage({
+    const local = await new Hive<ReplicationStorage>({
+      driver: new BunDriver(),
+      storage: new ReplicationStorage({
         remote: `http://localhost:${port}/api`,
+        dir: tmpDir,
       }),
     }).start();
 
@@ -130,11 +152,17 @@ describe('RemoteStorage()', () => {
 
       server.stop();
       await remote.stop();
+
+      await rm(tmpDir, { recursive: true }).catch((err) => {
+        if (err.code === 'ENOENT') return;
+      });
     }
   });
 
   test('has(Namespace (missing))', async () => {
     // Setup -----------------------------------------------------------------
+    const tmpDir = resolvePath('.test', crypto.randomUUID());
+
     const port = await getPort();
 
     const remote = await new Hive({
@@ -149,9 +177,11 @@ describe('RemoteStorage()', () => {
       route: (router) => router.route('/api', api()),
     }).start();
 
-    const local = await new Hive<RemoteStorage>({
-      storage: new RemoteStorage({
+    const local = await new Hive<ReplicationStorage>({
+      driver: new BunDriver(),
+      storage: new ReplicationStorage({
         remote: `http://localhost:${port}/api`,
+        dir: tmpDir,
       }),
     }).start();
 
@@ -170,188 +200,10 @@ describe('RemoteStorage()', () => {
 
       server.stop();
       await remote.stop();
-    }
-  });
-});
 
-describe('RemoteStorage({ replication: { ... } })', () => {
-  test('has(Database)', async () => {
-    // Setup -----------------------------------------------------------------
-    const port = await getPort();
-
-    const remote = await new Hive({
-      driver: new BunDriver(),
-      storage: new MemoryStorage(),
-    }).start();
-
-    const server = await new Server({
-      port,
-      storage: remote.storage,
-      events: remote.events,
-      route: (router) => router.route('/api', api()),
-    }).start();
-
-    const local = await new Hive<RemoteStorage>({
-      driver: new BunDriver(),
-      storage: new RemoteStorage({
-        remote: `http://localhost:${port}/api`,
-        replication: {
-          storage: new MemoryStorage(),
-        },
-      }),
-    }).start();
-
-    const selector = new Selector({
-      type: 'database',
-      id: crypto.randomUUID(),
-    });
-
-    await remote.storage.create(selector);
-
-    try {
-      // Test ------------------------------------------------------------------
-
-      // Assert that `has` resolves `true`.
-      expect(await local.storage.has(selector)).toBe(true);
-    } finally {
-      await local.stop();
-
-      server.stop();
-      await remote.stop();
-    }
-  });
-
-  test('has(Database (missing))', async () => {
-    // Setup -----------------------------------------------------------------
-    const port = await getPort();
-
-    const remote = await new Hive({
-      driver: new BunDriver(),
-      storage: new MemoryStorage(),
-    }).start();
-
-    const server = await new Server({
-      port,
-      storage: remote.storage,
-      events: remote.events,
-      route: (router) => router.route('/api', api()),
-    }).start();
-
-    const local = await new Hive<RemoteStorage>({
-      driver: new BunDriver(),
-      storage: new RemoteStorage({
-        remote: `http://localhost:${port}/api`,
-        replication: {
-          storage: new MemoryStorage(),
-        },
-      }),
-    }).start();
-
-    const selector = new Selector({
-      type: 'database',
-      id: crypto.randomUUID(),
-    });
-
-    try {
-      // Test ------------------------------------------------------------------
-
-      // Assert that `has` resolves `false`.
-      expect(await local.storage.has(selector)).toBe(false);
-    } finally {
-      await local.stop();
-
-      server.stop();
-      await remote.stop();
-    }
-  });
-
-  test('has(Namespace)', async () => {
-    // Setup -----------------------------------------------------------------
-    const port = await getPort();
-
-    const remote = await new Hive({
-      driver: new BunDriver(),
-      storage: new MemoryStorage(),
-    }).start();
-
-    const server = await new Server({
-      port,
-      storage: remote.storage,
-      events: remote.events,
-      route: (router) => router.route('/api', api()),
-    }).start();
-
-    const local = await new Hive<RemoteStorage>({
-      driver: new BunDriver(),
-      storage: new RemoteStorage({
-        remote: `http://localhost:${port}/api`,
-        replication: {
-          storage: new MemoryStorage(),
-        },
-      }),
-    }).start();
-
-    const selector = new Selector({
-      type: 'namespace',
-      id: crypto.randomUUID(),
-    });
-
-    await remote.storage.create(selector);
-
-    try {
-      // Test ------------------------------------------------------------------
-
-      // Assert that `has` resolves `true`.
-      expect(await local.storage.has(selector)).toBe(true);
-    } finally {
-      await local.stop();
-
-      server.stop();
-      await remote.stop();
-    }
-  });
-
-  test('has(Namespace (missing))', async () => {
-    // Setup -----------------------------------------------------------------
-    const port = await getPort();
-
-    const remote = await new Hive({
-      driver: new BunDriver(),
-      storage: new MemoryStorage(),
-    }).start();
-
-    const server = await new Server({
-      port,
-      storage: remote.storage,
-      events: remote.events,
-      route: (router) => router.route('/api', api()),
-    }).start();
-
-    const local = await new Hive<RemoteStorage>({
-      driver: new BunDriver(),
-      storage: new RemoteStorage({
-        remote: `http://localhost:${port}/api`,
-        replication: {
-          storage: new MemoryStorage(),
-        },
-      }),
-    }).start();
-
-    const selector = new Selector({
-      type: 'namespace',
-      id: crypto.randomUUID(),
-    });
-
-    try {
-      // Test ------------------------------------------------------------------
-
-      // Assert that `has` resolves `false`.
-      expect(await local.storage.has(selector)).toBe(false);
-    } finally {
-      await local.stop();
-
-      server.stop();
-      await remote.stop();
+      await rm(tmpDir, { recursive: true }).catch((err) => {
+        if (err.code === 'ENOENT') return;
+      });
     }
   });
 });

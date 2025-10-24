@@ -31,6 +31,7 @@ export type Protocol = {
       request: {
         resource: Selector['key'];
         transaction: Transaction;
+        trace: string;
       };
       response: {
         resource: Selector['key'];

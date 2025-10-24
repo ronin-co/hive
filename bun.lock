@@ -19,18 +19,6 @@
         "typescript": "5.9.2",
       },
     },
-    "examples/debug": {
-      "name": "@examples/debug",
-      "dependencies": {
-        "hive": "workspace:*",
-      },
-      "devDependencies": {
-        "@types/bun": "latest",
-      },
-      "peerDependencies": {
-        "typescript": "5.9.2",
-      },
-    },
     "examples/leader": {
       "name": "@examples/leader",
       "dependencies": {
@@ -81,18 +69,6 @@
     },
     "examples/snapshots": {
       "name": "@examples/snapshots",
-      "dependencies": {
-        "hive": "workspace:*",
-      },
-      "devDependencies": {
-        "@types/bun": "latest",
-      },
-      "peerDependencies": {
-        "typescript": "5.9.2",
-      },
-    },
-    "examples/transaction-ordering": {
-      "name": "@examples/transaction-ordering",
       "dependencies": {
         "hive": "workspace:*",
       },
@@ -669,8 +645,6 @@
 
     "@examples/api": ["@examples/api@workspace:packages/@hive/api/examples/api"],
 
-    "@examples/debug": ["@examples/debug@workspace:examples/debug"],
-
     "@examples/drizzle": ["@examples/drizzle@workspace:packages/@hive/drizzle/examples/drizzle"],
 
     "@examples/leader": ["@examples/leader@workspace:examples/leader"],
@@ -682,8 +656,6 @@
     "@examples/s3-storage": ["@examples/s3-storage@workspace:examples/s3-storage"],
 
     "@examples/snapshots": ["@examples/snapshots@workspace:examples/snapshots"],
-
-    "@examples/transaction-ordering": ["@examples/transaction-ordering@workspace:examples/transaction-ordering"],
 
     "@examples/ui": ["@examples/ui@workspace:packages/@hive/ui/examples/ui"],
 

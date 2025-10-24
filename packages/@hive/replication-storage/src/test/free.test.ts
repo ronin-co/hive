@@ -1,4 +1,6 @@
 import { describe, expect, test } from 'bun:test';
+import { exists, rm } from 'node:fs/promises';
+import { resolve as resolvePath } from 'node:path';
 import { api } from '@hive/api';
 import { BunDriver } from '@hive/bun-driver';
 import { Hive } from '@hive/hive';
@@ -6,9 +8,7 @@ import { MemoryStorage } from '@hive/memory-storage';
 import { Selector } from '@hive/sdk/selector';
 import { Server } from '@hive/server';
 import getPort from 'get-port';
-import { resolve as resolvePath } from 'node:path';
 import { ReplicationStorage } from '..';
-import { exists, rm } from 'node:fs/promises';
 
 describe('ReplicationStorage()', () => {
   test('free(Database)', async () => {

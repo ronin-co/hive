@@ -577,7 +577,10 @@ export class RemoteStorage extends Storage {
         // the connection via HTTP.
         if (this.wsc) {
           await this.wsc.connect({
-            token: this.token,
+            timeout: 5_000,
+            data: {
+              token: this.token,
+            },
           });
         } else {
           await this.api.v1.auth.verify
@@ -1212,8 +1215,11 @@ export class RemoteStorage extends Storage {
 
           // Join the Channel to receive transactions.
           await this.wsc?.join(selector.key, {
-            resource: selector.key,
-            token: this.token,
+            timeout: 5_000,
+            data: {
+              resource: selector.key,
+              token: this.token,
+            },
           });
 
           const headers = {
@@ -1421,8 +1427,11 @@ export class RemoteStorage extends Storage {
 
           // Create a new Subscription for the Resource.
           await this.wsc?.join(selector.key, {
-            resource: selector.key,
-            token: this.token,
+            timeout: 5_000,
+            data: {
+              resource: selector.key,
+              token: this.token,
+            },
           });
 
           const headers = {
@@ -2003,9 +2012,11 @@ export class RemoteStorage extends Storage {
         } else {
           res = await this.wsc!.request({
             key: ResourceTransactionEvent.type,
+            timeout: 10_000,
             data: {
               resource: selector.key,
               transaction,
+              trace,
             },
           })
             .then(({ results }) => results as TransactionResult<T>)
@@ -2021,9 +2032,11 @@ export class RemoteStorage extends Storage {
         res = this.wsc
           ? await this.wsc!.request({
               key: ResourceTransactionEvent.type,
+              timeout: 10_000,
               data: {
                 resource: selector.key,
                 transaction,
+                trace,
               },
             })
               .then(({ results }) => results as TransactionResult<T>)
@@ -2080,9 +2093,11 @@ export class RemoteStorage extends Storage {
         ? await this.wsc
             .request({
               key: ResourceTransactionEvent.type,
+              timeout: 10_000,
               data: {
                 resource: selector.key,
                 transaction,
+                trace,
               },
             })
             .then(({ results }) => results as TransactionResult<T>)

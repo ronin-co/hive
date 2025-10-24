@@ -1,4 +1,6 @@
 import { describe, expect, test } from 'bun:test';
+import { rm } from 'node:fs/promises';
+import { resolve as resolvePath } from 'node:path';
 import { api } from '@hive/api';
 import { BunDriver } from '@hive/bun-driver';
 import { Hive } from '@hive/hive';
@@ -10,8 +12,6 @@ import { Server } from '@hive/server';
 import { binaryToByteStream, byteStreamToBinary } from '@hive/streams';
 import getPort from 'get-port';
 import { ReplicationStorage } from '@/index';
-import { resolve as resolvePath } from 'node:path';
-import { rm } from 'node:fs/promises';
 
 describe('ReplicationStorage()', () => {
   test('setContents(Database, ByteStream)', async () => {

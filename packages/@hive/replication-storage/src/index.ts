@@ -1,3 +1,9 @@
+import { createWriteStream } from 'node:fs';
+import { mkdir, rm } from 'node:fs/promises';
+import { resolve as resolvePath } from 'node:path';
+import { Readable } from 'node:stream';
+import { pipeline } from 'node:stream/promises';
+import type { ReadableStream as WebReadableStream } from 'node:stream/web';
 import { client } from '@hive/api';
 import { parseApiBinaryResponse, parseApiResponse } from '@hive/api/response';
 import type { Connection } from '@hive/sdk/connection';
@@ -55,12 +61,6 @@ import {
 } from '@hive/sdk/transaction';
 import { ByteStream, byteStreamToBinary, uint8ArrayToArrayBuffer } from '@hive/streams';
 import { WebSocketClient } from '@juriadams/sockets';
-import { createWriteStream } from 'node:fs';
-import { mkdir, rm } from 'node:fs/promises';
-import { resolve as resolvePath } from 'node:path';
-import { Readable } from 'node:stream';
-import { pipeline } from 'node:stream/promises';
-import type { ReadableStream as WebReadableStream } from 'node:stream/web';
 
 interface PendingEntry<T> {
   promise: Promise<T>;
@@ -289,7 +289,10 @@ export class ReplicationStorage extends Storage {
         // Establish a connection to the remote instance.
         await this.wsc
           .connect({
-            token: this.token,
+            timeout: 5_000,
+            data: {
+              token: this.token,
+            },
           })
           .catch((err) => {
             if (err.name === MissingCredentialsError.name)
@@ -726,9 +729,13 @@ export class ReplicationStorage extends Storage {
 
                     // Leave the channel.
                     if (this.wsc.channels.has(selector.key)) {
-                      await this.wsc.leave(selector.key).catch(() => {
-                        // Ignore unsubscribe errors.
-                      });
+                      await this.wsc
+                        .leave(selector.key, {
+                          timeout: 5_000,
+                        })
+                        .catch(() => {
+                          // Ignore unsubscribe errors.
+                        });
                     }
 
                     this.logger?.info(
@@ -1490,8 +1497,11 @@ export class ReplicationStorage extends Storage {
 
               // Subscribe to updates for the Resource.
               await this.wsc.join(selector.key, {
-                resource: selector.key,
-                token: this.token,
+                timeout: 5_000,
+                data: {
+                  resource: selector.key,
+                  token: this.token,
+                },
               });
 
               let connection: Connection | null = null;
@@ -1604,8 +1614,11 @@ export class ReplicationStorage extends Storage {
             case 'namespace': {
               // Subscribe to updates for the Resource.
               await this.wsc.join(selector.key, {
-                resource: selector.key,
-                token: this.token,
+                timeout: 5_000,
+                data: {
+                  resource: selector.key,
+                  token: this.token,
+                },
               });
 
               const response = await this.api.v1.resources[':key{.*?}'].metadata
@@ -1679,16 +1692,20 @@ export class ReplicationStorage extends Storage {
           this.inflight.delete(selector.key);
 
           // Unsubscribe from updates for the Resource.
-          await this.wsc.leave(selector.key).catch((err) => {
-            const error = err instanceof Error ? err : new Error(String(err));
+          await this.wsc
+            .leave(selector.key, {
+              timeout: 5_000,
+            })
+            .catch((err) => {
+              const error = err instanceof Error ? err : new Error(String(err));
 
-            this.logger?.error('failed to unsubscribe from updates for resource', {
-              module: ReplicationStorage.name,
-              resource: selector.key,
-              trace: trace,
-              error: serializeError(error),
+              this.logger?.error('failed to unsubscribe from updates for resource', {
+                module: ReplicationStorage.name,
+                resource: selector.key,
+                trace: trace,
+                error: serializeError(error),
+              });
             });
-          });
         } finally {
           this.pending.get.delete(selector.key);
         }
@@ -2199,6 +2216,7 @@ export class ReplicationStorage extends Storage {
           const { results } = await this.wsc
             .request({
               key: ResourceTransactionEvent.type,
+              timeout: 10_000,
               data: {
                 resource: selector.key,
                 transaction,
@@ -2426,9 +2444,13 @@ export class ReplicationStorage extends Storage {
 
           // Leave the channel if subscribed.
           if (this.wsc.channels.has(selector.key)) {
-            await this.wsc.leave(selector.key).catch(() => {
-              // Ignore unsubscribe errors.
-            });
+            await this.wsc
+              .leave(selector.key, {
+                timeout: 5_000,
+              })
+              .catch(() => {
+                // Ignore unsubscribe errors.
+              });
           }
 
           this.logger?.info('freed resource', {
@@ -2562,9 +2584,13 @@ export class ReplicationStorage extends Storage {
           if (!open) {
             // Leave the channel if we're subscribed.
             if (this.wsc.channels.has(selector.key)) {
-              await this.wsc.leave(selector.key).catch(() => {
-                // Ignore unsubscribe errors.
-              });
+              await this.wsc
+                .leave(selector.key, {
+                  timeout: 5_000,
+                })
+                .catch(() => {
+                  // Ignore unsubscribe errors.
+                });
             }
 
             this.logger?.info('deleted resource', {

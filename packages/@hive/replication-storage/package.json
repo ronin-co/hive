@@ -37,7 +37,7 @@
     }
   },
   "devDependencies": {
-    "@juriadams/sockets": "0.0.8",
+    "@juriadams/sockets": "0.0.9",
     "@hive/bun-driver": "workspace:*",
     "@hive/memory-storage": "workspace:*",
     "@hive/hive": "workspace:*",

@@ -18,7 +18,7 @@ import { ARTIFICIAL_DELAY, clear, setup } from './lib/util.ts';
  * be asserted.
  */
 
-describe('RemoteStorage', () => {
+describe('ReplicationStorage', () => {
   describe('replication', () => {
     describe('delete(Selector)', () => {
       test('L1-A', async () => {

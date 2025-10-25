@@ -5,7 +5,8 @@ import { BunDriver } from '@hive/bun-driver';
 import { ResourceNotFoundError } from '@hive/sdk/errors';
 import { EventEmitter, type EventMap } from '@hive/sdk/events';
 import { Selector } from '@hive/sdk/selector';
-import { COMPCATED_SQLITE_FIXTURE, SQLITE_FIXTURE } from '@hive/sdk/sqlite';
+import { SQLITE_FIXTURE } from '@hive/sdk/sqlite';
+import { getCompactedFixture } from '@hive/sdk/test-fixtures';
 import { binaryToByteStream } from '@hive/streams';
 import { sleep } from 'bun';
 import { XMLBuilder } from 'fast-xml-parser';
@@ -746,13 +747,12 @@ describe('S3Storage', () => {
           req?.request?.method === 'PUT' && req?.request?.url.includes('db.sqlite'),
       )!;
 
-      const uploadedContent = new Uint8Array((await req.request?.arrayBuffer())!);
+      const uploadedContent = new Uint8Array<ArrayBufferLike>(
+        (await req.request?.arrayBuffer())!,
+      );
 
-      // Should be compacted to 4096 bytes.
-      expect(uploadedContent.length).toEqual(4096);
-
-      // SQLite header should match (first 16 bytes contain format info).
-      expect(uploadedContent.slice(0, 16)).toEqual(COMPCATED_SQLITE_FIXTURE.slice(0, 16));
+      // Should match the compacted fixture.
+      expect(uploadedContent).toEqual(await getCompactedFixture());
 
       // Assert that the correct requests were made.
       expect(mock.callHistory.calls()).toHaveLength(8);

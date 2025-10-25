@@ -127,6 +127,12 @@
         "types": "./dist/transaction.d.mts",
         "default": "./dist/transaction.mjs"
       }
+    },
+    "./test-fixtures": {
+      "import": {
+        "types": "./dist/test-fixtures.d.mts",
+        "default": "./dist/test-fixtures.mjs"
+      }
     }
   }
 }

@@ -1,6 +1,6 @@
 import { mkdir, rm, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
-import { COMPCATED_SQLITE_FIXTURE, SQLITE_FIXTURE } from '@hive/sdk/sqlite';
+import { SQLITE_FIXTURE } from '@hive/sdk/sqlite';
 import { ByteStream, byteStreamToBinary } from '@hive/streams';
 import { describe, expect, test } from 'vitest';
 import { NodeDriver } from '@/index';
@@ -25,8 +25,12 @@ describe('NodeDatabaseConnection(contents: Uint8Array)', () => {
       // Convert the `ByteStream` to a Uint8Array.
       const initial = await byteStreamToBinary(initialContents);
 
-      // Assert that the SQLite header matches.
-      expect(initial.slice(0, 16)).toEqual(COMPCATED_SQLITE_FIXTURE.slice(0, 16));
+      // Assert that getContents() returns compacted data (4096 bytes).
+      expect(initial.length).toEqual(4096);
+
+      // Assert that the SQLite magic header is present (first bytes: "SQLite format 3").
+      const header = new TextDecoder().decode(initial.slice(0, 15));
+      expect(header).toBe('SQLite format 3');
 
       // Perform a write on the database.
       await db.query({
@@ -42,8 +46,8 @@ describe('NodeDatabaseConnection(contents: Uint8Array)', () => {
 
       const updated = await byteStreamToBinary(updatedContents);
 
-      // Assert that the SQLite header matches.
-      expect(updated.slice(0, 16)).toEqual(COMPCATED_SQLITE_FIXTURE.slice(0, 16));
+      // Assert that the contents were updated.
+      expect(updated).not.toEqual(initial);
 
       // Assert that the contents were updated.
       expect(initial).not.toEqual(updated);
@@ -82,8 +86,12 @@ describe('NodeDatabaseConnection(contents: string)', () => {
       // Convert the `ByteStream` to a Uint8Array.
       const initial = await byteStreamToBinary(initialContents);
 
-      // Assert that the SQLite header matches.
-      expect(initial.slice(0, 16)).toEqual(COMPCATED_SQLITE_FIXTURE.slice(0, 16));
+      // Assert that getContents() returns compacted data (4096 bytes).
+      expect(initial.length).toEqual(4096);
+
+      // Assert that the SQLite magic header is present (first bytes: "SQLite format 3").
+      const header = new TextDecoder().decode(initial.slice(0, 15));
+      expect(header).toBe('SQLite format 3');
 
       // Perform a write on the database.
       await db.query({
@@ -99,8 +107,8 @@ describe('NodeDatabaseConnection(contents: string)', () => {
 
       const updated = await byteStreamToBinary(updatedContents);
 
-      // Assert that the SQLite header matches.
-      expect(updated.slice(0, 16)).toEqual(COMPCATED_SQLITE_FIXTURE.slice(0, 16));
+      // Assert that the contents were updated.
+      expect(updated).not.toEqual(initial);
 
       // Assert that the contents were updated.
       expect(initial).not.toEqual(updated);

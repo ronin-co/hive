@@ -5,13 +5,9 @@ import { Hive } from '@hive/hive';
 import { MemoryStorage } from '@hive/memory-storage';
 import { ResourceNotFoundError } from '@hive/sdk/errors';
 import { Selector } from '@hive/sdk/selector';
-import { SQLITE_FIXTURE } from '@hive/sdk/sqlite';
 import { Server } from '@hive/server';
-import { byteStreamToBinary } from '@hive/streams';
-import { sleep } from 'bun';
 import getPort from 'get-port';
 import { RemoteStorage } from '@/index';
-import { ARTIFICIAL_DELAY } from './integration/lib/util';
 
 describe('RemoteStorage()', () => {
   test('query(Database, Transaction (read))', async () => {
@@ -249,7 +245,7 @@ describe('RemoteStorage()', () => {
   });
 });
 
-describe('RemoteStorage({ replication: { ... } })', () => {
+describe("RemoteStorage({ transport: 'ws' })", () => {
   test('query(Database, Transaction (read))', async () => {
     // Setup -----------------------------------------------------------------
     const port = await getPort();
@@ -267,12 +263,9 @@ describe('RemoteStorage({ replication: { ... } })', () => {
     }).start();
 
     const local = await new Hive<RemoteStorage>({
-      driver: new BunDriver(),
       storage: new RemoteStorage({
         remote: `http://localhost:${port}/api`,
-        replication: {
-          storage: new MemoryStorage(),
-        },
+        transport: 'ws',
       }),
     }).start();
 
@@ -305,8 +298,6 @@ describe('RemoteStorage({ replication: { ... } })', () => {
         },
       ]);
 
-      await sleep(ARTIFICIAL_DELAY);
-
       // Assert that the Resource has not been modified.
       expect(await local.storage.getMetadata(selector)).toEqual({
         key: selector.key,
@@ -317,16 +308,6 @@ describe('RemoteStorage({ replication: { ... } })', () => {
         createdAt: expect.any(Date),
         modifiedAt: null,
       });
-
-      // Assert that the Resource has been replicated.
-      expect(await local.storage.replication?.storage.has(selector)).toEqual(true);
-
-      // Assert that the replicated Resource contains expected contents.
-      expect(
-        await local.storage.replication?.storage
-          .getContents(selector)
-          .then(({ contents }) => byteStreamToBinary(contents)),
-      ).toEqual(SQLITE_FIXTURE);
     } finally {
       await local.stop();
 
@@ -352,12 +333,9 @@ describe('RemoteStorage({ replication: { ... } })', () => {
     }).start();
 
     const local = await new Hive<RemoteStorage>({
-      driver: new BunDriver(),
       storage: new RemoteStorage({
         remote: `http://localhost:${port}/api`,
-        replication: {
-          storage: new MemoryStorage(),
-        },
+        transport: 'ws',
       }),
     }).start();
 
@@ -394,8 +372,6 @@ describe('RemoteStorage({ replication: { ... } })', () => {
         },
       ]);
 
-      await sleep(ARTIFICIAL_DELAY);
-
       // Assert that the Resource has been modified.
       expect(await local.storage.getMetadata(selector)).toEqual({
         key: selector.key,
@@ -406,16 +382,6 @@ describe('RemoteStorage({ replication: { ... } })', () => {
         createdAt: expect.any(Date),
         modifiedAt: expect.any(Date),
       });
-
-      // Assert that the Resource has been replicated.
-      expect(await local.storage.replication?.storage.has(selector)).toEqual(true);
-
-      // Assert that the replicated Resource contains expected contents.
-      expect(
-        await local.storage.replication?.storage
-          .getContents(selector)
-          .then(({ contents }) => byteStreamToBinary(contents)),
-      ).not.toEqual(SQLITE_FIXTURE);
     } finally {
       await local.stop();
 
@@ -441,12 +407,9 @@ describe('RemoteStorage({ replication: { ... } })', () => {
     }).start();
 
     const local = await new Hive<RemoteStorage>({
-      driver: new BunDriver(),
       storage: new RemoteStorage({
         remote: `http://localhost:${port}/api`,
-        replication: {
-          storage: new MemoryStorage(),
-        },
+        transport: 'ws',
       }),
     }).start();
 
@@ -490,12 +453,9 @@ describe('RemoteStorage({ replication: { ... } })', () => {
     }).start();
 
     const local = await new Hive<RemoteStorage>({
-      driver: new BunDriver(),
       storage: new RemoteStorage({
         remote: `http://localhost:${port}/api`,
-        replication: {
-          storage: new MemoryStorage(),
-        },
+        transport: 'ws',
       }),
     }).start();
 

@@ -34,6 +34,7 @@
     "@hive/drizzle": "workspace:*",
     "@hive/memory-storage": "workspace:*",
     "@hive/node-driver": "workspace:*",
+    "@hive/replication-storage": "workspace:*",
     "@hive/remote-storage": "workspace:*",
     "@hive/s3-storage": "workspace:*",
     "@hive/sdk": "workspace:*",
@@ -98,6 +99,12 @@
       "import": {
         "types": "./dist/node-driver/index.d.mts",
         "default": "./dist/node-driver/index.mjs"
+      }
+    },
+    "./replication-storage": {
+      "import": {
+        "types": "./dist/replication-storage/index.d.mts",
+        "default": "./dist/replication-storage/index.mjs"
       }
     },
     "./remote-storage": {
@@ -206,6 +213,12 @@
       "import": {
         "types": "./dist/sdk/transaction.d.mts",
         "default": "./dist/sdk/transaction.mjs"
+      }
+    },
+    "./sdk/test-fixtures": {
+      "import": {
+        "types": "./dist/sdk/test-fixtures.d.mts",
+        "default": "./dist/sdk/test-fixtures.mjs"
       }
     },
     "./server": {

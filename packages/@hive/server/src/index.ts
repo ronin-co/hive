@@ -222,6 +222,7 @@ export class Server {
           const res = await this.storage.query(
             new Selector(data.resource),
             data.transaction,
+            { trace: data.trace },
           );
 
           return {

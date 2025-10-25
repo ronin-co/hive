@@ -3,7 +3,7 @@ import { Selector } from '@hive/sdk/selector';
 import { SQLITE_FIXTURE } from '@hive/sdk/sqlite';
 import { clear, setup } from './lib/util.ts';
 
-describe('RemoteStorage', () => {
+describe('ReplicationStorage', () => {
   describe('replication', () => {
     describe('create(Selector, ByteStream)', () => {
       test('L1-A', async () => {

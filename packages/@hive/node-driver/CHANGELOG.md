@@ -1,5 +1,12 @@
 # @hive/node-driver
 
+## 0.0.5
+
+### Patch Changes
+
+- Updated dependencies [451f9c7]
+  - @hive/sdk@1.2.11
+
 ## 0.0.4
 
 ### Patch Changes

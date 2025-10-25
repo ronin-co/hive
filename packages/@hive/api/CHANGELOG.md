@@ -1,5 +1,15 @@
 # @hive/api
 
+## 1.2.15
+
+### Patch Changes
+
+- 451f9c7: Added new `ReplicationStorage`
+- Updated dependencies [451f9c7]
+- Updated dependencies [451f9c7]
+  - @hive/server@1.2.15
+  - @hive/sdk@1.2.11
+
 ## 1.2.14
 
 ### Patch Changes

@@ -1,5 +1,12 @@
 # hive
 
+## 2.1.11
+
+### Patch Changes
+
+- 451f9c7: Strictened WebSocket types
+- 451f9c7: Added new `ReplicationStorage`
+
 ## 2.1.10
 
 ### Patch Changes

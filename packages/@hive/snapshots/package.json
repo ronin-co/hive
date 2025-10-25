@@ -1,6 +1,6 @@
 {
   "name": "@hive/snapshots",
-  "version": "1.2.10",
+  "version": "1.2.11",
   "private": false,
   "module": "dist/index.mjs",
   "types": "dist/index.d.mts",

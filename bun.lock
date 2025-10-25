@@ -81,7 +81,7 @@
     },
     "packages/@hive/api": {
       "name": "@hive/api",
-      "version": "1.2.14",
+      "version": "1.2.15",
       "dependencies": {
         "@hive/sdk": "workspace:*",
         "@hive/server": "workspace:*",
@@ -97,7 +97,7 @@
     },
     "packages/@hive/api-key-auth": {
       "name": "@hive/api-key-auth",
-      "version": "1.2.13",
+      "version": "1.2.14",
       "dependencies": {
         "@hive/sdk": "workspace:*",
         "uuidv7": "1.0.2",
@@ -125,7 +125,7 @@
     },
     "packages/@hive/bun-driver": {
       "name": "@hive/bun-driver",
-      "version": "1.2.13",
+      "version": "1.2.14",
       "dependencies": {
         "@hive/sdk": "workspace:*",
         "@hive/streams": "workspace:*",
@@ -137,7 +137,7 @@
     },
     "packages/@hive/disk-storage": {
       "name": "@hive/disk-storage",
-      "version": "1.2.11",
+      "version": "1.2.12",
       "dependencies": {
         "@hive/sdk": "workspace:*",
         "@hive/streams": "workspace:*",
@@ -152,7 +152,7 @@
     },
     "packages/@hive/drizzle": {
       "name": "@hive/drizzle",
-      "version": "1.2.10",
+      "version": "1.2.11",
       "dependencies": {
         "@hive/hive": "workspace:*",
         "@hive/sdk": "workspace:*",
@@ -178,7 +178,7 @@
     },
     "packages/@hive/hive": {
       "name": "@hive/hive",
-      "version": "1.2.10",
+      "version": "1.2.11",
       "dependencies": {
         "@hive/sdk": "workspace:*",
       },
@@ -194,7 +194,7 @@
     },
     "packages/@hive/memory-storage": {
       "name": "@hive/memory-storage",
-      "version": "1.2.10",
+      "version": "1.2.11",
       "dependencies": {
         "@hive/sdk": "workspace:*",
         "@hive/streams": "workspace:*",
@@ -209,7 +209,7 @@
     },
     "packages/@hive/node-driver": {
       "name": "@hive/node-driver",
-      "version": "0.0.4",
+      "version": "0.0.5",
       "dependencies": {
         "@hive/sdk": "workspace:*",
         "@hive/streams": "workspace:*",
@@ -225,7 +225,7 @@
     },
     "packages/@hive/remote-storage": {
       "name": "@hive/remote-storage",
-      "version": "2.0.12",
+      "version": "2.0.13",
       "dependencies": {
         "@hive/api": "workspace:*",
         "@hive/sdk": "workspace:*",
@@ -246,7 +246,7 @@
     },
     "packages/@hive/replication-storage": {
       "name": "@hive/replication-storage",
-      "version": "0.0.1",
+      "version": "0.0.2",
       "dependencies": {
         "@hive/api": "workspace:*",
         "@hive/sdk": "workspace:*",
@@ -267,7 +267,7 @@
     },
     "packages/@hive/s3-storage": {
       "name": "@hive/s3-storage",
-      "version": "1.2.13",
+      "version": "1.2.14",
       "dependencies": {
         "@hive/disk-storage": "workspace:*",
         "@hive/sdk": "workspace:*",
@@ -286,7 +286,7 @@
     },
     "packages/@hive/sdk": {
       "name": "@hive/sdk",
-      "version": "1.2.10",
+      "version": "1.2.11",
       "dependencies": {
         "@hive/streams": "workspace:*",
         "bytes": "3.1.2",
@@ -303,7 +303,7 @@
     },
     "packages/@hive/server": {
       "name": "@hive/server",
-      "version": "1.2.14",
+      "version": "1.2.15",
       "dependencies": {
         "@hive/sdk": "workspace:*",
         "hono": "4.10.2",
@@ -318,7 +318,7 @@
     },
     "packages/@hive/snapshots": {
       "name": "@hive/snapshots",
-      "version": "1.2.10",
+      "version": "1.2.11",
       "dependencies": {
         "@hive/sdk": "workspace:*",
         "cron-schedule": "5.0.4",
@@ -330,7 +330,7 @@
     },
     "packages/@hive/static-auth": {
       "name": "@hive/static-auth",
-      "version": "1.2.10",
+      "version": "1.2.11",
       "dependencies": {
         "@hive/sdk": "workspace:*",
       },
@@ -349,7 +349,7 @@
     },
     "packages/@hive/ui": {
       "name": "@hive/ui",
-      "version": "1.2.15",
+      "version": "1.2.16",
       "dependencies": {
         "@hive/api": "workspace:*",
         "@hive/bun-driver": "workspace:*",
@@ -423,7 +423,7 @@
     },
     "packages/hive": {
       "name": "hive",
-      "version": "2.1.10",
+      "version": "2.1.11",
       "dependencies": {
         "hono": "4.10.2",
         "zod": "4.1.12",
@@ -947,7 +947,7 @@
 
     "@rollup/plugin-alias": ["@rollup/plugin-alias@5.1.1", "", { "peerDependencies": { "rollup": "^1.20.0||^2.0.0||^3.0.0||^4.0.0" }, "optionalPeers": ["rollup"] }, "sha512-PR9zDb+rOzkRb2VD+EuKB7UC41vU5DIwZ5qqCpk0KJudcWAyi8rvYOhS7+L5aZCspw1stTViLgN5v6FF1p5cgQ=="],
 
-    "@rollup/plugin-commonjs": ["@rollup/plugin-commonjs@28.0.8", "", { "dependencies": { "@rollup/pluginutils": "^5.0.1", "commondir": "^1.0.1", "estree-walker": "^2.0.2", "fdir": "^6.2.0", "is-reference": "1.2.1", "magic-string": "^0.30.3", "picomatch": "^4.0.2" }, "peerDependencies": { "rollup": "^2.68.0||^3.0.0||^4.0.0" }, "optionalPeers": ["rollup"] }, "sha512-o1Ug9PxYsF61R7/NXO/GgMZZproLd/WH2XA53Tp9ppf6bU1lMlTtC/gUM6zM3mesi2E0rypk+PNtVrELREyWEQ=="],
+    "@rollup/plugin-commonjs": ["@rollup/plugin-commonjs@28.0.9", "", { "dependencies": { "@rollup/pluginutils": "^5.0.1", "commondir": "^1.0.1", "estree-walker": "^2.0.2", "fdir": "^6.2.0", "is-reference": "1.2.1", "magic-string": "^0.30.3", "picomatch": "^4.0.2" }, "peerDependencies": { "rollup": "^2.68.0||^3.0.0||^4.0.0" }, "optionalPeers": ["rollup"] }, "sha512-PIR4/OHZ79romx0BVVll/PkwWpJ7e5lsqFa3gFfcrFPWwLXLV39JVUzQV9RKjWerE7B845Hqjj9VYlQeieZ2dA=="],
 
     "@rollup/plugin-json": ["@rollup/plugin-json@6.1.0", "", { "dependencies": { "@rollup/pluginutils": "^5.1.0" }, "peerDependencies": { "rollup": "^1.20.0||^2.0.0||^3.0.0||^4.0.0" }, "optionalPeers": ["rollup"] }, "sha512-EGI2te5ENk1coGeADSIwZ7G2Q8CJS2sF120T7jLw4xFw9n7wIOXHo+kIYRAoVpJAN+kmqZSoO3Fp4JtoNF4ReA=="],
 

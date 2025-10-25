@@ -215,6 +215,12 @@
         "default": "./dist/sdk/transaction.mjs"
       }
     },
+    "./sdk/test-fixtures": {
+      "import": {
+        "types": "./dist/sdk/test-fixtures.d.mts",
+        "default": "./dist/sdk/test-fixtures.mjs"
+      }
+    },
     "./server": {
       "import": {
         "types": "./dist/server/index.d.mts",

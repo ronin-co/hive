@@ -7,7 +7,7 @@ import { Hive } from '@hive/hive';
 import { MemoryStorage } from '@hive/memory-storage';
 import { ResourceNotFoundError } from '@hive/sdk/errors';
 import { Selector } from '@hive/sdk/selector';
-import { COMPCATED_SQLITE_FIXTURE } from '@hive/sdk/sqlite';
+import { getCompactedFixture } from '@hive/sdk/test-fixtures';
 import { Server } from '@hive/server';
 import { byteStreamToBinary } from '@hive/streams';
 import { sleep } from 'bun';
@@ -96,7 +96,7 @@ describe('ReplicationStorage()', () => {
         await local.storage
           .getContents(selector)
           .then(({ contents }) => byteStreamToBinary(contents)),
-      ).toEqual(COMPCATED_SQLITE_FIXTURE);
+      ).toEqual(await getCompactedFixture());
     } finally {
       await local.stop();
 
@@ -191,7 +191,7 @@ describe('ReplicationStorage()', () => {
         await local.storage
           .getContents(selector)
           .then(({ contents }) => byteStreamToBinary(contents)),
-      ).not.toEqual(COMPCATED_SQLITE_FIXTURE);
+      ).not.toEqual(await getCompactedFixture());
     } finally {
       await local.stop();
 

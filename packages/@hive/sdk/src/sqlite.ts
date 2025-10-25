@@ -15,21 +15,6 @@ export const SQLITE_FIXTURE = (() => {
   return buffer;
 })();
 
-export const COMPCATED_SQLITE_HEADER = new Uint8Array([
-  83, 81, 76, 105, 116, 101, 32, 102, 111, 114, 109, 97, 116, 32, 51, 0, 16, 0, 1, 1, 12,
-  64, 32, 32, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 0, 0, 0, 0, 0,
-  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 46, 141, 248, 13, 0, 0, 0, 0,
-  15, 244, 0, 0, 0,
-]);
-
-export const COMPCATED_SQLITE_FIXTURE = (() => {
-  const buffer = new Uint8Array(4096);
-  buffer.set(COMPCATED_SQLITE_HEADER, 0);
-
-  return buffer;
-})();
-
 export const SENSIBLE_DEFAULTS: Array<Statement> = [
   {
     sql: 'PRAGMA journal_mode = WAL;',

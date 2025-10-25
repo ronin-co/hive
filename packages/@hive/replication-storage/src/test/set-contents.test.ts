@@ -7,7 +7,8 @@ import { Hive } from '@hive/hive';
 import { MemoryStorage } from '@hive/memory-storage';
 import { ResourceNotFoundError } from '@hive/sdk/errors';
 import { Selector } from '@hive/sdk/selector';
-import { COMPCATED_SQLITE_FIXTURE, SQLITE_FIXTURE } from '@hive/sdk/sqlite';
+import { SQLITE_FIXTURE } from '@hive/sdk/sqlite';
+import { getCompactedFixture } from '@hive/sdk/test-fixtures';
 import { Server } from '@hive/server';
 import { binaryToByteStream, byteStreamToBinary } from '@hive/streams';
 import { sleep } from 'bun';
@@ -73,7 +74,7 @@ describe('ReplicationStorage()', () => {
       const { contents, metadata } = await local.storage.getContents(selector);
 
       // Assert that the expected contents are returned.
-      expect(await byteStreamToBinary(contents)).toEqual(COMPCATED_SQLITE_FIXTURE);
+      expect(await byteStreamToBinary(contents)).toEqual(await getCompactedFixture());
 
       // Assert that the expected metadata is returned.
       expect(metadata).toEqual({
@@ -154,7 +155,7 @@ describe('ReplicationStorage()', () => {
       const { contents, metadata } = await local.storage.getContents(selector);
 
       // Assert that the expected contents are returned.
-      expect(await byteStreamToBinary(contents)).toEqual(COMPCATED_SQLITE_FIXTURE);
+      expect(await byteStreamToBinary(contents)).toEqual(await getCompactedFixture());
 
       // Assert that the expected metadata is returned.
       expect(metadata).toEqual({
@@ -244,7 +245,7 @@ describe('ReplicationStorage()', () => {
       const { contents, metadata } = await local.storage.getContents(selector);
 
       // Assert that the expected contents are returned.
-      expect(await byteStreamToBinary(contents)).toEqual(COMPCATED_SQLITE_FIXTURE);
+      expect(await byteStreamToBinary(contents)).toEqual(await getCompactedFixture());
 
       // Assert that the expected metadata is returned.
       expect(metadata).toEqual({

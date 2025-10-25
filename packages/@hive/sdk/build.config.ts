@@ -20,6 +20,7 @@ export default defineBuildConfig({
         'src/selector.ts',
         'src/sqlite.ts',
         'src/storage.ts',
+        'src/test-fixtures.ts',
         'src/transaction.ts',
       ],
       rolldown: {

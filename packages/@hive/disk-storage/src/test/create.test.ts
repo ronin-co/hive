@@ -7,7 +7,8 @@ import { ResourceExistsError, ResourceNotFoundError } from '@hive/sdk/errors';
 import { EventEmitter, type EventMap } from '@hive/sdk/events';
 import { Namespace } from '@hive/sdk/namespace';
 import { Selector } from '@hive/sdk/selector';
-import { COMPCATED_SQLITE_FIXTURE, SQLITE_FIXTURE } from '@hive/sdk/sqlite';
+import { SQLITE_FIXTURE } from '@hive/sdk/sqlite';
+import { getCompactedFixture } from '@hive/sdk/test-fixtures';
 import { binaryToByteStream, byteStreamToBinary } from '@hive/streams';
 import { DiskStorage } from '@/index';
 
@@ -60,11 +61,8 @@ describe('DiskStorage', () => {
         (await storage.getContents(selector)).contents,
       );
 
-      // Should be compacted to 4096 bytes.
-      expect(result.length).toEqual(4096);
-
-      // SQLite header should match (first 16 bytes contain format info).
-      expect(result.slice(0, 16)).toEqual(COMPCATED_SQLITE_FIXTURE.slice(0, 16));
+      // Should match the compacted fixture.
+      expect(result).toEqual(await getCompactedFixture());
     } finally {
       await storage.stop();
       await rm(dir, { recursive: true });
@@ -119,11 +117,8 @@ describe('DiskStorage', () => {
         (await storage.getContents(selector)).contents,
       );
 
-      // Should be compacted to 4096 bytes.
-      expect(result.length).toEqual(4096);
-
-      // SQLite header should match (first 16 bytes contain format info).
-      expect(result.slice(0, 16)).toEqual(COMPCATED_SQLITE_FIXTURE.slice(0, 16));
+      // Should match the compacted fixture.
+      expect(result).toEqual(await getCompactedFixture());
     } finally {
       await storage.stop();
       await rm(dir, { recursive: true });
@@ -245,11 +240,8 @@ describe('DiskStorage', () => {
         (await storage.getContents(selector)).contents,
       );
 
-      // Should be compacted to 4096 bytes.
-      expect(result.length).toEqual(4096);
-
-      // SQLite header should match (first 16 bytes contain format info).
-      expect(result.slice(0, 16)).toEqual(COMPCATED_SQLITE_FIXTURE.slice(0, 16));
+      // Should match the compacted fixture.
+      expect(result).toEqual(await getCompactedFixture());
     } finally {
       await storage.stop();
       await rm(dir, { recursive: true });

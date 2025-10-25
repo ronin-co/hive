@@ -9,7 +9,8 @@ import { Database } from '@hive/sdk/database';
 import { ResourceExistsError, ResourceNotFoundError } from '@hive/sdk/errors';
 import { Namespace } from '@hive/sdk/namespace';
 import { Selector } from '@hive/sdk/selector';
-import { COMPCATED_SQLITE_FIXTURE, SQLITE_FIXTURE } from '@hive/sdk/sqlite';
+import { SQLITE_FIXTURE } from '@hive/sdk/sqlite';
+import { getCompactedFixture } from '@hive/sdk/test-fixtures';
 import { Server } from '@hive/server';
 import { binaryToByteStream, byteStreamToBinary } from '@hive/streams';
 import { WebSocketClient } from '@juriadams/sockets';
@@ -92,7 +93,7 @@ describe('ReplicationStorage()', () => {
         await local.storage
           .getContents(selector)
           .then(({ contents }) => byteStreamToBinary(contents)),
-      ).toEqual(COMPCATED_SQLITE_FIXTURE);
+      ).toEqual(await getCompactedFixture());
 
       // Assert that a WebSocket connection was opened.
       expect(local.storage.wsc).toBeInstanceOf(WebSocketClient);
@@ -185,7 +186,7 @@ describe('ReplicationStorage()', () => {
         await local.storage
           .getContents(selector)
           .then(({ contents }) => byteStreamToBinary(contents)),
-      ).toEqual(COMPCATED_SQLITE_FIXTURE);
+      ).toEqual(await getCompactedFixture());
 
       // Assert that a WebSocket connection was opened.
       expect(local.storage.wsc).toBeInstanceOf(WebSocketClient);
@@ -278,7 +279,7 @@ describe('ReplicationStorage()', () => {
         await local.storage
           .getContents(selector)
           .then(({ contents }) => byteStreamToBinary(contents)),
-      ).toEqual(COMPCATED_SQLITE_FIXTURE);
+      ).toEqual(await getCompactedFixture());
 
       // Assert that a WebSocket connection was opened.
       expect(local.storage.wsc).toBeInstanceOf(WebSocketClient);
@@ -382,7 +383,7 @@ describe('ReplicationStorage()', () => {
         await local.storage
           .getContents(selector)
           .then(({ contents }) => byteStreamToBinary(contents)),
-      ).toEqual(COMPCATED_SQLITE_FIXTURE);
+      ).toEqual(await getCompactedFixture());
 
       // Assert that a WebSocket connection was opened.
       expect(local.storage.wsc).toBeInstanceOf(WebSocketClient);
@@ -486,7 +487,7 @@ describe('ReplicationStorage()', () => {
         await local.storage
           .getContents(selector)
           .then(({ contents }) => byteStreamToBinary(contents)),
-      ).toEqual(COMPCATED_SQLITE_FIXTURE);
+      ).toEqual(await getCompactedFixture());
 
       // Assert that a WebSocket connection was opened.
       expect(local.storage.wsc).toBeInstanceOf(WebSocketClient);

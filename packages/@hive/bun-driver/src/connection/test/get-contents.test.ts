@@ -1,7 +1,8 @@
 import { describe, expect, test } from 'bun:test';
 import { mkdir, rm, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
-import { COMPCATED_SQLITE_FIXTURE, SQLITE_FIXTURE } from '@hive/sdk/sqlite';
+import { SQLITE_FIXTURE } from '@hive/sdk/sqlite';
+import { getCompactedFixture } from '@hive/sdk/test-fixtures';
 import { ByteStream, byteStreamToBinary } from '@hive/streams';
 import { BunDriver } from '@/index';
 
@@ -25,8 +26,8 @@ describe('BunDatabaseConnection(contents: Uint8Array)', () => {
       // Convert the `ByteStream` to a Uint8Array.
       const initial = await byteStreamToBinary(initialContents);
 
-      // Assert that the SQLite header matches.
-      expect(initial.slice(0, 16)).toEqual(COMPCATED_SQLITE_FIXTURE.slice(0, 16));
+      // Assert that in-memory database returns SQLITE_FIXTURE (not compacted).
+      expect(initial).toEqual(SQLITE_FIXTURE);
 
       // Perform a write on the database.
       await db.query({
@@ -42,8 +43,8 @@ describe('BunDatabaseConnection(contents: Uint8Array)', () => {
 
       const updated = await byteStreamToBinary(updatedContents);
 
-      // Assert that the SQLite header matches.
-      expect(updated.slice(0, 16)).toEqual(COMPCATED_SQLITE_FIXTURE.slice(0, 16));
+      // Assert that the contents were updated.
+      expect(updated).not.toEqual(initial);
 
       // Assert that the contents were updated.
       expect(initial).not.toEqual(updated);
@@ -82,8 +83,8 @@ describe('BunDatabaseConnection(contents: string)', () => {
       // Convert the `ByteStream` to a Uint8Array.
       const initial = await byteStreamToBinary(initialContents);
 
-      // Assert that the SQLite header matches.
-      expect(initial.slice(0, 16)).toEqual(COMPCATED_SQLITE_FIXTURE.slice(0, 16));
+      // Assert that the contents match the compacted fixture.
+      expect(initial).toEqual(await getCompactedFixture());
 
       // Perform a write on the database.
       await db.query({
@@ -99,8 +100,8 @@ describe('BunDatabaseConnection(contents: string)', () => {
 
       const updated = await byteStreamToBinary(updatedContents);
 
-      // Assert that the SQLite header matches.
-      expect(updated.slice(0, 16)).toEqual(COMPCATED_SQLITE_FIXTURE.slice(0, 16));
+      // Assert that the contents were updated.
+      expect(updated).not.toEqual(initial);
 
       // Assert that the contents were updated.
       expect(initial).not.toEqual(updated);

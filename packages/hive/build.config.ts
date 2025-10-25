@@ -30,6 +30,7 @@ export default defineBuildConfig({
     'src/sdk/selector.ts',
     'src/sdk/sqlite.ts',
     'src/sdk/storage.ts',
+    'src/sdk/test-fixtures.ts',
     'src/sdk/transaction.ts',
     'src/server/index.ts',
     'src/server/factory.ts',

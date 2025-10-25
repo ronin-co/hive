@@ -1,5 +1,16 @@
 # @hive/remote-storage
 
+## 2.0.13
+
+### Patch Changes
+
+- 451f9c7: Strictened WebSocket types
+- 451f9c7: Added new `ReplicationStorage`
+- Updated dependencies [451f9c7]
+  - @hive/api@1.2.15
+  - @hive/sdk@1.2.11
+  - @hive/static-auth@1.2.11
+
 ## 2.0.12
 
 ### Patch Changes

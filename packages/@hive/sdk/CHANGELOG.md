@@ -1,5 +1,11 @@
 # @hive/sdk
 
+## 1.2.11
+
+### Patch Changes
+
+- 451f9c7: Added new `ReplicationStorage`
+
 ## 1.2.10
 
 ### Patch Changes

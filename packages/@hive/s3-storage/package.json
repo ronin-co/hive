@@ -1,6 +1,6 @@
 {
   "name": "@hive/s3-storage",
-  "version": "1.2.13",
+  "version": "1.2.14",
   "private": false,
   "module": "dist/index.mjs",
   "types": "dist/index.d.mts",

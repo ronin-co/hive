@@ -1,5 +1,13 @@
 # @hive/drizzle
 
+## 1.2.11
+
+### Patch Changes
+
+- Updated dependencies [451f9c7]
+  - @hive/sdk@1.2.11
+  - @hive/hive@1.2.11
+
 ## 1.2.10
 
 ### Patch Changes

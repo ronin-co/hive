@@ -97,7 +97,7 @@
     },
     "packages/@hive/api-key-auth": {
       "name": "@hive/api-key-auth",
-      "version": "1.2.14",
+      "version": "1.2.15",
       "dependencies": {
         "@hive/sdk": "workspace:*",
         "uuidv7": "1.0.2",
@@ -423,7 +423,7 @@
     },
     "packages/hive": {
       "name": "hive",
-      "version": "2.1.11",
+      "version": "2.1.12",
       "dependencies": {
         "hono": "4.10.2",
         "zod": "4.1.12",

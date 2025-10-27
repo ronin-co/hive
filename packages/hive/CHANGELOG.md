@@ -1,5 +1,11 @@
 # hive
 
+## 2.1.12
+
+### Patch Changes
+
+- d510282: Improved internal `ApiKeyStorage` handling
+
 ## 2.1.11
 
 ### Patch Changes

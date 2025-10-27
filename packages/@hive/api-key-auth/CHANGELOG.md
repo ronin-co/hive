@@ -1,5 +1,11 @@
 # @hive/api-key-auth
 
+## 1.2.15
+
+### Patch Changes
+
+- d510282: Improved internal `ApiKeyStorage` handling
+
 ## 1.2.14
 
 ### Patch Changes

@@ -1,5 +1,11 @@
 # @hive/server
 
+## 1.2.16
+
+### Patch Changes
+
+- 858eded: Bumped internal sockets package
+
 ## 1.2.15
 
 ### Patch Changes

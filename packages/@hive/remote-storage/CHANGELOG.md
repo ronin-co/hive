@@ -1,5 +1,12 @@
 # @hive/remote-storage
 
+## 2.0.14
+
+### Patch Changes
+
+- 858eded: Bumped internal sockets package
+  - @hive/api@1.2.16
+
 ## 2.0.13
 
 ### Patch Changes

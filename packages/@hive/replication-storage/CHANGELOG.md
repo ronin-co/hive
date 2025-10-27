@@ -1,5 +1,12 @@
 # @hive/replication-storage
 
+## 0.0.3
+
+### Patch Changes
+
+- 858eded: Bumped internal sockets package
+  - @hive/api@1.2.16
+
 ## 0.0.2
 
 ### Patch Changes

@@ -550,9 +550,11 @@ describe('S3Storage', () => {
       const req = [mock.callHistory.calls()[6], mock.callHistory.calls()[7]]?.find(
         (req) =>
           req?.request?.method === 'PUT' && req?.request?.url.includes('db.sqlite'),
-      )!;
+      );
 
-      expect(new Uint8Array((await req.request?.arrayBuffer())!)).toEqual(SQLITE_FIXTURE);
+      expect(new Uint8Array((await req?.request?.arrayBuffer())!)).toEqual(
+        SQLITE_FIXTURE,
+      );
 
       // Assert that the correct requests were made.
       expect(mock.callHistory.calls()).toHaveLength(8);
@@ -643,9 +645,11 @@ describe('S3Storage', () => {
       const req = [mock.callHistory.calls()[6], mock.callHistory.calls()[7]]?.find(
         (req) =>
           req?.request?.method === 'PUT' && req?.request?.url.includes('db.sqlite'),
-      )!;
+      );
 
-      expect(new Uint8Array((await req.request?.arrayBuffer())!)).toEqual(SQLITE_FIXTURE);
+      expect(new Uint8Array((await req?.request?.arrayBuffer())!)).toEqual(
+        SQLITE_FIXTURE,
+      );
 
       // Assert that the correct requests were made.
       expect(mock.callHistory.calls()).toHaveLength(8);
@@ -745,10 +749,10 @@ describe('S3Storage', () => {
       const req = [mock.callHistory.calls()[6], mock.callHistory.calls()[7]]?.find(
         (req) =>
           req?.request?.method === 'PUT' && req?.request?.url.includes('db.sqlite'),
-      )!;
+      );
 
       const uploadedContent = new Uint8Array<ArrayBufferLike>(
-        (await req.request?.arrayBuffer())!,
+        (await req?.request?.arrayBuffer())!,
       );
 
       // Should match the compacted fixture.

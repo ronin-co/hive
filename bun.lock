@@ -81,7 +81,7 @@
     },
     "packages/@hive/api": {
       "name": "@hive/api",
-      "version": "1.2.15",
+      "version": "1.2.16",
       "dependencies": {
         "@hive/sdk": "workspace:*",
         "@hive/server": "workspace:*",
@@ -225,7 +225,7 @@
     },
     "packages/@hive/remote-storage": {
       "name": "@hive/remote-storage",
-      "version": "2.0.13",
+      "version": "2.0.14",
       "dependencies": {
         "@hive/api": "workspace:*",
         "@hive/sdk": "workspace:*",
@@ -270,7 +270,7 @@
     },
     "packages/@hive/replication-storage": {
       "name": "@hive/replication-storage",
-      "version": "0.0.2",
+      "version": "0.0.3",
       "dependencies": {
         "@hive/api": "workspace:*",
         "@hive/sdk": "workspace:*",
@@ -327,7 +327,7 @@
     },
     "packages/@hive/server": {
       "name": "@hive/server",
-      "version": "1.2.15",
+      "version": "1.2.16",
       "dependencies": {
         "@hive/sdk": "workspace:*",
         "hono": "4.10.2",
@@ -373,7 +373,7 @@
     },
     "packages/@hive/ui": {
       "name": "@hive/ui",
-      "version": "1.2.16",
+      "version": "1.2.17",
       "dependencies": {
         "@hive/api": "workspace:*",
         "@hive/bun-driver": "workspace:*",
@@ -447,7 +447,7 @@
     },
     "packages/hive": {
       "name": "hive",
-      "version": "2.1.12",
+      "version": "2.1.13",
       "dependencies": {
         "hono": "4.10.2",
         "zod": "4.1.12",

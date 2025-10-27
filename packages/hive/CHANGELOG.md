@@ -1,5 +1,11 @@
 # hive
 
+## 2.1.13
+
+### Patch Changes
+
+- 858eded: Bumped internal sockets package
+
 ## 2.1.12
 
 ### Patch Changes

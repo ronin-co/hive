@@ -56,11 +56,6 @@ export class ApiKeyAuth extends Auth {
   public readonly staticKeys: Array<string>;
 
   /**
-   * Reference to the Database the API keys are stored in.
-   */
-  public database: Database | null = null;
-
-  /**
    * Reference to the Promise returned when invoking `start`.
    * Used primarily to deduplicate Database initialization.
    */
@@ -75,42 +70,11 @@ export class ApiKeyAuth extends Auth {
   }
 
   /**
-   * Get the Database containing the API keys.
-   *
-   * Ensures that the Database is initialized in the Storage instance, even
-   * across free/restart cycles.
-   *
-   * @returns Promise resolving the Database containing the API keys.
-   */
-  private readonly getAuthDatabase = async (): Promise<Database> => {
-    if (this.database) {
-      try {
-        // Validate the cached Database still exists in storage.
-        await this.storage.get(this.database);
-
-        return this.database;
-      } catch (err) {
-        if (err instanceof ResourceNotFoundError) {
-          // Database was freed, re-initializing.
-          this.database = null;
-
-          return this.start();
-        }
-
-        throw err;
-      }
-    }
-
-    return this.start();
-  };
-
-  /**
    * Start the API Key Authentication instance.
    *
    * @returns Promise resolving the Database containing the API keys.
    */
   public readonly start = async (): Promise<Database> => {
-    if (this.database) return this.database;
     if (this.starting) return this.starting;
 
     // biome-ignore lint/suspicious/noAsyncPromiseExecutor: Desired behavior.
@@ -138,9 +102,6 @@ export class ApiKeyAuth extends Auth {
           );`,
           'CREATE INDEX IF NOT EXISTS idx_api_keys_token ON api_keys (token);',
         ]);
-
-        // Store the Database.
-        this.database = db;
 
         const totalKeys = await db
           .query<[{ count: number }]>(['SELECT COUNT(*) as count FROM api_keys;'])
@@ -178,16 +139,21 @@ export class ApiKeyAuth extends Auth {
    * been stopped.
    */
   public readonly stop = async (): Promise<void> => {
-    // If the instance is running, free the Database.
-    if (this.database) await this.database.free();
-    this.database = null;
+    await this.storage.free(ApiKeyAuth.selector);
   };
 
   public readonly list = async (): Promise<Array<Credential>> => {
-    const db = await this.getAuthDatabase();
-
-    const keys = await db
-      .query<[CredentialRow]>(['SELECT * FROM api_keys;'])
+    const keys = await this.storage
+      .query<[CredentialRow]>(ApiKeyAuth.selector, {
+        statements: [
+          {
+            sql: 'SELECT * FROM api_keys;',
+            params: null,
+            method: 'all',
+          },
+        ],
+        mode: 'DEFERRED',
+      })
       .then(([{ rows }]) =>
         rows.map(
           (row) =>
@@ -210,25 +176,27 @@ export class ApiKeyAuth extends Auth {
   public readonly create = async (opts: CreateCredentialOptions): Promise<Credential> => {
     const { name, scope, expiresAt } = opts;
 
-    const db = await this.getAuthDatabase();
-
     const token = uuidv7();
 
-    const key = await db
-      .query<[CredentialRow]>([
-        {
-          sql: 'INSERT INTO api_keys (name, scope, token, expires_at, created_at, updated_at, deleted_at) VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING *;',
-          params: [
-            name,
-            scope?.key ?? null,
-            token,
-            expiresAt?.getTime() ?? null,
-            Date.now(),
-            null,
-            null,
-          ],
-        },
-      ])
+    const key = await this.storage
+      .query<[CredentialRow]>(ApiKeyAuth.selector, {
+        statements: [
+          {
+            sql: 'INSERT INTO api_keys (name, scope, token, expires_at, created_at, updated_at, deleted_at) VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING *;',
+            params: [
+              name,
+              scope?.key ?? null,
+              token,
+              expiresAt?.getTime() ?? null,
+              Date.now(),
+              null,
+              null,
+            ],
+            method: 'all',
+          },
+        ],
+        mode: 'DEFERRED',
+      })
       .then(([{ rows }]) => rows[0]!);
 
     return {
@@ -249,8 +217,6 @@ export class ApiKeyAuth extends Auth {
   ): Promise<Credential> => {
     const { name, scope, expiresAt } = opts;
 
-    const db = await this.getAuthDatabase();
-
     const updates: Partial<
       Record<'name' | 'scope' | 'expires_at' | 'updated_at', StatementParamValue>
     > = {
@@ -261,15 +227,19 @@ export class ApiKeyAuth extends Auth {
     if (scope) updates.scope = scope.key;
     if (expiresAt) updates.expires_at = expiresAt.getTime();
 
-    const key = await db
-      .query<[CredentialRow]>([
-        {
-          sql: `UPDATE api_keys SET ${Object.keys(updates)
-            .map((key) => `${key} = ?`)
-            .join(', ')} WHERE id = ? RETURNING *;`,
-          params: [...Object.values(updates), id],
-        },
-      ])
+    const key = await this.storage
+      .query<[CredentialRow]>(ApiKeyAuth.selector, {
+        mode: 'DEFERRED',
+        statements: [
+          {
+            sql: `UPDATE api_keys SET ${Object.keys(updates)
+              .map((key) => `${key} = ?`)
+              .join(', ')} WHERE id = ? RETURNING *;`,
+            params: [...Object.values(updates), id],
+            method: 'all',
+          },
+        ],
+      })
       .then(([{ rows }]) => rows[0]);
 
     // If the key was not found, throw an `InvalidCredentialsError`.
@@ -288,21 +258,23 @@ export class ApiKeyAuth extends Auth {
   };
 
   public readonly delete = async (id: string): Promise<void> => {
-    const db = await this.getAuthDatabase();
-
-    const key = await db
-      .query<[CredentialRow]>([
-        {
-          sql: 'UPDATE api_keys SET expires_at = ?, deleted_at = ? WHERE id = ? RETURNING *;',
-          params: [
-            // Explicitly set the expiration and deletion timestamps to a time
-            // in the past to ensure that the API Key is invalidated immediately.
-            Date.now() - 1,
-            Date.now() - 1,
-            id,
-          ],
-        },
-      ])
+    const key = await this.storage
+      .query<[CredentialRow]>(ApiKeyAuth.selector, {
+        statements: [
+          {
+            sql: 'UPDATE api_keys SET expires_at = ?, deleted_at = ? WHERE id = ? RETURNING *;',
+            params: [
+              // Explicitly set the expiration and deletion timestamps to a time
+              // in the past to ensure that the API Key is invalidated immediately.
+              Date.now() - 1,
+              Date.now() - 1,
+              id,
+            ],
+            method: 'all',
+          },
+        ],
+        mode: 'DEFERRED',
+      })
       .then(([{ rows }]) => rows[0]);
 
     // If the key was not found, throw an `InvalidCredentialsError`.
@@ -328,15 +300,17 @@ export class ApiKeyAuth extends Auth {
         deletedAt: null,
       } satisfies Credential;
 
-    const db = await this.getAuthDatabase();
-
-    const key = await db
-      .query<[CredentialRow]>([
-        {
-          sql: 'SELECT * FROM api_keys WHERE token = ?;',
-          params: [token],
-        },
-      ])
+    const key = await this.storage
+      .query<[CredentialRow]>(ApiKeyAuth.selector, {
+        mode: 'DEFERRED',
+        statements: [
+          {
+            sql: 'SELECT * FROM api_keys WHERE token = ?;',
+            params: [token],
+            method: 'all',
+          },
+        ],
+      })
       .then(([{ rows }]) => rows[0]);
 
     // If the key is not found, throw an `InvalidCredentialsError`.
@@ -378,15 +352,17 @@ export class ApiKeyAuth extends Auth {
         deletedAt: null,
       } satisfies Credential;
 
-    const db = await this.getAuthDatabase();
-
-    const key = await db
-      .query<[CredentialRow]>([
-        {
-          sql: 'SELECT * FROM api_keys WHERE token = ?;',
-          params: [token],
-        },
-      ])
+    const key = await this.storage
+      .query<[CredentialRow]>(ApiKeyAuth.selector, {
+        mode: 'DEFERRED',
+        statements: [
+          {
+            sql: 'SELECT * FROM api_keys WHERE token = ?;',
+            params: [token],
+            method: 'all',
+          },
+        ],
+      })
       .then(([{ rows }]) => rows[0]);
 
     // If the key is not found, throw an `InvalidCredentialsError`.

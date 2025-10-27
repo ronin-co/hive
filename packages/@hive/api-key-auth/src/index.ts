@@ -240,7 +240,7 @@ export class ApiKeyAuth extends Auth {
           },
         ],
       })
-      .then(([{ rows }]) => rows[0]!);
+      .then(([{ rows }]) => rows[0]);
 
     // If the key was not found, throw an `InvalidCredentialsError`.
     if (!key) throw new InvalidCredentialsError();
@@ -275,7 +275,7 @@ export class ApiKeyAuth extends Auth {
         ],
         mode: 'DEFERRED',
       })
-      .then(([{ rows }]) => rows[0]!);
+      .then(([{ rows }]) => rows[0]);
 
     // If the key was not found, throw an `InvalidCredentialsError`.
     if (!key) throw new InvalidCredentialsError();
@@ -311,7 +311,7 @@ export class ApiKeyAuth extends Auth {
           },
         ],
       })
-      .then(([{ rows }]) => rows[0]!);
+      .then(([{ rows }]) => rows[0]);
 
     // If the key is not found, throw an `InvalidCredentialsError`.
     if (!key) throw new InvalidCredentialsError();
@@ -363,7 +363,7 @@ export class ApiKeyAuth extends Auth {
           },
         ],
       })
-      .then(([{ rows }]) => rows[0]!);
+      .then(([{ rows }]) => rows[0]);
 
     // If the key is not found, throw an `InvalidCredentialsError`.
     if (!key) throw new InvalidCredentialsError();

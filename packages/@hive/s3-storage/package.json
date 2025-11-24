@@ -19,7 +19,7 @@
   ],
   "dependencies": {
     "aws4fetch": "1.0.20",
-    "fast-xml-parser": "5.3.0",
+    "fast-xml-parser": "5.3.2",
     "@hive/sdk": "workspace:*",
     "@hive/streams": "workspace:*",
     "@hive/disk-storage": "workspace:*"
@@ -30,7 +30,7 @@
   },
   "devDependencies": {
     "@hive/bun-driver": "workspace:*",
-    "fetch-mock": "12.5.5"
+    "fetch-mock": "12.6.0"
   },
   "exports": {
     "./package.json": "./package.json",

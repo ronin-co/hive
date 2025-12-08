@@ -18,7 +18,7 @@
     "changelog.md"
   ],
   "dependencies": {
-    "hono": "4.10.2",
+    "hono": "4.10.7",
     "@hive/sdk": "workspace:*"
   },
   "peerDependencies": {

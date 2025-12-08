@@ -20,7 +20,7 @@
   "dependencies": {
     "@hive/sdk": "workspace:*",
     "@hive/hive": "workspace:*",
-    "drizzle-orm": "0.44.6"
+    "drizzle-orm": "0.45.0"
   },
   "peerDependencies": {
     "typescript": "5.9.2",

@@ -19,7 +19,7 @@
   ],
   "dependencies": {
     "@hive/sdk": "workspace:*",
-    "cron-schedule": "5.0.4"
+    "cron-schedule": "6.0.0"
   },
   "peerDependencies": {
     "typescript": "5.9.2",

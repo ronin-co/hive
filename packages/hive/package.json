@@ -18,8 +18,8 @@
     "changelog.md"
   ],
   "dependencies": {
-    "hono": "4.10.2",
-    "zod": "4.1.12"
+    "hono": "4.11.3",
+    "zod": "4.3.5"
   },
   "peerDependencies": {
     "typescript": "5.9.2",

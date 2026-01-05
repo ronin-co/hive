@@ -19,7 +19,7 @@
   ],
   "dependencies": {
     "@hive/sdk": "workspace:*",
-    "uuidv7": "1.0.2"
+    "uuidv7": "1.1.0"
   },
   "devDependencies": {
     "@hive/bun-driver": "workspace:*",
